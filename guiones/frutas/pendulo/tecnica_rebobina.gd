@@ -110,7 +110,8 @@ func _suave(x: float) -> Vector3:
 
 func _silueta(j: Jugador, p: Dictionary, primera := false) -> void:
 	var donde: Vector3 = (p["donde"] as Transform3D).origin
-	if primera or donde.distance_to(_ultima) > SEPARA:
+	# ni amontonadas ni encima de donde va a aparecer el
+	if primera or (donde.distance_to(_ultima) > SEPARA and donde.distance_to(_sitios[0]) > SEPARA * 1.5):
 		_ultima = donde
 		_siluetas.deja(j.transforma.get_skeleton(), p)
 
