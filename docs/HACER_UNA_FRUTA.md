@@ -48,6 +48,8 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 - Sombreadores cortos. Nada de leer la pantalla ni la profundidad.
 
 ## Trampas conocidas
+- Todo ataque choca con los del enemigo: cómo se engancha, en `docs/CHOQUE_DE_ATAQUES.md`.
+- Lo que una habilidad deje puesto al cambiar de fruta se quita en `deja()`. Nunca en `NOTIFICATION_PREDELETE`: llamar desde ahí al personaje tumba el motor.
 - Un `class_name` nuevo no existe hasta `godot --headless --import --path .`; después busca `SCRIPT ERROR|Parse Error|Compile Error`.
 - Coloca los nodos **antes** de `add_child` (`position`), o llama a `reset_physics_interpolation()` después: si no, aparecen un instante en el origen del mundo.
 - Lo que se mueva en `_process` necesita `physics_interpolation_mode = OFF`; lo que se mueva en `_physics_process`, no.

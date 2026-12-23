@@ -11,6 +11,15 @@ Las frutas **no están equilibradas** a propósito: cada una lleva un ranking de
 - Disparo suelto, sin fruta ni temple: 2.
 - `PAREJO := 1`: con una diferencia de 1 o menos se anulan los dos. Con más, gana el mayor y sigue **intacto**.
 
+### Ranking
+Panal 10, Péndulo 9, Tinta 8, Nimbo 7, Zarza 5, Forja 4, Geoda 4.
+
+Sale de `pruebas/torneo.sh`: duelos de bot contra bot de las 21 parejas, con el choque apagado. Victorias: Péndulo 72 %, Panal 71 %, Tinta 61 %, Nimbo 54 %, Zarza 37 %, Geoda 31 %, Forja 25 % (unos 7 puntos de margen). Se aparta del torneo en dos sitios:
+- **Panal por delante de Péndulo.** En el torneo empatan, y para una persona es más fácil aguantar un botón de escudo que medir los tiempos del Péndulo.
+- **Forja igual que Geoda.** La Forja alcanza de 14 a 18 m, y los bots se acercan en vez de aprovecharlo.
+
+El ajuste de cada habilidad está en `Frutas.ATAQUES`. El **Filo** va a 0 y no a -1: con 3 empataría con un disparo suelto, y partirlo es su gracia.
+
 ## Qué choca
 Lo que viaja o golpea. No lo que defiende, cura, esconde o cambia un estado.
 
@@ -30,6 +39,17 @@ Lo que viaja o golpea. No lo que defiende, cura, esconde o cambia un estado.
 - **Algo que se mantiene** (Torbellino, Vendaval, Prisma, Tormenta): se corta y empieza su recarga.
 
 Los golpes que hacen daño en un solo instante cuentan como ataque durante un rato antes del impacto; si no, casi nunca coincidirían con nada.
+
+La Marea va por carriles: lo que choca con ella abre un hueco y el resto de la ola sigue. De la Campanada se rompe la onda que choca, y las demás suenan. De la Tormenta basta con que pierda un rayo para que se deshaga entera; de la Nube solo se corta ese rayo.
+
+## Cómo se engancha una habilidad nueva
+1. Añádela a `Frutas.ATAQUES` con su fruta y su ajuste.
+2. Al lanzarla: `ficha = Choque.nuevo(quien, "id", _anula)`. Si golpea cuerpo a cuerpo, con `Choque.GOLPE`; si es un rayo de un instante, con `Choque.RAYO`.
+3. En cada paso: `ficha.tramo(antes, ahora, radio)`, o `frente`, `disco` o `arco`. Lo que hiere en un instante empieza a decirlo unos 0,15 s antes.
+4. Pásale la ficha a `Barrera.detiene(..., fuerza, ficha)`.
+5. Justo antes de cada `recibe(...)`: `if not ficha.ahora(): return`. Sin esto, un golpe que pierde en ese mismo paso llega igual.
+6. `_anula(punto, por)` deshace el ataque y no deja nada puesto.
+7. Añádela a `TABLA` en `pruebas/prueba_choque.gd`: la prueba falla si falta alguna.
 
 ## Cómo se ve
 Una estrella de tinta en el punto del choque con los colores de las dos frutas, una onda y una sacudida según el poder. Tiene que entenderse quién ha ganado. El ranking sale junto al nombre de la fruta, en el botón y encima de los bots.
