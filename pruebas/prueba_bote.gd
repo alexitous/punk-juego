@@ -6,11 +6,11 @@ func _m() -> AzarBote:
 	return _uno(AzarBote) as AzarBote
 
 
-## Los dibujos que miran hacia la camara en los tres rodillos, leidos de como estan girados
+## El dibujo que mira hacia la camara en cada rodillo, segun como ha quedado girado
 func _se_lee(m: AzarBote) -> Array:
 	var l := []
 	for i in 3:
-		var g: Basis = m._cuerpo.global_basis.orthonormalized() * m._rodillos.multimesh.get_instance_transform(i).basis.orthonormalized()
+		var g: Basis = m._cuerpo.global_basis.orthonormalized() * Basis(Vector3.RIGHT, m._vuelta(i, m._t))   # sin pantalla el MultiMesh no guarda lo que se le pone
 		var hacia := (AzarPiezas.ojo(m) - m.global_position)
 		hacia.y = 0.0
 		var mejor := 0
@@ -102,6 +102,7 @@ func _corre() -> void:
 	await _espera(40)
 	await _al_centro()
 	_pon(e, Vector3(0.0, 0.0, 300.0))
+	_pon(otro, Vector3(0.0, 0.0, 310.0))
 	t.recarga = 0.0
 	AzarSuerte.fija("bote", [1])
 	await _pulsa(4)
