@@ -136,6 +136,32 @@ func _corre() -> void:
 	_comprueba("la de un bot levanta a quien juega %.1f m, le quita %.0f y cabe (%.0f %%)" % [alto, j.vida_maxima - j.vida, peor * 100.0], alto > 1.2 and j.vida <= 50.0 and peor > 0.85)
 	await _espera(60)
 	_comprueba("y la camara vuelve a su sitio (%.2f, aleja %.1f)" % [juego.camara.cabeceo, juego.camara.aleja], absf(juego.camara.cabeceo - cab0) < 0.02 and _suelto())
+	# y si le sale encima de la camara, contra otro que tiene detras, no le tapa la pantalla
+	a.global_position = j.global_position + Vector3(0, 0, 3.4)
+	a.reset_physics_interpolation()
+	bot.repertorio.fruta[4].recarga = 0.0
+	bot.presa = a
+	bot.bando = 77
+	bot.seleccion.elegido = a
+	bot.global_position = j.global_position + Vector3(0, 0, -6.0)
+	bot.camara.guinada = PI
+	await _espera(10)
+	bot.repertorio.lanza(bot.repertorio.fruta[4], bot)
+	w = bot.repertorio.fruta[4].ballena
+	var negro := 0.0
+	for q in 170:
+		await _espera(1)
+		if DisplayServer.get_name() != "headless" and q in [70, 84, 100, 116, 130]:
+			await _foto("9_encima_%d" % q)
+			var im := get_viewport().get_texture().get_image()
+			im.resize(64, 64)
+			var oscuros := 0
+			for x in 64:
+				for y in 64:
+					oscuros += int(im.get_pixel(x, y).get_luminance() < 0.09)
+			negro = maxf(negro, oscuros / 4096.0)
+	_comprueba("encima de la camara no tapa la pantalla (%.0f %% de negro) ni se la mueve (aleja %.1f)" % [negro * 100.0, juego.camara.aleja], negro < 0.35 and juego.camara.aleja == 0.0)
+	await _espera(40)
 	juego.bots.erase(bot)
 	bot.queue_free()
 	await _espera(20)

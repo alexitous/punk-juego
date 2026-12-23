@@ -10,6 +10,7 @@ uniform vec3 puntos[12];           // ballena: la curva del espinazo, del morro 
 uniform vec3 lados[12];            // y hacia donde mira su costado
 uniform float aleteo = 0.0;        // ballena: metros que suben las puntas de las aletas
 uniform float brilla = 0.0;        // 0..1: se encienden las luces
+uniform float clarea = 0.0;        // 0..1: se deshace en trama, para no tapar la pantalla si la camara queda dentro
 uniform vec3 tinta : source_color = vec3(0.015, 0.055, 0.075);
 uniform vec3 vientre : source_color = vec3(0.66, 0.86, 0.76);
 uniform vec3 luz : source_color = vec3(0.55, 0.98, 0.80);
@@ -20,6 +21,7 @@ varying flat float v_dibujo;
 varying vec3 v_color;
 varying vec2 v_sitio;
 varying float v_luz;
+varying float v_lejos;
 
 // ---- tentaculo. d: lo que ha salido (x), tumbado en la base (y) y en la punta (z), y su fase (w). Tumbado: 0 de pie, 1 en el suelo, menos de 0 cogiendo impulso
 float angulo(float s, vec4 d) {
@@ -107,9 +109,9 @@ void vertex() {
 		ballena(v, n, CUSTOM0);
 	}
 	n = normalize(n);
+	v_lejos = length((MODELVIEW_MATRIX * vec4(v, 1.0)).xyz);
 	if (CUSTOM0.y > 0.5) {
-		float d = length((MODELVIEW_MATRIX * vec4(v, 1.0)).xyz);
-		v += n * grosor * clamp(d / 3.6, 0.6, 5.0);
+		v += n * grosor * clamp(v_lejos / 3.6, 0.6, 5.0);
 	}
 	VERTEX = v;
 	NORMAL = n;
@@ -127,6 +129,11 @@ float punto(vec2 p, float r) {
 }
 
 void fragment() {
+	// pegado a la camara se deshace en una trama
+	float cerca = max(clarea, 1.0 - smoothstep(0.50, 1.30, v_lejos));
+	if (cerca > 0.0 && fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) < cerca) {
+		discard;
+	}
 	if (v_tinta > 0.5) {
 		ALBEDO = tinta;
 	} else {

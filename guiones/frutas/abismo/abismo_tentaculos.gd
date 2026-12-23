@@ -183,6 +183,8 @@ func _deja_mirar() -> void:
 
 func _exit_tree() -> void:
 	_deja_mirar()
+	for b in _brazos:
+		b["ficha"] = null   # se guardan el uno a la otra: sin esto no se borraria ninguno
 
 
 func _sacude(fuerza: float, dura: float) -> void:

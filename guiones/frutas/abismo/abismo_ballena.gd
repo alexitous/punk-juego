@@ -33,7 +33,7 @@ const CABECEO := -0.05          ## al salir, la camara mira un poco hacia arriba
 const LEVANTA_OJOS := 0.24      ## segundos antes de salir en que empieza a mirar arriba
 const LADEA := 1.5              ## metros que se aparta, para que quien la lanza no la tape
 const LADEA_VERTICAL := 1.3     ## con la pantalla en vertical la camara solo aplica la tercera parte
-const CERCA := 15.0             ## a quien este mas lejos no se le toca la camara
+const CERCA := 7.0              ## la de otros, si sale mas lejos que esto de quien juega, no le toca la camara
 
 static var _manda: AbismoBallena  ## la que mueve la camara
 
@@ -208,6 +208,14 @@ func _necesita(c: CamaraTercera) -> float:
 	return (falta - c.distancia * 1.25) / 2.05 if p.x < p.y else falta - c.distancia
 
 
+## Se encuadra para quien la lanza, para quien la recibe y para quien la tiene encima; nunca si queda a su espalda
+func _le_toca(c: CamaraTercera) -> bool:
+	if c.objetivo == blanco:
+		return true
+	var d := global_position - c.objetivo.global_position
+	return d.dot(Vector3(-sin(c.guinada), 0.0, -cos(c.guinada))) > 0.5 and (c.objetivo == quien or d.length() < CERCA)
+
+
 ## Una sola manda en la camara: con dos a la vez, cada una tomaria lo que hace la otra por el dedo de quien juega
 func _encuadra(dt: float) -> void:
 	var c := _camara
@@ -215,7 +223,7 @@ func _encuadra(dt: float) -> void:
 		return
 	var fin := _t > GOLPEA + YACE + HUNDE * 0.72 or parada
 	if _manda == null:
-		if fin or c.objetivo.global_position.distance_to(global_position) > CERCA:
+		if fin or not _le_toca(c):
 			return
 		_manda = self
 		_mio = c.cabeceo
@@ -323,8 +331,21 @@ func _dobla() -> void:
 		lados.append(t.cross(lomo))
 	_q.set_shader_parameter("puntos", puntos)
 	_q.set_shader_parameter("lados", lados)
+	_q.set_shader_parameter("clarea", _dentro(puntos))
 	_q.set_shader_parameter("aleteo", aletea)
 	_q.set_shader_parameter("brilla", exp(-maxf(0.0, _t - GOLPEA) * 3.0) if _t > GOLPEA else 0.25)
+
+
+## 1 si la camara ha quedado dentro de la ballena: por dentro es todo tinta y taparia la pantalla
+func _dentro(puntos: PackedVector3Array) -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return 0.0
+	var ojo := cam.global_position - global_position
+	var cerca := INF
+	for i in PUNTOS - 1:
+		cerca = minf(cerca, ojo.distance_to(Geometry3D.get_closest_point_to_segment(ojo, puntos[i], puntos[i + 1])))
+	return 1.0 - smoothstep(1.35, 2.3, cerca)
 
 
 static func muestra(padre: Node3D) -> void:

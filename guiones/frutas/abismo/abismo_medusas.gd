@@ -98,6 +98,7 @@ func _physics_process(dt: float) -> void:
 		if m.rota >= 0.0:
 			m.rota += dt
 			if m.rota > ROMPE:
+				m.ficha = null   # se guardan la una a la otra: sin esto no se borraria ninguna
 				todas.remove_at(i)
 			continue
 		m.edad += dt
@@ -108,6 +109,11 @@ func _physics_process(dt: float) -> void:
 	_vacio = _vacio + dt if todas.is_empty() else 0.0
 	if _vacio > 2.0:
 		queue_free()
+
+
+func _exit_tree() -> void:
+	for m in todas:
+		m.ficha = null
 
 
 func _nada(m: Medusa, dt: float) -> void:
