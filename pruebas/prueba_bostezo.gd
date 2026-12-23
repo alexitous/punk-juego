@@ -129,4 +129,29 @@ func _corre() -> void:
 	juego.bots.erase(bot)
 	bot.queue_free()
 	await _espera(120)
+	# al jugador: un bot con esta fruta le pega el sueno; anda despacio, bosteza el y luego queda como estaba
+	var otro: Bot = juego._bot("siesta", p + Vector3(0, 0, -4.0))
+	otro.pelea = false
+	await _espera(40)
+	otro.presa = j
+	otro.seleccion.elegido = j
+	otro.camara.guinada = 0.0
+	otro.rumbo = 0.0
+	otro.repertorio.lanza(otro.repertorio.fruta[1], otro)
+	var vio := {}
+	for k in 330:
+		await _espera(1)
+		if is_equal_approx(j.freno(), 0.45):
+			vio["lento"] = true
+		if j._aire_meta == 1.0:
+			vio["bosteza"] = int(vio.get("bosteza", 0)) + 1
+			if vio["bosteza"] == 12:
+				await _foto("7_bosteza_el_jugador")
+		if _sueno(j) != null and int(vio.get("bosteza", 0)) == 0 and k % 20 == 0:
+			await _pulsa(0, 1)      # aunque este pegando cuando le toca bostezar
+	_comprueba("al jugador tambien (%s)" % str(vio), vio.has("lento") and int(vio.get("bosteza", 0)) > 8)
+	_comprueba("y queda como estaba", j._aire_meta == 0.0 and j.puede_actuar() and is_equal_approx(j.freno(), 1.0) and _sueno(j) == null and is_nan(j.apunta))
+	juego.bots.erase(otro)
+	otro.queue_free()
+	await _espera(200)
 	_comprueba("y no queda nada al final", _nada())

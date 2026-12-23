@@ -75,7 +75,7 @@ func _monta() -> void:
 		_yaw.append(INF)
 		_dados.append({})
 		_sombras.multimesh.set_instance_transform(i, SiestaMalla.NADA)
-	_valla.scale = Vector3(1.0, 0.001, 1.0)
+	_valla.position.y = -1.05
 
 
 ## Sitio de los pies a `s` metros de la salida, y por que parte del salto va (0..1)
@@ -123,7 +123,7 @@ func _corre(i: int, antes: float) -> void:
 	var a: Vector3 = _sitio(antes)[0] + medio
 	var b: Vector3 = _sitio(_s[i])[0] + medio
 	var f := _fichas[i]
-	if Barrera.detiene(get_tree(), a, b, 0.25, quien, 1.0, f) != null:
+	if Barrera.detiene(get_tree(), a, b, 0.25, quien, 1.0, f) != null or SiestaMalla.pared(self, a, b + va * 0.45):
 		_deshaz(i)
 		return
 	f.tramo(a, b, GRUESO)
@@ -168,9 +168,9 @@ func _process(dt: float) -> void:
 	var sale := clampf(_t / 0.18, 0.0, 1.0)
 	var y := smoothstep(0.0, 1.0, sale) + 0.22 * sin(sale * PI)
 	var pasaron := _t - (PRIMERA + CADA * (CUANTAS - 1) + ANTES * 2.0 / RAPIDEZ)
-	y *= 1.0 - smoothstep(0.15, 0.42, pasaron)
-	_valla.scale = Vector3(1.0, maxf(y, 0.001), 1.0)
-	_valla.visible = y > 0.002
+	y -= smoothstep(0.15, 0.45, pasaron)
+	_valla.position.y = (y - 1.0) * 1.05
+	_valla.visible = y > 0.02
 	var adelanta := Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second * RAPIDEZ - RAPIDEZ / Engine.physics_ticks_per_second
 	for i in CUANTAS:
 		if _s[i] == INF or _s[i] < 0.0:

@@ -125,7 +125,8 @@ func _pega(j: Jugador, g: Dictionary) -> void:
 		e.recibe(DANO, d if g["cae"] else d + j.global_basis.x * 0.5, g["empuje"])
 		if g["cae"] and not e.preso and e.en_pie():
 			e.chafa(Vector3(1.42, 0.34, 1.42), CHAFA)
-			Efectos.aro(j.get_parent(), e.global_position + Vector3.UP * 0.02, 1.3, SiestaMalla.CREMA.darkened(0.12), 0.4, 0.26)
+			Efectos.aro(j.get_parent(), e.global_position + Vector3.UP * 0.02, 1.4, SiestaMalla.LAVANDA, 0.4, 0.24)
+			Efectos.humo(j.get_parent(), e.global_position + Vector3.UP * 0.25, SiestaMalla.CREMA, 6, 0.22, 3.4, 0.45, 0.4)
 		SiestaPlumas.suelta(j.get_parent(), e.pecho() - d * e.radio + Vector3.UP * (0.5 if g["cae"] else 0.1), -d + Vector3.UP * 0.6)
 	if not dio and Barrera.detiene(arbol, j.pecho(), j.pecho() + frente * tope, 0.12, j, 1.0, _ficha) != null:
 		dio = true

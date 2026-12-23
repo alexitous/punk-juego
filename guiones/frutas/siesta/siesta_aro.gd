@@ -144,7 +144,7 @@ func _physics_process(dt: float) -> void:
 	var b := a + _va * _rapidez * dt
 	b.y = lerpf(a.y, ALTO, 1.0 - exp(-6.0 * dt))
 	_ido += _rapidez * dt
-	if Barrera.detiene(get_tree(), a, b, 0.30 * talla, de, 1.0, _ficha) != null:
+	if Barrera.detiene(get_tree(), a, b, 0.30 * talla, de, 1.0, _ficha) != null or SiestaMalla.pared(self, a, b + _va * 0.2):
 		_revienta()
 		return
 	_ficha.tramo(a, b, RADIO * talla)

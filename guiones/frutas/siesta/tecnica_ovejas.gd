@@ -4,7 +4,7 @@ extends Tecnica
 
 const ESPERA := 9.0
 const BUSCA := 11.0
-const LADO := 1.35             ## metros a su derecha por donde salen: si no, las taparia su espalda
+const LADO := Vector2(0.80, 1.35)  ## metros a su derecha por donde salen: si no, las taparia su espalda. En vertical, menos, que se saldrian de la pantalla
 const ROZA := 0.40             ## y a la derecha del rival por donde pasan: le dan igual y se ven mejor
 const OCUPA := 0.42
 
@@ -31,7 +31,8 @@ func pulsa(quien: Luchador) -> void:
 		frente.y = 0.0
 		frente = frente.normalized() if frente.length() > 0.1 else j.global_basis.z
 	var derecha := frente.cross(Vector3.UP).normalized()
-	var sale := j.global_position + derecha * LADO - frente * 0.30
+	var lado := clampf(tan(j.camara.medio_ancho()) * CamaraTercera.DISTANCIA * 0.78, LADO.x, LADO.y)
+	var sale := j.global_position + derecha * lado - frente * 0.30
 	var va := meta + derecha * ROZA - sale
 	va.y = 0.0
 	if va.length() < 1.6:   # encima de el: rectas al frente

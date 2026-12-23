@@ -25,6 +25,7 @@ var _c := PackedColorArray()
 var _uv := PackedVector2Array()
 var _uv2 := PackedVector2Array()
 var _k := PackedFloat32Array()
+var _i := PackedInt32Array()
 
 
 ## Color y dibujo de lo que venga detras
@@ -104,42 +105,41 @@ func hinchado(silueta: PackedVector2Array, medio: float, donde := Transform3D(),
 	for p in s:
 		bajo = bajo.min(p)
 		alto = alto.max(p)
-	var medio_ := (bajo + alto) * 0.5
-	var liso := PackedVector2Array()
-	var w := maxi(1, n / 9)
-	for i in n:
-		var q := s[i]
-		if alisa > 0.0:
-			q = Vector2.ZERO
-			for k in range(-w, w + 1):
-				q += s[(i + k + n) % n]
-			q /= 2.0 * w + 1.0
-		liso.append(q)
-	var t := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var col := PackedColorArray()
-	for lado: float in [1.0, -1.0]:
-		var antes := s
-		var za := 0.0
-		for k in range(1, anillos + 1):
-			var a := PI * 0.5 * k / anillos
-			var f := 1.0 - cos(a)
-			var z := medio * pow(sin(a), panza) * lado
-			var ahora := PackedVector2Array()
-			for i in n:
-				var c := medio_ + Vector2(clampf(s[i].x - medio_.x, -espina, espina), 0.0)
-				ahora.append(s[i].lerp(liso[i], minf(1.0, f * 2.4) * alisa).lerp(c, f))
-			for i in n:
-				var j := (i + 1) % n
-				var x := i if lado > 0.0 else j
-				var y := j if lado > 0.0 else i
-				t.append_array([_a3(antes[x], za), _a3(antes[y], za), _a3(ahora[y], z), _a3(antes[x], za), _a3(ahora[y], z), _a3(ahora[x], z)])
-				uv.append_array([antes[x], antes[y], ahora[y], antes[x], ahora[y], ahora[x]])
-				var pinta_ := cenefa if k == 1 and cenefa.a > 0.0 else tinte
-				col.append_array([pinta_, pinta_])
-			antes = ahora
-			za = z
-	return _funde(t, uv, donde, 0.25, col)
+	var centro := (bajo + alto) * 0.5
+	# hacia donde encoge cada punto del borde, y el borde sin picos
+	var lomo := PackedVector2Array()
+	var liso := s
+	for p in s:
+		lomo.append(Vector2(clampf(p.x, centro.x - espina, centro.x + espina), centro.y))
+	if alisa > 0.0:
+		liso = PackedVector2Array()
+		var w := maxi(1, n / 9)
+		var suma := Vector2.ZERO
+		for k in range(-w, w + 1):
+			suma += s[(k + n) % n]
+		for i in n:
+			liso.append(suma / (2.0 * w + 1.0))
+			suma += s[(i + w + 1) % n] - s[(i - w + n) % n]
+	# de la cara de atras a la de delante, pasando por el borde
+	var filas: Array[PackedVector3Array] = []
+	var telas: Array[PackedVector2Array] = []
+	for k in range(-anillos, anillos + 1):
+		var a := PI * 0.5 * absi(k) / anillos
+		var f := 1.0 - cos(a)
+		var z := medio * pow(sin(a), panza) * signi(k)
+		var g := minf(1.0, f * 2.4) * alisa
+		var fila := PackedVector3Array()
+		var tela_ := PackedVector2Array()
+		for i in n:
+			var p := s[i].lerp(liso[i], g).lerp(lomo[i], f)
+			tela_.append(p)
+			fila.append(Vector3(p.x, p.y, z))
+		filas.append(fila)
+		telas.append(tela_)
+	var bandas := [[0, filas.size() - 1, tinte]]
+	if cenefa.a > 0.0:
+		bandas = [[0, anillos - 1, tinte], [anillos - 1, anillos + 1, cenefa], [anillos + 1, filas.size() - 1, tinte]]
+	return _rejilla(filas, telas, true, false, donde, bandas)
 
 
 ## Placa recortada con los cantos comidos (Forjado.placa)
@@ -157,13 +157,41 @@ func calca(silueta: PackedVector2Array, donde := Transform3D()) -> SiestaMalla:
 		var q := [s[t[i]], s[t[i + 1]], s[t[i + 2]]]
 		var derecho: bool = (q[1] - q[0]).cross(q[2] - q[0]) > 0.0
 		for k: int in ([0, 2, 1] if derecho else [0, 1, 2]):
+			_i.append(_v.size())
 			_punto(donde * _a3(q[k], 0.0), donde.basis.z + Vector3.UP * 0.4, Color(tinte.r, tinte.g, tinte.b, 1.0), q[k])
 	return self
 
 
-## Perfil (radio, altura) que gira alrededor de Y (Forjado.torno)
+## Perfil (radio, altura) que gira alrededor de Y, de abajo arriba por fuera. Los cantos de mas de 40 grados se quedan vivos
 func torno(perfil: PackedVector2Array, donde := Transform3D(), lados := 16) -> SiestaMalla:
-	return _forjado(Forjado.new().torno("x", perfil, Transform3D(), lados), donde)
+	var m := perfil.size() - 1
+	var fuera := PackedVector2Array()           # normal de cada tramo del perfil
+	for i in m:
+		var d := perfil[i + 1] - perfil[i]
+		fuera.append(Vector2(d.y, -d.x).normalized())
+	var vuelta := PackedVector2Array()
+	for k in lados:
+		vuelta.append(Vector2.from_angle(TAU * k / lados))
+	var linea: Array[PackedVector2Array] = []   # por donde crece el contorno en cada punto
+	for i in m:
+		var de := (fuera[i] + fuera[i - 1]).normalized() if i > 0 else (Vector2(0.0, fuera[0].y) if perfil[0].x < 0.001 else fuera[0])
+		var hasta := (fuera[i] + fuera[i + 1]).normalized() if i < m - 1 else (Vector2(0.0, fuera[i].y) if perfil[m].x < 0.001 else fuera[i])
+		var luz0 := de if i > 0 and fuera[i].dot(fuera[i - 1]) > 0.76 else fuera[i]
+		var luz1 := hasta if i < m - 1 and fuera[i].dot(fuera[i + 1]) > 0.76 else fuera[i]
+		linea.append(PackedVector2Array([luz0, luz1, de, hasta]))
+	for tinta_: bool in [false, true]:
+		var c := Color(tinte.r, tinte.g, tinte.b, 0.0 if tinta_ else 1.0)
+		for i in m:
+			var base := _v.size()
+			for j in 2:
+				var p := perfil[i + j]
+				var n: Vector2 = linea[i][j + (2 if tinta_ else 0)]
+				for v in vuelta:
+					_punto(donde * Vector3(v.x * p.x, p.y, v.y * p.x), donde.basis * Vector3(v.x * n.x, n.y, v.y * n.x), c, Vector2(p.x, p.y))
+			for k in lados:
+				var k2 := (k + 1) % lados
+				_i.append_array([base + k, base + k2, base + lados + k2, base + k, base + lados + k2, base + lados + k] if not tinta_ else [base + k, base + lados + k2, base + k2, base + k, base + lados + k, base + lados + k2])
+	return self
 
 
 ## Rosquilla ovalada en el plano XY
@@ -200,42 +228,89 @@ func tubo(c: PackedVector3Array, radios: PackedFloat32Array, caras := 10, donde 
 ## Superficie a partir de filas de puntos del mismo tamano. vuelta: cada fila se cierra; cierra: la ultima fila enlaza con la primera.
 ## forro: metros hacia dentro a los que lleva otra cara por detras (una manta se ve por los dos lados). Vista desde fuera, la fila avanza en
 ## sentido contrario a las agujas y las filas van de abajo arriba
-func tela(filas: Array[PackedVector3Array], donde := Transform3D(), vuelta := true, cierra := false, forro := 0.0, metros := 1.0) -> SiestaMalla:
-	var t := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var nf := filas.size()
+func tela(filas: Array[PackedVector3Array], donde := Transform3D(), vuelta := true, cierra := false, forro := 0.0, metros := 1.0, vueltas := 1.0) -> SiestaMalla:
 	var nc := filas[0].size()
+	var telas: Array[PackedVector2Array] = []
 	var largo := 0.0
-	for i in (nf if cierra else nf - 1):
-		var a := filas[i]
-		var b := filas[(i + 1) % nf]
-		var paso := (a[0].distance_to(b[0]) + a[nc / 2].distance_to(b[nc / 2])) * 0.5 * metros
-		for k in (nc if vuelta else nc - 1):
-			var j := (k + 1) % nc
-			var u0 := float(k) / nc
-			var u1 := float(k + 1) / nc
-			t.append_array([a[k], a[j], b[j], a[k], b[j], b[k]])
-			uv.append_array([Vector2(u0, largo), Vector2(u1, largo), Vector2(u1, largo + paso), Vector2(u0, largo), Vector2(u1, largo + paso), Vector2(u0, largo + paso)])
-		largo += paso
-	_funde(t, uv, donde, 0.3)
-	if forro > 0.0:
-		# la cara de dentro, un poco mas oscura y metida: tapa por ese lado el contorno de la de fuera
-		var c := tinte
-		tinte = c.darkened(0.22)
-		var r := PackedVector3Array()
-		var ruv := PackedVector2Array()
-		for i in range(0, t.size(), 3):
-			r.append_array([t[i], t[i + 2], t[i + 1]])
-			ruv.append_array([uv[i], uv[i + 2], uv[i + 1]])
-		_funde(r, ruv, donde, 0.3, PackedColorArray(), false, forro)
-		tinte = c
-	return self
+	for i in filas.size():
+		if i > 0:
+			largo += (filas[i][0].distance_to(filas[i - 1][0]) + filas[i][nc / 2].distance_to(filas[i - 1][nc / 2])) * 0.5 * metros
+		var t := PackedVector2Array()
+		for k in nc:
+			t.append(Vector2(float(k) / nc * vueltas, largo))
+		telas.append(t)
+	return _rejilla(filas, telas, vuelta, cierra, donde, [[0, filas.size() - (0 if cierra else 1), tinte]], forro)
 
 
 # ---------------------------------------------------------------- por dentro
 
 static func _a3(p: Vector2, z: float) -> Vector3:
 	return Vector3(p.x, p.y, z)
+
+
+## Rejilla de puntos: `filas` van de un extremo al otro y cada una da la vuelta contra las agujas del reloj vista desde fuera. Cada punto se
+## guarda una vez (y otra para el contorno), con la normal sacada de sus vecinos: es rapido, y estas mallas se hacen en el telefono al cargar.
+## bandas: [fila, fila, color]. forro: metros hacia dentro de otra cara que mira al reves
+func _rejilla(filas: Array[PackedVector3Array], telas: Array[PackedVector2Array], vuelta: bool, cierra: bool, donde: Transform3D, bandas: Array, forro := 0.0) -> SiestaMalla:
+	var nf := filas.size()
+	var nc := filas[0].size()
+	var puntos: Array[PackedVector3Array] = []
+	var normales: Array[PackedVector3Array] = []
+	for i in nf:
+		var f := filas[i]
+		var sube := filas[(i + 1) % nf] if cierra or i < nf - 1 else f
+		var baja := filas[(i + nf - 1) % nf] if cierra or i > 0 else f
+		var ns := PackedVector3Array()
+		var centro := Vector3.INF
+		for k in nc:
+			var de := f[k - 1] if k > 0 else (f[nc - 1] if vuelta else f[0])
+			var a := f[k + 1] if k < nc - 1 else (f[0] if vuelta else f[k])
+			var n := (a - de).cross(sube[k] - baja[k])
+			if n.length_squared() < 1e-13:      # un polo, donde la fila entera es un punto: hacia fuera de la de al lado
+				if centro == Vector3.INF:
+					centro = Vector3.ZERO
+					for p in (baja if i == nf - 1 else sube):
+						centro += p / nc
+				n = f[k] - centro
+			ns.append((donde.basis * n).normalized())
+		normales.append(ns)
+		puntos.append(donde * f)
+	var cual := PackedVector2Array()
+	cual.resize(nc)
+	cual.fill(Vector2(dibujo, 0.0))
+	var gira := PackedFloat32Array()
+	for k in nc:
+		gira.append_array([eje.x, eje.y, eje.z, eje.w])
+	for b: Array in bandas:
+		for capa in (3 if forro > 0.0 else 2):      # cuerpo, contorno y forro
+			var color: Color = b[2]
+			color = color.darkened(0.22) if capa == 2 else color
+			color.a = 0.0 if capa == 1 else 1.0
+			var tintes := PackedColorArray()
+			tintes.resize(nc)
+			tintes.fill(color)
+			var base := _v.size()
+			var cuantas: int = b[1] - b[0] + (0 if cierra else 1)
+			for i in range(b[0], b[0] + cuantas):
+				if capa == 2:
+					for k in nc:
+						_v.append(puntos[i][k] - normales[i][k] * forro)
+						_n.append(-normales[i][k])
+				else:
+					_v.append_array(puntos[i])
+					_n.append_array(normales[i])
+				_c.append_array(tintes)
+				_uv.append_array(telas[i])
+				_uv2.append_array(cual)
+				_k.append_array(gira)
+			for i in (cuantas if cierra else cuantas - 1):
+				var x := base + i * nc
+				var y := base + ((i + 1) % cuantas) * nc
+				for k in (nc if vuelta else nc - 1):
+					var j := k + 1 if k < nc - 1 else 0
+					# Godot quiere las caras en el sentido de las agujas; el contorno y el forro, del reves
+					_i.append_array([x + k, y + j, x + j, x + k, y + k, y + j] if capa == 0 else [x + k, x + j, y + j, x + k, y + j, y + k])
+	return self
 
 
 func _forjado(f: Forjado, donde: Transform3D) -> SiestaMalla:
@@ -247,57 +322,12 @@ func _forjado(f: Forjado, donde: Transform3D) -> SiestaMalla:
 		var v: PackedVector3Array = c[0]
 		for i in range(0, v.size(), 3):
 			for k: int in [0, 1, 2]:
+				_i.append(_v.size())
 				_punto(donde * v[i + k], b * c[1][i + k], cara, Vector2(v[i + k].x, v[i + k].y))
 			for k: int in [0, 2, 1]:
 				var h := Vector3(c[2][(i + k) * 3], c[2][(i + k) * 3 + 1], c[2][(i + k) * 3 + 2])
+				_i.append(_v.size())
 				_punto(donde * v[i + k], b * h, borde, Vector2(v[i + k].x, v[i + k].y))
-	return self
-
-
-## Junta esos triangulos (en sentido contrario a las agujas vistos desde fuera). suave: coseno por debajo del cual se nota el canto
-func _funde(t: PackedVector3Array, uv: PackedVector2Array, donde: Transform3D, suave: float, colores := PackedColorArray(), con_tinta := true, mete := 0.0) -> SiestaMalla:
-	var vecinas := {}
-	var normal := PackedVector3Array()
-	var grande := PackedFloat32Array()
-	var id := PackedInt32Array()
-	var ids := {}
-	var caras := t.size() / 3
-	for f in caras:
-		var n := (t[f * 3 + 1] - t[f * 3]).cross(t[f * 3 + 2] - t[f * 3])
-		var g := n.length()
-		normal.append(n / g if g > 1e-9 else Vector3.ZERO)
-		grande.append(g)
-		for k in 3:
-			var q := Vector3i((t[f * 3 + k] * 4000.0).round())
-			if not ids.has(q):
-				ids[q] = ids.size()
-				vecinas[ids[q]] = PackedInt32Array()
-			var este: int = ids[q]
-			id.append(este)
-			if g > 1e-9:
-				vecinas[este].append(f)
-	for f in caras:
-		if grande[f] <= 1e-9:
-			continue
-		var c := colores[f] if not colores.is_empty() else tinte
-		var cara := Color(c.r, c.g, c.b, 1.0)
-		var borde := Color(c.r, c.g, c.b, 0.0)
-		var fuera := PackedVector3Array()
-		for k: int in [0, 2, 1]:      # Godot las quiere en el sentido de las agujas
-			var i := f * 3 + k
-			var s := Vector3.ZERO
-			var h := Vector3.ZERO
-			for o: int in vecinas[id[i]]:
-				h += normal[o]
-				if normal[o].dot(normal[f]) > suave:
-					s += normal[o] * grande[o]
-			s = s.normalized() if s.length_squared() > 1e-18 else normal[f]
-			fuera.append(h.normalized() if h.length_squared() > 1e-4 else normal[f])
-			_punto(donde * (t[i] + s * mete), donde.basis * s, cara, uv[i])
-		if con_tinta:
-			for k: int in [0, 2, 1]:  # del reves: 0, 1, 2
-				var i: int = f * 3 + [0, 2, 1][k]
-				_punto(donde * t[i], donde.basis * fuera[k], borde, uv[i])
 	return self
 
 
@@ -311,7 +341,7 @@ func _punto(p: Vector3, n: Vector3, c: Color, uv: Vector2) -> void:
 
 
 func triangulos() -> int:
-	return _v.size() / 3
+	return _i.size() / 3
 
 
 func malla() -> ArrayMesh:
@@ -323,6 +353,7 @@ func malla() -> ArrayMesh:
 	a[Mesh.ARRAY_TEX_UV] = _uv
 	a[Mesh.ARRAY_TEX_UV2] = _uv2
 	a[Mesh.ARRAY_CUSTOM0] = _k
+	a[Mesh.ARRAY_INDEX] = _i
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return m

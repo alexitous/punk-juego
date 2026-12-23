@@ -130,6 +130,7 @@ static func _esfera(m: SiestaMalla, donde: Vector3, r: float, s: float) -> void:
 		var b := TAU * (i + 1) / n
 		var p := [Vector2.ZERO, Vector2(cos(a), sin(a)), Vector2(cos(b), sin(b))]
 		for k: int in ([0, 2, 1] if s > 0.0 else [0, 1, 2]):
+			m._i.append(m._v.size())
 			m._punto(donde + Vector3(p[k].x * r, p[k].y * r, 0.0), Vector3(0, 0.25, s), SiestaMalla.CREMA, Vector2(p[k].x * s, p[k].y))
 
 
@@ -199,8 +200,5 @@ static func manta(estado: int) -> ArrayMesh:
 				# el angulo cero mira a +Z y avanza hacia +X: contra las agujas del reloj visto desde arriba
 				fila.append(Vector3(sin(a) * r, float(q[0]) - (float(q[5]) * cos(a) if q.size() > 5 else 0.0), cos(a) * r + float(q[4])))
 			filas.append(fila)
-		var m := SiestaMalla.new().pinta(SiestaMalla.LAVANDA, SiestaMalla.CUADROS).tela(filas, Transform3D(), false, false, 0.02, 3.3)
-		# los cuadros, del mismo ancho en toda la vuelta
-		for i in m._uv.size():
-			m._uv[i].x *= 11.0
+		var m := SiestaMalla.new().pinta(SiestaMalla.LAVANDA, SiestaMalla.CUADROS).tela(filas, Transform3D(), false, false, 0.02, 3.3, 11.0)
 		return m.malla())

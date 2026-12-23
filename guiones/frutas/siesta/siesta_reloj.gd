@@ -153,7 +153,12 @@ func _process(dt: float) -> void:
 	if fase == Fase.ROTO:
 		return
 	var q := _cuerpo.material_override as ShaderMaterial
-	(_suelo.material_override as ShaderMaterial).set_shader_parameter("avance", clampf(_t / (ANDA_T + TIEMBLA_T), 0.0, 1.0))
+	var qs := _suelo.material_override as ShaderMaterial
+	qs.set_shader_parameter("avance", clampf(_t / (ANDA_T + TIEMBLA_T), 0.0, 1.0))
+	# el circulo se abre mientras se aleja: de entrada taparia medio suelo alrededor de quien lo lanza
+	var r := RADIO * lerpf(0.36, 1.0, smoothstep(0.15, 1.15, _t))
+	_suelo.scale = Vector3(r, 1.0, r)
+	qs.set_shader_parameter("radio", r)
 	var quiere := SiestaMalla.de_lado(self, global_position, _va, 0.95)
 	_yaw = quiere if _yaw == INF else lerp_angle(_yaw, quiere, 1.0 - exp(-9.0 * dt))
 	var ciclo := _ido / PASO * PI

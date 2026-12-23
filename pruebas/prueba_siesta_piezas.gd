@@ -15,7 +15,7 @@ func _corre() -> void:
 	cam.current = true
 	var piezas := {"almohada": SiestaPiezas.almohada(), "pluma": SiestaPiezas.pluma(), "oveja": SiestaPiezas.oveja(), "valla": SiestaPiezas.valla(), "reloj": SiestaPiezas.reloj(), "gorro": SiestaPiezas.gorro(), "zeta": SiestaPiezas.zeta(), "aro": SiestaPiezas.aro(), "manta0": SiestaPiezas.manta(0), "manta1": SiestaPiezas.manta(1), "manta2": SiestaPiezas.manta(2), "manta3": SiestaPiezas.manta(3)}
 	for n: String in piezas:
-		print("OK    %s: %d triangulos con el contorno" % [n, (piezas[n] as ArrayMesh).surface_get_array_len(0) / 3])
+		print("OK    %s: %d triangulos con el contorno" % [n, (piezas[n] as ArrayMesh).surface_get_array_index_len(0) / 3])
 	var sueltas: Array[MeshInstance3D] = []
 	for n: String in piezas:
 		var p := SiestaMalla.nodo(piezas[n])
