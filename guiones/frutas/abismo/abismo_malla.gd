@@ -206,13 +206,13 @@ static func tentaculo() -> ArrayMesh:
 		for par: Array in [[0.0, 0.47], [0.05, 0.43], [0.12, 0.40], [0.20, 0.375], [0.28, 0.35], [0.36, 0.325], [0.44, 0.30], [0.52, 0.275], [0.60, 0.25], [0.68, 0.225], [0.76, 0.20], [0.83, 0.178], [0.89, 0.158], [0.94, 0.135], [0.98, 0.10], [1.0, 0.055]]:
 			q.append([par[0], par[1], float(par[1]) * 0.98, float(par[1]) * 0.90, 0.0])
 		m.cuerpo(q, LARGO_TENTACULO, 10)
-		for i in 9:
-			var s := 0.13 + 0.095 * i
+		for i in 8:
+			var s := 0.13 + 0.107 * i
 			var r := lerpf(0.385, 0.125, (s - 0.12) / 0.86)
 			for lado: float in [-1.0, 1.0]:
 				var a := 0.52 * lado
 				var d := Vector3(sin(a), 0.0, -cos(a))
-				m.boton(s + 0.018 * lado, LARGO_TENTACULO, d * r * 0.90, d, r * 0.46, r * 0.30, VIENTRE, Color(0.20, 0.42, 0.42), 7)
+				m.boton(s + 0.018 * lado, LARGO_TENTACULO, d * r * 0.90, d, r * 0.48, r * 0.30, VIENTRE, Color(0.20, 0.42, 0.42), 6)
 		_tentaculo = m.malla()
 	return _tentaculo
 

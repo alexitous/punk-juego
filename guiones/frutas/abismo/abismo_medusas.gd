@@ -9,12 +9,13 @@ const TOCA := 0.46             ## metros, ademas del cuerpo del rival, a los que
 const VIVE := 11.0
 const VE := 7.5                ## metros a los que persigue
 const SALE := 8.5              ## m/s al soltarla...
-const NADA := 3.3              ## ...y nadando, de media
+const NADA := 3.8              ## ...y nadando, de media
 const PULSO := 0.60            ## segundos entre una brazada y la siguiente
 const DANO := 10.0
 const FRENO := 0.5
 const FRENO_DURA := 1.2
-const FLOTA := 1.15            ## altura a la que se queda
+const FLOTA := 1.50            ## altura a la que se queda y a la que se acerca: por encima del hombro de quien las suelta
+const SEPARA := 1.25           ## metros que guardan entre ellas
 const ROMPE := 0.20
 const GRANDE := 1.12           ## talla: la malla mide 0,8 m de ancho
 
@@ -119,9 +120,16 @@ func _nada(m: Medusa, dt: float) -> void:
 		quiere = e.global_position - m.p
 		quiere.y = 0.0
 		quiere = quiere.normalized() * NADA * empuja
-		alto = e.global_position.y + e.alto * 0.62
+		var falta := Vector2(e.global_position.x - m.p.x, e.global_position.z - m.p.z).length()
+		alto = e.global_position.y + lerpf(e.alto * 0.62, FLOTA, smoothstep(0.8, 2.4, falta))
+	for o in todas:   # que no se amontonen
+		if o != m and o.rota < 0.0:
+			var hueco := Vector2(m.p.x - o.p.x, m.p.z - o.p.z)
+			if hueco.length() < SEPARA:
+				var h := (hueco.normalized() if hueco.length() > 0.02 else Vector2.from_angle(m.fase * TAU)) * 2.4 * (1.0 - hueco.length() / SEPARA)
+				quiere += Vector3(h.x, 0.0, h.y)
 	var y := m.v.y
-	m.v = m.v.lerp(quiere, 1.0 - exp(-(2.6 if m.edad < 0.55 else 5.5) * dt))
+	m.v = m.v.lerp(quiere, 1.0 - exp(-(3.4 if m.edad < 0.50 else 6.0) * dt))
 	m.v.y = lerpf(y, (alto - m.p.y) * 3.0, 1.0 - exp(-6.0 * dt))
 	var b := m.p + m.v * dt
 	if Barrera.detiene(get_tree(), m.p, b, GRUESO * 0.8, quien, 0.7, m.ficha) != null:

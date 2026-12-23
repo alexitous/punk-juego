@@ -5,9 +5,11 @@ extends Tecnica
 const ALCANCE := 12.0
 const OCUPA := 0.20            ## segundos sin poder hacer otra cosa
 const ESPERA := 0.16           ## y hasta la siguiente
+const ABRE := [0.52, -0.52, 0.24, -0.24, 0.0]   ## radianes a los que sale cada una: rodean, y asi no las tapa quien las suelta
 
 var banco: AbismoMedusas
 var _t := 0.0
+var _van := 0
 
 
 func _init() -> void:
@@ -32,9 +34,9 @@ func pulsa(quien: Luchador) -> void:
 		banco = AbismoMedusas.new()
 		banco.quien = j
 		j.get_parent().add_child(banco)
-	var derecha := Vector3(-hacia.z, 0.0, hacia.x)
-	var lado := 0.34 if banco.vivas() % 2 == 0 else -0.10
-	banco.suelta(j.global_position + Vector3.UP * 1.30 + hacia * 0.50 + derecha * lado, hacia + derecha * lado * 0.35 + Vector3.UP * 0.05)
+	var sale := hacia.rotated(Vector3.UP, -float(ABRE[_van % ABRE.size()]))
+	_van += 1
+	banco.suelta(j.global_position + Vector3.UP * 1.35 + hacia * 0.30 + sale * 0.35, sale + Vector3.UP * 0.06)
 
 
 func sigue(quien: Luchador, dt: float) -> void:

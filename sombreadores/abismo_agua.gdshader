@@ -22,7 +22,7 @@ void vertex() {
 	v_dir = normalize(VERTEX);
 	float t = TIME * deprisa;
 	float o = sin(v_dir.y * 4.2 + t * 4.3) * sin(v_dir.x * 3.6 - t * 3.1) + 0.6 * sin(v_dir.z * 6.0 + v_dir.y * 3.0 + t * 5.2);
-	VERTEX *= 1.0 + tiembla * o * 0.6 + rompe * 0.30;
+	VERTEX *= 1.0 + tiembla * o * 0.6 + rompe * 0.12;
 	NORMAL = normalize(NORMAL + tiembla * vec3(cos(v_dir.x * 3.6 - t * 3.1), cos(v_dir.y * 4.2 + t * 4.3), cos(v_dir.z * 6.0 + t * 5.2)) * 1.6);
 }
 
@@ -56,15 +56,15 @@ void fragment() {
 	a = max(a, brillo * 0.95);
 	c = mix(c, vec3(0.86, 1.0, 0.92), golpe * 0.75 * (1.0 - borde));
 	a = max(a, golpe * 0.72);
-	if (rompe > 0.0) {
-		float h = ruido(v_dir * 1.35) * 0.5 + 0.5;
-		float corte = rompe * 1.15;
+	if (rompe > 0.0) {   // se abre en agujeros que crecen y deja jirones
+		float h = ruido(v_dir * 2.3) * 0.42 + 0.5;
+		float corte = 0.12 + rompe * 0.95;
 		if (h < corte) {
 			discard;
 		}
-		float orilla = 1.0 - smoothstep(0.07, 0.10, h - corte);
-		c = mix(c, tinta, orilla);
-		a = max(a, orilla * 0.95);
+		c = mix(c, tinta, 1.0 - smoothstep(0.035, 0.055, h - corte));
+		c = mix(c, filo, step(0.055, h - corte) * 0.55);
+		a = max(a, 0.92);
 	}
 	ALBEDO = c;
 	ALPHA = clamp(a, 0.0, 1.0);

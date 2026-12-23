@@ -13,6 +13,7 @@ const SUELTA := 1.60            ## segundos preso
 const FLOTA := 0.45             ## lo que lo levanta
 const EMPUJE := 5.0
 const ROMPE := 0.30
+const ALEJA := 0.7              ## metros que se aparta la camara mientras lo aprieta
 
 var quien: Luchador
 var blanco: Luchador
@@ -30,6 +31,7 @@ var _golpe := 0.0
 var _radio := 0.12
 var _radio_fin := 1.0
 var _suelo_y := 0.0
+var _ladeada := false
 var _gota: MeshInstance3D
 var _piso: AbismoSuelo
 var _ficha: Choque.Ataque
@@ -44,7 +46,7 @@ func _ready() -> void:
 
 
 static func _agua() -> MeshInstance3D:
-	return AbismoMalla.agua({"espesa": 0.66, "corrientes": 1.0, "tiembla": 0.05})
+	return AbismoMalla.agua({"espesa": 0.72, "corrientes": 1.0, "tiembla": 0.05, "agua": Color(0.012, 0.125, 0.165)})
 
 
 func _physics_process(dt: float) -> void:
@@ -63,6 +65,8 @@ func _physics_process(dt: float) -> void:
 
 
 func _vuela(dt: float) -> void:
+	_ladeada = true
+	AbismoMira.pon(self, AbismoMira.de(quien), ALEJA)
 	if is_instance_valid(blanco) and blanco.en_pie() and not blanco.oculto:
 		var d := blanco.pecho() - global_position
 		hacia = hacia.lerp(d.normalized(), 1.0 - exp(-7.0 * dt)).normalized()
@@ -103,6 +107,8 @@ func _traga(e: Luchador) -> void:
 
 func _aprieta(dt: float) -> void:
 	_dentro += dt
+	_ladeada = true
+	AbismoMira.pon(self, AbismoMira.de(quien), ALEJA)
 	var e := preso
 	if e == null or not e.en_pie() or not e.preso:
 		_deshaz()
@@ -136,6 +142,9 @@ func _escupe() -> void:
 
 
 func _libra() -> void:
+	if _ladeada:
+		_ladeada = false
+		AbismoMira.quita(self, AbismoMira.de(quien))
 	var e := preso
 	if e != null and e.preso:
 		e.techo = INF

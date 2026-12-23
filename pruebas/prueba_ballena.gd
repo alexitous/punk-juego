@@ -110,6 +110,35 @@ func _corre() -> void:
 				await _foto("9_a_%d_m_cae" % roundi(lejos))
 		_comprueba("a %.1f m tambien cabe (%.0f %%)" % [lejos, peor * 100.0], peor > 0.9)
 		await _espera(40)
+	# un bot se la lanza a quien juega: tambien se tiene que ver entera, y la camara vuelve
+	a.global_position = Vector3(0, 0, 60)
+	j.vida = j.vida_maxima
+	var bot: Bot = juego._bot("abismo", Vector3(1.0, 0, -9.0))
+	bot.humano = null
+	bot.pelea = false
+	await _espera(40)
+	bot.presa = j
+	bot.camara.guinada = PI
+	bot.seleccion.elegido = j
+	bot.repertorio.lanza(bot.repertorio.fruta[4], bot)
+	w = bot.repertorio.fruta[4].ballena
+	peor = 1.0
+	alto = 0.0
+	for q in 190:
+		await _espera(1)
+		alto = maxf(alto, j.global_position.y)
+		if is_instance_valid(w):
+			peor = minf(peor, _cabe(w))
+		if q == 80:
+			await _foto("9_de_un_bot")
+		if q == 116:
+			await _foto("9_de_un_bot_cae")
+	_comprueba("la de un bot levanta a quien juega %.1f m, le quita %.0f y cabe (%.0f %%)" % [alto, j.vida_maxima - j.vida, peor * 100.0], alto > 1.2 and j.vida <= 50.0 and peor > 0.85)
+	await _espera(60)
+	_comprueba("y la camara vuelve a su sitio (%.2f, aleja %.1f)" % [juego.camara.cabeceo, juego.camara.aleja], absf(juego.camara.cabeceo - cab0) < 0.02 and _suelto())
+	juego.bots.erase(bot)
+	bot.queue_free()
+	await _espera(20)
 	# sin nadie, sale delante; y cambiar de fruta a medias
 	a.global_position = Vector3(0, 0, 60)
 	t.recarga = 0.0

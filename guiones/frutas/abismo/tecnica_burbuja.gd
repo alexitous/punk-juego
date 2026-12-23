@@ -16,6 +16,8 @@ var devuelto := 0.0            ## dano del ultimo reventon
 var _j: Jugador
 var _radio := 0.34             ## el del cuerpo, para devolverselo
 var _sale := -1.0              ## segundos desde que va a reventar
+var _aparte := 0.0             ## lo que tenia guardado cuando otra habilidad (la Pausa) ha puesto la cuenta a cero
+var _visto := 0.0
 var _ficha: Choque.Ataque
 
 
@@ -31,7 +33,9 @@ func pulsa(quien: Luchador) -> void:
 	_ficha = null
 	_radio = _j.radio
 	_j.retenido = 0.0
-	_pone()
+	_aparte = 0.0
+	_visto = 0.0
+	_pone(0.0)
 	_j.golpeado.connect(_le_dan)
 	_j.postura(true, ALEJA, "cruz")
 	burbuja = AbismoBurbuja.new()
@@ -39,14 +43,21 @@ func pulsa(quien: Luchador) -> void:
 	_j.get_parent().add_child(burbuja)
 
 
-## Dentro no pierde vida, no lo empujan y los golpes topan con la burbuja, no con su cuerpo
-func _pone() -> void:
+## Dentro no pierde vida, no lo empujan y los golpes topan con la burbuja, no con su cuerpo. crece: de 0 a 1 mientras se forma
+func _pone(crece := 1.0) -> void:
 	_j.retiene = true
 	_j.aplomo = 0.0
-	_j.radio = maxf(_radio, burbuja.radio() * 0.92) if is_instance_valid(burbuja) else _radio
+	_j.radio = lerpf(_radio, burbuja.radio() * 0.92, crece) if is_instance_valid(burbuja) else _radio
 
 
+func guardado() -> float:
+	return _aparte + _j.retenido
+
+
+## Llega antes de que se reste la vida: si otra habilidad ha quitado `retiene`, lo vuelve a poner a tiempo
 func _le_dan(cantidad: float, direccion: Vector3) -> void:
+	if _sale < 0.0:
+		_j.retiene = true
 	if cantidad > 0.0 and is_instance_valid(burbuja):
 		burbuja.golpea(direccion)
 
@@ -74,10 +85,13 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if not activa:
 		return
 	if _sale < 0.0:
-		_pone()   # otra habilidad puede haberselo quitado
+		if _j.retenido < _visto:
+			_aparte += _visto
+		_visto = _j.retenido
+		_pone(burbuja.crecida() if is_instance_valid(burbuja) else 0.0)
 		if is_instance_valid(burbuja):
-			burbuja.lleno = clampf(_j.retenido / CABE, 0.0, 1.0)
-		if _j.retenido >= CABE:
+			burbuja.lleno = clampf(guardado() / CABE, 0.0, 1.0)
+		if guardado() >= CABE:
 			_empieza()
 		return
 	_sale += dt
@@ -87,7 +101,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 
 
 func _revienta() -> void:
-	var cuanto := maxf(MINIMO, minf(_j.retenido, CABE) * DEVUELVE)
+	var cuanto := maxf(MINIMO, minf(guardado(), CABE) * DEVUELVE)
 	var bien := _ficha.ahora()
 	if not activa:   # lo acaban de anular
 		return

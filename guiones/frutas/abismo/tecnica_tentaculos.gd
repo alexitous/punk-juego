@@ -83,23 +83,24 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(l: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	# tres tentaculos que salen de un charco y se enroscan
+	# tres tentaculos que salen de un charco y se enroscan. Cada uno, un solo poligono: con el boton apagado no se notan los solapes
 	for k in 3:
-		var x: float = [-0.52, 0.02, 0.54][k]
 		var s: float = [-1.0, 1.0, 1.0][k]
 		var alto: float = [0.98, 1.34, 0.90][k]
-		var eje := PackedVector2Array()
 		var a := -PI * 0.5
-		var p := Vector2(x, 0.62)
+		var p := Vector2([-0.52, 0.02, 0.54][k], 0.50)
+		var izquierda := PackedVector2Array()
+		var derecha := PackedVector2Array()
 		for i in 15:
-			eje.append(p)
 			var u := i / 14.0
-			a += s * (0.02 + 0.62 * smoothstep(0.45, 1.0, u))
+			var n := Vector2.from_angle(a).orthogonal() * lerpf(0.16, 0.05, u)
+			izquierda.append(c + r * (p + n))
+			derecha.append(c + r * (p - n))
+			a += s * (0.02 + 0.50 * smoothstep(0.45, 1.0, u))
 			p += Vector2.from_angle(a) * alto / 14.0
-		for i in 14:
-			var g := lerpf(0.30, 0.09, i / 13.0)
-			l.draw_line(c + r * eje[i], c + r * eje[i + 1], col, r * g, true)
-			l.draw_circle(c + r * eje[i + 1], r * g * 0.5, col)
+		derecha.reverse()
+		izquierda.append_array(derecha)
+		l.draw_colored_polygon(izquierda, col)
 	var suelo := PackedVector2Array()
 	for i in 24:
 		var a := TAU * i / 24.0

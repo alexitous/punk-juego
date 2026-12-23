@@ -22,6 +22,7 @@ const DANO := 12.0
 const POR_RIVAL := 3
 const EMPUJE := 3.4
 const AVISA := 0.15            ## desde cuanto antes del golpe choca con otros ataques
+const ALEJA := 1.3             ## metros que se aparta la camara de quien los lanza: miden mas de cuatro
 const ALTO := 1.3              ## pies por encima de esto: el latigazo pasa por debajo
 
 enum { ESPERA, COGE, GOLPEA, TUMBADO, LEVANTA, HUNDIDO }
@@ -29,6 +30,7 @@ enum { ESPERA, COGE, GOLPEA, TUMBADO, LEVANTA, HUNDIDO }
 var quien: Luchador
 var golpes := {}               ## rival -> los que lleva
 var latigazos := 0
+var _mirando := false
 
 var _t := 0.0
 var _brazos: Array[Dictionary] = []
@@ -59,6 +61,11 @@ func _physics_process(dt: float) -> void:
 	if _t < 0.05:
 		_sacude(0.02, 0.4)
 	var acaba := _t > PRIMERO + DURA
+	if not acaba:
+		_mirando = true
+		AbismoMira.pon(self, AbismoMira.de(quien), ALEJA)
+	else:
+		_deja_mirar()
 	var quedan := 0
 	for b in _brazos:
 		b["t"] += dt
@@ -136,7 +143,7 @@ func _azota(b: Dictionary) -> void:
 	var punta := _punta(b)
 	latigazos += 1
 	var medio := base.lerp(punta, 0.62)
-	AbismoCorona.gotas(get_parent(), medio + Vector3.UP * 0.2, 5, 0.15, 4.2, 0.5)
+	AbismoCorona.lanza(get_parent(), medio, 1.05, 1.15, 0.50, 8.0, 0.14)
 	Efectos.aro(get_parent(), Vector3(medio.x, 0.0, medio.z), 1.7, AbismoMalla.PIEL.lightened(0.12), 0.36, 0.22)
 	_sacude(0.032, 0.22)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
@@ -166,6 +173,16 @@ func _pierde(b: Dictionary) -> void:
 	b["roto"] = true
 	_pasa(b, HUNDIDO)
 	AbismoCorona.gotas(get_parent(), global_position + b["base"] + Vector3.UP * 0.6, 7, 0.17, 3.6, 0.55)
+
+
+func _deja_mirar() -> void:
+	if _mirando:
+		_mirando = false
+		AbismoMira.quita(self, AbismoMira.de(quien))
+
+
+func _exit_tree() -> void:
+	_deja_mirar()
 
 
 func _sacude(fuerza: float, dura: float) -> void:

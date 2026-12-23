@@ -9,8 +9,9 @@ var dura := 0.9
 var _t := 0.0
 
 
-static func lanza(padre: Node, donde: Vector3, radio: float, alto: float, dura_ := 0.9, dedos := 11.0) -> void:
+static func lanza(padre: Node, donde: Vector3, radio: float, alto: float, dura_ := 0.9, dedos := 11.0, valle := 0.28) -> void:
 	var c := _hazla(radio, alto, dedos)
+	c.material_override.set_shader_parameter("valle", valle)
 	c.dura = dura_
 	c.position = (padre as Node3D).to_local(Vector3(donde.x, maxf(donde.y, 0.0), donde.z))
 	padre.add_child(c)

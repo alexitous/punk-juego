@@ -64,7 +64,7 @@ func _corre() -> void:
 		await _espera(5)
 	_repone(a, 5.0, -10.0)
 	await _pulsa(0)
-	for k in 130:
+	for k in 160:
 		a.global_position.x += 1.9 / 60.0
 		await _espera(1)
 		if a.vida < a.vida_maxima:

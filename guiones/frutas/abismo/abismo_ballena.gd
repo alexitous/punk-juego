@@ -18,17 +18,23 @@ const CUELGA := 0.14
 const CAE := 0.42
 const GOLPEA := SOMBRA + SALE + CUELGA + CAE
 const YACE := 0.42
-const HUNDE := 0.85
+const HUNDE := 0.95
 const TOCA := 0.08              ## segundos desde que sale hasta que da
 const AVISA := 0.18             ## desde cuanto antes choca con otros ataques
 const CHARCO := 4.9
 const PUNTOS := 12
 const MEDIO := 10               ## de los 22 tramos finos: por donde gira
-const ALTA := 7.6               ## metros que hay que ver por encima del suelo...
-const ANCHA := 5.6              ## ...y a cada lado
-const MARGEN := 0.035           ## radianes que sobran arriba
-const CABECEO := 0.03           ## la camara mira casi de frente
+const ALTA := 7.3               ## metros que hay que ver por encima del suelo...
+const ANCHA := 5.6              ## ...y a cada lado cuando cae
+const ANCHA_SALE := 3.6         ## mientras sube es mas estrecha: en vertical, la camara se acerca y luego recula con la caida
+const MARGEN := 0.030           ## radianes que sobran arriba
+const CABECEO := -0.05          ## al salir, la camara mira un poco hacia arriba: impone mas y cabe desde mas cerca
+const LEVANTA_OJOS := 0.24      ## segundos antes de salir en que empieza a mirar arriba
+const LADEA := 1.5              ## metros que se aparta, para que quien la lanza no la tape
+const LADEA_VERTICAL := 1.3     ## con la pantalla en vertical la camara solo aplica la tercera parte
 const CERCA := 15.0             ## a quien este mas lejos no se le toca la camara
+
+static var _manda: AbismoBallena  ## la que mueve la camara
 
 var quien: Luchador
 var blanco: Luchador
@@ -46,8 +52,7 @@ var _q: ShaderMaterial
 var _ficha: Choque.Ataque
 var _giro := 0.0
 var _camara: CamaraTercera
-var _aleja := 0.0
-var _mio := NAN                 ## cabeceo que ha puesto ella
+var _mio := 0.0                 ## cabeceo que ha puesto ella
 var _suyo := 0.0                ## y el que tenia
 
 
@@ -100,7 +105,7 @@ func _sacude(fuerza: float, dura: float) -> void:
 
 
 func centro() -> Vector3:
-	return global_position + _cae * 0.4
+	return global_position + _cae * 0.6
 
 
 func _physics_process(dt: float) -> void:
@@ -161,10 +166,10 @@ func _aplasta() -> void:
 	var c := centro()
 	_sacude(0.17, 0.65)
 	var mundo := get_parent()
-	AbismoCorona.lanza(mundo, c, 5.4, 3.6, 1.05, 15.0)
+	AbismoCorona.lanza(mundo, c, 5.6, 3.2, 1.05, 14.0, 0.07)
 	Efectos.aro(mundo, Vector3(c.x, 0.0, c.z), RADIO + 1.6, AbismoMalla.PIEL.lightened(0.12), 0.55, 0.22)
-	for s: float in [-1.0, 0.0, 1.0]:
-		AbismoCorona.gotas(mundo, c + _cae * 2.6 * s + Vector3.UP * 0.5, 7, 0.26, 7.5, 0.8)
+	for s: float in [-1.0, 1.0]:
+		AbismoCorona.gotas(mundo, c + _cae * 2.2 * s + Vector3.UP * 0.5, 9, 0.26, 7.5, 0.8)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if not _alcanza(e, c, RADIO):
@@ -194,44 +199,45 @@ func _necesita(c: CamaraTercera) -> float:
 	var lejos := maxf(0.0, d.dot(frente))
 	var lado := absf(d.dot(frente.cross(Vector3.UP)))
 	var por_alto := (ALTA - CamaraTercera.ALTURA) / tan(medio - CABECEO - MARGEN) - lejos
-	var por_ancho := (ANCHA + lado) / (tan(medio) * p.x / maxf(1.0, p.y)) - lejos
+	var ancha := ANCHA if _t > SOMBRA + SALE * 0.75 else ANCHA_SALE
+	var por_ancho := (ancha + lado) / (tan(medio) * p.x / maxf(1.0, p.y)) - lejos
 	var falta := maxf(por_alto, por_ancho)
 	return (falta - c.distancia * 1.25) / 2.05 if p.x < p.y else falta - c.distancia
 
 
+## Una sola manda en la camara: con dos a la vez, cada una tomaria lo que hace la otra por el dedo de quien juega
 func _encuadra(dt: float) -> void:
 	var c := _camara
-	if c == null or not is_instance_valid(c) or c is CamaraBot or not is_instance_valid(c.objetivo):
+	if c == null or not is_instance_valid(c) or c is CamaraBot or not is_instance_valid(c.objetivo) or (is_instance_valid(_manda) and _manda != self):
 		return
-	var fin := _t > GOLPEA + YACE + HUNDE * 0.35 or parada
-	if is_nan(_mio):
+	var fin := _t > GOLPEA + YACE + HUNDE * 0.45 or parada
+	if _manda == null:
 		if fin or c.objetivo.global_position.distance_to(global_position) > CERCA:
 			return
+		_manda = self
 		_mio = c.cabeceo
 		_suyo = c.cabeceo
 	_suyo = clampf(_suyo + c.cabeceo - _mio, CamaraTercera.CABECEO_MIN, CamaraTercera.CABECEO_MAX)   # lo que haya movido el dedo
 	if fin:
-		_devuelve_camara(1.0 - exp(-5.0 * dt))
+		AbismoMira.quita(self, c)
+		c.cabeceo = lerpf(c.cabeceo, _suyo, 1.0 - exp(-5.0 * dt))
+		_mio = c.cabeceo
 		return
-	_aleja = clampf(_necesita(c), 0.0, 9.0)
-	c.aleja = maxf(c.aleja, _aleja)
-	c.cabeceo = lerpf(c.cabeceo, minf(CABECEO, _suyo), 1.0 - exp(-6.0 * dt))
-	_mio = c.cabeceo
-
-
-func _devuelve_camara(k: float) -> void:
-	var c := _camara
-	if is_nan(_mio) or c == null or not is_instance_valid(c):
-		return
-	if _aleja > 0.0 and is_equal_approx(c.aleja, _aleja):
-		c.aleja = 0.0
-	_aleja = 0.0
-	c.cabeceo = lerpf(c.cabeceo, _suyo, k)
+	var p := get_viewport().get_visible_rect().size
+	var derecha := Vector3(cos(c.guinada), 0.0, -sin(c.guinada))
+	AbismoMira.pon(self, c, clampf(_necesita(c), 0.0, 9.0), (LADEA if p.x >= p.y else LADEA_VERTICAL) * (1.0 if _cae.dot(derecha) > 0.0 else -1.0))
+	# la sombra se ve desde arriba; al salir se levanta la vista y al caer vuelve a bajar con ella
+	var arriba := _t > SOMBRA - LEVANTA_OJOS and _t < SOMBRA + SALE + CUELGA + CAE * 0.45
+	c.cabeceo = lerpf(c.cabeceo, minf(CABECEO, _suyo) if arriba else _suyo, 1.0 - exp(-(11.0 if arriba else 5.0) * dt))
 	_mio = c.cabeceo
 
 
 func _exit_tree() -> void:
-	_devuelve_camara(1.0)
+	if _manda == self:
+		_manda = null
+		if is_instance_valid(_camara):
+			AbismoMira.quita(self, _camara)
+			_camara.cabeceo = _suyo
 
 
 # ---------------------------------------------------------------- dibujo
@@ -242,14 +248,15 @@ func _process(_dt: float) -> void:
 
 func _pinta() -> void:
 	var fin := maxf(0.0, _t - GOLPEA - YACE)
-	var cierra := smoothstep(0.35, 1.0, fin / HUNDE)
+	var cierra := smoothstep(0.50, 1.0, fin / HUNDE)
 	if parada:
 		cierra = clampf((_t - float(_hecho["parada"])) / 0.7, 0.0, 1.0)
 	var u := clampf(_t / SOMBRA, 0.0, 1.0)
 	_suelo.abre = lerpf(0.22, 1.0, 1.0 - pow(1.0 - u, 2.0)) * (1.0 - cierra)
 	_suelo.pon("hondo", lerpf(0.55, 0.92, u))
 	_suelo.pon("bicho", lerpf(0.22, 0.98, u * u) * float(_t < SOMBRA + 0.05))
-	_suelo.pon("rumbo", _giro + 2.4 * u)
+	# nada en la direccion en que va a caer: quien se fija ya sabe hacia donde
+	_suelo.pon("rumbo", -PI * 0.5 - atan2(_cae.z, _cae.x) + 0.30 * sin(_giro + 4.0 * u))
 	_suelo.pon("onda", clampf((_t - GOLPEA) / 0.6, 0.0, 1.0) if _t > GOLPEA and _t < GOLPEA + 0.6 else 0.0)
 	_cuerpo.visible = _t > SOMBRA - 0.02 and not (parada and cierra > 0.5)
 	if _cuerpo.visible:
@@ -277,7 +284,7 @@ func _dobla() -> void:
 		var u := (s - SALE) / (CUELGA + CAE)
 		var v := pow(u, 2.3)
 		y = 2.55 + 0.45 * sin(minf(u * 2.2, PI)) - 1.85 * v
-		x = lerpf(-0.55, 0.45, v)
+		x = lerpf(-0.55, 1.05, v)
 		a = lerpf(0.06, PI * 0.5, v)
 		arco = 0.10 + 0.42 * sin(u * PI) * (1.0 - 0.3 * u) - 0.10 * u
 		ladeo = lerpf(0.62, 1.02, smoothstep(0.2, 1.0, u))
@@ -285,8 +292,8 @@ func _dobla() -> void:
 	else:
 		var q := s - SALE - CUELGA - CAE
 		var h := clampf((q - YACE) / HUNDE, 0.0, 1.0)
-		y = 0.70 + 0.34 * exp(-q * 7.0) * sin(q * 17.0) - 3.2 * h * h
-		x = 0.45
+		y = 0.70 + 0.34 * exp(-q * 7.0) * sin(q * 17.0) - 5.2 * h * h
+		x = 1.05
 		a = PI * 0.5 - 0.10 * h
 		arco = -0.16 * exp(-q * 6.0) * cos(q * 15.0) + 0.34 * h
 		ladeo = 1.02

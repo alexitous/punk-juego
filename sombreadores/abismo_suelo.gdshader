@@ -46,14 +46,14 @@ void fragment() {
 	float dentro = 1.0 - smoothstep(R - w, R, r);
 	float fuera = 1.0 - smoothstep(R + 0.055, R + 0.055 + w, r);
 	float cinta = 1.0 - smoothstep(0.045, 0.045 + w, abs(r - (R - 0.12)));
-	vec3 c = agua;
+	vec3 c = bicho > 0.001 ? mix(agua, clara, 0.85) * 1.12 : agua;      // con la ballena debajo el agua clarea, para que se recorte
 	// ondas que van hacia fuera
 	float o = fract(r * 0.62 - TIME * 0.55);
 	float ola = smoothstep(0.0, 0.03, o) * (1.0 - smoothstep(0.16, 0.19, o)) * smoothstep(0.10, 0.35, r / max(R, 0.01));
-	c = mix(c, clara, ola * 0.85);
+	c = mix(c, clara * (bicho > 0.001 ? 1.45 : 1.0), ola * 0.85);
 	if (bicho > 0.001) {
 		float d = silueta(gira(p, rumbo) / bicho) * bicho;
-		c = mix(c, clara * 1.25, 1.0 - smoothstep(0.16, 0.16 + w, d));
+		c = mix(c, filo * 0.80, 1.0 - smoothstep(0.10, 0.10 + w, d));
 		c = mix(c, tinta, 1.0 - smoothstep(0.0, w, d));
 	}
 	float golpea = 1.0 - smoothstep(0.10, 0.10 + w, abs(r - R * onda));

@@ -8,7 +8,7 @@ const RADIO_LLENA := 1.75      ## ...y a punto de reventar
 const CENTRO := 0.98
 const NACE := 0.22
 const ENCOGE := 0.15           ## antes de reventar coge impulso
-const ROMPE := 0.26
+const ROMPE := 0.22
 const VACIA := Color(0.24, 0.62, 0.60)
 const LLENA := Color(0.02, 0.17, 0.22)
 
@@ -44,6 +44,10 @@ func radio() -> float:
 	return lerpf(RADIO, RADIO_LLENA, _hincha)
 
 
+func crecida() -> float:
+	return clampf(_edad / NACE, 0.0, 1.0)
+
+
 ## Le acaban de dar: `direccion`, hacia donde iba el golpe
 func golpea(direccion: Vector3) -> void:
 	_golpe = 1.0
@@ -62,8 +66,8 @@ func encoge() -> void:
 func revienta(bien: bool) -> void:
 	_fin = 0.0
 	if bien:
-		AbismoCorona.lanza(get_parent(), global_position, lerpf(2.7, 3.4, lleno), lerpf(1.7, 2.7, lleno), 0.75, 12.0)
-	AbismoCorona.gotas(get_parent(), global_position + Vector3.UP * CENTRO, 14 if bien else 7, 0.17, 6.0 if bien else 3.0, 0.6)
+		AbismoCorona.lanza(get_parent(), global_position, lerpf(2.6, 3.1, lleno), lerpf(0.95, 1.35, lleno), 0.70, 13.0, 0.16)
+	AbismoCorona.gotas(get_parent(), global_position + Vector3.UP * CENTRO, 12 if bien else 7, 0.13, 6.5 if bien else 3.0, 0.55)
 
 
 ## Echa fuera a los rivales sin dar tirones
@@ -118,7 +122,7 @@ func _pinta() -> void:
 	var nervios := smoothstep(0.60, 1.0, lleno)
 	r *= 1.0 + 0.022 * nervios * sin(_edad * 46.0)
 	if _fin >= 0.0:
-		r *= 1.0 + 1.1 * (1.0 - pow(1.0 - clampf(_fin / ROMPE, 0.0, 1.0), 2.0))
+		r *= 1.0 + 0.45 * (1.0 - pow(1.0 - clampf(_fin / ROMPE, 0.0, 1.0), 2.0))
 	_gota.scale = e * maxf(r, 0.01)
 	_gota.position.y = maxf(CENTRO, r * 0.86)
 	_gota.visible = _fin < ROMPE

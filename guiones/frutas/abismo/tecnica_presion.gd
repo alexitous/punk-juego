@@ -48,8 +48,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		gota = AbismoPresion.new()
 		gota.quien = j
 		gota.blanco = _blanco if is_instance_valid(_blanco) else null
-		gota.hacia = frente
-		gota.position = j.global_position + Vector3.UP * 1.45 + frente * 0.65
+		gota.hacia = (frente + Vector3.UP * 0.55).normalized()   # sale por encima de la cabeza y baja hacia el: recta, la taparia quien la lanza
+		gota.position = j.global_position + Vector3.UP * 2.35 + frente * 0.35
 		j.get_parent().add_child(gota)
 	elif _t >= ACABA:
 		activa = false
