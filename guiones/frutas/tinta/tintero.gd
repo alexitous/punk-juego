@@ -188,6 +188,13 @@ static func joystick(j: Jugador) -> Vector3:
 	return Vector3(v.x, 0.0, v.y).normalized().rotated(Vector3.UP, j.camara.guinada) if v.length() > 0.0 else Vector3.ZERO
 
 
+## Oscurece el cuerpo del personaje como si estuviera empapado en tinta: 0, nada; 1, del todo
+static func tizna(j: Jugador, cuanto: float) -> void:
+	var c := Color.WHITE.lerp(Color(0.34, 0.32, 0.56), clampf(cuanto, 0.0, 1.0))
+	for p in j._pinturas:
+		p.set_shader_parameter("tinte", c)
+
+
 # --- iconos ---
 
 ## Pincelada en arco: empieza gruesa y redonda y acaba en hebras

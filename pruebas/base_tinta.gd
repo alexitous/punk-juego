@@ -1,8 +1,22 @@
 extends "res://pruebas/base_prueba.gd"
 ## Lo que comparten las pruebas de la fruta Tinta: la escena preparada, toques en los huecos y recuento de lo que queda puesto.
 
+## Muro de prueba: un plano que corta todo lo que lo cruza entre x0 y x1
+class Tapia extends Barrera:
+	var z := 0.0
+	var x0 := -99.0
+	var x1 := 99.0
+
+	func corta(de: Vector3, a: Vector3, _radio: float) -> Dictionary:
+		if (de.z - z) * (a.z - z) > 0.0 or is_equal_approx(de.z, a.z):
+			return {}
+		var p := de.lerp(a, (z - de.z) / (a.z - de.z))
+		return {"punto": p, "normal": Vector3.BACK} if p.x > x0 and p.x < x1 else {}
+
+
 var j: Jugador
 var b: Botonera
+var _joy := Vector2.ZERO
 
 
 ## Fruta puesta, los dos enemigos de siempre lejos y congelados, y el personaje de espaldas a la camara
@@ -42,6 +56,27 @@ func _tap(i: int, cuadros := 3) -> void:
 	await _espera(cuadros)
 	_sube(i)
 	await _espera(1)
+
+
+## Pulgar izquierdo: empuja el joystick hacia ese lado (y negativa: adelante). Con cero, lo suelta
+func _joystick(hacia: Vector2) -> void:
+	var c := Vector2(210.0, b.size.y - 200.0)
+	if hacia == Vector2.ZERO:
+		_toca(0, c + _joy, false)
+	else:
+		_toca(0, c, true)
+		await _mueve(0, c, c + hacia, 3)
+	_joy = hacia
+
+
+func _tapia(e: Luchador, z: float, x0 := -99.0, x1 := 99.0) -> Tapia:
+	var t := Tapia.new()
+	t.duenno = e
+	t.z = z
+	t.x0 = x0
+	t.x1 = x1
+	juego.add_child(t)
+	return t
 
 
 ## Enemigo quieto delante, a esos metros
