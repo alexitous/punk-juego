@@ -125,8 +125,8 @@ static func abanico() -> ArrayMesh:
 		var f := PliegoPapel.new()
 		var punto := func(i: int, r: float) -> Vector3:
 			var a := -PI * 0.5 + PI * i / VARILLAS
-			var onda := (0.035 + 0.075 * r / ABANICO) * (1.0 if i % 2 == 0 else -1.0)
-			return Vector3(sin(a) * r, (r - EMPIEZA) * 0.34 + onda, cos(a) * r)
+			var pliegue := (0.035 + 0.075 * r / ABANICO) * (1.0 if i % 2 == 0 else -1.0)
+			return Vector3(sin(a) * r, (r - EMPIEZA) * 0.34 + pliegue, cos(a) * r)
 		var varilla := []
 		for i in VARILLAS:
 			# las cañas asoman por dentro; luego el papel, y una cenefa en el borde
@@ -297,7 +297,7 @@ static func _tigre_cuerpo(f: PliegoPapel) -> void:
 		f.cara([lomo[i], flanco[i + 1], lomo[i + 1]])
 		f.cara([flanco[i], panza[i], panza[i + 1]])
 		f.cara([flanco[i], panza[i + 1], flanco[i + 1]])
-		f.cara([panza[i], panza[i + 1], f._al_otro_lado(panza[i + 1]), f._al_otro_lado(panza[i])], PliegoPapel.CREMA, Vector3.DOWN)
+		f.cara([panza[i], panza[i + 1], PliegoPapel._al_otro_lado(panza[i + 1]), PliegoPapel._al_otro_lado(panza[i])], PliegoPapel.CREMA, Vector3.DOWN)
 		# rayas: cuñas que bajan del lomo y otras que suben de la panza
 		f.marca(lomo[i], flanco[i + 1], lomo[i + 1], [Vector3(0.86, 0.0, 0.14), Vector3(0.52, 0.0, 0.48), Vector3(0.30, 0.62, 0.08)], PliegoPapel.NOCHE)
 		f.marca(lomo[i], flanco[i + 1], lomo[i + 1], [Vector3(0.36, 0.0, 0.64), Vector3(0.10, 0.0, 0.90), Vector3(0.02, 0.86, 0.12)], PliegoPapel.NOCHE)
@@ -307,8 +307,8 @@ static func _tigre_cuerpo(f: PliegoPapel) -> void:
 	f.cara([lomo[0], flanco[0], panza[0]], PliegoPapel.BERMELLON, Vector3(0.3, 0.0, -1.0))
 	f.cara([lomo[4], flanco[4], panza[4]], PliegoPapel.CREMA, Vector3(0.3, 0.0, 1.0))
 	f.espejo = false
-	f.cara([lomo[0], panza[0], f._al_otro_lado(panza[0])], PliegoPapel.CREMA, Vector3.FORWARD)
-	f.cara([lomo[4], panza[4], f._al_otro_lado(panza[4])], PliegoPapel.CREMA, Vector3.BACK)
+	f.cara([lomo[0], panza[0], PliegoPapel._al_otro_lado(panza[0])], PliegoPapel.CREMA, Vector3.FORWARD)
+	f.cara([lomo[4], panza[4], PliegoPapel._al_otro_lado(panza[4])], PliegoPapel.CREMA, Vector3.BACK)
 	f.espejo = true
 
 
@@ -392,8 +392,8 @@ static func _tigre_cabeza(f: PliegoPapel) -> void:
 	f.cara([cogote, nuca, carrillo])
 	f.cara([carrillo, nuca, papada])
 	f.espejo = false   # el centro de la nuca y el cuello por debajo: sin ellos se ve el fondo cuando ruge
-	f.cara([cogote, nuca, f._al_otro_lado(nuca)], PliegoPapel.BERMELLON, Vector3.FORWARD)
-	f.cara([nuca, papada, f._al_otro_lado(papada), f._al_otro_lado(nuca)], PliegoPapel.CREMA, Vector3.DOWN)
+	f.cara([cogote, nuca, PliegoPapel._al_otro_lado(nuca)], PliegoPapel.BERMELLON, Vector3.FORWARD)
+	f.cara([nuca, papada, PliegoPapel._al_otro_lado(papada), PliegoPapel._al_otro_lado(nuca)], PliegoPapel.CREMA, Vector3.DOWN)
 	f.espejo = true
 	# el cielo de la boca
 	f.cara([labio, belfo, comisura, Vector3(0.0, 2.12, 1.60)], PliegoPapel.BOCA, Vector3.DOWN)
@@ -430,11 +430,11 @@ static func _tigre_cabeza(f: PliegoPapel) -> void:
 	var labio_bajo := Vector3(0.20, 2.02, 2.10)
 	var menton := Vector3(0.13, 1.78, 2.02)
 	var garganta := Vector3(0.24, 1.78, 1.40)
-	f.cara([bisagra, labio_bajo, f._al_otro_lado(labio_bajo), f._al_otro_lado(bisagra)], PliegoPapel.BOCA, Vector3.UP)
+	f.cara([bisagra, labio_bajo, PliegoPapel._al_otro_lado(labio_bajo), PliegoPapel._al_otro_lado(bisagra)], PliegoPapel.BOCA, Vector3.UP)
 	f.cara([Vector3(0.0, 2.06, 1.58), Vector3(0.13, 2.05, 1.62), Vector3(0.11, 2.07, 1.96), Vector3(0.0, 2.10, 2.04)], PliegoPapel.BERMELLON, Vector3.UP)
 	f.cara([bisagra, garganta, menton, labio_bajo], PliegoPapel.CREMA)
-	f.cara([labio_bajo, menton, f._al_otro_lado(menton), f._al_otro_lado(labio_bajo)], PliegoPapel.CREMA, Vector3.BACK)
-	f.cara([garganta, menton, f._al_otro_lado(menton), f._al_otro_lado(garganta)], PliegoPapel.CREMA, Vector3.DOWN)
+	f.cara([labio_bajo, menton, PliegoPapel._al_otro_lado(menton), PliegoPapel._al_otro_lado(labio_bajo)], PliegoPapel.CREMA, Vector3.BACK)
+	f.cara([garganta, menton, PliegoPapel._al_otro_lado(menton), PliegoPapel._al_otro_lado(garganta)], PliegoPapel.CREMA, Vector3.DOWN)
 	f.cara([Vector3(0.09, 2.02, 2.11), Vector3(0.21, 2.02, 2.06), Vector3(0.15, 2.28, 2.10)], PliegoPapel.CREMA, Vector3(0.4, 0.0, 1.0))
 
 

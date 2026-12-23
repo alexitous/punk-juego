@@ -64,7 +64,6 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if not activa:
 		return
 	var j := quien as Jugador
-	var antes := _borde(_t)
 	_t += dt
 	var ahora := _borde(_t)
 	if is_instance_valid(_abanico):
@@ -75,7 +74,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_ficha.arco(j.global_position, _dir, ALCANCE + 0.25, 0.0, 2.6)
 		if not Choque.activo:
 			_devuelve_todos(j)
-		_barre(j, antes, ahora)
+		_barre(j, ahora)
 	if _t >= SALE + ABRE + AGUANTA + CIERRA + 0.04:
 		_acaba()
 
@@ -87,7 +86,7 @@ func _borde(t: float) -> float:
 
 
 ## Da a los que acaba de pasar por encima
-func _barre(j: Jugador, antes: float, ahora: float) -> void:
+func _barre(j: Jugador, ahora: float) -> void:
 	if _t < SALE:
 		return
 	for e in PliegoPapel.rivales(j):
