@@ -10,6 +10,7 @@ const DANO := 46.0
 const LEVANTA := 8.4            ## m/s hacia arriba
 const APARTA := 6.0             ## y de lado, para que no quede dentro de la ballena
 const EMPUJE := 8.5
+const DEBAJO := 1.7             ## metros a cada lado de su eje en que, ademas, aplasta
 const SIGUE := 0.60             ## segundos en que la sombra persigue al rival...
 const NADA := 3.6               ## ...a esta velocidad: andando no se escapa, corriendo si
 const SOMBRA := 0.95            ## cuando sale
@@ -179,6 +180,8 @@ func _aplasta() -> void:
 		d.y = 0.0
 		e.recibe(DANO, d if d.length() > 0.1 else _ojo, EMPUJE)
 		e.aturde(0.7)
+		if absf(d.dot(_cae)) < AbismoMalla.LARGO_BALLENA * 0.5 and absf(d.dot(_ojo)) < DEBAJO:
+			e.chafa(Vector3(1.35, 0.30, 1.35), 0.30)
 
 
 ## Un ataque mas fuerte la devuelve al fondo
@@ -210,7 +213,7 @@ func _encuadra(dt: float) -> void:
 	var c := _camara
 	if c == null or not is_instance_valid(c) or c is CamaraBot or not is_instance_valid(c.objetivo) or (is_instance_valid(_manda) and _manda != self):
 		return
-	var fin := _t > GOLPEA + YACE + HUNDE * 0.45 or parada
+	var fin := _t > GOLPEA + YACE + HUNDE * 0.72 or parada
 	if _manda == null:
 		if fin or c.objetivo.global_position.distance_to(global_position) > CERCA:
 			return

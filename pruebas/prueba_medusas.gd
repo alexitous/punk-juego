@@ -80,6 +80,16 @@ func _corre() -> void:
 	_comprueba("una barrera la para (%d)" % m.paradas, a.vida == a.vida_maxima and m.paradas >= 1)
 	m.deshace()
 	await _espera(40)
+	# una pared del escenario
+	_repone(a, 4.6)
+	var pared := _pared(3.0)
+	await _espera(5)
+	await _pulsa(0)
+	await _espera(110)
+	_comprueba("no atraviesa las paredes", a.vida == a.vida_maxima)
+	pared.queue_free()
+	await _espera(80)
+	_comprueba("y al quitarla sigue su camino", a.vida < a.vida_maxima)
 	# mientras sale no se lanza otra; y al cabo de un rato se deshacen solas
 	a.global_position = Vector3(0, 0, 60)
 	await _pulsa(0, 2)

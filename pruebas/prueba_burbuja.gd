@@ -51,7 +51,7 @@ func _corre() -> void:
 	await _mueve(0, joy, joy + Vector2(0, 100), 5)
 	await _espera(40)
 	_toca(0, joy, false)
-	_comprueba("se anda con ella (%.1f m)" % p0.distance_to(j.global_position), p0.distance_to(j.global_position) > 0.8 and t.activa)
+	_comprueba("se anda con ella (%.1f m), flotando a %.2f" % [p0.distance_to(j.global_position), j._modelo.position.y], p0.distance_to(j.global_position) > 0.8 and t.activa and j._modelo.position.y > 0.15)
 	a.vida = a.vida_maxima
 	a.global_position = j.global_position + Vector3(0, 0, -3.0)
 	a.reset_physics_interpolation()
@@ -76,7 +76,7 @@ func _corre() -> void:
 	_comprueba("al llenarse revienta sola, con 35 (%.0f)" % (a.vida_maxima - a.vida), not t.activa and is_equal_approx(a.vida, 45.0) and _libre(j))
 	_toca(1, b.centro(3), false)
 	await _espera(80)
-	_comprueba("y no deja nada", _restos().is_empty() and _suelto())
+	_comprueba("y no deja nada", _restos().is_empty() and _suelto() and j._modelo.position.y == 0.0 and j._aire_meta == 0.0)
 	# de verdad: el pegador y las bolas del lanzador
 	t.recarga = 0.0
 	j.vida = j.vida_maxima

@@ -85,6 +85,18 @@ func _domo_de(e: Luchador) -> Domo:
 	return d
 
 
+## Una pared del escenario, de cinco metros, a esa distancia por delante
+func _pared(lejos: float) -> StaticBody3D:
+	var p := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	f.shape = BoxShape3D.new()
+	(f.shape as BoxShape3D).size = Vector3(5.0, 5.0, 0.4)
+	p.add_child(f)
+	p.position = _sitio(lejos) + Vector3.UP * 2.5
+	juego.add_child(p)
+	return p
+
+
 ## Nada puesto en el jugador ni en el enemigo
 func _libre(e: Luchador) -> bool:
 	return not e.preso and not e.retiene and not e.intocable and e.aplomo == 1.0 and e.encaja == 1.0 and is_equal_approx(e.radio, 0.34) and is_inf(e.techo)

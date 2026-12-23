@@ -10,6 +10,7 @@ const ALCANCE := 4.0
 const EMPUJE := 8.0
 const PASO := 0.62
 const ALEJA := 1.5
+const FLOTA := 0.24            ## metros que lo levanta la burbuja
 
 var burbuja: AbismoBurbuja
 var devuelto := 0.0            ## dano del ultimo reventon
@@ -18,6 +19,8 @@ var _radio := 0.34             ## el del cuerpo, para devolverselo
 var _sale := -1.0              ## segundos desde que va a reventar
 var _aparte := 0.0             ## lo que tenia guardado cuando otra habilidad (la Pausa) ha puesto la cuenta a cero
 var _visto := 0.0
+var _reloj := 0.0
+var _posa := false             ## todavia baja hasta el suelo
 var _ficha: Choque.Ataque
 
 
@@ -29,6 +32,7 @@ func _init() -> void:
 func pulsa(quien: Luchador) -> void:
 	_j = quien as Jugador
 	activa = true
+	_posa = false
 	_sale = -1.0
 	_ficha = null
 	_radio = _j.radio
@@ -38,6 +42,7 @@ func pulsa(quien: Luchador) -> void:
 	_pone(0.0)
 	_j.golpeado.connect(_le_dan)
 	_j.postura(true, ALEJA, "cruz")
+	_j.en_aire(true, "cruz")
 	burbuja = AbismoBurbuja.new()
 	burbuja.quien = _j
 	_j.get_parent().add_child(burbuja)
@@ -83,12 +88,18 @@ func _empieza() -> void:
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
 	if not activa:
+		if _posa:   # vuelve al suelo sin dar un salto
+			var m: Node3D = (quien as Jugador)._modelo
+			m.position.y = move_toward(m.position.y, 0.0, 1.8 * dt)
+			_posa = m.position.y > 0.0
 		return
 	if _sale < 0.0:
 		if _j.retenido < _visto:
 			_aparte += _visto
 		_visto = _j.retenido
 		_pone(burbuja.crecida() if is_instance_valid(burbuja) else 0.0)
+		_reloj += dt
+		_j._modelo.position.y = lerpf(_j._modelo.position.y, FLOTA + 0.06 * sin(_reloj * 2.6), 1.0 - exp(-9.0 * dt))
 		if is_instance_valid(burbuja):
 			burbuja.lleno = clampf(guardado() / CABE, 0.0, 1.0)
 		if guardado() >= CABE:
@@ -146,12 +157,17 @@ func _quita(bien: bool) -> void:
 		_j.aplomo = 1.0
 		_j.radio = _radio
 		_j.postura(false)
+		_j.en_aire(false)
+		_posa = true
 		if _j.golpeado.is_connected(_le_dan):
 			_j.golpeado.disconnect(_le_dan)
 
 
 func deja() -> void:
 	_quita(false)
+	if _posa and is_instance_valid(_j):
+		_j._modelo.position.y = 0.0
+	_posa = false
 	_j = null
 
 

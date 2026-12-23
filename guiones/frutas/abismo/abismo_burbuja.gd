@@ -82,7 +82,10 @@ func _aparta(dt: float) -> void:
 		if d.length() >= tope:
 			continue
 		var fuera := d.normalized() if d.length() > 0.02 else quien.global_basis.z
-		e.global_position += fuera * minf(tope - d.length(), 7.0 * dt)
+		var pasa := fuera * minf(tope - d.length(), 7.0 * dt)
+		var pecho := e.global_position + Vector3.UP * 0.9
+		if AbismoMalla.pared(e, pecho, pecho + pasa, e.radio + 0.05).is_empty():
+			e.global_position += pasa
 		e.apartado(null, fuera, false)
 
 

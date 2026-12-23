@@ -364,3 +364,11 @@ static func agua(datos := {}) -> MeshInstance3D:
 		q.set_shader_parameter(k, datos[k])
 	m.material_override = q
 	return m
+
+
+## Primera pared del escenario entre dos puntos, con esa holgura por delante: {} si no hay
+static func pared(donde: Node3D, a: Vector3, b: Vector3, holgura := 0.0) -> Dictionary:
+	var d := b - a
+	if d.length_squared() < 1e-10:
+		return {}
+	return donde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b + d.normalized() * holgura, 1))

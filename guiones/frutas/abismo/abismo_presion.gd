@@ -73,7 +73,7 @@ func _vuela(dt: float) -> void:
 	var a := global_position
 	var b := a + hacia * VUELA * smoothstep(0.0, 0.12, _t) * dt
 	_recorrido += a.distance_to(b)
-	if Barrera.detiene(get_tree(), a, b, GOTA * 0.8, quien, 1.5, _ficha) != null:
+	if Barrera.detiene(get_tree(), a, b, GOTA * 0.8, quien, 1.5, _ficha) != null or not AbismoMalla.pared(self, a, b, GOTA * 0.5).is_empty():
 		_deshaz()
 		return
 	_ficha.tramo(a, b, GOTA)

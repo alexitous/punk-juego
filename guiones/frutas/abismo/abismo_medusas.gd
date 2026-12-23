@@ -131,6 +131,9 @@ func _nada(m: Medusa, dt: float) -> void:
 	var y := m.v.y
 	m.v = m.v.lerp(quiere, 1.0 - exp(-(3.4 if m.edad < 0.50 else 6.0) * dt))
 	m.v.y = lerpf(y, (alto - m.p.y) * 3.0, 1.0 - exp(-6.0 * dt))
+	var choca := AbismoMalla.pared(self, m.p, m.p + m.v * dt, GRUESO)
+	if not choca.is_empty():   # resbala por las paredes
+		m.v = m.v.slide(choca["normal"])
 	var b := m.p + m.v * dt
 	if Barrera.detiene(get_tree(), m.p, b, GRUESO * 0.8, quien, 0.7, m.ficha) != null:
 		_revienta(m)

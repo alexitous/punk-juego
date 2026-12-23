@@ -88,6 +88,16 @@ func _corre() -> void:
 	_comprueba("una barrera la para (%d)" % m.paradas, a.vida == a.vida_maxima and not a.preso and m.paradas >= 1)
 	m.deshace()
 	await _espera(40)
+	# una pared del escenario
+	t.recarga = 0.0
+	_repone(a, 6.0)
+	var pared := _pared(3.5)
+	await _espera(5)
+	await _pulsa(1)
+	await _espera(70)
+	_comprueba("no atraviesa las paredes", a.vida == a.vida_maxima and not a.preso)
+	pared.queue_free()
+	await _espera(20)
 	# el nodo desaparece con alguien dentro
 	t.recarga = 0.0
 	_repone(a, 5.0)
