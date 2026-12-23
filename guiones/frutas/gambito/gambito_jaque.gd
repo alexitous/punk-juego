@@ -46,7 +46,7 @@ static func lanza(quien_: Luchador, blanco_: Luchador, donde: Vector3) -> Gambit
 		for x in FILAS:
 			var p := g._centro(x, z)
 			var lejos := p.distance_to(GambitoMano.llano(donde))
-			lista.append([p, LADO * 0.985, g._giro, (x + z) % 2, 0.022 * lejos, FIN + 0.10 + 0.022 * lejos])
+			lista.append([p, LADO, g._giro, (x + z) % 2, 0.022 * lejos, FIN + 0.10 + 0.022 * lejos])
 	g._casillas = GambitoCasillas.crea(quien_.get_parent(), lista)
 	for v: Array in GOLPES:
 		g._golpes.append({"que": v, "pieza": null, "ficha": null, "meta": Vector3.ZERO, "viene": Vector3.ZERO, "fase": 0})
@@ -211,7 +211,7 @@ func _da(g: Dictionary) -> void:
 		e.recibe(q[3], fuera, q[5])
 	var mundo: Node3D = get_parent()
 	var dama: bool = q[0] == "dama"
-	Efectos.aro(mundo, meta, q[4] + (0.9 if dama else 0.3), GambitoPieza.COLOR_GRANATE, 0.5 if dama else 0.34, 0.24)
+	Efectos.aro(mundo, meta + Vector3.UP * GambitoCasillas.ENCIMA, q[4] + (0.9 if dama else 0.3), GambitoPieza.COLOR_GRANATE, 0.5 if dama else 0.34, 0.24)
 	Efectos.humo(mundo, meta + Vector3.UP * 0.15, Color(0.86, 0.80, 0.70), 12 if dama else 7, 0.34 if dama else 0.24, 5.4 if dama else 3.4, 0.7, 0.6)
 	if quien is Jugador:
 		(quien as Jugador).camara.sacude(0.13 if dama else 0.05, 0.5 if dama else 0.28)

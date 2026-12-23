@@ -112,14 +112,17 @@ func embiste(hacia_: Vector3) -> void:
 	if is_instance_valid(_suelo):
 		_suelo.cambia(0, GambitoCasillas.MARFIL, -1.0, _suelo.reloj + 0.35)
 		_suelo.fin = _suelo.reloj + 0.7
+	_camino = GambitoCasillas.crea(get_parent(), fila(hacia))
+
+
+## Las casillas por las que va a pasar si sale hacia ahi, cada una con el segundo en que se enciende
+func fila(va: Vector3) -> Array:
 	var lista := []
-	var x := 0.0
 	for i in int(LARGO / CASILLA) + 1:
-		x = CASILLA * i
-		# segundo en que pasa por ahi
+		var x := CASILLA * i
 		var cuando := TOMA + (sqrt(SALE_A * SALE_A + 2.0 * ACELERA * x) - SALE_A) / ACELERA
-		lista.append([global_position + hacia * x, CASILLA * 0.97, rotation.y, (i + 1) % 2, maxf(0.0, cuando - 0.20), cuando + 0.55])
-	_camino = GambitoCasillas.crea(get_parent(), lista)
+		lista.append([global_position + va * x, CASILLA, atan2(va.x, va.z), (i + 1) % 2, maxf(0.0, cuando - 0.20), cuando + 0.55])
+	return lista
 
 
 func _physics_process(dt: float) -> void:
@@ -189,7 +192,7 @@ func _anda(dt: float) -> void:
 		fase = Fase.SE_HUNDE
 		_t = 0.0
 		_pieza.rotation.z = 0.0
-		Efectos.aro(get_parent(), global_position, 2.1, GambitoPieza.COLOR_GRANATE, 0.36, 0.2)
+		Efectos.aro(get_parent(), global_position + Vector3.UP * GambitoCasillas.ENCIMA, 2.1, GambitoPieza.COLOR_GRANATE, 0.36, 0.2)
 		Efectos.humo(get_parent(), global_position + hacia * 0.8 + Vector3.UP * 0.1, Color(0.86, 0.80, 0.70), 8, 0.28, 3.4, 0.6, 0.6)
 
 

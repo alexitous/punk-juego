@@ -199,7 +199,8 @@ func _caballo() -> void:
 		f.placa("cuerpo", PackedVector2Array(OREJA), 0.11, en.call(s * 0.13, 0.10, Vector2(0.17, 2.29)), 0.025, 0.05)
 		# quijada redonda, ojo y ollar, en relieve por los dos lados
 		f.placa("cuerpo", _disco(0.235, 12), 0.09, en.call(s * 0.235, 0.0, Vector2(0.16, 1.63)), 0.04, 0.02)
-		f.placa("otro", _disco(0.092, 9), 0.05, en.call(s * 0.245, 0.0, Vector2(0.32, 1.93)), 0.012, 0.03)
+		f.placa("otro", _disco(0.098, 9), 0.05, en.call(s * 0.245, 0.0, Vector2(0.32, 1.93)), 0.012, 0.03)
+		f.placa("filo", _disco(0.050, 7), 0.05, en.call(s * 0.262, 0.0, Vector2(0.342, 1.922)), 0.008, 0.03)
 		f.placa("filo", _disco(0.042, 7), 0.05, en.call(s * 0.215, 0.0, Vector2(0.75, 1.53)), 0.008, 0.03)
 	suma(f)
 

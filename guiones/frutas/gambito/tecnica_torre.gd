@@ -12,6 +12,7 @@ const ATRAS := 2.6             ## m/s hacia atras mientras cae
 const CAE := 1.3               ## como mucho, segundos cayendo
 
 var torre: GambitoTorre
+var _guia: GambitoCasillas      ## la fila que va a barrer, mientras esta arriba
 var _t := 0.0
 var _bajando := false
 var _pide := false
@@ -33,6 +34,7 @@ func pulsa(quien: Luchador) -> void:
 	_pide = false
 	_t = 0.0
 	torre = GambitoTorre.alza(j)
+	_guia = GambitoCasillas.guia(j.get_parent(), 6)
 	j.encaja = PARTE
 	j.postura(true, ALEJA, "apunta")
 	_mira(j)
@@ -46,6 +48,13 @@ func suelta(_quien: Luchador) -> void:
 func _mira(j: Jugador) -> void:
 	_d = GambitoMano.hacia(j, GambitoTorre.LARGO + 2.0, 16.0)
 	j.apunta = atan2(_d.x, _d.z)
+	_guia.recoloca(torre.fila(_d).slice(1))
+
+
+func _quita_guia() -> void:
+	if is_instance_valid(_guia):
+		_guia.queue_free()
+	_guia = null
 
 
 func mueve(quien: Luchador, _v: Vector3, dt: float) -> Vector3:
@@ -71,7 +80,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		if (_t > 0.15 and j.global_position.y < 0.03) or _t > CAE or j.preso:
 			_acaba(j)
 		return
-	_mira(j)
+	if is_instance_valid(torre):
+		_mira(j)
 	if j.preso:   # lo han encerrado: la torre se va y el se queda donde este
 		_baja(j)
 		_acaba(j)
@@ -85,6 +95,7 @@ func _baja(j: Jugador) -> void:
 	_vy = SALTA
 	recarga = ESPERA
 	j.encaja = 1.0
+	_quita_guia()
 	j.postura(false)
 	j.gesto("salto")
 	if is_instance_valid(torre):
@@ -106,6 +117,7 @@ func deja() -> void:
 	if is_instance_valid(torre):
 		torre.quita()
 	torre = null
+	_quita_guia()
 	_j.postura(false)
 	_acaba(_j)
 

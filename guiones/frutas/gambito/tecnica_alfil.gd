@@ -4,7 +4,7 @@ extends Tecnica
 
 const ESPERA := 5.0
 const LADO := 5.0              ## metros de cada lado de la uve; el primero se acorta para que la esquina caiga justo detras del rival
-const CORTO := 2.2
+const CORTO := 1.5
 const PASA := 0.8              ## metros que deja atras al rival antes de girar
 const CIERRA := 0.14           ## segundos en que la pieza se cierra sobre el
 const DURA := 0.27             ## segundos por lado
@@ -68,7 +68,7 @@ func pulsa(quien: Luchador) -> void:
 	_pieza.position = j.global_position - Vector3.UP * _pieza.alto()
 	_pieza.rotation.y = j.rumbo
 	j.get_parent().add_child(_pieza)
-	Efectos.aro(j.get_parent(), j.global_position, 1.3, GambitoPieza.COLOR_GRANATE, 0.3, 0.2)
+	Efectos.aro(j.get_parent(), j.global_position + Vector3.UP * GambitoCasillas.ENCIMA, 1.3, GambitoPieza.COLOR_GRANATE, 0.3, 0.2)
 	j.camara.aleja = ALEJA
 
 
@@ -99,12 +99,12 @@ func _enciende(j: Jugador, a: Vector3, b: Vector3, cuando: float) -> void:
 	var lista := []
 	for i in cuantas + 1:
 		var sale := maxf(0.0, cuando + DURA * (float(i) / cuantas) * 0.85 - 0.06)
-		lista.append([a + d * diag * i, diag * 0.7071 * 0.97, giro, GambitoCasillas.EBANO, sale, sale + 0.60])
+		lista.append([a + d * diag * i, diag * 0.7071, giro, GambitoCasillas.EBANO, sale, sale + 0.60])
 	for i in cuantas:
 		var sale := cuando + DURA * ((i + 0.5) / cuantas) * 0.85
 		for s: float in [-0.5, 0.5]:
-			lista.append([a + d * diag * (i + 0.5) + lado * diag * s, diag * 0.7071 * 0.97, giro, GambitoCasillas.MARFIL, sale, sale + 0.42])
-	_casillas.append(GambitoCasillas.crea(j.get_parent(), lista))
+			lista.append([a + d * diag * (i + 0.5) + lado * diag * s, diag * 0.7071, giro, GambitoCasillas.MARFIL, sale, sale + 0.42])
+	_casillas.append(GambitoCasillas.crea(j.get_parent(), lista, 0.004 * _casillas.size()))
 
 
 func _donde(t: float) -> Vector3:
@@ -173,7 +173,7 @@ func _esquina(j: Jugador) -> void:
 	_enciende(j, a, _nudos[2], GIRA)
 	j.rumbo = atan2(va.x, va.z)
 	j.apunta = j.rumbo
-	Efectos.aro(j.get_parent(), a, 1.5, GambitoPieza.COLOR_GRANATE, 0.3, 0.2)
+	Efectos.aro(j.get_parent(), a + Vector3.UP * GambitoCasillas.ENCIMA, 1.5, GambitoPieza.COLOR_GRANATE, 0.3, 0.2)
 	Efectos.humo(j.get_parent(), a + Vector3.UP * 0.1, Color(0.86, 0.80, 0.70), 5, 0.20, 2.6, 0.45, 0.4)
 
 

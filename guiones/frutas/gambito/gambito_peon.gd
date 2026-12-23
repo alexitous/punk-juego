@@ -44,7 +44,7 @@ static func lanza(quien_: Luchador, origen: Vector3, hacia_: Vector3, claro: flo
 	var lista := []
 	for i in CASILLAS + 1:
 		var sale := maxf(0.0, BROTA + (i - 1.35) * PASO)
-		lista.append([g.position + hacia_ * LADO * i, LADO * 0.97, g.rotation.y, GambitoCasillas.GRANATE if i == CASILLAS else i % 2, sale, sale + 0.62])
+		lista.append([g.position + hacia_ * LADO * i, LADO, g.rotation.y, GambitoCasillas.GRANATE if i == CASILLAS else i % 2, sale, sale + 0.62])
 	g._casillas = GambitoCasillas.crea(quien_.get_parent(), lista)
 	return g
 
@@ -134,10 +134,10 @@ func _corona() -> void:
 	_t = 0.0
 	_pieza.position.y = 0.0
 	_pieza.rotation.x = 0.0
-	_dama = GambitoPieza.crea("dama", 1.0 - _pieza.claro)
+	_dama = GambitoPieza.crea("dama", _pieza.claro)
 	_dama.scale = Vector3.ONE * 0.3
 	add_child(_dama)
-	Efectos.aro(get_parent(), global_position, 1.5, GambitoPieza.COLOR_GRANATE, 0.34, 0.18)
+	Efectos.aro(get_parent(), global_position + Vector3.UP * GambitoCasillas.ENCIMA, 1.5, GambitoPieza.COLOR_GRANATE, 0.34, 0.18)
 
 
 func _hazte_dama() -> void:
@@ -158,11 +158,12 @@ func _hazte_dama() -> void:
 		if d.length() > CORONA_RADIO + e.radio * 0.5 or e.global_position.y > 2.4 or Barrera.detiene(get_tree(), global_position + Vector3.UP, e.pecho(), 0.0, quien) != null:
 			continue
 		e.recibe(CORONA_DANO, d if d.length() > 0.05 else hacia, CORONA_EMPUJE)
-	Efectos.aro(get_parent(), global_position, CORONA_RADIO, GambitoPieza.COLOR_GRANATE, 0.42, 0.26)
+	GambitoCasillas.onda(get_parent(), global_position, CORONA_RADIO, rotation.y)
+	Efectos.aro(get_parent(), global_position + Vector3.UP * GambitoCasillas.ENCIMA, CORONA_RADIO, GambitoPieza.COLOR_GRANATE, 0.42, 0.26)
 	Efectos.humo(get_parent(), global_position + Vector3.UP * 0.4, Color(0.86, 0.80, 0.70), 8, 0.28, 4.2, 0.6, 0.6)
 	if quien is Jugador:
 		(quien as Jugador).camara.sacude(0.05, 0.3)
 	_dama.destella(0.0)
-	_dama.astilla(15, 5.4)
+	_dama.astilla(16, 5.4, Vector3.ZERO, 1.4)
 	set_physics_process(false)
 	queue_free()

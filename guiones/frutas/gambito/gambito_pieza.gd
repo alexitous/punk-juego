@@ -38,7 +38,7 @@ func pinta(claro_: float) -> void:
 
 
 ## Salta en pedazos de su madera a lo largo de toda su altura. hacia: velocidad comun que llevan
-func astilla(cuantos: int, fuerza: float, hacia := Vector3.ZERO) -> void:
+func astilla(cuantos: int, fuerza: float, hacia := Vector3.ZERO, gordos := 1.0) -> void:
 	var mundo := _mundo()
 	if mundo == null:
 		return
@@ -49,7 +49,7 @@ func astilla(cuantos: int, fuerza: float, hacia := Vector3.ZERO) -> void:
 		var h := (i + 0.5) / cuantos
 		var a := i * 2.4
 		var d := Vector3(cos(a), 0.0, sin(a))
-		var tam := pie * lerpf(0.62, 0.40, h) * randf_range(0.8, 1.2)
+		var tam := pie * lerpf(0.62, 0.40, h) * randf_range(0.8, 1.2) * gordos
 		var donde := global_position + global_basis.y * alto() * h * 0.92 + d * pie * 0.45
 		lista.append([Vector3(donde.x, maxf(0.1, donde.y), donde.z), d * fuerza * randf_range(0.6, 1.1) + Vector3.UP * fuerza * randf_range(0.25, 0.75) + hacia, tam, claro, i % 4 == 1])
 	GambitoTrozos.lanza(mundo, lista)

@@ -51,8 +51,8 @@ static func lanza(quien_: Luchador, puntas: PackedVector3Array) -> GambitoCaball
 	g._d = puntas[2]
 	var u := g._c - g._o
 	var v := g._d - g._c
-	g._larga = atan2(u.x, u.z)
 	g._corta = atan2(v.x, v.z)
+	g._larga = lerp_angle(atan2(u.x, u.z), g._corta, 0.55)   # algo de lado desde el principio: por detras no se sabria lo que es
 	g.position = g._o
 	g._pieza = GambitoPieza.crea("caballo", 0.0)
 	g._pieza.position.y = -g._pieza.alto()
@@ -78,7 +78,7 @@ static func casillas(puntas: PackedVector3Array) -> Array:
 	for i in n + 1:
 		var p := puntas[0] + u.normalized() * lado * i if i <= m * 2 else puntas[1] + v.normalized() * lado * (i - m * 2)
 		var sale := 0.0 if i == n else 0.02 + 0.40 * i / n
-		lista.append([p, lado * 0.97, giro, GambitoCasillas.GRANATE if i == n else i % 2, sale, TARDA + 0.30 + 0.03 * i])
+		lista.append([p, lado, giro, GambitoCasillas.GRANATE if i == n else i % 2, sale, TARDA + 0.30 + 0.03 * i])
 	return lista
 
 
@@ -140,16 +140,8 @@ func _cae() -> void:
 			continue
 		e.recibe(DANO, d if d.length() > 0.05 else _d - _c, EMPUJE)
 		e.aturde(ATURDE)
-	# el golpe corre por las casillas de alrededor
-	var lista := []
-	var lado := RADIO * 0.64
-	for x in range(-1, 2):
-		for z in range(-1, 2):
-			var p := Vector3(x, 0.0, z).rotated(Vector3.UP, _corta) * lado
-			var lejos := Vector2(x, z).length()
-			lista.append([_d + p, lado * 0.97, _corta, GambitoCasillas.GRANATE if lejos == 0.0 else absi(x + z) % 2, 0.05 * lejos, 0.55 + 0.10 * lejos])
-	GambitoCasillas.crea(mundo, lista)
-	Efectos.aro(mundo, _d, RADIO + 0.5, GambitoPieza.COLOR_GRANATE, 0.42, 0.24)
+	GambitoCasillas.onda(mundo, _d, RADIO, _corta)
+	Efectos.aro(mundo, _d + Vector3.UP * GambitoCasillas.ENCIMA, RADIO + 0.5, GambitoPieza.COLOR_GRANATE, 0.42, 0.24)
 	Efectos.humo(mundo, _d + Vector3.UP * 0.15, Color(0.86, 0.80, 0.70), 10, 0.32, 5.0, 0.7, 0.6)
 	if quien is Jugador:
 		(quien as Jugador).camara.sacude(clampf(0.12 - quien.global_position.distance_to(_d) * 0.005, 0.05, 0.11), 0.4)

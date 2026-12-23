@@ -17,9 +17,9 @@ const ATAQUES := {
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
 const PLAN := {
-	"peon": {"desde": 1.5, "hasta": 8.0, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.42, "peso": 1.4},
-	"alfil": {"desde": 1.0, "hasta": 5.6, "mueve": "persigue"},
-	"caballo": {"desde": 2.5, "hasta": 11.5, "como": Tacticas.APUNTA, "dura": Vector2(0.4, 0.75)},
+	"peon": {"desde": 0.8, "hasta": 8.0, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.42, "peso": 1.4},
+	"alfil": {"desde": 0.4, "hasta": 5.6, "peso": 1.3, "mueve": "persigue"},
+	"caballo": {"desde": 1.2, "hasta": 11.5, "peso": 1.2, "como": Tacticas.APUNTA, "dura": Vector2(0.4, 0.75)},
 	"torre": {"hasta": 9.5, "como": Tacticas.MANTEN, "dura": Vector2(1.0, 2.2), "hace": "defiende", "mueve": "quieto"},
 	"jaque": {"desde": 1.5, "hasta": 12.0, "peso": 1.3},
 }
