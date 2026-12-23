@@ -373,7 +373,7 @@ func _estado() -> Dictionary:
 	e["lanzadas"] = botonera.lanzadas
 	e["bots"] = bots.map(func(b: Bot) -> Dictionary: return {"fruta": b.repertorio.id_fruta, "vida": roundi(b.vida), "muertes": b.muertes, "usa": b.repertorio.en_marcha().id if b.repertorio.en_marcha() else "", "lanza": b.usadas.values().reduce(func(a: int, c: int) -> int: return a + c, 0), "va_a_por": bots.find(b.presa) if b.presa is Bot else -1, "x": snappedf(b.global_position.x, 0.1), "z": snappedf(b.global_position.z, 0.1)})
 	e["recargas"] = jugador.repertorio.actuales().map(func(t: Tecnica) -> float: return snappedf(t.recarga, 0.01))
-	e["elegido"] = enemigos.find(seleccion.elegido)
+	e["elegido"] = enemigos.find(seleccion.elegido) if seleccion.elegido is Enemigo else -1   # buscar a un bot en la lista de munecos escribe un error
 	e["botones"] = range(jugador.repertorio.actuales().size()).map(func(i: int) -> Array: return [botonera.centro(i).x / botonera.size.x, botonera.centro(i).y / botonera.size.y])
 	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
