@@ -44,7 +44,7 @@ func pon(a: Vector3, b: Vector3, espera := 0.0, dura := 0.5, talla := 1.0, sigue
 	var t := Transform3D(Basis(y.cross(z), y, z), (a + b) * 0.5)
 	if sigue != null:
 		t = sigue.global_transform.affine_inverse() * t
-	_lista.append({"t": t, "edad": -espera, "dura": dura, "talla": talla * a.distance_to(b) / HilvanPiezas.PUNTADA, "sigue": sigue})
+	_lista.append({"t": t, "edad": -espera, "dura": dura, "talla": talla, "largo": a.distance_to(b) / HilvanPiezas.PUNTADA, "sigue": sigue})
 
 
 ## Hilera de puntadas con sus huecos, dadas una tras otra
@@ -82,7 +82,7 @@ func _process(dt: float) -> void:
 				z = z.normalized()
 				t.basis = Basis(y.cross(z), y, z)
 		t.origin.y -= 0.25 * fin * fin
-		t.basis = t.basis.scaled_local(Vector3.ONE * maxf(talla, 0.01))
+		t.basis = t.basis.orthonormalized().scaled_local(Vector3(talla, float(p["largo"]) * minf(1.0, k + 0.2) * (1.0 - 0.5 * fin), talla).max(Vector3.ONE * 0.01))
 		multimesh.set_instance_transform(n, global_transform.affine_inverse() * t)
 		n += 1
 	multimesh.visible_instance_count = n

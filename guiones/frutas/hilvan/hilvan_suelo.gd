@@ -5,6 +5,7 @@ extends MeshInstance3D
 static var _plano: PlaneMesh
 
 var pintura := ShaderMaterial.new()
+var radio := 0.0
 
 
 static func corro(radio: float) -> HilvanSuelo:
@@ -21,6 +22,7 @@ static func _nuevo(medio: float, ajustes: Dictionary) -> HilvanSuelo:
 		_plano.size = Vector2(2.0, 2.0)
 	var m := HilvanSuelo.new()
 	m.mesh = _plano
+	m.radio = ajustes["radio"]
 	m.scale = Vector3(medio, 1.0, medio)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

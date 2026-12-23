@@ -260,6 +260,38 @@ static func parche(cual: int, lado: float) -> ArrayMesh:
 	return _mallas[n]
 
 
+## El mismo parche, ya colocado respecto al hueso del que va a colgar
+static func parche_en(cual: int, lado: float, donde: Vector3, grados: Vector3) -> ArrayMesh:
+	var n := "parche_en_%d_%s" % [cual, donde]
+	if not _mallas.has(n):
+		var m := parche(cual, lado)
+		var a := m.surface_get_arrays(0)
+		var g := Forjado.en(donde, grados)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var q: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var k: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+		var plano := PackedVector2Array()      # el dibujo de la tela, en los ejes del parche
+		for i in v.size():
+			plano.append(Vector2(v[i].x, v[i].y))
+			v[i] = g * v[i]
+			q[i] = g.basis * q[i]
+			var c := g.basis * Vector3(k[i * 3], k[i * 3 + 1], k[i * 3 + 2])
+			k[i * 3] = c.x
+			k[i * 3 + 1] = c.y
+			k[i * 3 + 2] = c.z
+			uv[i].y = 1.0
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = q
+		a[Mesh.ARRAY_CUSTOM0] = k
+		a[Mesh.ARRAY_TEX_UV] = plano
+		a[Mesh.ARRAY_TEX_UV2] = uv
+		var r := ArrayMesh.new()
+		r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		_mallas[n] = r
+	return _mallas[n]
+
+
 # ---------------------------------------------------------------- cuerpo y golpes
 
 static func esqueleto(e: Luchador) -> Skeleton3D:

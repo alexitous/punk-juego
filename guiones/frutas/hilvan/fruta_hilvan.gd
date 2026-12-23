@@ -9,6 +9,7 @@ const PODER := 4
 ## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
 const ATAQUES := {
 	"puntada": [-1, 2, 2.2, 1.3, 0.5],
+	"enhebra": [0, 2, 6.0, 3.0, 0.6],
 }
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
@@ -18,8 +19,8 @@ const PLAN := {}
 static func tecnicas() -> Array[Tecnica]:
 	return [
 		TecnicaPuntada.new(),
-		Tecnica.new("enhebra", "Enhebrado", false),
-		Tecnica.new("remiendo", "Remiendo", false),
+		TecnicaEnhebra.new(),
+		TecnicaRemiendo.new(),
 		Tecnica.new("acerico", "Acerico", false),
 		Tecnica.new("tijera", "Tijera", false),
 	]

@@ -13,7 +13,7 @@ varying flat float v_tono;
 varying flat float v_cabeza;
 
 void vertex() {
-	v_local = VERTEX;
+	v_local = UV2.y > 0.5 ? vec3(UV, 0.0) : VERTEX;   // UV2.y: el dibujo va en los ejes del parche y no en los del hueso
 	v_tono = UV2.x;
 	v_cabeza = INSTANCE_CUSTOM.x;
 }
