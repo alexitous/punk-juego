@@ -10,7 +10,7 @@ const GRUESO := 0.42           ## lo que perdona a los lados
 const BUSCA := 3.6             ## se vuelve hacia el rival mas cercano que haya a esta distancia
 const PINCHA := 0.06           ## segundos que tarda el brazo en estirarse
 const SALE := 0.14             ## segundos antes del golpe en que ya cuenta como ataque
-const GUARDA := 1.1            ## segundos sin tocar hasta que la aguja desaparece
+const GUARDA := 0.95           ## segundos sin tocar hasta que la aguja desaparece; mientras, la lleva en guardia
 const ENCADENA := 0.5          ## tras una estocada, lo que espera al siguiente toque antes de volver a la primera
 const AVANZA := Vector2(0.18, 1.0)   ## metros que se echa encima: sin nadie, y como mucho
 const CERCA := 1.85            ## no se arrima mas que esto
@@ -92,17 +92,16 @@ func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
 	_pausa = maxf(0.0, _pausa - dt)
 	_sin_tocar += dt
+	var j := quien as Jugador
 	if is_instance_valid(mano):
-		if _sin_tocar > GUARDA and not activa:
+		if not activa and (_sin_tocar > GUARDA or j.repertorio.en_marcha() != null):
 			mano.guarda()
 			mano = null
 		else:
 			mano.renueva()
 	if not activa:
-		if is_instance_valid(mano) and is_instance_valid(mano.brazo):
-			mano.brazo.meta = 0.35 if _pausa > 0.0 else 0.0
+		_en_guardia(j)
 		return
-	var j := quien as Jugador
 	_t += dt
 	var p: Array = PASOS[_paso]
 	_mueve_brazo(j, p)
@@ -124,13 +123,29 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_pausa = ENCADENA if _paso < PASOS.size() - 1 else 0.0
 
 
-func _mueve_brazo(j: Jugador, p: Array) -> void:
-	if not is_instance_valid(mano):
-		return
+func _brazo(j: Jugador) -> HilvanBrazo:
+	if not is_instance_valid(mano) or not mano.puesta():
+		return null
 	if not is_instance_valid(mano.brazo) or mano.brazo.is_queued_for_deletion():
 		mano.brazo = HilvanBrazo.pon(j)
-	var b := mano.brazo
-	b.meta = 1.0
+	mano.brazo.meta = 1.0
+	return mano.brazo
+
+
+## Entre estocadas la lleva por delante, con la punta un poco alta: con el brazo caido se clavaria en el suelo
+func _en_guardia(j: Jugador) -> void:
+	var b := _brazo(j)
+	if b != null:
+		b.atras = move_toward(b.atras, 0.72, 0.06)
+		b.alza = move_toward(b.alza, 0.0, 0.08)
+		b.echa = 0.0
+		b.mira = j.global_position + j.global_basis.z * 3.4 + Vector3.UP * 2.3
+
+
+func _mueve_brazo(j: Jugador, p: Array) -> void:
+	var b := _brazo(j)
+	if b == null:
+		return
 	b.echa = 0.38 if _paso == 2 else 0.18
 	b.alza = move_toward(b.alza, 1.0 if _paso == 1 else 0.0, 0.2)
 	var e := _cerca(j)

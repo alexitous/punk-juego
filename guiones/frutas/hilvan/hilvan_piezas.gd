@@ -149,19 +149,20 @@ static func puntada() -> ArrayMesh:
 	return _mallas["puntada"]
 
 
-## Tubo corto de extremos redondos que se comba
-static func _fideo(largo: float, radio: float, comba: float) -> ArrayMesh:
+## Tubo corto de extremos redondos que se comba. sencillo: con pocas caras, para las puntadas pequenas que van a docenas
+static func _fideo(largo: float, radio: float, comba: float, sencillo := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var aros := [[-0.5, 0.0], [-0.47, 0.62], [-0.40, 1.0], [-0.14, 1.0], [0.14, 1.0], [0.40, 1.0], [0.47, 0.62], [0.5, 0.0]]
+	var lados := 5 if sencillo else 7
+	var aros := [[-0.5, 0.0], [-0.42, 1.0], [0.0, 1.0], [0.42, 1.0], [0.5, 0.0]] if sencillo else [[-0.5, 0.0], [-0.47, 0.62], [-0.40, 1.0], [-0.14, 1.0], [0.14, 1.0], [0.40, 1.0], [0.47, 0.62], [0.5, 0.0]]
 	var p := func(i: int, k: int) -> Vector3:
 		var u: float = aros[i][0]
-		var a := TAU * k / 7.0
+		var a := TAU * k / lados
 		return Vector3(cos(a) * radio * aros[i][1], u * largo, sin(a) * radio * aros[i][1] + comba * (1.0 - 4.0 * u * u))
 	for i in aros.size() - 1:
-		for k in 7:
+		for k in lados:
 			for q: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0)]:
-				st.add_vertex(p.call(i + q.x, (k + q.y) % 7))
+				st.add_vertex(p.call(i + q.x, (k + q.y) % lados))
 	return st.commit()
 
 
@@ -187,7 +188,7 @@ static func acerico() -> ArrayMesh:
 		f.suma("vaquero", _gajos(0.80, 0.56, 8))
 		for i in 4:
 			# el hilo va hundido en el surco: el aro es un poco menor que la bola
-			f.suma("rojo", _anilla(0.655, 0.725, 28, 5), Forjado.en(Vector3.ZERO, Vector3(90.0, 0.0, 0.0), Vector3(1.0, 1.0, 0.76)).rotated(Vector3.UP, PI * i / 4.0))
+			f.suma("rojo", _anilla(0.655, 0.725, 24, 4), Forjado.en(Vector3.ZERO, Vector3(90.0, 0.0, 0.0), Vector3(1.0, 1.0, 0.76)).rotated(Vector3.UP, PI * i / 4.0))
 		f.torno("granate", _pf([0.0, 0.47, 0.20, 0.47, 0.235, 0.51, 0.20, 0.56, 0.12, 0.565, 0.09, 0.535, 0.0, 0.535]), Transform3D(), 14)
 		f.torno("crema", _pf([0.0, -0.54, 0.30, -0.54, 0.30, -0.47, 0.0, -0.47]), Transform3D(), 12)
 		_mallas["acerico"] = _funde(f)
@@ -250,7 +251,7 @@ static func parche(cual: int, lado: float) -> ArrayMesh:
 			borde.append((esquinas[i] + esquinas[(i + 1) % 4]) * 0.5 * h * 0.95)
 		var f := Forjado.new()
 		f.placa(TELAS[cual % 3], borde, 0.034, Transform3D(), 0.008)
-		var hilo := _fideo(0.105, 0.0165, 0.012)
+		var hilo := _fideo(0.105, 0.0175, 0.012, true)
 		for i in 4:
 			var a: Vector2 = esquinas[i] * h
 			var b: Vector2 = esquinas[(i + 1) % 4] * h

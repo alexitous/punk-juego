@@ -18,7 +18,7 @@ const JUNTA := 0.40            ## segundos que tarda en juntar a los dos...
 const JUNTOS := 1.5            ## ...hasta esta distancia
 const ATONTA := 0.35
 const DETRAS := 1.1            ## metros de el a los que se clava la aguja...
-const APARTE := 1.05           ## ...y radianes que se desvia hacia un lado: justo detras la taparia su cuerpo
+const APARTE := 1.05           ## ...y radianes que se desvia: justo detras la taparia su cuerpo. Hacia el centro de la pantalla de quien lo cose
 const HUNDE := 0.42            ## lo que entra la aguja en el suelo
 const CLAVA := 0.13
 const ACABA := 0.55
@@ -121,16 +121,22 @@ func _al_suelo() -> void:
 	var d := HilvanPiezas.llano(_dir)
 	var o := a.global_position
 	var medio := Vector3.UP * 0.5
-	clavo = o + d.rotated(Vector3.UP, -APARTE) * DETRAS
+	var giro := APARTE if _a_la_derecha() else -APARTE
+	clavo = o + d.rotated(Vector3.UP, giro) * DETRAS
 	var p := HilvanPiezas.pared(a, o + medio, clavo + medio)
 	if not p.is_empty():      # por ese lado hay una pared: por el otro
-		clavo = o + d.rotated(Vector3.UP, APARTE) * DETRAS
+		clavo = o + d.rotated(Vector3.UP, -giro) * DETRAS
 		p = HilvanPiezas.pared(a, o + medio, clavo + medio)
 	if not p.is_empty():
 		clavo = o
 	var s := HilvanPiezas.pared(a, clavo + Vector3.UP * 0.8, clavo + Vector3.DOWN * 4.0)
 	clavo.y = (s["position"] as Vector3).y if not s.is_empty() else 0.0
 	_pon_corro(LARGO, clavo)
+
+
+func _a_la_derecha() -> bool:
+	var g := (quien as Jugador).camara.guinada if quien is Jugador else quien.rotation.y + PI
+	return (a.global_position - quien.global_position).dot(Vector3(cos(g), 0.0, -sin(g))) > 0.0
 
 
 ## Lo suelta. roto: de golpe, con el hilo partido en trozos
