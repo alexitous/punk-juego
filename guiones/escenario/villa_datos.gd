@@ -37,8 +37,25 @@ const CAJAS := [
 	[3.600, -50.400, 0.350, 0.350, 0.100, 0.600],
 	[-13.950, -36.200, 0.350, 0.350, 0.100, 0.600],
 	[-13.900, -36.900, 0.300, 0.300, -0.200, 0.500],
-	[0.000, 20.600, 6.500, 0.200, 0.000, 4.000],
-	[16.400, 0.000, 0.200, 2.000, 0.000, 4.000],
+	[28.000, 0.000, 3.000, 8.000, 0.000, 6.400],
+	[28.000, 14.000, 3.000, 6.000, 0.000, 8.700],
+	[28.000, 28.000, 3.000, 8.000, 0.000, 6.200],
+	[21.300, 34.250, 3.700, 0.250, 0.000, 2.100],
+	[24.450, 27.200, 0.350, 0.350, 0.100, 0.600],
+	[24.400, 26.400, 0.300, 0.300, -0.200, 0.500],
+	[-6.000, 21.000, 0.460, 0.460, 0.000, 3.400],
+	[6.000, 21.000, 0.460, 0.460, 0.000, 3.400],
+	[15.000, 24.800, 6.000, 3.800, 0.000, 8.600],
+	[14.600, 47.200, 3.100, 3.100, 0.000, 6.400],
+	[-10.800, 46.200, 3.500, 7.000, 0.342, 9.400],
+	[-10.000, 37.800, 1.200, 1.200, 0.342, 11.800],
+	[-14.200, 24.400, 2.700, 2.700, 0.000, 5.800],
+	[1.600, 58.400, 2.900, 2.900, 0.000, 5.800],
+	[-5.100, 55.400, 4.500, 0.200, 0.000, 5.000],
+	[6.750, 55.400, 2.450, 0.200, 0.000, 5.000],
+	[17.600, 43.500, 0.200, 9.100, 0.000, 5.000],
+	[-17.200, 30.800, 0.200, 9.800, 0.000, 5.000],
+	[-16.300, 28.600, 0.350, 0.350, 0.150, 0.600],
 ]
 ## torres, troncos, farolas y barriles: centro x, z, radio y alto
 const CILINDROS := [
@@ -72,6 +89,24 @@ const CILINDROS := [
 	[-14.000, -20.500, 0.330, 0.850],
 	[-11.000, -41.300, 0.314, 0.807],
 	[-14.000, -29.000, 0.400, 0.900],
+	[24.500, 10.500, 0.330, 0.850],
+	[21.600, 14.400, 0.400, 0.900],
+	[21.500, 22.400, 0.314, 0.807],
+	[24.400, 5.600, 0.400, 0.900],
+	[12.800, 36.900, 4.600, 11.500],
+	[10.400, 53.000, 1.800, 9.400],
+	[-5.300, 32.400, 2.300, 10.400],
+	[-3.400, 53.600, 2.500, 6.000],
+	[7.300, 56.400, 3.072, 60.000],
+	[-18.600, 41.600, 3.584, 60.000],
+	[16.600, 55.800, 3.840, 60.000],
+	[7.600, 46.800, 1.600, 60.000],
+	[8.450, 28.000, 0.330, 0.850],
+	[-16.400, 29.600, 0.297, 0.765],
+	[10.900, 45.000, 0.400, 0.900],
+	[-7.400, 41.200, 0.400, 0.900],
+	[-7.400, 22.200, 0.160, 3.500],
+	[8.300, 22.100, 0.160, 3.500],
 ]
 ## toldos: solo paran a la camara. centro x, z, media anchura, medio fondo, desde y hasta que altura
 const VUELOS := [
@@ -86,7 +121,8 @@ const VUELOS := [
 	[15.450, -6.350, 0.550, 1.350, 2.250, 3.000],
 	[15.400, 11.000, 0.600, 1.600, 2.200, 3.000],
 	[-15.450, 10.125, 0.550, 1.125, 2.080, 2.950],
+	[24.600, 0.000, 0.400, 1.100, 2.150, 2.800],
 ]
 ## un octeto por celda, por filas y comprimido: por donde anda un cuerpo con medio metro de hueco, y esas celdas mas su orilla
-const ANDA := "eNrt21tygzAMQFFp/5vuN00TpsFIZnTOArhOsM0jkwgAAABO5FFt8LV//xiOpWztvzWoXz0F/go19M++lJv7sXU/9Ev72Xv+s7kfw/s5rh+9/YjNP3/Onn8xff/LUf3iZ4Dfx0/9Qf3X4+f0/Td2239r+9n8/U+f//qT1n9096N3/2m//lp/u13/Y/j1f7/3L+b/7PvvWc/fMWn/2+/+o/on0PN+7f2f5y99ff2Cfn5pej+7+4tGkJfo6+t37T+L+t8Noru/agtsPv/XBqDfuvyn95+/+h7db7/8WX/6+vr6+vpP7Hv+6O57/2H2je73/ghwqe/9Z2N/2fvHh/bNP/3l/Y8jihv+Ftzd/8cpiSL6+vpz+wAAAAAAAAAAAABArR+AeRZ9"
-const DENTRO := "eNrt2EsSgyAQQMGZ+186i1Q2pkrzg4FMvwOkEYmIEZIkSZK0enlsLvjsjx5DvlC1P3IIfP4RKvHPJ2W4H0v7MdXP2utPPp8/1b/ckoqvv7sf5r+Ln638h9fV737/1/Orn7+5om/98Tv7xe9f4z9Alu2/1h9/rf0/ep+/rD9+6/N/9PZLjt9tff9/Pr+pnx/X3c9q/ycjyC/j8/l8/p5+VPtR6mfx/PP39rs/fqw/Pp/P5/P5u/nV54/y85cX4J397Vd/+ecH64/P5/P59x881f7Of+uWxJT4fH5fX5IkSZIkSZIkSZIkSZIkSWrXDQQwGR8="
+const ANDA := "eNrt3MGChCAMA9D0/396zjozgrQ0QJP7+hChIO4uoCiKoiiKoiiKojRi1+SC3/78Nlwlo/p/U8jPHgK/IILf6pTJPpb2IT/VN+7zN7KP4r6V88H1gcXv32qPP1Svf1bKT34HuF/f5Bfyv69v1esvVqu/ub6R+7/6+Jdfaf6D7YNbf+jrr+bfaus/iq//652/aPzX3n/Xev9Gpfq33v4j+xNo28/d/+n9S758+Qm+Daa6b2w/qAXminz58ln1J8gfawTbjyqB5Ofva4B86vSv7u8/+7b26cuf5l9x390i+fI39lvH+PLlL+0H7r9HF6RIH/v5xu1/9viLq/Xy9/SjPgIQ/OXmHwr59/PH7P7/6Vul+isf7gEY+bYT4D+2CI0/Cyb7s8/kXn/Gly9fvvyQFnT+kHyX+exb+wp+f/x0M8QfP16NuH/H+a7Jl8/2wfVxuh9d/QK/LmWcf8Svf3EdwHj/9n8R73rNzPz+6OyXIH64AU7fPTIq+I3BO9vvvcAcv3GFMH/iL3155h8m+5Z49wNz7GC/pz2Y5Xf2x+k+aM+f1AHg3v9t15w/AV+XAyzWgOD16O0QmDciuxpgDP86WckL0mH+HjuCk2tQ61ceeCVwWsXpbAByGtB66qwBkOVD/vP4p84AY/o5mzC6D7rfff6T3w1IDJlP/z+MS/sghMyDzIPMK4qiKIqi7JMPySIihg=="
+const DENTRO := "eNrt3EGSgzAMRNHW/S89q2yYKsBYchv0e0+eMLKJIRWJEEIIIYQQQnZPHLMW/O9X1xA34vYrS8DHP0IW/3xQyn1t7WupH97zD3x8/KX+5S3JfP7dfTH+Xfxo5f+8rn7367+f715/Y0ef/sPv7Ju/f9U/gLTdf+k//L3u/+q9/6L/8Fvv/9Xbt2y/2/rMf3z8pn48Tnc/3H5KBTEZfHx8fPx3+nL7svphHn/8d/vdlx/6r7k/WRE+Pv6L/fPXCPj4W/uJ+w8LP+27xx8/a63v6Ifov818NffpP/yWvr7hn1ak+vFf7A9dksGfMeDj4+MnVXDzoEnzzD/99Cz/6dO9JP/548U1fpjPHx8fP336Z/n123+zn7v+u/2CF2Cv8s3v/25vM1f6kwMz689emUl/ujU6+JftM++PPXRb2X8Xn5Ay//IW2PTlT15f+FX+nXpU5d8dj7Lz38GX11/fgBod/hp/aDoej1++HByOkK+AgvvRQBPscUPC/5D/lm8EKouZ39p//JgpqYCSNXf09dPXfZmv/60fIMg8A2UuAN9bQLl/vQ7Wx6tLMvOr/4dyd1/LY+Zl5mXmCSGEEEIG8gdxgidv"

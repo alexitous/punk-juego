@@ -253,6 +253,8 @@ func _precalienta() -> void:
 	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
+	if escenario:
+		escenario.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:

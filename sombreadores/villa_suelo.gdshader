@@ -6,8 +6,8 @@ uniform sampler2D adoquin : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D hierba : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D luz : filter_linear, repeat_disable;   // r sol, g oclusion, b hierba
 uniform vec4 zona = vec4(-36.0, -64.0, 64.0, 128.0);
-uniform vec3 sombra = vec3(0.76, 0.76, 0.92);
-uniform vec3 hueco = vec3(0.62, 0.62, 0.82);
+uniform vec3 sombra = vec3(0.82, 0.83, 0.95);
+uniform vec3 hueco = vec3(0.68, 0.69, 0.86);
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
 uniform vec3 aire_bosque = vec3(0.90, 0.98, 0.88);
 varying vec2 mundo;
@@ -24,10 +24,11 @@ void fragment() {
 	c *= mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	sol = smoothstep(0.40, 0.60, l.r);
 	float d = length(VERTEX);
-	float n = clamp((d - 24.0) * 0.0062, 0.0, 0.72);
+	float bosque = smoothstep(18.0, 46.0, mundo.y);
+	float n = min(max(d - 24.0, 0.0) * 0.006, 0.6);
 	// la niebla va aqui: con sombras, el modo Compatibilidad dibuja el suelo en dos pasadas y la sumaria dos veces
 	ALBEDO = c * (1.0 - n);
-	EMISSION = mix(aire_calle, aire_bosque, smoothstep(-20.0, 40.0, mundo.y)) * n;
+	EMISSION = mix(aire_calle, aire_bosque, bosque) * n;
 	ROUGHNESS = 1.0;
 }
 

@@ -5,6 +5,8 @@ extends "res://pruebas/base_prueba.gd"
 const OJOS := [Vector2(0, 0), Vector2(0, 10), Vector2(-9, 8), Vector2(10, -9), Vector2(-11, -11), Vector2(0, -20), Vector2(-3, -29), Vector2(3.4, -37), Vector2(-3, -44), Vector2(2, -49), Vector2(-12.5, -30), Vector2(-12.5, -46),
 	Vector2(20, 0), Vector2(23, 12), Vector2(20, 31), Vector2(0, 19), Vector2(0, 26), Vector2(4, 36), Vector2(-6, 40), Vector2(3, 50)]
 const ENTRA := 0.02            ## metros que se admite que el cuerpo se meta en una pared al empujar
+## Donde mas se ve con la camara alta, segun un barrido de todo el mapa
+const OJOS_ALTOS := [Vector2(-3.5, 48.0), Vector2(-0.5, 54.0), Vector2(2.5, 49.5), Vector2(0.0, 14.0), Vector2(0.0, -48.0), Vector2(-12.5, -45.0)]
 
 var e: Escenario
 var j: Jugador
@@ -26,6 +28,8 @@ func _corre() -> void:
 	_comprueba("el escenario esta puesto y a la vista de todos", e != null and is_instance_valid(e))
 	if _toca_hacer("cuentas"):
 		_cuentas()
+	if _toca_hacer("cuentas"):
+		_mide()
 	if _toca_hacer("paredes"):
 		await _paredes()
 	if _toca_hacer("camara"):
@@ -106,6 +110,30 @@ func _cuentas() -> void:
 			p = q
 			roza = minf(roza, _lejos(p + Vector3.UP * 0.5))
 		_comprueba("camino lleva de %s a %s en %.0f m sin rozar nada (%.2f m)" % [par[0], par[1], anda, roza], p.distance_to(fin) <= 0.3 and roza > 0.33)
+
+
+## Microsegundos por llamada, para saber lo que se puede pedir en cada paso
+func _mide() -> void:
+	seed(4)
+	var puntos: Array[Vector3] = []
+	while puntos.size() < 200:
+		var p := Vector3(randf_range(-16.0, 24.0), 1.0, randf_range(-50.0, 54.0))
+		if e.libre(p, 0.4):
+			puntos.append(p)
+	var que := {
+		"corta 16 m": func(a: Vector3, b: Vector3) -> void: e.corta(a, a + (b - a).normalized() * 16.0, 0.3),
+		"corta 1 m": func(a: Vector3, b: Vector3) -> void: e.corta(a, a + (b - a).normalized(), 0.3),
+		"libre": func(a: Vector3, _b: Vector3) -> void: e.libre(a, 0.34),
+		"camino": func(a: Vector3, b: Vector3) -> void: e.camino(a, b),
+		"vista": func(a: Vector3, b: Vector3) -> void: e.vista(a, a + (b - a).normalized() * 4.5),
+	}
+	var dice := []
+	for n: String in que:
+		var t := Time.get_ticks_usec()
+		for i in 200:
+			que[n].call(puntos[i], puntos[(i * 7 + 3) % 200])
+		dice.append("%s %d" % [n, (Time.get_ticks_usec() - t) / 200])
+	print("-- microsegundos por llamada: ", ", ".join(dice))
 
 
 func _lejos(p: Vector3) -> float:
@@ -332,12 +360,14 @@ func _coste() -> void:
 	var donde_d := ""
 	var n := 0
 	RenderingServer.render_loop_enabled = true
-	for p: Vector2 in OJOS:
+	for i in OJOS.size() + OJOS_ALTOS.size():
+		var alto := i >= OJOS.size()   # con alguien por el aire la camara sube y ve por encima
+		var p: Vector2 = OJOS_ALTOS[i - OJOS.size()] if alto else OJOS[i]
 		if not e.libre(Vector3(p.x, 0.0, p.y), 0.3):
 			continue
 		for k in 8:
-			ojo.position = Vector3(p.x, 1.9, p.y)
-			ojo.rotation = Vector3(-0.12, k * TAU / 8.0, 0.0)
+			ojo.position = Vector3(p.x, 4.2 if alto else 1.9, p.y)
+			ojo.rotation = Vector3(-0.3 if alto else -0.12, k * TAU / 8.0, 0.0)
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var t := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
@@ -345,9 +375,9 @@ func _coste() -> void:
 			n += 1
 			if t > tri:
 				tri = t
-				donde = "%s a %d grados" % [p, k * 45]
+				donde = "%s a %d grados y %.1f m" % [p, k * 45, ojo.position.y]
 			if d > dib:
 				dib = d
-				donde_d = "%s a %d grados" % [p, k * 45]
+				donde_d = "%s a %d grados y %.1f m" % [p, k * 45, ojo.position.y]
 	RenderingServer.render_loop_enabled = false
 	_comprueba("la villa cuesta como mucho %d triangulos (%s) y %d dibujos (%s) en %d vistas" % [tri, donde, dib, donde_d, n], tri <= 45000 and dib <= 35)

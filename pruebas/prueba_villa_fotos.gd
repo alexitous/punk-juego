@@ -5,7 +5,7 @@ extends "res://pruebas/base_prueba.gd"
 const VISTAS := {
 	# nombre: [ojo, a donde mira, campo]
 	"calle": [Vector3(0.9, 1.45, -13.2), Vector3(0.1, 2.75, -40.0), 40.0],
-	"arboleda": [Vector3(1.2, 1.25, 22.6), Vector3(0.0, 3.1, 48.0), 42.0],
+	"arboleda": [Vector3(4.0, 1.3, 20.5), Vector3(6.3, 4.1, 42.4), 50.0],
 	"plaza_n": [Vector3(0.0, 1.9, 9.0), Vector3(0.0, 1.9, -10.0), 52.0],
 	"plaza_e": [Vector3(-9.0, 1.9, 2.0), Vector3(10.0, 2.0, -2.0), 52.0],
 	"plaza_o": [Vector3(9.0, 1.9, 2.0), Vector3(-10.0, 2.6, -1.0), 52.0],
@@ -16,7 +16,7 @@ const VISTAS := {
 	"aerea": [Vector3(26.0, 38.0, 30.0), Vector3(-2.0, 0.0, -14.0), 55.0],
 	"callejon_e": [Vector3(23.0, 1.8, 1.0), Vector3(23.0, 1.8, 20.0), 52.0],
 	"arb_vuelta": [Vector3(0.0, 1.9, 46.0), Vector3(0.0, 2.6, 24.0), 52.0],
-	"arb_lado": [Vector3(-9.0, 1.9, 30.0), Vector3(10.0, 2.6, 36.0), 52.0],
+	"arb_lado": [Vector3(3.0, 1.9, 43.0), Vector3(-9.0, 2.6, 30.0), 52.0],
 	"arb_arriba": [Vector3(0.0, 3.4, 27.0), Vector3(-2.0, 9.0, 50.0), 62.0],
 }
 

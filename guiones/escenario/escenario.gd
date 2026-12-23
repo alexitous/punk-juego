@@ -10,7 +10,9 @@ static var actual: Escenario = null
 
 const CASILLA := 4.0          ## lado de las casillas en las que se buscan los choques
 const HOLGURA := 0.42         ## hueco que se deja con las paredes al andar: el cuerpo mide 0.32
-const DETALLE := 40.0         ## metros a los que se dejan de dibujar los adornos
+const POMPAS := 26
+const DETALLE := 38.0         ## metros a los que se dejan de dibujar los adornos
+const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve media villa a la vez
 const OJO := 0.20             ## radio de la camara
 const OJO_ANCHO := 0.55       ## con este nota las esquinas antes de llegar, y se acerca sin tirones
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
@@ -22,6 +24,10 @@ var _indice := {}                                ## casilla -> numeros de caja; 
 var _ruta := AStarGrid2D.new()
 var _dentro := PackedByteArray()                 ## 1 si desde esa celda se llega andando a la plaza
 var _rutas := {}
+var _trozos: Array[MeshInstance3D] = []          ## en el orden de VillaVistas.TROZOS
+var _ve := PackedInt64Array()
+var _casilla := -1
+var _piso := 0                                   ## altura de la camara, segun VillaVistas.ALTURAS
 var _celdas := Vector2i(int(VillaDatos.SUELO[2] / VillaDatos.CELDA), int(VillaDatos.SUELO[3] / VillaDatos.CELDA))
 
 
@@ -40,6 +46,7 @@ func _ready() -> void:
 	_pon_suelo()
 	_choques()
 	_caminos()
+	_suelta_pompas()
 
 
 # ---------------------------------------------------------------- lo que se ve
@@ -58,6 +65,37 @@ func _levanta() -> void:
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		if m.name.ends_with("_d"):
 			m.visibility_range_end = DETALLE
+	for t: String in VillaVistas.TROZOS:
+		_trozos.append(villa.find_child(t, true, false) as MeshInstance3D)
+	_ve = Marshalls.base64_to_raw(VillaVistas.VE).decompress(VillaVistas.ANCHO * VillaVistas.FONDO * VillaVistas.ALTURAS.size() * 8, FileAccess.COMPRESSION_DEFLATE).to_int64_array()
+
+
+## Apaga los trozos que tapan otras casas desde donde esta la camara
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := cam.global_position
+	var x := floori((p.x - VillaDatos.SUELO[0]) / VillaVistas.LADO)
+	var z := floori((p.z - VillaDatos.SUELO[1]) / VillaVistas.LADO)
+	var k := -2
+	var piso := VillaVistas.ALTURAS.size()
+	if x >= 0 and z >= 0 and x < VillaVistas.ANCHO and z < VillaVistas.FONDO:
+		for i in VillaVistas.ALTURAS.size():
+			if p.y < VillaVistas.ALTURAS[i]:
+				k = (i * VillaVistas.FONDO + z) * VillaVistas.ANCHO + x
+				piso = i
+				break
+	if k == _casilla:
+		return
+	_casilla = k
+	if (piso > 1) != (_piso > 1):
+		for m in _trozos:
+			if m.visibility_range_end > 0.0:
+				m.visibility_range_end = DETALLE_ALTO if piso > 1 else DETALLE
+	_piso = piso
+	for i in _trozos.size():
+		_trozos[i].visible = k < 0 or (_ve[k] >> i) & 1 == 1
 
 
 func _pon_suelo() -> void:
@@ -76,6 +114,45 @@ func _pon_suelo() -> void:
 	mat.set_shader_parameter("zona", Vector4(VillaDatos.SUELO[0], VillaDatos.SUELO[1], VillaDatos.SUELO[2], VillaDatos.SUELO[3]))
 	malla.material_override = mat
 	add_child(malla)
+
+
+## Pompas de jabon por la arboleda y alguna que se escapa a la plaza. Las mueve el sombreador
+func _suelta_pompas() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 12
+	var sitios: Array[Vector3] = []
+	while sitios.size() < POMPAS:
+		var p := Vector3(azar.randf_range(-16.0, 16.0), -0.6, azar.randf_range(21.0, 54.0) if sitios.size() < POMPAS - 4 else azar.randf_range(6.0, 18.0))
+		if libre(p, 1.2):
+			sitios.append(p)
+	if sitios.is_empty():
+		return
+	var pompas := _pompas(sitios, azar)
+	pompas.custom_aabb = AABB(Vector3(-18.0, -1.0, 4.0), Vector3(36.0, 11.0, 52.0))
+	add_child(pompas)
+
+
+func _pompas(sitios: Array[Vector3], azar: RandomNumberGenerator) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = sitios.size()
+	for i in sitios.size():
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * azar.randf_range(0.28, 0.95)), sitios[i]))
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://sombreadores/villa_pompa.gdshader")
+	n.material_override = mat
+	return n
+
+
+## Lo que no se ve al empezar, dibujado una vez en la carga para que no de un tiron al llegar
+func muestra(padre: Node3D) -> void:
+	var p := _pompas([Vector3.ZERO] as Array[Vector3], RandomNumberGenerator.new())
+	padre.add_child(p)
 
 
 ## Material del cielo, para el entorno de la escena
