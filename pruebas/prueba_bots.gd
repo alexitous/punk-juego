@@ -119,7 +119,7 @@ func _uno_a_uno(j: Jugador) -> void:
 		_dano.clear()
 		_vidas.clear()
 		var foto := 0
-		for k in 60 * 60:
+		for k in 60 * 180:   # elige al azar: en un minuto, 1 de cada 24 veces le quedaba una sin usar. Corta en cuanto usa las cinco
 			await get_tree().process_frame
 			_apunta()
 			# para no esperar: las recargas corren al triple y va de herido a sano

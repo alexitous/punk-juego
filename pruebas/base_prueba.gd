@@ -13,7 +13,7 @@ func _ready() -> void:
 	if i >= 0 and i + 2 < a.size():
 		_dir = a[i + 2]
 	DirAccess.make_dir_recursive_absolute(_dir)
-	seed(5)
+	seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
 	RenderingServer.render_loop_enabled = false
 	await _corre()
 	print("RESULTADO ", "TODO BIEN" if _fallos == 0 else "%d FALLOS" % _fallos)
