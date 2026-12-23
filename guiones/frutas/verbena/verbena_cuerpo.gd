@@ -170,18 +170,17 @@ func _pide() -> Array[Vector3]:
 			p[ANTE_L] = Vector3(0.15 - 0.55 * s, 0.95, 0.10)
 			p[ANTE_R] = Vector3(-0.15 - 0.55 * s, 0.95, 0.10)
 			p[CABEZA] = Vector3(-0.12, 0.0, -0.30 * s)
-		SUSTO:
-			var q := sin(t * 47.0) * 0.05
-			p[CADERA] = Vector3(q * 0.5, -0.16, -0.10)
-			p[GIRO] = Vector3(-0.28, 0.0, q)
-			p[MUSLO_L] = Vector3(0.25, -0.75, 0.62)
-			p[MUSLO_R] = Vector3(-0.10, -0.60, 0.80)
-			p[GEMELO_L] = Vector3(-0.05, -0.95, -0.30)
-			p[GEMELO_R] = Vector3(0.12, -0.80, -0.45)
-			_par(p, PIE_L, Vector3(0.05, -0.30, 0.95))
-			_par(p, BRAZO_L, Vector3(0.45, 0.15 + q, 0.85))
-			_par(p, ANTE_L, Vector3(-0.35, 0.90, 0.25 + q))
-			p[CABEZA] = Vector3(-0.15, 0.55, 0.0)
+		SUSTO:   # hecho un ovillo, con los brazos por encima de la cabeza: de espaldas tambien se ve
+			var q := sin(t * 47.0) * 0.06
+			p[CADERA] = Vector3(q * 0.4, -0.32, -0.04)
+			p[GIRO] = Vector3(0.22, 0.0, q)
+			_par(p, MUSLO_L, Vector3(0.38, -0.45, 0.82))
+			_par(p, GEMELO_L, Vector3(0.02, -0.86, -0.50))
+			_par(p, PIE_L, Vector3(0.18, -0.35, 0.92))
+			_par(p, BRAZO_L, Vector3(0.62, 0.74 + q, 0.22))
+			_par(p, ANTE_L, Vector3(-0.80, 0.52, 0.10 + q))
+			p[TRONCO] = Vector3(0.20, 0.0, 0.0)
+			p[CABEZA] = Vector3(0.25, -0.45, q)
 		BANDEJA:   # la tarta en la palma, a la altura de la cabeza, y el otro brazo haciendo equilibrios
 			var q := sin(t * 5.0)
 			p[BRAZO_R] = Vector3(-0.80, 0.18 + 0.05 * q, 0.42)

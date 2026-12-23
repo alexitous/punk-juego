@@ -9,6 +9,7 @@ uniform float fuera = 1.0;         // 0 enrollado, 1 estirado
 uniform float ancho = 0.095;       // radio lleno de aire
 uniform float vuelta = 0.052;      // metros entre vueltas de la espiral
 uniform float tiembla = 0.0;
+uniform float arco = 0.60;         // metros que sube a mitad de camino: asi asoma por encima de la cabeza de quien sopla y le cae en la suya al otro
 uniform float grosor = 0.0036;
 uniform vec3 raya_a : source_color = vec3(0.86, 0.15, 0.47);
 uniform vec3 raya_b : source_color = vec3(1.0, 0.82, 0.22);
@@ -24,17 +25,19 @@ void vertex() {
 		float s0 = largo * fuera;
 		float s = UV.x * largo;
 		float r0 = sqrt(OJO * OJO + (largo - s0) * vuelta / PI);
-		vec3 p = vec3(0.0, 0.0, s);
-		vec3 t = vec3(0.0, 0.0, 1.0);
-		vec3 m = vec3(0.0, 1.0, 0.0);
+		float c0 = min(s, s0) / largo;
+		vec3 p = vec3(-0.45 * arco * sin(c0 * PI), 4.0 * arco * c0 * (1.0 - c0), min(s, s0));
+		vec3 t = normalize(vec3(0.0, 4.0 * arco * (1.0 - 2.0 * c0) / largo, 1.0));
+		vec3 m = vec3(0.0, t.z, -t.y);
 		float lleno = 1.0 - smoothstep(s0 - 0.34, s0, s) * step(fuera, 0.995);
 		if (s > s0) {
 			float q = s - s0;
 			float r = sqrt(max(r0 * r0 - q * vuelta / PI, OJO * OJO * 0.3));
 			float a = TAU * (r0 - r) / vuelta;
-			p = vec3(0.0, r0 - r * cos(a), s0 + r * sin(a));
-			t = vec3(0.0, sin(a), cos(a));
-			m = vec3(0.0, cos(a), -sin(a));
+			p += m * (r0 - r * cos(a)) + t * (r * sin(a));
+			vec3 t0 = t;
+			t = t0 * cos(a) + m * sin(a);
+			m = m * cos(a) - t0 * sin(a);
 			lleno = 0.0;
 		}
 		// lleno de aire vibra, mas cuanto mas lejos de la boca
@@ -45,9 +48,10 @@ void vertex() {
 			float ry = mix(0.012, ancho * (0.82 + 0.18 * UV.x), lleno);
 			n = normalize(vec3(v.x / rx, 0.0, 0.0) + m * v.y / ry);
 			v = p + vec3(v.x * rx, 0.0, 0.0) + m * v.y * ry;
-		} else {
+		} else {   // el fleco solo asoma cuando esta casi estirado
+			float sale = smoothstep(0.55, 0.95, fuera);
 			n = normalize(vec3(n.x, 0.0, 0.0) + m * n.y + t * n.z);
-			v = p + vec3(v.x, 0.0, 0.0) + m * v.y + t * v.z;
+			v = p + (vec3(v.x, 0.0, 0.0) + m * v.y + t * v.z) * sale;
 		}
 	}
 	if (COLOR.a < 0.5) {

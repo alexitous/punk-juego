@@ -16,7 +16,7 @@ const SALE := 0.15               ## aparece
 const ENCOGE := 0.27             ## coge fuerza
 const HIPO := 0.12               ## al reves: amaga y no sale nada...
 const GIRA := 0.17               ## ...se da la vuelta...
-const MIRA := 0.34               ## ...y se queda mirandolo
+const MIRA := 0.40               ## ...y se queda mirandolo
 const QUEDA := 0.75              ## segundos que sigue ahi despues de disparar
 const PLIEGA := 0.22
 const EL_SENTADO := 0.95         ## segundos en el suelo de quien se lleva su propio confeti
@@ -112,7 +112,7 @@ func _dispara() -> void:
 		rumbo = atan2(d.x, d.z)
 		rotation.y = rumbo
 	var boca := global_position + Vector3.UP * 0.82 + frente() * 0.75
-	VerbenaPapeles.lanza(get_parent(), boca, frente() + Vector3.UP * 0.22, 36, 15.5, MEDIO, 3.0)
+	VerbenaPapeles.lanza(get_parent(), boca, frente() + Vector3.UP * 0.34, 46, 16.0, MEDIO + 0.08, 3.2, 1.5)
 	if quien is Jugador:
 		(quien as Jugador).camara.sacude(0.075, 0.35)
 	disparado.emit(al_reves)

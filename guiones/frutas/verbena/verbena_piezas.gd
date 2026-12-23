@@ -231,15 +231,15 @@ func _gorro() -> Forjado:
 
 ## Un piso de tarta con chorretones: radio, alto, desde que altura y colores del bizcocho y del bano
 func _un_piso(f: Forjado, r: float, alto: float, y: float, masa: String, bano: String, donde := Transform3D()) -> void:
-	f.torno(masa, PackedVector2Array([Vector2(0.0, y), Vector2(r, y), Vector2(r, y + alto * 0.6)]), donde, 16)
+	f.torno(masa, PackedVector2Array([Vector2(0.0, y), Vector2(r, y), Vector2(r, y + alto * 0.8)]), donde, 16)
 	# el bano cae en gotas largas y cortas
 	var t := PackedVector3Array()
 	var n := 16
 	for k in n:
 		var a := TAU * k / n
 		var b := TAU * (k + 1) / n
-		var h0 := y + alto * (0.18 if k % 4 == 0 else (0.55 if k % 2 == 0 else 0.38))
-		var h1 := y + alto * (0.18 if (k + 1) % 4 == 0 else (0.55 if (k + 1) % 2 == 0 else 0.38))
+		var h0 := y + alto * (0.34 if k % 4 == 0 else (0.74 if k % 2 == 0 else 0.56))
+		var h1 := y + alto * (0.34 if (k + 1) % 4 == 0 else (0.74 if (k + 1) % 2 == 0 else 0.56))
 		var q := r + 0.022
 		var a0 := Vector3(q * cos(a), h0, q * sin(a))
 		var b0 := Vector3(q * cos(b), h1, q * sin(b))

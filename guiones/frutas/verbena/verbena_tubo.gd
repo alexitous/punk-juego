@@ -12,6 +12,11 @@ var fuera := 0.0:
 	set(v):
 		fuera = v
 		_q.set_shader_parameter("fuera", clampf(v, 0.0, 1.0))
+var largo := LARGO:              ## se ajusta a donde este el rival, para que el fleco le estalle en la cara
+	set(v):
+		largo = v
+		_q.set_shader_parameter("largo", v)
+		_q.set_shader_parameter("arco", 0.23 * v)
 var tiembla := 0.0:
 	set(v):
 		tiembla = v
@@ -24,7 +29,7 @@ static func crea() -> VerbenaTubo:
 	t.mesh = malla()
 	t._q = ShaderMaterial.new()
 	t._q.shader = load("res://sombreadores/verbena_matasuegras.gdshader")
-	t._q.set_shader_parameter("largo", LARGO)
+	t.largo = LARGO
 	t.material_override = t._q
 	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	t.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -58,24 +63,42 @@ static func malla() -> ArrayMesh:
 				var a := fila + i * (CARAS + 1) + k
 				var b := a + CARAS + 1
 				ind.append_array([a, a + 1, b, a + 1, b + 1, b] if tinta else [a, b, a + 1, a + 1, b, b + 1])
-	# fleco: siete tiras en abanico desde la punta
-	for i in 7:
-		var a := deg_to_rad(-66.0 + 22.0 * i)
-		var d := Vector3(sin(a), 0.0, cos(a))
-		var l := Vector3(cos(a), 0.0, -sin(a)) * 0.045
-		var largo := 0.30 if i % 2 == 0 else 0.22
-		var tono: Color = VerbenaPiezas.TURQUESA if i % 2 == 0 else VerbenaPiezas.AMARILLO
-		for tinta in 2:
+	# fleco: siete tiras de papel en abanico, cada una con su cenefa de tinta. Dos abanicos cruzados, para que se vea desde cualquier lado
+	for plano in 2:
+		for i in 7:
+			var a := deg_to_rad(-72.0 + 24.0 * i)
+			var d := Vector3(sin(a), 0.0, cos(a))
+			var l := Vector3(cos(a), 0.0, -sin(a))
+			if plano == 1:
+				d = Vector3(0.0, d.x, d.z)
+				l = Vector3(0.0, l.x, l.z)
+			var largo := 0.40 if i % 2 == 0 else 0.29
+			var tono: Color = VerbenaPiezas.TRES[(i + plano) % 3]
+			var fuera := [-l * 0.030, l * 0.030, d * largo * 0.86 + l * 0.075, d * largo, d * largo * 0.86 - l * 0.075]
+			var medio := d * largo * 0.55
 			var fila := v.size()
-			var g := 1.0 if tinta == 0 else 1.0
-			for q: Vector3 in [d * 0.0 - l * 0.6, d * 0.0 + l * 0.6, d * largo + l * g, d * largo - l * g]:
+			for k in 10:
+				var q: Vector3 = fuera[k % 5]
+				if k >= 5:
+					q = medio + (q - medio) * 0.72
 				v.append(q)
-				n.append((q - d * largo * 0.5).normalized() if tinta else Vector3.UP)
-				c.append(Color(tono, 0.0 if tinta else 1.0))
+				n.append(Vector3(0.0, 0.7, 0.7))
+				c.append(Color(tono, 1.0) if k >= 5 else Color(0.05, 0.04, 0.047, 1.0))
 				uv.append(Vector2(1.0, 0.0))
 				uv2.append(Vector2(1.0, 0.0))
-			# por las dos caras: el papel no tiene grueso
-			ind.append_array([fila, fila + 1, fila + 2, fila, fila + 2, fila + 3, fila, fila + 2, fila + 1, fila, fila + 3, fila + 2])
+			for k in 5:   # cenefa: puntos propios, para que el color no se mezcle
+				var s := (k + 1) % 5
+				var otra := v.size()
+				for q: int in [k, s, 5 + s, 5 + k]:
+					v.append(v[fila + q])
+					n.append(n[fila])
+					c.append(Color(0.05, 0.04, 0.047, 1.0))
+					uv.append(Vector2(1.0, 0.0))
+					uv2.append(Vector2(1.0, 0.0))
+				for cara: Array in [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]]:
+					ind.append_array([otra + cara[0], otra + cara[1], otra + cara[2]])
+			for cara: Array in [[5, 6, 7], [5, 7, 8], [5, 8, 9], [7, 6, 5], [8, 7, 5], [9, 8, 5]]:
+				ind.append_array([fila + cara[0], fila + cara[1], fila + cara[2]])
 	# boquilla
 	var perfil := PackedVector2Array([Vector2(0.026, -0.12), Vector2(0.034, -0.12), Vector2(0.040, -0.02), Vector2(0.085, 0.02), Vector2(0.085, 0.05), Vector2(0.0, 0.05)])
 	for tinta in 2:

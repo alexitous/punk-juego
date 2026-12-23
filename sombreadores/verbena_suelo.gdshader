@@ -64,22 +64,22 @@ void fragment() {
 	} else {
 		// cuerda en redondo con banderines hacia dentro
 		float a = atan(p.y, p.x) / TAU + 0.5;
-		float n = 14.0;
+		float n = 12.0;
 		float k = a * n;
 		float x = abs(fract(k) - 0.5) * 2.0;
 		float R = radio * abre;
-		float hondo = (R - r) / (0.24 * radio);
+		float hondo = (R - r) / (0.40 * radio);
 		float d = max(x + hondo - 0.96, -hondo);
-		float esc = 0.24 * radio;
+		float esc = 0.40 * radio;
 		float cuerda = abs(r - R) - 0.028;
 		float banda = 1.0 - smoothstep(0.0, w / esc, d);
 		float fuera = max(banda, 1.0 - smoothstep(0.0, w, cuerda));
 		float t = mod(floor(k), 3.0);
 		vec3 tono = t < 0.5 ? magenta : (t < 1.5 ? amarillo : turquesa);
-		c = mix(tinta, tono, 1.0 - smoothstep(-0.16 - w / esc, -0.16, d));
+		c = mix(tinta, tono, 1.0 - smoothstep(-0.13 - w / esc, -0.13, d));
 		alfa = fuera;
 		// sombra de lo que cuelga
-		float s = 1.0 - smoothstep(radio * 0.40 - w, radio * 0.40, r);
+		float s = 1.0 - smoothstep(radio * 0.42 - w, radio * 0.42, r);
 		c = mix(c, tinta, s * (1.0 - fuera));
 		alfa = max(alfa, s * 0.26);
 	}

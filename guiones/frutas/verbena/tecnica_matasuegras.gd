@@ -73,6 +73,22 @@ func _empieza(j: Jugador, i: int) -> void:
 		tubos.append(t)
 	_tope.resize(3)
 	_tope.fill(INF)
+	for k in tubos.size():
+		tubos[k].largo = _hasta(j, k)
+
+
+## Lo que mide este tubo: hasta la cara del primero que tenga delante, o entero
+func _hasta(j: Jugador, i: int) -> float:
+	var hacia := Vector3(sin(j._encarar), 0.0, cos(j._encarar)).rotated(Vector3.UP, _angulo(i))
+	var l := VerbenaTubo.LARGO
+	for n in j.get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if (e.bando == j.bando and not e is VerbenaPinata) or not e.en_pie():
+			continue
+		var d := e.global_position - j.global_position
+		if d.dot(hacia) > 0.0 and absf(d.dot(hacia.cross(Vector3.UP))) < GRUESO + e.radio:
+			l = minf(l, d.dot(hacia))
+	return maxf(l, 1.1)
 
 
 ## Parte del largo que lleva fuera a los t segundos
@@ -157,11 +173,11 @@ func _coloca() -> void:
 			continue
 		var usa := i == 0 or (_paso == 2 and activa)
 		t.visible = usa
-		var f := minf(saca, _tope[i] / VerbenaTubo.LARGO)
+		var f := minf(saca, _tope[i] / t.largo)
 		t.fuera = f
 		t.tiembla = 1.0 if saca > 0.9 else 0.3
 		var coge := clampf(-_cuerpo.sopla, 0.0, 1.0)
-		var b := Basis(Vector3.UP, _quien.get_global_transform_interpolated().basis.get_euler().y + (_angulo(i) if saca > 0.0 or i > 0 else 0.0)) * Basis(Vector3.RIGHT, lerpf(0.10, 0.09, saca) - 0.12 * coge)
+		var b := Basis(Vector3.UP, _quien.get_global_transform_interpolated().basis.get_euler().y + (_angulo(i) if saca > 0.0 or i > 0 else 0.0)) * Basis(Vector3.RIGHT, 0.06 - 0.12 * coge)
 		t.global_transform = Transform3D(b * Basis.from_scale(Vector3.ONE * maxf(0.01, crece * (1.0 + 0.10 * coge))), _cuerpo.boca + b.z * 0.10)
 
 
