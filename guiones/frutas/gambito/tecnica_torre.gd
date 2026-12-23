@@ -33,7 +33,7 @@ func pulsa(quien: Luchador) -> void:
 	_bajando = false
 	_pide = false
 	_t = 0.0
-	torre = GambitoTorre.alza(j)
+	torre = GambitoTorre.alza(j, _hacia(j))
 	_guia = GambitoCasillas.guia(j.get_parent(), 6)
 	j.encaja = PARTE
 	j.postura(true, ALEJA, "apunta")
@@ -45,8 +45,12 @@ func suelta(_quien: Luchador) -> void:
 		_pide = true   # si aun esta creciendo, sale en cuanto termine
 
 
+func _hacia(j: Jugador) -> Vector3:
+	return GambitoMano.hacia(j, GambitoTorre.LARGO + 2.0, 16.0)
+
+
 func _mira(j: Jugador) -> void:
-	_d = GambitoMano.hacia(j, GambitoTorre.LARGO + 2.0, 16.0)
+	_d = _hacia(j)
 	j.apunta = atan2(_d.x, _d.z)
 	_guia.recoloca(torre.fila(_d).slice(1))
 

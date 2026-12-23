@@ -32,11 +32,11 @@ var _ficha: Choque.Ataque
 var _dados := {}
 
 
-static func alza(quien: Luchador) -> GambitoTorre:
+static func alza(quien: Luchador, mira: Vector3) -> GambitoTorre:
 	var g := GambitoTorre.new()
 	g.duenno = quien
 	g.position = GambitoMano.llano(quien.global_position)
-	g.rotation.y = quien.rotation.y
+	g.rotation.y = atan2(mira.x, mira.z)
 	g._pieza = GambitoPieza.crea("torre", 0.0)
 	g._pieza.position.y = g._y
 	g.add_child(g._pieza)

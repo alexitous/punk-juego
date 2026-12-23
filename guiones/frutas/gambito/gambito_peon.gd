@@ -24,6 +24,7 @@ var hacia := Vector3.FORWARD
 var fase := Fase.BROTA
 var _t := 0.0
 var _x := 0.0                  ## metros andados
+var _origen := Vector3.ZERO
 var _pieza: GambitoPieza
 var _dama: GambitoPieza
 var _casillas: GambitoCasillas
@@ -34,7 +35,8 @@ static func lanza(quien_: Luchador, origen: Vector3, hacia_: Vector3, claro: flo
 	var g := GambitoPeon.new()
 	g.quien = quien_
 	g.hacia = hacia_
-	g.position = Vector3(origen.x, 0.0, origen.z)
+	g._origen = Vector3(origen.x, 0.0, origen.z)
+	g.position = g._origen
 	g.rotation.y = atan2(hacia_.x, hacia_.z)
 	g._pieza = GambitoPieza.crea("peon", claro)
 	g._pieza.position.y = -GambitoTalla.ALTO["peon"]
@@ -65,7 +67,7 @@ func _physics_process(dt: float) -> void:
 			var i := floorf(pasos)
 			var u := pasos - i
 			_x = minf(CASILLAS, i + lerpf(u, smoothstep(0.0, 1.0, u), 0.8)) * LADO
-			var ahora := position + hacia * (_x - _andado())
+			var ahora := _origen + hacia * _x
 			# da un saltito en cada casilla y se vence hacia delante
 			_pieza.position.y = 0.09 * sin(u * PI)
 			_pieza.rotation.x = 0.16 * sin(u * PI)
@@ -76,14 +78,6 @@ func _physics_process(dt: float) -> void:
 				_corona()
 		Fase.CORONA:
 			_hazte_dama()
-
-
-var _origen := Vector3.INF
-
-func _andado() -> float:
-	if _origen == Vector3.INF:
-		_origen = position
-	return (position - _origen).dot(hacia)
 
 
 ## Hiere al primero que toque entre esos dos puntos. false: se ha acabado
