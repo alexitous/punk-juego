@@ -49,8 +49,8 @@ static func muestra(padre: Node3D) -> void:
 static func _teje() -> ArrayMesh:
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 11
-	var perfil := PackedVector2Array([Vector2(0, -1), Vector2(0.78, -0.62), Vector2(1.0, 0.0), Vector2(0.74, 0.67), Vector2(0, 1)])
-	var una := Tintero.torno(perfil, 8).surface_get_arrays(0)
+	# gotas con cola: la punta va por detras
+	var una := Tintero.torno(PackedVector2Array([Vector2(0, -0.95), Vector2(0.72, -0.68), Vector2(1.0, -0.05), Vector2(0.70, 0.62), Vector2(0.26, 1.35), Vector2(0, 2.0)]), 8).surface_get_arrays(0)
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()

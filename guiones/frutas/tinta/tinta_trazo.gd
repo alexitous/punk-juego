@@ -156,7 +156,7 @@ static func _malla(lado: int) -> ArrayMesh:
 			ind.append_array([a, a + 1, b + 1, a, b + 1, b] if lado > 0 else [a, b + 1, a + 1, a, b, b + 1])
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 4
-	var una := Tintero.torno(PackedVector2Array([Vector2(0, -1), Vector2(0.78, -0.62), Vector2(1.0, 0.0), Vector2(0.74, 0.67), Vector2(0, 1)]), 8).surface_get_arrays(0)
+	var una := Tintero.perla().surface_get_arrays(0)
 	for i in 11:
 		var s := lerpf(0.12, 1.12, (i + azar.randf() * 0.6) / 11.0)
 		var fi := lerpf(-ABRE, ABRE, s) * lado

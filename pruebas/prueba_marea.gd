@@ -103,8 +103,10 @@ func _corre() -> void:
 	_comprueba("un muro la para entera (%d)" % m.paradas, _ola() == null and y.vida == 80.0 and m.paradas >= 6)
 	_comprueba("el que cae con la ola no se queda preso", x.vida <= 0.0 and not x.preso)
 	m.queue_free()
-	# si pierde el foco o se quita la ola a medias, nadie se queda preso
+	# si se quita la ola a medias, nadie se queda preso
 	await _espera(200)
+	_retira(x)
+	_retira(y)
 	t.recarga = 0.0
 	var z := _blanco(0.0, 3.0)
 	await _tap(4)
@@ -116,5 +118,16 @@ func _corre() -> void:
 	for n in _restos():
 		if n is TintaRastro:
 			n.acaba()
+	# y si el que se borra es el arrastrado, la ola sigue
+	await _espera(200)
+	_retira(z)
+	t.recarga = 0.0
+	var q := _blanco(0.0, 3.0)
+	await _tap(4)
+	await _espera(45)
+	estaba = q.preso
+	_retira(q)
+	await _espera(10)
+	_comprueba("si desaparece un arrastrado la ola sigue", estaba and _ola() != null and _ola()._lleva.is_empty())
 	await _espera(260)
 	_comprueba("todo limpio al final", _limpio() and _restos().is_empty())

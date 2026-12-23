@@ -12,6 +12,7 @@ static var _ruido: ImageTexture
 static var _plano: PlaneMesh
 static var _gota: ArrayMesh
 static var _bola: ArrayMesh
+static var _perla: ArrayMesh
 
 
 static func ruido() -> Texture2D:
@@ -59,6 +60,13 @@ static func bola() -> ArrayMesh:
 			p.append(Vector2(cos(a), sin(a)))
 		_bola = torno(p, 14)
 	return _bola
+
+
+## Bola de radio 1 con pocos triangulos, para lo que se ve pequeno
+static func perla() -> ArrayMesh:
+	if _perla == null:
+		_perla = torno(PackedVector2Array([Vector2(0, -1), Vector2(0.78, -0.62), Vector2(1.0, 0.0), Vector2(0.74, 0.67), Vector2(0, 1)]), 8)
+	return _perla
 
 
 ## Gira un perfil (radio, altura), de abajo arriba, alrededor de Y. UV.x: alrededor; UV.y: a lo largo del perfil

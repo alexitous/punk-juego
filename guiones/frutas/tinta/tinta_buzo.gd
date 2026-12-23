@@ -41,7 +41,7 @@ func _ready() -> void:
 	add_child(_bulto)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = Tintero.bola()
+	mm.mesh = Tintero.perla()
 	mm.instance_count = ESTELA
 	_estela = MultiMeshInstance3D.new()
 	_estela.multimesh = mm

@@ -68,7 +68,7 @@ func vuela(hasta: Vector3) -> void:
 
 
 func _en_la_mano() -> Vector3:
-	return _esq.get_global_transform_interpolated() * _esq.get_bone_global_pose(_mano).origin + Vector3.UP * 0.20
+	return _esq.get_global_transform_interpolated() * (_esq.get_bone_global_pose(_mano).origin + Vector3(0.13, 0.24, 0.0))
 
 
 func _punto(t: float) -> Vector3:

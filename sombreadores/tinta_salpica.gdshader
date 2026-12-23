@@ -21,14 +21,14 @@ void vertex() {
 	vec3 vel = v0 - vec3(0.0, G * s, 0.0);
 	float posada = smoothstep(cae, cae + 0.05, t);
 	float r = UV2.x * talla * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.6, 1.0, t / dura)) * step(UV2.y, cuantas);
-	vec3 y = normalize(vel + vec3(0.0001, 0.0, 0.0));
+	vec3 y = -normalize(vel + vec3(0.0001, 0.0, 0.0));
 	vec3 x = normalize(cross(y, vec3(0.31, 0.12, 0.94)));
 	vec3 z = cross(x, y);
-	float largo = 1.0 + min(length(vel) * 0.17, 1.5);
+	float largo = 0.75 + min(length(vel) * 0.12, 0.9);
 	vec3 n = NORMAL;
 	vec3 p = VERTEX;
 	vec3 vuela = (x * p.x + y * p.y * largo + z * p.z) * r / sqrt(largo);
-	vec3 plana = vec3(p.x * 1.6, p.y * 0.10 + 0.10, p.z * 1.6) * r;
+	vec3 plana = vec3(p.x * 1.6, (p.y + 1.0) * 0.06, p.z * 1.6) * r;
 	VERTEX = c + mix(vuela, plana, posada);
 	NORMAL = normalize(mix(x * n.x + y * n.y + z * n.z, vec3(n.x * 0.5, 1.0, n.z * 0.5), posada));
 }

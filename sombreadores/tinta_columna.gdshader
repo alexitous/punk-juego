@@ -25,8 +25,9 @@ void vertex() {
 void fragment() {
 	float veta = contraste(texture(ruido, vec2(UV.x * 3.0 + semilla, UV.y * 0.42 - TIME * 0.7)).r);
 	float corta = smoothstep(0.55, 1.05, v_punta) * 0.85 + cae * (0.75 + 0.45 * v_punta) - 0.03;
+	corta = max(corta, (1.0 - smoothstep(0.0, 0.11, v_punta)) * 0.80);   // el pie se deshilacha sobre el charco
 	if (veta < corta) {
 		discard;
 	}
-	ALBEDO = FRONT_FACING ? mojada(normalize(NORMAL), VIEW, veta - 0.5) : negro;
+	ALBEDO = FRONT_FACING ? mojada(normalize(NORMAL), VIEW, veta - 0.70) : negro;
 }

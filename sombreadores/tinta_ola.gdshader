@@ -74,7 +74,7 @@ void fragment() {
 	float luz = dot(normalize(NORMAL), normalize(vec3(-0.42, 0.58, 0.70)));
 	vec3 c = mix(negro, indigo, smoothstep(0.50, 0.54, hebra + 0.30 * (luz - 0.5)));
 	float cresta = smoothstep(0.30, 0.42, UV.y) * (1.0 - smoothstep(0.54, 0.62, UV.y));
-	c = mix(c, lila, smoothstep(0.0, 0.03, fina * 0.7 + veta * 0.3 - 0.86 + 0.24 * cresta) * smoothstep(0.10, 0.36, UV.y));
+	c = mix(c, lila, smoothstep(0.0, 0.03, fina * 0.7 + veta * 0.3 - 0.86 + 0.24 * cresta - 0.5 * (1.0 - smoothstep(0.10, 0.36, UV.y))));
 	if (v_gota > 0.0) {
 		c = mojada(normalize(NORMAL), VIEW, 0.0);
 	}

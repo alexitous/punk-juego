@@ -34,7 +34,7 @@ var _fin := -1.0
 var _crece := 0.0
 var _topes := PackedFloat32Array()     ## metros a los que se corto cada carril; 999 si sigue
 var _cuando := PackedFloat32Array()    ## y en que segundo
-var _lleva := {}                       ## enemigo -> [lado, delante]
+var _lleva := []                       ## arrastrados: [enemigo, lado, delante]
 var _hechos: Array[Luchador] = []
 var _rastro: TintaRastro
 var _q: ShaderMaterial
@@ -134,9 +134,7 @@ func _corta(i: int) -> void:
 	_topes[i] = recorrido
 	_cuando[i] = _edad
 	_rastro.corta(i, recorrido + 1.2 - _comba(((i + 0.5) / CARRILES - 0.5) * ANCHO))
-	for e: Variant in _lleva.keys():
-		if not is_instance_valid(e) or _carril(_lleva[e][0]) == i:
-			_suelta_a(e)
+	_suelta_a(func(p: Array) -> bool: return _carril(p[1]) == i)
 
 
 func _atrapa(antes: float) -> void:
@@ -158,41 +156,46 @@ func _atrapa(antes: float) -> void:
 		quien.camara.sacude(0.05)
 		if e.en_pie() and not e.preso:
 			e.preso = true
-			_lleva[e] = [x, z - recorrido]
+			_lleva.append([e, x, z - recorrido])
 		else:   # cae al primer golpe: sale rodando por delante
 			e.empuje = _dir * 6.5
 			e.eleva(2.5)
 
 
 func _arrastra(dt: float) -> void:
-	for e: Variant in _lleva.keys():
-		if not is_instance_valid(e) or not (e as Luchador).en_pie():
-			_suelta_a(e)
-			continue
-		var l := e as Luchador
-		var x: float = _lleva[e][0]
-		var z := lerpf(_lleva[e][1], DELANTE, 1.0 - exp(-14.0 * dt))
-		_lleva[e][1] = z
+	_suelta_a(func(p: Array) -> bool: return not (p[0] as Luchador).en_pie())
+	for p: Array in _lleva:
+		var l: Luchador = p[0]
+		var x: float = p[1]
+		var z := lerpf(p[2], DELANTE, 1.0 - exp(-14.0 * dt))
+		p[2] = z
 		var donde := _origen + _lateral * x + _dir * (recorrido - _comba(x) + z)
 		l.global_position = Vector3(donde.x, move_toward(l.global_position.y, MONTA + 0.18 * sin(_edad * 8.0 + x * 3.0), 6.5 * dt), donde.z)
 
 
-func _suelta_a(e: Variant) -> void:
-	_lleva.erase(e)
-	if not is_instance_valid(e):
-		return
-	var l := e as Luchador
-	l.preso = false
-	if l.en_pie():
-		l.aturde(0.9)
-	l.empuje = _dir * 5.0
-	l.eleva(2.6)
+## Deja libres a los arrastrados que cumplan `cual` (y olvida a los que ya no existan)
+func _suelta_a(cual: Callable) -> void:
+	for i in range(_lleva.size() - 1, -1, -1):
+		var p: Array = _lleva[i]
+		if not is_instance_valid(p[0]):
+			_lleva.remove_at(i)
+			continue
+		if not cual.call(p):
+			continue
+		_lleva.remove_at(i)
+		var l: Luchador = p[0]
+		l.preso = false
+		if not l.is_inside_tree():   # se esta cerrando la escena
+			continue
+		if l.en_pie():
+			l.aturde(0.9)
+		l.empuje = _dir * 5.0
+		l.eleva(2.6)
 
 
 func _acaba() -> void:
 	_fin = 0.0
-	for e: Variant in _lleva.keys():
-		_suelta_a(e)
+	_suelta_a(func(_p: Array) -> bool: return true)
 	_rastro.acaba()
 	for x: float in [-2.2, 0.0, 2.2]:
 		if _topes[_carril(x)] > 900.0:
@@ -201,8 +204,7 @@ func _acaba() -> void:
 
 
 func _exit_tree() -> void:
-	for e: Variant in _lleva.keys():   # si se borra a medias, nadie se queda preso
-		_suelta_a(e)
+	_suelta_a(func(_p: Array) -> bool: return true)   # si se borra a medias, nadie se queda preso
 
 
 func _process(_dt: float) -> void:
@@ -248,7 +250,7 @@ static func _teje() -> ArrayMesh:
 	# gotas que saltan por delante de la cresta
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 9
-	var una := Tintero.torno(PackedVector2Array([Vector2(0, -1), Vector2(0.78, -0.62), Vector2(1.0, 0.0), Vector2(0.74, 0.67), Vector2(0, 1)]), 8).surface_get_arrays(0)
+	var una := Tintero.perla().surface_get_arrays(0)
 	for i in 16:
 		var u := lerpf(0.08, 0.90, (i + azar.randf() * 0.7) / 16.0)
 		var c := Vector3((u - 0.5) * ANCHO, azar.randf_range(1.7, 3.0), azar.randf_range(1.2, 2.0))
