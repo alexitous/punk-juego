@@ -189,7 +189,7 @@ func flor(donde: Vector3, hacia: Vector3, r: float, t: float, base := Vector3.IN
 		for q: Vector2 in [Vector2(0.08, 0.0), Vector2(0.45, 0.30), Vector2(0.85, 0.34), Vector2(1.0, 0.0), Vector2(0.85, -0.34), Vector2(0.45, -0.30)]:
 			p.append(donde + (s * q.x + m * q.y + d * 0.26 * q.x * q.x) * r)
 		lamina(p, d * r * 0.07, color, color.darkened(0.3), o, t)
-	return torno(PackedVector2Array([Vector2(0.0, -0.05), Vector2(0.27, 0.02), Vector2(0.22, 0.17), Vector2(0.0, 0.24)]), Transform3D(Basis(x, d, x.cross(d)) * r, donde), [CENTRO], o, t, 6)
+	return torno(PackedVector2Array([Vector2(0.28, 0.0), Vector2(0.21, 0.17), Vector2(0.0, 0.24)]), Transform3D(Basis(x, d, x.cross(d)) * r, donde), [CENTRO], o, t, 6)
 
 
 ## Perfil (radio, altura) que gira alrededor de Y. colores: uno, o uno por punto del perfil

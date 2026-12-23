@@ -8,9 +8,11 @@ const RECOGE := 0.24             ## y en volver a la mano
 const ESPERA := 0.40             ## sin golpes, se recoge sola
 const ANTEBRAZO := "lowerarm_r"
 const PUNTOS := ZarzaPlanta.PUNTOS
+const ESTELA := 72.0             ## grados a cada lado que cubre la estela
 
 static var _malla: ArrayMesh
 static var _pulsera: ArrayMesh
+static var _arco: ArrayMesh
 
 var quien: Jugador
 var golpe := {}                  ## el de ZarzaLatigo.GOLPES que esta dando
@@ -18,6 +20,7 @@ var tope := INF                  ## metros a los que la para una barrera
 
 var _planta: ZarzaPlanta
 var _brazo: MeshInstance3D
+var _estela: MeshInstance3D
 var _esq: Skeleton3D
 var _mano := -1
 var _t := 0.0
@@ -51,11 +54,44 @@ static func pulsera() -> ArrayMesh:
 	return _pulsera
 
 
+## Arco plano de la estela, centrado en +Z y con el borde de fuera a un metro
+static func estela() -> MeshInstance3D:
+	if _arco == null:
+		var v := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var ind := PackedInt32Array()
+		for i in 29:
+			var u := i / 28.0
+			var a := deg_to_rad(lerpf(-ESTELA, ESTELA, u))
+			for k in 2:
+				v.append(Vector3(sin(a), 0.0, cos(a)) * (0.62 if k == 0 else 1.0))
+				uv.append(Vector2(u, k))
+			if i < 28:
+				ind.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3])
+		var d := []
+		d.resize(Mesh.ARRAY_MAX)
+		d[Mesh.ARRAY_VERTEX] = v
+		d[Mesh.ARRAY_TEX_UV] = uv
+		d[Mesh.ARRAY_INDEX] = ind
+		_arco = ArrayMesh.new()
+		_arco.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+	var m := MeshInstance3D.new()
+	m.mesh = _arco
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var q := ShaderMaterial.new()
+	q.shader = load("res://sombreadores/zarza_estela.gdshader")
+	m.material_override = q
+	return m
+
+
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_planta = ZarzaPlanta.crea(malla(), 0.0, true, 0.0034, true)
 	_planta.estira()
 	add_child(_planta)
+	_estela = estela()
+	_estela.visible = false
+	add_child(_estela)
 	if quien == null:
 		return
 	_esq = quien.transforma.get_skeleton()
@@ -165,6 +201,15 @@ func _coloca() -> void:
 		c.append(h - tr.origin + q)
 	e.dobla(c, Vector3.UP if not cae else izquierda)
 	e.crece = smoothstep(0.0, 1.0, _edad / NACE) * (1.0 - smoothstep(0.0, 1.0, _fin / RECOGE))
+	# la estela va detras de la punta y sigue un poco cuando la liana ya ha parado
+	var sentido := signf(float(golpe["a"]) - float(golpe["de"]))
+	var pasa := (rad_to_deg(angulo(golpe, _t - retraso)) * sentido + ESTELA) / (ESTELA * 2.0) + maxf(0.0, _t - sale - dura - retraso) * 6.0
+	_estela.visible = not cae and is_inf(tope) and pasa > 0.02 and pasa < 1.6
+	if _estela.visible:
+		_estela.material_override.set_shader_parameter("pasa", pasa)
+		_estela.position = Vector3.UP * 1.02
+		var r := float(golpe["alcance"]) + 0.12
+		_estela.basis = Basis(Vector3.UP, atan2(frente.x, frente.z)) * Basis(Vector3.BACK, atan(float(golpe["sube"]) * 0.8)) * Basis.from_scale(Vector3(r * sentido, r, r))
 
 
 static func muestra(padre: Node3D) -> void:
@@ -173,3 +218,4 @@ static func muestra(padre: Node3D) -> void:
 	l.set_process(false)
 	l._planta.crece = 1.0
 	padre.add_child(ZarzaPlanta.crea(pulsera(), 1.0))
+	padre.add_child(estela())

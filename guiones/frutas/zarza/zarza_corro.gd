@@ -52,7 +52,7 @@ static func malla() -> ArrayMesh:
 			var alto := m.azar.randf_range(0.26, 0.50)
 			var punta := o + Vector3(m.azar.randf_range(-0.12, 0.12), alto, m.azar.randf_range(-0.12, 0.12))
 			var t := r / RADIO * 0.62
-			m.tallo(ZarzaMalla.curva([o, o.lerp(punta, 0.5) + Vector3(0.05, 0.0, 0.04), punta], 3), 0.028, 0.022, 0, 0.1, Vector2(t, t + 0.08), 4)
+			m.tallo(ZarzaMalla.curva([o, o.lerp(punta, 0.5) + Vector3(0.05, 0.0, 0.04), punta], 2), 0.028, 0.022, 0, 0.1, Vector2(t, t + 0.08), 4)
 			m.hoja(o + Vector3.UP * alto * 0.35, Vector3(cos(a + 1.0), 0.5, sin(a + 1.0)), 0.24, 0.13, t + 0.06, ZarzaMalla.HOJA)
 			m.flor(punta, Vector3(m.azar.randf_range(-0.35, 0.35), 1.0, m.azar.randf_range(-0.35, 0.35)), m.azar.randf_range(0.17, 0.25), t + 0.24, Vector3.INF, ZarzaMalla.FLOR if i % 3 != 2 else ZarzaMalla.FLOR.lerp(Color(1.0, 0.86, 0.90), 0.55))
 		_malla = m.malla()

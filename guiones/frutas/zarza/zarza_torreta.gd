@@ -89,10 +89,10 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_suelo = ZarzaSuelo.crea(1.9, {"tierra": 0.42, "radio": 0.90, "ramas": 8.0, "gordo": 0.10}, 0.0)
 	add_child(_suelo)
-	_planta = ZarzaPlanta.crea(tallo(), 0.0, true, 0.0032, true)
+	_planta = ZarzaPlanta.crea(tallo(), 0.0, true, 0.0032)
 	_planta.estira(CUELLO)
 	add_child(_planta)
-	_cabeza = ZarzaPlanta.crea(bulbo(), 0.0, false, 0.0032, true)
+	_cabeza = ZarzaPlanta.crea(bulbo(), 0.0, false, 0.0032)
 	add_child(_cabeza)
 	_pipa = ZarzaPlanta.crea(semilla())
 	add_child(_pipa)

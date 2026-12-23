@@ -3,6 +3,7 @@ extends Node3D
 ## Las raices del Cepo: corren por el suelo desde el personaje hasta el blanco, lo envuelven a el y a los que tenga al lado,
 ## aprietan unos segundos y se marchitan. Suelta a todos pase lo que pase: al acabar, si uno cae, o si este nodo desaparece.
 
+const GRUPO := "zarza_raices"
 const CORRE := 0.35              ## segundos en llegar
 const LARGO := 14.0              ## metros de la malla del camino; crece solo hasta el blanco
 const AGARRA := 1.9              ## metros alrededor del blanco
@@ -37,11 +38,11 @@ static func camino() -> ArrayMesh:
 		var m := ZarzaMalla.new(31)
 		for k in 3:
 			var c := PackedVector3Array()
-			for i in 52:
-				var z := LARGO * i / 51.0
+			for i in 41:
+				var z := LARGO * i / 40.0
 				var abre := minf(1.0, z / 1.2)
-				c.append(Vector3((0.21 * sin(z * 1.75 + k * 2.1) + 0.08 * sin(z * 4.3 + k)) * abre, 0.05 + 0.15 * sin(z * 2.9 + k * 1.9), z))
-			m.tallo(c, 0.085, 0.075, 28, 0.24, Vector2(0.0, 1.0), 5)
+				c.append(Vector3((0.21 * sin(z * 1.75 + k * 2.1) + 0.08 * sin(z * 4.3 + k)) * abre, 0.05 + 0.15 * sin(z * 2.6 + k * 1.9), z))
+			m.tallo(c, 0.085, 0.075, 19, 0.26, Vector2(0.0, 1.0), 5)
 		_camino = m.malla()
 	return _camino
 
@@ -57,14 +58,18 @@ static func jaula() -> ArrayMesh:
 			for q: Array in [[1.02, -0.14, -0.35], [0.78, 0.20, -0.18], [0.52, 0.34, 0.15], [0.42, 0.52, 0.85], [0.40, 0.74, 1.65], [0.37, 0.95, 2.45], [0.35, 1.12, 3.2], [0.24, 1.26 + 0.05 * (k % 3), 3.8]]:
 				var b: float = a + g * float(q[2])
 				p.append(Vector3(cos(b) * float(q[0]), float(q[1]) - 0.045 * (k % 3), sin(b) * float(q[0])))
-			var c := ZarzaMalla.curva(p, 20)
-			m.tallo(c, 0.095, 0.045, 8, 0.23, Vector2(0.0, 0.92), 5)
-			if k != 1:   # una flor abierta sobre la propia raiz
-				var o := c[[11, 0, 15, 13, 17][k]]
+			var c := ZarzaMalla.curva(p, 16)
+			m.tallo(c, 0.095, 0.045, 7, 0.24, Vector2(0.0, 0.92), 5)
+			if k % 2 == 0:   # una flor abierta sobre la propia raiz
+				var o := c[[9, 0, 12, 0, 14][k]]
 				var d := Vector3(o.x, 0.10, o.z).normalized()
 				m.flor(o + d * 0.07, d, 0.16, 1.0)
 		_jaula = m.malla()
 	return _jaula
+
+
+func _enter_tree() -> void:
+	add_to_group(GRUPO)
 
 
 func _ready() -> void:
@@ -134,7 +139,7 @@ func _prende() -> void:
 		if e != blanco and ZarzaLatigo.tapado(get_tree(), global_position + Vector3.UP * 0.35, e.global_position + Vector3.UP * 0.35, quien):
 			continue
 		e.preso = true
-		var p := ZarzaPlanta.crea(jaula(), 0.0, false, 0.0032, true)
+		var p := ZarzaPlanta.crea(jaula(), 0.0, false, 0.0032)
 		p.rotation.y = randf() * TAU
 		p.position = to_local(Vector3(e.global_position.x, 0.0, e.global_position.z))
 		add_child(p)
@@ -172,6 +177,12 @@ func _sujeta(dt: float) -> void:
 			_suelta(e)
 	if quedan == 0:
 		_acaba()
+
+
+## Otra planta se lo queda
+func cede(e: Luchador) -> void:
+	if presos.has(e):
+		_suelta(e)
 
 
 ## Deja libre a uno. Se puede llamar varias veces
