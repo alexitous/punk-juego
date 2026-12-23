@@ -217,9 +217,9 @@ func tela(filas: Array[PackedVector3Array], donde := Transform3D(), vuelta := tr
 			t.append_array([a[k], a[j], b[j], a[k], b[j], b[k]])
 			uv.append_array([Vector2(u0, largo), Vector2(u1, largo), Vector2(u1, largo + paso), Vector2(u0, largo), Vector2(u1, largo + paso), Vector2(u0, largo + paso)])
 		largo += paso
-	_funde(t, uv, donde, 0.3, PackedColorArray(), forro <= 0.0)
+	_funde(t, uv, donde, 0.3)
 	if forro > 0.0:
-		# la cara de dentro, un poco mas oscura y metida: entre las dos hacen el canto de la tela
+		# la cara de dentro, un poco mas oscura y metida: tapa por ese lado el contorno de la de fuera
 		var c := tinte
 		tinte = c.darkened(0.22)
 		var r := PackedVector3Array()
@@ -227,7 +227,7 @@ func tela(filas: Array[PackedVector3Array], donde := Transform3D(), vuelta := tr
 		for i in range(0, t.size(), 3):
 			r.append_array([t[i], t[i + 2], t[i + 1]])
 			ruv.append_array([uv[i], uv[i + 2], uv[i + 1]])
-		_funde(r, ruv, donde, 0.3, PackedColorArray(), true, forro)
+		_funde(r, ruv, donde, 0.3, PackedColorArray(), false, forro)
 		tinte = c
 	return self
 

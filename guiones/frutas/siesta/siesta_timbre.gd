@@ -2,7 +2,7 @@ class_name SiestaTimbre
 extends Node3D
 ## Lo que queda cuando revienta el despertador: rayos de ruido que salen en todas direcciones y las dos campanas, que saltan, botan y encogen.
 
-const RAYOS := 10
+const RAYOS := 9
 const DURA := 0.50
 const CAMPANAS := 1.15
 
@@ -69,5 +69,5 @@ func _process(dt: float) -> void:
 		var p := global_position + Vector3.UP * 0.75 + d * lejos
 		# apunta hacia fuera, tal como se ve en la pantalla
 		var enpantalla := Vector2(d.dot(c.global_basis.x), d.dot(c.global_basis.y) + 0.0001)
-		var k := (0.95 if i % 2 == 0 else 0.70) * smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.55, 1.0, u))
+		var k := (1.35 if i % 2 == 0 else 0.95) * smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.55, 1.0, u))
 		_rayos.multimesh.set_instance_transform(i, Transform3D(c.global_basis * Basis(Vector3.BACK, enpantalla.angle()) * Basis.from_scale(Vector3(maxf(k, 0.001), maxf(k * (1.0 - 0.3 * u), 0.001), maxf(k, 0.001))), p))

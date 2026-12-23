@@ -35,14 +35,42 @@ func _corre() -> void:
 		await _foto("piezas_%s" % vista[0])
 	for p in sueltas:
 		p.visible = false
-	# posturas
+	# la manta puesta, por delante, de lado y por detras
 	juego.camara.guinada = 0.0
 	j.global_position = Vector3.ZERO
-	j.rumbo = PI * 0.25
-	for toma: String in ["agacha", "invoca", "cruz"]:
-		j.en_aire(true, toma)
-		await _espera(40)
-		cam.global_position = Vector3(0, 1.3, 3.6)
-		cam.look_at(Vector3(0, 0.8, 0))
-		await _foto("pose_%s" % toma)
+	j.rumbo = 0.0
+	j.en_aire(true, "agacha")
+	await _espera(40)
+	var m := SiestaManta.pon(j)
+	for g in 3:
+		await _espera(30)
+		for v: Array in [["frente", 0.45], ["lado", 1.6], ["detras", 3.0]]:
+			cam.global_position = Vector3(sin(v[1]) * 3.3, 1.35, cos(v[1]) * 3.3)
+			cam.look_at(Vector3(0, 0.72, 0))
+			await _espera(1)
+			await _foto("manta_%d_%s" % [g, v[0]])
+		j.golpeado.emit(1.0, Vector3.BACK)
 	j.en_aire(false)
+	await _espera(100)
+	# gorro y almohadon al hombro
+	j.rumbo = 0.0
+	SiestaSueno.de_quien(j).contagia(j, 0, {})
+	SiestaAlmohadon.pon(j, 6.0)
+	await _espera(40)
+	for v: Array in [["frente", 0.5], ["lado", 1.7], ["detras", 3.3]]:
+		cam.global_position = Vector3(sin(v[1]) * 3.6, 1.6, cos(v[1]) * 3.6)
+		cam.look_at(Vector3(0, 1.2, 0))
+		await _espera(1)
+		await _foto("gorro_%s" % v[0])
+	# una oveja de cerca
+	var o := SiestaMalla.nodo(SiestaPiezas.oveja())
+	juego.add_child(o)
+	o.position = Vector3(8, 0, 0)
+	var r := SiestaMalla.nodo(SiestaPiezas.reloj())
+	juego.add_child(r)
+	r.position = Vector3(9.6, 0, 0)
+	for v: Array in [["frente", 0.0], ["tres", 0.6], ["otro", 2.5]]:
+		cam.global_position = Vector3(8.8 + sin(v[1]) * 3.4, 1.3, cos(v[1]) * 3.4)
+		cam.look_at(Vector3(8.8, 0.7, 0))
+		await _espera(1)
+		await _foto("cerca_%s" % v[0])

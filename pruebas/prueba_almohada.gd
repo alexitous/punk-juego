@@ -10,7 +10,7 @@ func _corre() -> void:
 	juego.camara.cabeceo = 0.22
 	j.rumbo = PI
 	var a := _enemigo(Enemigo.Tipo.PEGADOR, j.global_position + Vector3(0, 0, -1.9), false)
-	var atras := _enemigo(Enemigo.Tipo.LANZADOR, j.global_position + Vector3(0, 0, 2.2), false)
+	var atras := _enemigo(Enemigo.Tipo.LANZADOR, j.global_position + Vector3(2.1, 0, 1.2), false)
 	juego.seleccion.elegido = a   # el de detras queda entre la camara y el jugador: que no lo elija a el
 	await _espera(20)
 	# el empujon de un punetazo normal, para comparar

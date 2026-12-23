@@ -8,13 +8,15 @@ enum Fase { ANDA, TIEMBLA, ROTO }
 const ANDA_T := 2.0
 const TIEMBLA_T := 0.38
 const RAPIDEZ := 4.8
-const PARA := 0.95             ## metros a los que se queda de su rival
+const AL_LADO := 0.95          ## metros a la derecha de su rival a los que se planta: delante lo taparia la espalda de quien lo lanza
+const PARA := 0.12
 const RADIO := 3.0
 const DANO := 14.0
 const ATURDE := 0.8
 const EMPUJE := 5.5
 const GRUESO := 0.45           ## de lo que choca mientras anda
 const ASOMA := 0.18            ## segundos antes del timbrazo en que ya choca todo el circulo
+const TALLA := 0.94
 const TIC := 0.25
 const PASO := 0.62             ## metros de cada zancada
 
@@ -25,6 +27,7 @@ var fase := Fase.ANDA
 
 var _t := 0.0
 var _va := Vector3.BACK
+var _salida := Vector3.ZERO    ## donde estaba quien lo lanzo
 var _ido := 0.0
 var _anda := 0.0               ## 0 quieto, 1 andando
 var _yaw := INF
@@ -39,6 +42,7 @@ static func lanza(quien_: Luchador, desde: Vector3, meta_: Vector3, blanco_: Luc
 	r.blanco = blanco_
 	r.meta = Vector3(meta_.x, 0.0, meta_.z)
 	r.position = Vector3(desde.x, 0.0, desde.z)
+	r._salida = quien_.global_position
 	r._va = (r.meta - r.position).normalized() if r.meta.distance_to(r.position) > 0.1 else quien_.global_basis.z
 	r._ficha = Choque.nuevo(quien_, "despertador", r._anula)
 	r._monta()
@@ -84,17 +88,18 @@ func _physics_process(dt: float) -> void:
 
 func _camina(dt: float) -> void:
 	if is_instance_valid(blanco) and blanco.en_pie() and not blanco.oculto:
-		meta = Vector3(blanco.global_position.x, 0.0, blanco.global_position.z)
+		var hacia := blanco.global_position - _salida
+		hacia.y = 0.0
+		meta = Vector3(blanco.global_position.x, 0.0, blanco.global_position.z) + hacia.normalized().cross(Vector3.UP) * AL_LADO
 	var d := meta - global_position
 	d.y = 0.0
 	var lejos := d.length()
-	var tope := PARA if blanco != null else 0.1
 	if lejos > 0.05:
 		var ang := lerp_angle(atan2(_va.x, _va.z), atan2(d.x, d.z), 1.0 - exp(-7.0 * dt))
 		_va = Vector3(sin(ang), 0.0, cos(ang))
-	_anda = move_toward(_anda, 1.0 if lejos > tope else 0.0, dt * 6.0)
+	_anda = move_toward(_anda, 1.0 if lejos > PARA else 0.0, dt * 6.0)
 	var a := global_position
-	var b := a + _va * minf(RAPIDEZ * _anda * smoothstep(0.0, 0.3, _t) * dt, maxf(0.0, lejos - tope * 0.9))
+	var b := a + _va * minf(RAPIDEZ * _anda * smoothstep(0.0, 0.3, _t) * dt, maxf(0.0, lejos - PARA * 0.5))
 	if SiestaMalla.pared(self, a + Vector3.UP * 0.7, b + Vector3.UP * 0.7 + _va * 0.5):
 		b = a
 	if Barrera.detiene(get_tree(), a + Vector3.UP * 0.8, b + Vector3.UP * 0.8 + _va * 0.05, GRUESO, quien, 1.0, _ficha) != null:
@@ -153,7 +158,7 @@ func _process(dt: float) -> void:
 	_yaw = quiere if _yaw == INF else lerp_angle(_yaw, quiere, 1.0 - exp(-9.0 * dt))
 	var ciclo := _ido / PASO * PI
 	var nace := clampf(_t / 0.22, 0.0, 1.0)
-	var k := smoothstep(0.0, 1.0, nace) + 0.25 * sin(nace * PI)
+	var k := TALLA * (smoothstep(0.0, 1.0, nace) + 0.25 * sin(nace * PI))
 	if fase == Fase.ANDA:
 		# patas de tijera, bote en cada paso y un vaiven que marca el tictac
 		var tic := int(_t / TIC)
@@ -169,6 +174,6 @@ func _process(dt: float) -> void:
 		q.set_shader_parameter("giro", 0.12)
 		q.set_shader_parameter("hora", _t * 3.0)
 		q.set_shader_parameter("destello", 0.55 * absf(sin(u * u * 22.0)))
-		var h := 1.0 + 0.26 * u * u
+		var h := TALLA * (1.0 + 0.26 * u * u)
 		_cuerpo.position = Vector3(sin(_t * 97.0) * 0.045, 0.06 * absf(sin(_t * 61.0)), cos(_t * 83.0) * 0.03) * (0.4 + u)
 		_cuerpo.basis = Basis(Vector3.UP, _yaw) * Basis(Vector3.BACK, sin(_t * 88.0) * 0.13 * (0.4 + u)) * Basis.from_scale(Vector3(h, h * (1.0 + 0.10 * sin(_t * 70.0) * u), h))

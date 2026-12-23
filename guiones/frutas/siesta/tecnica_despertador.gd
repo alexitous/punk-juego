@@ -45,7 +45,7 @@ func suelta(quien: Luchador) -> void:
 	d.y = 0.0
 	d = d.normalized() if d.length() > 0.2 else j.global_basis.z
 	var derecha := d.cross(Vector3.UP)
-	reloj = SiestaReloj.lanza(j, j.global_position + d * 0.75 + derecha * 0.55, donde, b)
+	reloj = SiestaReloj.lanza(j, j.global_position + d * 0.70 + derecha * 0.85, donde, b)
 	j.postura(false)
 	j._encarar = atan2(d.x, d.z)
 	j.gesto("lanza")

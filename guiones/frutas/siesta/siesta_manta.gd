@@ -30,7 +30,7 @@ static func pon(quien_: Jugador) -> SiestaManta:
 	quien_.encaja = ENCAJA
 	m.top_level = true
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	m._malla = SiestaMalla.nodo(SiestaPiezas.manta(0), 0.0056)
+	m._malla = SiestaMalla.nodo(SiestaPiezas.manta(0), 0.0085)
 	m.add_child(m._malla)
 	quien_.add_child(m)
 	quien_.golpeado.connect(m._al_golpe)
