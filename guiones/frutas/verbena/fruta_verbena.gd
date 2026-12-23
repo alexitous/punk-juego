@@ -15,11 +15,11 @@ const ATAQUES := {
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
 const PLAN := {
-	"matasuegras": {"hasta": 2.5, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.36, "peso": 1.5, "mueve": "persigue"},
-	"confeti": {"desde": 0.8, "hasta": 4.6, "peso": 1.2},
-	"globos": {"hasta": 7.0, "como": Tacticas.MANTEN, "dura": Vector2(2.2, 4.0), "hace": "defiende"},
-	"pinata": {"desde": 2.0, "hasta": 9.0, "peso": 1.6, "hace": "huye"},
-	"tarta": {"desde": 3.0, "hasta": 11.5, "como": Tacticas.APUNTA, "dura": Vector2(0.5, 0.9), "peso": 1.2},
+	"matasuegras": {"hasta": 2.4, "como": Tacticas.SERIE, "toques": 6, "ritmo": 0.34, "peso": 2.4, "mueve": "persigue"},
+	"confeti": {"desde": 0.8, "hasta": 4.4, "peso": 1.4},
+	"globos": {"hasta": 7.0, "como": Tacticas.MANTEN, "dura": Vector2(1.6, 3.4), "peso": 0.7, "hace": "defiende"},
+	"pinata": {"desde": 2.0, "hasta": 9.0, "peso": 1.2, "hace": "huye"},
+	"tarta": {"desde": 3.0, "hasta": 11.5, "como": Tacticas.APUNTA, "dura": Vector2(0.5, 0.9), "peso": 1.6},
 }
 
 

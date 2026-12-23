@@ -10,6 +10,7 @@ const EMPUJA := 6.6              ## m/s con que sale despedido
 const TUMBA := 1.15              ## segundos hasta que se levanta
 const TUMBA_A_EL := 0.8          ## y si es quien la tiro
 const OTRA := 1.9                ## segundos hasta que el mismo puede volver a resbalar
+const CULADA := 2.0              ## dano al dar con el culo en el suelo
 const ANDA := 0.9                ## m/s: mas despacio no se resbala, salvo cuando le acaba de caer encima
 
 var quien: Luchador
@@ -17,6 +18,7 @@ var resbalones := 0
 
 var _t := 0.0
 var _caidos := {}                ## personaje -> segundo en que resbalo
+var _cayendo := {}               ## y los que todavia no han llegado al suelo
 var _suelo: VerbenaSuelo
 var _tarta: MeshInstance3D       ## lo que queda de ella, aplastada en medio
 var _va := -7.0
@@ -45,6 +47,12 @@ func _physics_process(dt: float) -> void:
 	if _t >= DURA + SECA or not is_instance_valid(quien):
 		queue_free()
 		return
+	for e: Variant in _cayendo.keys():
+		if not is_instance_valid(e):
+			_cayendo.erase(e)
+		elif _t >= _cayendo[e]:
+			_cayendo.erase(e)
+			_da_en_el_suelo(e)
 	if _t > DURA:
 		return
 	var r := RADIO * 0.88 * clampf(_t / NACE, 0.3, 1.0)
@@ -76,7 +84,16 @@ func _resbala(e: Luchador, hacia: Vector3) -> void:
 	var c := VerbenaCuerpo.de(e)
 	if c != null:
 		c.resbala(maxf(dura, 0.6))
-	Efectos.humo(get_parent(), e.global_position + Vector3.UP * 0.1, VerbenaPiezas.NATA, 5, 0.17, 2.6, 0.5, -3.0)
+	_cayendo[e] = _t + VerbenaCuerpo.CAE + 0.03
+
+
+func _da_en_el_suelo(e: Luchador) -> void:
+	if not e.en_pie() or e.intocable:
+		return
+	e.recibe(CULADA, Vector3.ZERO, 0.0)
+	Efectos.humo(get_parent(), e.global_position + Vector3.UP * 0.1, VerbenaPiezas.NATA, 6, 0.19, 3.0, 0.5, -3.0)
+	if e is Jugador:
+		(e as Jugador).camara.sacude(0.04, 0.2)
 
 
 ## Hay una barrera de otro entre los dos puntos: solo mira
