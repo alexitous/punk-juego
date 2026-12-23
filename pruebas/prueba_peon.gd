@@ -16,6 +16,19 @@ func _pulsa(cuadros := 2) -> void:
 	_toca(1, juego.botonera.centro(0), false)
 
 
+## Una pared de casa, de lado a lado, a esos metros por delante
+func _pared(j: Jugador, lejos: float) -> StaticBody3D:
+	var c := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(30.0, 6.0, 0.4)
+	f.shape = b
+	c.add_child(f)
+	c.position = Vector3(j.global_position.x, 3.0, j.global_position.z - lejos - 0.2)
+	juego.add_child(c)
+	return c
+
+
 func _corre() -> void:
 	var j: Jugador = juego.jugador
 	await _come("gambito")
@@ -114,3 +127,12 @@ func _corre() -> void:
 	d.deshace()
 	await _espera(90)
 	_comprueba("y todo se borra", _nada() and j.repertorio.en_marcha() == null)
+	# una pared
+	a.global_position = j.global_position + Vector3(0, 0, -6.0)
+	var w := _pared(j, 4.0)
+	await _espera(5)
+	await _pulsa()
+	await _espera(70)
+	_comprueba("no atraviesa una pared (%.0f)" % a.vida, is_equal_approx(a.vida, 80.0) and _cuantas("GambitoPeon") == 0)
+	w.queue_free()
+	await _espera(60)

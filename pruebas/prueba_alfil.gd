@@ -20,6 +20,19 @@ func _libre(j: Jugador) -> bool:
 	return j.repertorio.en_marcha() == null and not j.intocable and j._modelo.visible and is_nan(j.apunta) and j.camara.aleja == 0.0
 
 
+## Una pared de casa, de lado a lado, a esos metros por delante
+func _pared(j: Jugador, lejos: float) -> StaticBody3D:
+	var c := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(30.0, 6.0, 0.4)
+	f.shape = b
+	c.add_child(f)
+	c.position = Vector3(j.global_position.x, 3.0, j.global_position.z - lejos - 0.2)
+	juego.add_child(c)
+	return c
+
+
 func _corre() -> void:
 	var j: Jugador = juego.jugador
 	await _come("gambito")
@@ -106,6 +119,20 @@ func _corre() -> void:
 	_comprueba("sin rival va hacia el joystick (%.1f a la derecha)" % (j.global_position.x - p1.x), j.global_position.x - p1.x > 4.4)
 	_toca(0, joy + Vector2(98, 0), false)
 	await _espera(90)
+	# una pared: se para medio metro antes y vuelve
+	t.recarga = 0.0
+	juego.camara.guinada = 0.0
+	var pared := j.global_position.z - 3.0
+	var w := _pared(j, 3.0)
+	await _espera(5)
+	await _pulsa()
+	var hondo := INF
+	for k in 60:
+		await _espera(1)
+		hondo = minf(hondo, j.global_position.z - pared)
+	_comprueba("ante una pared se para a medio metro (%.2f)" % hondo, hondo > 0.4 and hondo < 0.65 and _libre(j))
+	w.queue_free()
+	await _espera(60)
 	# le paran el tiempo a medias: sigue por donde iba
 	t.recarga = 0.0
 	juego.camara.guinada = 0.0

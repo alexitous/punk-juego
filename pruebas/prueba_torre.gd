@@ -14,6 +14,19 @@ func _libre(j: Jugador) -> bool:
 	return j.repertorio.en_marcha() == null and is_nan(j.apunta) and j.encaja == 1.0 and j.camara.aleja == 0.0 and j._postura_meta == 0.0 and j.global_position.y < 0.05
 
 
+## Una pared de casa, de lado a lado, a esos metros por delante
+func _pared(j: Jugador, lejos: float) -> StaticBody3D:
+	var c := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(30.0, 6.0, 0.4)
+	f.shape = b
+	c.add_child(f)
+	c.position = Vector3(j.global_position.x, 3.0, j.global_position.z - lejos - 0.2)
+	juego.add_child(c)
+	return c
+
+
 func _corre() -> void:
 	var j: Jugador = juego.jugador
 	await _come("gambito")
@@ -104,6 +117,23 @@ func _corre() -> void:
 	_comprueba("una barrera la rompe (%.0f, paradas %d)" % [lejos.vida, d.paradas], is_equal_approx(lejos.vida, 80.0) and d.paradas >= 1)
 	d.deshace()
 	await _espera(90)
+	# una pared tambien
+	t.recarga = 0.0
+	lejos.global_position = j.global_position + Vector3(0, 0, -7.5)
+	var pared := j.global_position.z - 5.0
+	var w := _pared(j, 5.0)
+	await _espera(5)
+	_toca(1, boton, true)
+	await _espera(26)
+	_toca(1, boton, false)
+	var hondo := INF
+	for k in 70:
+		await _espera(1)
+		for q in juego.find_children("*", "GambitoTorre", true, false):
+			hondo = minf(hondo, q.global_position.z - pared)
+	_comprueba("y una pared: no pasa de ahi (%.2f m antes) ni hiere al otro lado (%.0f)" % [hondo, lejos.vida], hondo > 0.8 and hondo < 1.4 and is_equal_approx(lejos.vida, 80.0) and _libre(j))
+	w.queue_free()
+	await _espera(60)
 	# diez segundos con el dedo puesto: se acaba sola
 	t.recarga = 0.0
 	lejos.global_position = Vector3(0, 0, 60)
