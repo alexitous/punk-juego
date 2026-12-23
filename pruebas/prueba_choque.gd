@@ -47,6 +47,9 @@ func _corre() -> void:
 	juego.enemigos[1].global_position = Vector3(0, 0, 90)
 	await _espera(20)
 	_base.assign(juego.get_children())
+	if OS.get_environment("FRUTA") != "":   # solo las de esa fruta
+		await _tabla()
+		return
 	await _reglas()
 	await _golpes()
 	await _tabla()
@@ -165,9 +168,18 @@ func _golpes() -> void:
 
 ## Cada habilidad de la lista: contra un ataque de poder 20 no hiere; contra uno de poder 1, lo anula y hiere
 func _tabla() -> void:
-	_comprueba("la tabla las prueba todas", TABLA.keys().all(func(k: String) -> bool: return k in Frutas.ATAQUES) and Frutas.ATAQUES.size() == TABLA.size())
+	var tabla := {}
 	for id: String in TABLA:
-		var f: Array = TABLA[id]
+		if TABLA[id][0] in _frutas():
+			tabla[id] = TABLA[id]
+	for fruta: String in Frutas.NUEVAS:   # las frutas nuevas traen la suya
+		if fruta in _frutas():
+			var chocan: Dictionary = Frutas.NUEVAS[fruta][Frutas.CHOCAN]
+			for id: String in chocan:
+				tabla[id] = [fruta] + (chocan[id] as Array).slice(1)
+	_comprueba("la tabla las prueba todas (%d)" % tabla.size(), Frutas.ATAQUES.keys().all(func(k: String) -> bool: return tabla.has(k) or Frutas.ATAQUES[k][0] not in _frutas()))
+	for id: String in tabla:
+		var f: Array = tabla[id]
 		var salen := []
 		for poder: int in [20, 1]:
 			await _limpio(f[2])

@@ -14,9 +14,7 @@ func _corre() -> void:
 	var donde := ""
 	var veces := 0
 	await _espera(60)
-	for id: String in Frutas.TODAS:
-		if OS.get_environment("FRUTA") not in ["", id]:
-			continue
+	for id: String in _frutas():
 		var otra := "panal" if id != "panal" else "geoda"
 		for i in 5:
 			for pulsa: int in PULSA:

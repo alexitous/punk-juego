@@ -58,10 +58,11 @@ func caja_fruta() -> Rect2:
 	return Rect2(24.0, 88.0, 246.0, 46.0)
 
 
-## Lugar de cada fruta en la lista, en dos columnas debajo del boton
+## Lugar de cada fruta en la lista, debajo del boton: en dos columnas en vertical y en tres en horizontal
 func caja_opcion(i: int) -> Rect2:
 	var q := caja_fruta()
-	return Rect2(q.position + Vector2((i % 2) * 258.0, 58.0 + floorf(i / 2.0) * 56.0), q.size)
+	var n := 3 if size.x > 1000.0 else 2
+	return Rect2(q.position + Vector2((i % n) * 258.0, 58.0 + floorf(i / float(n)) * 56.0), q.size)
 
 
 func _que_hay(p: Vector2) -> int:
@@ -254,7 +255,7 @@ func _dibuja_fruta(letra: Font, quieto: bool) -> void:
 		fondo.bg_color = Color(CREMA, 0.88)
 		fondo.border_color = Color(TINTA, 0.9)
 		fondo.set_border_width_all(4)
-		draw_style_box(fondo, caja_opcion(0).merge(caja_opcion(Frutas.TODAS.size() - 1)).merge(caja_opcion(1)).grow(12.0))
+		draw_style_box(fondo, caja_opcion(0).merge(caja_opcion(Frutas.TODAS.size() - 1)).merge(caja_opcion(1)).merge(caja_opcion(2)).grow(12.0))
 		for i in Frutas.TODAS.size():
 			var f: Array = Frutas.FICHAS[Frutas.TODAS[i]]
 			var o := caja_opcion(i)

@@ -6,7 +6,7 @@ func _corre() -> void:
 	var b: Botonera = juego.botonera
 	var j: Jugador = juego.jugador
 	await _espera(60)
-	for id: String in Frutas.TODAS:
+	for id: String in _frutas():
 		await _come(id)
 		await _espera(10)
 		for i in j.repertorio.fruta.size():

@@ -42,6 +42,12 @@ func _mueve(indice: int, de: Vector2, a: Vector2, pasos: int) -> void:
 		await get_tree().process_frame
 
 
+## FRUTA=<id> limita las pruebas comunes a esa fruta, este o no en la lista; sin nada, las que salen en ella
+func _frutas() -> Array:
+	var solo := OS.get_environment("FRUTA")
+	return Frutas.TODAS if solo == "" else [solo]
+
+
 func _espera(cuadros: int) -> void:
 	for k in cuadros:
 		await get_tree().process_frame

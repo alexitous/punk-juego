@@ -1,6 +1,6 @@
 class_name Tacticas
 extends RefCounted
-## Como usa un bot cada habilidad. Una entrada por habilidad, con su id; lo que falte vale lo de BASE.
+## Como usa un bot cada habilidad. Una entrada por habilidad, con su id; lo que falte vale lo de BASE. Las de las frutas nuevas van en su propio archivo (PLAN).
 
 ## como: un toque; varios seguidos; mantener pulsado; mantener para apuntar y soltar
 enum { TOQUE, SERIE, MANTEN, APUNTA }
@@ -59,4 +59,4 @@ const PLAN := {
 
 
 static func de(id: String) -> Dictionary:
-	return BASE.merged(PLAN.get(id, {}), true)
+	return BASE.merged(PLAN[id] if PLAN.has(id) else Frutas.plan(id), true)

@@ -29,6 +29,9 @@ func _corre() -> void:
 		e.queue_free()
 	juego.enemigos.clear()
 	await _espera(10)
+	if OS.get_environment("FRUTA") != "":   # solo esa: que el bot sepa usar las cinco
+		await _uno_a_uno(j)
+		return
 	await _al_jugador(j)
 	await _uno_a_uno(j)
 	await _muere_y_vuelve(j)
@@ -105,7 +108,7 @@ func _uno_a_uno(j: Jugador) -> void:
 	saco.pelea = false
 	saco.vida_maxima = 100000.0
 	saco.vida = 100000.0
-	for id: String in Frutas.TODAS:
+	for id: String in _frutas():
 		a._limpia()
 		a.global_position = Vector3(0, 0, -4)
 		saco.global_position = Vector3(3, 0, -8)

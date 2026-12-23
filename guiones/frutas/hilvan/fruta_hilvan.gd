@@ -1,0 +1,23 @@
+class_name FrutaHilvan
+extends RefCounted
+## Fruta Hilvan, nivel 4: costura: aguja, hilo y tijera. Cinco habilidades. El encargo esta en docs/FRUTAS_NUEVAS.md
+
+const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const FICHA := ["Hilván", Color(0.72, 0.13, 0.20), Color(0.86, 0.89, 0.92)]   ## nombre, color de los botones y color con la habilidad en marcha
+const PODER := 4
+
+## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
+const ATAQUES := {}
+
+## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
+const PLAN := {}
+
+
+static func tecnicas() -> Array[Tecnica]:
+	return [
+		Tecnica.new("puntada", "Puntada", false),
+		Tecnica.new("enhebra", "Enhebrado", false),
+		Tecnica.new("remiendo", "Remiendo", false),
+		Tecnica.new("acerico", "Acerico", false),
+		Tecnica.new("tijera", "Tijera", false),
+	]

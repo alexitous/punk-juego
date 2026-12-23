@@ -6,7 +6,7 @@ Guía para quien desarrolla las cinco habilidades de una fruta. Léela entera an
 - **Mundo propio.** Nada de nombres, frases ni diseños de series, cómics o juegos que ya existan, ni en el código ni en pantalla. Al personaje no se le pone nombre.
 - **Todo por código**, sin editor: GDScript, sombreadores y mallas construidas. Renderizador Compatibilidad (OpenGL ES 3).
 - **Español** en código, comentarios y textos. Los comentarios van sin tildes y los textos de pantalla, con ellas. Los números de cada habilidad son constantes al principio de su clase.
-- **Tus archivos:** `guiones/frutas/<fruta>/`, `sombreadores/<fruta>_*` y `pruebas/prueba_<habilidad>.gd`. Todo lo demás es común y otras personas trabajan a la vez: no lo toques. Si es imprescindible, que sea un cambio mínimo y dilo en el informe.
+- **Tus archivos:** `guiones/frutas/<fruta>/`, `sombreadores/<fruta>_*` y `pruebas/prueba_<habilidad>.gd`. Los datos de la fruta van en `fruta_<fruta>.gd`: `LISTA` (ponlo a `true` cuando las cinco se puedan jugar), `FICHA`, `PODER`, `ATAQUES` (las que chocan) y `PLAN` (cómo las usan los bots; los campos, en `guiones/bots/tacticas.gd`). Todo lo demás es común y otras personas trabajan a la vez: no lo toques. Si es imprescindible, que sea un cambio mínimo y dilo en el informe.
 - Las clases con `class_name` son globales: pon nombres que no choquen con otra fruta (`TintaOla`, no `Ola`).
 
 ## Aspecto
@@ -45,9 +45,17 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 ## Móvil
 - Objetivo: 60 fps en un teléfono corriente. Cada habilidad, como mucho unas 10 llamadas de dibujo y 8000 triángulos a la vez.
 - Mallas y curvas compartidas en variables `static`; lo repetido, en un `MultiMesh`. Nada de crear nodos en cada disparo si se dispara rápido.
-- Sombreadores cortos. Nada de leer la pantalla ni la profundidad.
+- Sombreadores cortos, y como mucho cuatro propios por fruta: cada uno alarga la carga del juego en el móvil. Nada de leer la pantalla ni la profundidad.
+
+## Sitios con paredes
+El escenario será una villa con casas y calles. Las paredes están en la capa de choque 1 (los personajes chocan solos al andar).
+- Si llevas a alguien de un sitio a otro asignando `global_position` (lanzarlo, cambiarlo de sitio, tirar de él), mira antes con un rayo contra la capa 1 y para medio metro antes de la pared. Que nadie acabe dentro de una casa.
+- Lo que cae del cielo o brota del suelo no necesita nada.
 
 ## Trampas conocidas
+- Una habilidad guarda en variables cosas que pueden borrarse antes de que acabe (el rival, tu propio efecto, una barrera): pregunta `is_instance_valid(...)` antes de usarlas.
+- El tiempo se cuenta con `dt` o con `Engine.get_physics_frames()`, nunca con el reloj: las pruebas corren aceleradas.
+- `for` con tope en vez de `while` cuando recorras o rellenes algo: un `while` que no acaba congela el juego.
 - Todo ataque choca con los del enemigo: cómo se engancha, en `docs/CHOQUE_DE_ATAQUES.md`.
 - Lo que una habilidad deje puesto al cambiar de fruta se quita en `deja()`. Nunca en `NOTIFICATION_PREDELETE`: llamar desde ahí al personaje tumba el motor.
 - Un `class_name` nuevo no existe hasta `godot --headless --import --path .`; después busca `SCRIPT ERROR|Parse Error|Compile Error`.
@@ -58,8 +66,14 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 - Un sombreador que nadie usa se suelta y se vuelve a compilar al lanzar otra vez: un tirón en cada lanzamiento. `principal.gd` conserva los materiales de todo lo que ponga `muestra()`, así que ahí tiene que salir **todo**, visible y con su material final. `node pruebas/tirones.mjs - <fruta>` lo comprueba sobre la versión web: cada lanzamiento debe compilar 0. `pruebas/corre.sh costes` mide lo que tarda el código.
 
 ## Pruebas
+**Primero en seco, luego con dibujo.** Hay hasta doce personas probando a la vez en cuatro núcleos.
+- `pruebas/compila.sh`: apunta las clases nuevas y dice qué no compila. Cinco segundos; úsalo tras cada cambio en vez de `--import`. Haz una importación de verdad (`godot --headless --import --path .`) antes de guardar en git, porque escribe los `.uid`.
+- `pruebas/seco.sh <habilidad>`: la prueba sin pantalla, unos diez segundos. Aquí se arregla la lógica.
+- `pruebas/corre.sh <habilidad> <carpeta> 1600x720`: la misma con capturas. Solo cuando en seco esté todo bien. Al final, también `780x1688`, y una vez con `ES=1` delante si tienes sombreadores propios.
+- Las tres esperan turno. Lánzalas en segundo plano y espera a que acaben, para que el límite de tiempo del terminal no las corte.
+- Las comunes, solo para tu fruta: `FRUTA=<fruta> pruebas/seco.sh bots` (el bot usa las cinco y no deja nada puesto), `FRUTA=<fruta> pruebas/seco.sh choque` (las que chocan ganan y pierden como deben), `FRUTA=<fruta> pruebas/seco.sh relevo` (cambiar de fruta nada más acabar cada una) y `FRUTA=<fruta> pruebas/seco.sh costes` (lanzar cuesta menos de 2 ms).
+
 - Una por habilidad, `pruebas/prueba_<habilidad>.gd`, que hereda de `res://pruebas/base_prueba.gd`: `_toca`, `_mueve`, `_espera`, `_foto`, `_comprueba`, `_enemigo(tipo, donde)`. Empieza con `await _come("<fruta>")` y pulsa en `juego.botonera.centro(i)`.
-- `pruebas/corre.sh <habilidad> <carpeta> 1600x720`; al final también `780x1688`. Espera turno porque solo caben tres a la vez en el servidor: da al terminal 580 s de límite.
 - Comprueba lo que promete la habilidad (daño, distancia, duración, a quién alcanza y a quién no), que una barrera la para, que no se lanza otra a la vez, que soltar nada más pulsar no rompe nada y que al acabar no queda ningún nodo ni estado puesto.
 - **Mira las capturas a tamaño completo** (anuncio, golpe, final) y corrige lo que se vea mal. Un aviso `leaked` o `never freed` al cerrar no es un fallo.
 - Los fps de aquí no dicen nada: no hay tarjeta gráfica.
