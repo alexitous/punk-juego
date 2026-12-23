@@ -140,7 +140,7 @@ func _uno_a_uno(j: Jugador) -> void:
 				juego.camara.objetivo = j
 			if quedan.is_empty() and k > 1500:
 				break
-		_comprueba("%s: usa las cinco (%s) y hace %.0f de dano" % [id, a.usadas, _dano.get(saco, 0.0)], quedan.is_empty() and _dano.get(saco, 0.0) > 40.0)
+		_comprueba("%s: usa las cinco (%s) y hace %.0f de dano" % [id, a.usadas, _dano.get(saco, 0.0)], quedan.is_empty() and _dano.get(saco, 0.0) > minf(40.0, 8.0 * Frutas.PODER[id]))   # a Verbena no se le puede pedir lo que a Idolo
 		a.pelea = false
 		a._suelta_boton()
 		await _espera(420)

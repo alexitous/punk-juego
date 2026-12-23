@@ -6,6 +6,7 @@ extends Jugador
 const VIDA := 100.0
 const TARDA := 3.0                    ## segundos desde que cae hasta que vuelve
 const SE_VA := 1.5                    ## segundos que el cuerpo sigue en el suelo antes de deshacerse en humo
+const GANAS := 0.3                     ## lo que crece el peso de una habilidad por cada otra que lanza sin usarla
 const CERCA := Vector2(7.0, 12.0)     ## metros del jugador a los que aparece
 const SEPARADO := 3.2                 ## metros libres que busca a su alrededor al aparecer
 const LEJANO := 26.0                  ## mas lejos del jugador que esto, y sin pelea, vuelve hacia el
@@ -46,6 +47,7 @@ var _lado := 1.0
 var _cambia_lado := 0.0
 var _memoria: Array[float] = []       ## vida que tenia en los ultimos tres segundos, cada medio
 var _memoria_t := 0.0
+var _olvidada := {}                    ## habilidad -> cuantas ha lanzado desde la ultima vez que uso esa
 var _a_la_vista := true               ## no hay una pared de la villa entre su presa y el
 var _tapado := 0.0                    ## segundos que lleva sin verla
 var _mira_en := 0.0
@@ -108,11 +110,15 @@ func avisa(_que: String) -> void:
 
 ## Con esa fruta y su color, entre humo
 func _estrena(id: String) -> void:
+	_suelta_boton()
+	_usa = null       # lo que pensaba hacer era con la otra fruta
+	_idea = null
 	repertorio.come(id)
 	_piel.set_shader_parameter("tinte", color())
 	_nace = 0.0
 	_pausa = randf_range(0.5, 1.0)
 	_memoria.clear()
+	_olvidada.clear()
 	if is_inside_tree():
 		Efectos.aro(get_parent(), global_position + Vector3.UP * 0.02, 1.5, color(), 0.5)
 		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.8, color().lightened(0.25), 10, 0.3)
@@ -486,6 +492,8 @@ func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
 		return 0.0
 	if p["atrapa"] and presa.preso:
 		return 0.0
+	# las que hace mucho que no usa le apetecen mas: asi las ensena todas
+	peso *= 1.0 + GANAS * minf(_olvidada.get(t.id, 0), 12.0)
 	# lo que tenga que andar para usarla le quita ganas
 	return peso / (1.0 + 0.35 * maxf(0.0, maxf(p["desde"] - lejos, lejos - p["hasta"])))
 
@@ -538,6 +546,8 @@ func _empieza(lejos: float) -> void:
 	_toques = 1
 	_dura = randf_range(_plan["dura"].x, _plan["dura"].y)
 	usadas[_usa.id] = usadas.get(_usa.id, 0) + 1
+	for t in repertorio.fruta:
+		_olvidada[t.id] = 0 if t == _usa else _olvidada.get(t.id, 0) + 1
 
 
 func _sigue(dt: float, lejos: float) -> void:

@@ -48,7 +48,7 @@ func en_marcha() -> Tecnica:
 ## Lanza esa tecnica. false si hay otra en marcha o esta en recarga
 func lanza(t: Tecnica, quien: Luchador) -> bool:
 	var otra := en_marcha()
-	if (otra != null and otra != t) or not t.puede():
+	if (otra != null and otra != t) or not t.puede() or not t in todas():   # si ya no es suya, nadie la acabaria: se quedaria intocable o preso
 		return false
 	t.pulsa(quien)
 	(quien as Jugador).lanzo_hace = 0.0

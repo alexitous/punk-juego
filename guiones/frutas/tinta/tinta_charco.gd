@@ -55,7 +55,7 @@ func radio() -> float:
 
 func _physics_process(dt: float) -> void:
 	_edad += dt
-	if _edad >= _fin + SECA:
+	if _edad >= _fin + SECA or not is_instance_valid(quien):
 		queue_free()
 		return
 	_tic -= dt
