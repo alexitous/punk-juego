@@ -150,7 +150,7 @@ func _physics_process(dt: float) -> void:
 			if _dentro.has(e) and _t - float(_dentro[e]) > OTRA:
 				_dentro.erase(e)
 			continue
-		if lejos > RADIO or Barrera.tapado(quien, global_position + Vector3.UP * 0.5, e.pecho()):
+		if lejos > RADIO or (Escenario.actual and Escenario.actual.tapa(global_position + Vector3.UP * 0.5, e.pecho(), 0.0)):   # tras una casa no llega
 			continue
 		e.frena(FRENO, 0.15)
 		if not _dentro.has(e):
