@@ -1,6 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## Los bots de verdad, como al abrir el juego: salen todos a la vista, tambien en vertical, y los que quedan fuera se avisan en el borde.
-## Y durante la pelea ningun efecto tapa la pantalla de negro. `NEGRO=<segundos>` alarga esa parte.
+## Y durante la pelea ningun efecto tapa la pantalla de negro. `NEGRO=<segundos>` alarga esa parte y `TURNO=<0 a 2>` elige un trio.
+## Repitela con --fixed-fps 37: a 60 los cuadros van al compas de la fisica y hay fallos que no salen nunca.
 
 const TURNOS := [["geoda", "panal", "forja"], ["tinta", "zarza", "pendulo"], ["nimbo", "geoda", "panal"]]
 
@@ -51,7 +52,10 @@ func _negro(j: Jugador) -> void:
 	var malas := 0
 	var peor := 0.0
 	var vistas := 0
-	for t: Array in TURNOS:
+	var turnos := TURNOS
+	if OS.get_environment("TURNO") != "":
+		turnos = [TURNOS[int(OS.get_environment("TURNO"))]]
+	for t: Array in turnos:
 		for i in 3:
 			var b: Bot = juego.bots[i]
 			b.vida_maxima = 100000.0
@@ -71,7 +75,7 @@ func _negro(j: Jugador) -> void:
 				if b.global_position.length() > 9.0:
 					b.global_position = Vector3(randf_range(-2.0, 2.0), 0.0, randf_range(-7.0, -3.0))
 			j.global_position = Vector3.ZERO
-			if k % 7:
+			if k % (7 if Engine.get_frames_per_second() > 50 else 3):
 				continue
 			RenderingServer.render_loop_enabled = true
 			await get_tree().process_frame
