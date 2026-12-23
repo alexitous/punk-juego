@@ -64,3 +64,54 @@ static func _triangulo(vecinas: Dictionary, p: Array[Vector3], a: int, b: int, c
 		if not vecinas.has(i):
 			vecinas[i] = []
 		vecinas[i].append(m)
+
+
+## Lados de un hexagono con la punta hacia arriba, empezando por arriba a la izquierda, en la cuadricula (medios anchos, fila)
+const VECINAS := [Vector2i(-1, 1), Vector2i(-2, 0), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(2, 0), Vector2i(1, 1)]
+
+
+## Muro de hexagonos doblado sobre un arco de radio `curva`, con el pie en el origen y la cara de fuera hacia +Z.
+## `filas`: celdas de cada fila, de abajo arriba; una fila par y otra impar para que encajen. `lado`: lado del hexagono.
+## Mismo formato que la esfera, pero cada celda es una losa con grosor: dos caras y sus cantos.
+## UV2.x: 1 en los lados que dan al exterior del muro. UV2.y: 0 en las caras y de 1 a 2 a lo ancho del canto.
+static func muro(filas: PackedInt32Array, lado: float, base: float, curva: float, grosor: float) -> ArrayMesh:
+	var sitios := {}
+	for i in filas.size():
+		for j in filas[i]:
+			sitios[Vector2i(2 * j - filas[i] + 1, i)] = true
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 11
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	for q: Vector2i in sitios:
+		var c := Vector2(q.x * sqrt(3.0) * 0.5 * lado, base + q.y * 1.5 * lado)
+		var r := azar.randf()
+		var medio := dobla(c, 0.0, curva)
+		st.set_custom(0, Color(medio.x, medio.y, medio.z, r))
+		for k in 6:
+			var e0 := c + Vector2.from_angle(PI / 2.0 + PI / 3.0 * k) * lado
+			var e1 := c + Vector2.from_angle(PI / 2.0 + PI / 3.0 * (k + 1)) * lado
+			var fuera := 0.0 if sitios.has(q + VECINAS[k]) else 1.0
+			for cara: float in [1.0, -1.0]:
+				var d := cara * grosor * 0.5
+				for v in ([[c, 0.0], [e1, 1.0], [e0, 1.0]] if cara > 0.0 else [[c, 0.0], [e0, 1.0], [e1, 1.0]]):
+					var a: float = v[0].x / curva
+					st.set_normal(Vector3(sin(a), 0.0, cos(a)) * cara)
+					st.set_uv(Vector2(v[1], r))
+					st.set_uv2(Vector2(fuera, 0.0))
+					st.add_vertex(dobla(v[0], d, curva))
+			var n := (dobla((e0 + e1) * 0.5, 0.0, curva) - medio).normalized()
+			for v in [[e0, 1.0], [e1, 1.0], [e1, -1.0], [e0, 1.0], [e1, -1.0], [e0, -1.0]]:
+				st.set_normal(n)
+				st.set_uv(Vector2(1.0, r))
+				st.set_uv2(Vector2(fuera, 1.5 + 0.5 * v[1]))
+				st.add_vertex(dobla(v[0], v[1] * grosor * 0.5, curva))
+	st.index()
+	return st.commit()
+
+
+## Punto del muro a `p.x` metros del centro a lo largo del arco, `p.y` de altura y `d` hacia fuera
+static func dobla(p: Vector2, d: float, curva: float) -> Vector3:
+	var a := p.x / curva
+	return Vector3(sin(a) * (curva + d), p.y, cos(a) * (curva + d) - curva)

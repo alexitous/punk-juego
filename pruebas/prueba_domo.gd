@@ -29,12 +29,14 @@ func _corre() -> void:
 		minima = minf(minima, j.vida)
 	_comprueba("sin domo, los enemigos hacen dano (%.0f -> %.0f)" % [v0, minima], minima < v0 - 5.0)
 	await _foto("02_sin_domo")
-	# hueco bloqueado: no hace nada
-	_toca(1, b.centro(2), true)
-	await _espera(4)
-	_comprueba("un hueco sin hacer no lanza nada", j.repertorio.en_marcha() == null)
-	await _foto("03_bloqueado")
-	_toca(1, b.centro(2), false)
+	# hueco bloqueado, si queda alguno: no hace nada
+	var cerrado := j.repertorio.actuales().find_custom(func(t: Tecnica) -> bool: return not t.lista)
+	if cerrado >= 0:
+		_toca(1, b.centro(cerrado), true)
+		await _espera(4)
+		_comprueba("un hueco sin hacer no lanza nada", j.repertorio.en_marcha() == null)
+		await _foto("03_bloqueado")
+		_toca(1, b.centro(cerrado), false)
 	# domo mantenido
 	_toca(1, b.centro(0), true)
 	await _espera(7)

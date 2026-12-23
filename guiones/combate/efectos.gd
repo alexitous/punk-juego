@@ -42,6 +42,7 @@ static func chispas(padre: Node, punto: Vector3, normal: Vector3, color: Color, 
 	c.scale_amount_curve = _mengua
 	c.color = color
 	c.finished.connect(c.queue_free)
+	# colocadas antes de entrar en el arbol: despues, con la interpolacion de fisica, salen en el origen del mundo
+	c.position = (padre as Node3D).to_local(punto)
 	padre.add_child(c)
-	c.global_position = punto
 	c.emitting = true
