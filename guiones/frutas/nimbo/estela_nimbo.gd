@@ -5,7 +5,7 @@ extends Node3D
 
 const CABEN := 8              ## puntos como mucho, igual que en el sombreador
 const ALTURA := 1.0
-const VAIVEN := 0.34          ## lo que sube y baja el rayo en cada quiebro
+const VAIVEN := 0.52          ## lo que sube y baja el rayo en cada quiebro: de lado, el zigzag solo se ve por esto
 const RABO := 0.11            ## segundos que tarda la cola en alcanzar cada punto
 const QUEMA := 0.6            ## segundos que dura la quemadura despues de llegar
 
