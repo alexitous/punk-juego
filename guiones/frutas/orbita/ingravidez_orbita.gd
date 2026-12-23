@@ -56,6 +56,9 @@ func _physics_process(dt: float) -> void:
 	_t += dt
 	if _fin >= 0.0:
 		return
+	if not is_instance_valid(quien):
+		queue_free()
+		return
 	var cae := _t - NACE - FLOTA
 	if _t >= NACE and cae < -0.35:
 		_recoge()
@@ -73,11 +76,18 @@ func _recoge() -> void:
 	for e in PiezasOrbita.rivales(quien, global_position, RADIO):
 		if _dentro.has(e) or e.preso or e.aplomo <= 0.0 or e.global_position.y > global_position.y + 2.5 or _tapado(e):
 			continue
-		_dentro[e] = {"t": 0.0, "x": e.global_position.x, "z": e.global_position.z, "y": e.global_position.y, "giro": e.global_rotation.y, "eje": Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1) + 0.01).normalized(), "s": 1.0 if randf() < 0.5 else -1.0, "alto": 0.0}
+		_dentro[e] = {"t": 0.0, "x": e.global_position.x, "z": e.global_position.z, "y": e.global_position.y, "giro": e.global_rotation.y, "eje": Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1) + 0.01).normalized(), "s": 1.0 if randf() < 0.5 else -1.0, "alto": 0.0, "sube": _cabe(e)}
 		e.preso = true
 		if e is Jugador:
 			(e as Jugador).en_aire(true, "vuela")
 		Efectos.humo(get_parent(), e.global_position + Vector3.UP * 0.05, Color(0.80, 0.76, 0.70), 5, 0.16, 1.4, 0.5)
+
+
+## Metros que puede subir sin dar con un techo
+func _cabe(e: Luchador) -> float:
+	var a := e.global_position + Vector3.UP * e.alto
+	var techo := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a - Vector3.UP * 0.3, a + Vector3.UP * (SUBE + 0.3), 1))
+	return SUBE if techo.is_empty() else clampf(techo["position"].y - a.y - 0.2, 0.0, SUBE)
 
 
 func _tapado(e: Luchador) -> bool:
@@ -103,7 +113,7 @@ func _lleva(que: Variant, dt: float, cae: float) -> void:
 	var k := smoothstep(0.0, 1.0, d["t"] / TARDA)
 	var tumba: float = (0.42 + 0.30 * sin(d["t"] * 1.7)) * k
 	if cae < 0.0:
-		d["alto"] = SUBE * k + 0.08 * sin(d["t"] * 2.6) * k
+		d["alto"] = d["sube"] * k + 0.08 * sin(d["t"] * 2.6) * k
 	else:
 		var u := clampf(cae / CAE, 0.0, 1.0)
 		d["alto"] = lerpf(d["alto"], 0.0, u * u)
@@ -141,8 +151,10 @@ func _suelta_disparos(caen: bool) -> void:
 	for n: Variant in _quietos:
 		if is_instance_valid(n):
 			PenduloTempo.quita(n, get_instance_id())
-			if caen and n is Proyectil:
+			if caen and n is Proyectil:   # ya no es un ataque: cae a plomo y se estrella
 				(n as Proyectil).velocidad = Vector3(0.0, -15.0, 0.0)
+				if (n as Proyectil).ficha != null:
+					(n as Proyectil).ficha.vivo = false
 	_quietos.clear()
 
 
@@ -175,7 +187,7 @@ func _golpe() -> void:
 		l.append([Vector3(p.x, maxf(0.15, p.y * 0.12), p.z), Vector3(randf_range(-1.2, 1.2), randf_range(1.6, 3.6), randf_range(-1.2, 1.2)), _piedra[i]["k"], PiezasOrbita.DE_ROCA[i % 6], 3.0])
 	TrozosOrbita.lanza(mundo, l, 0.9)
 	_rocas.visible = false
-	quien.camara.sacude(0.09 if not _dentro.is_empty() or true else 0.03, 0.4)
+	quien.camara.sacude(0.09, 0.4)
 	_suelta_todo()
 	_acaba()
 

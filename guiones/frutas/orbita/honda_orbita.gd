@@ -34,6 +34,7 @@ var _w := 0.0
 var _s := 1.0                  ## sentido de la vuelta
 var _cogido := false
 var _hacia := Vector3.FORWARD
+var _fijo := Vector3.ZERO
 var _golpeados := {}
 var _rastro := PackedVector3Array()
 var _ahora := Vector3.ZERO
@@ -66,9 +67,18 @@ func _ready() -> void:
 	_s = 1.0 if _falta(1.0) <= _falta(-1.0) + 0.05 else -1.0
 
 
-## Radianes que faltan para que, girando en ese sentido, la curva apunte hacia donde mira la camara
+## Hacia donde lo va a lanzar. La camara de un bot sigue siempre a su presa, y no pararia de dar vueltas: el lo decide al agarrarlo
+func _destino() -> Vector3:
+	if not quien is Bot:
+		return PiezasOrbita.frente(quien)
+	if _fijo == Vector3.ZERO:
+		_fijo = PiezasOrbita.frente(quien)
+	return _fijo
+
+
+## Radianes que faltan para que, girando en ese sentido, la curva apunte hacia ese lado
 func _falta(s: float) -> float:
-	var h := PiezasOrbita.frente(quien)
+	var h := _destino()
 	return fposmod(s * (atan2(h.x, h.z) - s * PI * 0.5 - _a), TAU)
 
 
@@ -88,9 +98,12 @@ func _vale() -> bool:
 
 func _physics_process(dt: float) -> void:
 	_t += dt
+	if not is_instance_valid(quien):
+		queue_free()
+		return
 	match hace:
 		AGARRA:
-			if not _vale() or preso.preso or preso.intocable:
+			if not _vale() or preso.preso or preso.intocable or not quien.puede_actuar():
 				_acaba()
 				return
 			ficha.tramo(quien.pecho(), preso.pecho(), 0.25)
@@ -152,7 +165,7 @@ func _gira(dt: float) -> void:
 	quien.apunta = _a
 	quien.rumbo = lerp_angle(quien.rumbo, _a, 1.0 - exp(-30.0 * dt))
 	# suelta en cuanto lleva una vuelta y la curva apunta hacia donde mira la camara
-	_hacia = PiezasOrbita.frente(quien)
+	_hacia = _destino()
 	var falta := _falta(_s)
 	if _t >= TOPE or (barrido >= TAU * 0.98 and (falta < paso or falta > TAU - paso)):
 		_lanza()
@@ -253,7 +266,7 @@ func _apunta_rastro() -> void:
 
 
 func _process(_dt: float) -> void:
-	if quien == null:
+	if not is_instance_valid(quien):
 		return
 	var f := Engine.get_physics_interpolation_fraction()
 	var c := quien.get_global_transform_interpolated().origin
@@ -267,23 +280,23 @@ func _process(_dt: float) -> void:
 	var n := _rastro.size()
 	var apaga := 1.0 - (clampf(_fin / FIN, 0.0, 1.0) if hace == ACABADO else 0.0)
 	if n > 5:
-		for i in CintaOrbita.PUNTOS:
-			var s := float(i) / (CintaOrbita.PUNTOS - 1)
-			_cinta.pon(0, i, p if i == 0 and hace != ACABADO else _rastro[maxi(0, n - 1 - roundi(i * 1.5))], 0.26 * pow(1.0 - s, 0.8) * apaga)
-	# las lineas de gravedad: salen de sus manos y llegan al preso dobladas
-	var mano := c + Vector3.UP * 1.25
+		_cinta.rastro(0, _rastro, f if hace != ACABADO else 1.0, 0.72, 0.27 * apaga, 1.2, true)
+	# lo que tira de el: dos cintas trenzadas que van de sus manos al preso
+	var mano := c + Vector3.UP * 1.32 + _dir(_a) * 0.45
 	for k in 2:
 		if hace in [VUELO, ACABADO]:
 			_cinta.apaga(k + 1)
 			continue
 		var d := p - mano
-		var lado := Vector3.UP.cross(d).normalized() * _s
+		var lado := Vector3.UP.cross(d).normalized()
+		var alto := d.cross(lado).normalized()
 		var llega := clampf(_t / AVISA, 0.05, 1.0) if hace == AGARRA else 1.0
-		var tuerce := (0.34 if k == 0 else 0.62) * d.length()
+		var ancho := 0.10 + 0.05 * d.length()
 		for i in CintaOrbita.PUNTOS:
 			var s := float(i) / (CintaOrbita.PUNTOS - 1) * llega
-			var q := mano + d * s - lado * sin(s * PI) * tuerce + Vector3.UP * sin(s * PI) * (0.25 - 0.5 * k)
-			_cinta.pon(k + 1, i, q, 0.055 + 0.035 * sin(s * PI * 5.0 - _t * 26.0))
+			var g := s * (4.0 + d.length() * 0.9) - _t * 15.0 + PI * k
+			var q := mano + d * s + (lado * cos(g) + alto * sin(g)) * ancho * sin(PI * minf(1.0, s * 0.9 + 0.08))
+			_cinta.pon(k + 1, i, q, 0.075)
 	_cinta.sube()
 
 

@@ -6,9 +6,11 @@ extends Barrera
 const RADIO := 2.1             ## metros a los que para los ataques
 const FUERA := 2.45            ## borde de fuera de la banda
 const CENTRO := 0.95
-const INCLINA := 0.32          ## radianes: levantado por el lado de alla, para que se vea como una elipse abierta
+const INCLINA := 0.30          ## radianes: levantado por el lado de alla, para que se vea como una elipse abierta
+const LADEA := 0.17            ## y algo caido hacia un lado, como el de un planeta
 const AGUANTA := 60.0
 const POR_GOLPE := 10.0        ## lo que gasta un ataque corriente: Barrera.detiene no dice su dano, solo su fuerza
+const SEGUIDOS := 0.30         ## los que llegan antes de estos segundos tras otro gastan menos: son balas, espinas o rayos continuos
 const ROCAS := 18
 const GIRA := 2.1              ## radianes por segundo; las de dentro van mas deprisa, como en un anillo de verdad
 const NACE := 0.26             ## protege desde el primer momento
@@ -26,6 +28,7 @@ var _desde := Vector3.ZERO      ## donde estaba el centro al soltarlo
 var _heridos := {}
 var _ficha: Choque.Ataque
 var _luz := 0.0
+var _hace := 9.0                ## segundos desde el ultimo ataque parado
 var _cara := 0.0
 var _rocas: MultiMeshInstance3D
 var _banda: MeshInstance3D
@@ -105,7 +108,8 @@ func vivas() -> int:
 
 func impacto(punto: Vector3, fuerza := 1.0) -> void:
 	super(punto, fuerza)
-	gastado += POR_GOLPE * fuerza
+	gastado += POR_GOLPE * fuerza * clampf(_hace / SEGUIDOS, 0.2, 1.0)
+	_hace = 0.0
 	_luz = 1.0
 	var n := (punto - centro()).normalized()
 	Efectos.chispas(get_parent(), punto + n * 0.05, n, PiezasOrbita.NARANJA, 9)
@@ -162,6 +166,10 @@ func rompe() -> void:
 
 func _physics_process(dt: float) -> void:
 	_t += dt
+	_hace += dt
+	if not is_instance_valid(duenno):
+		queue_free()
+		return
 	if hace == GIRANDO:
 		aparta()
 		return
@@ -189,18 +197,23 @@ func _frente() -> float:
 	return lerpf(RADIO, LLEGA, 1.0 - (1.0 - k) * (1.0 - k)) if hace == SALIENDO else RADIO
 
 
+## Al salir despedido se va poniendo llano
+func _plano(abre: float) -> Basis:
+	return PiezasOrbita.plano(_cara, INCLINA / (abre * abre)) * Basis(Vector3.BACK, LADEA / (abre * abre))
+
+
 ## Donde esta la roca, desde los pies de su duenno. Al salir se abre girando: ninguna va recta
 func _sitio(i: int) -> Vector3:
 	var abre := _frente() / RADIO
 	var a := _a[i] - (abre - 1.0) * 0.95
 	var nace := smoothstep(0.0, 1.0, clampf(_t / NACE - 0.35 * i / ROCAS, 0.0, 0.65) / 0.65) if hace == GIRANDO else 1.0
-	var plano := PiezasOrbita.plano(_cara, INCLINA / (abre * abre))
+	var plano := _plano(abre)
 	return Vector3.UP * CENTRO / sqrt(abre) + plano * Vector3(cos(a) * _r[i], _y[i], sin(a) * _r[i]) * abre * lerpf(0.35, 1.0, nace)
 
 
 func _process(dt: float) -> void:
 	_luz = maxf(0.0, _luz - dt * 5.0)
-	if hace == GIRANDO and duenno:
+	if hace == GIRANDO and is_instance_valid(duenno):
 		global_position = duenno.get_global_transform_interpolated().origin
 	_cara = lerp_angle(_cara, PiezasOrbita.guinada(self), 1.0 - exp(-4.0 * dt))
 	for i in ROCAS:
@@ -218,7 +231,7 @@ func _pinta() -> void:
 		mm.set_instance_transform(i, Transform3D(b, _sitio(i)))
 		mm.set_instance_custom_data(i, Color(_luz * 0.35, 0.0, 0.0, 0.0))
 	var r := FUERA * abre * lerpf(0.5, 1.0, 1.0 - pow(1.0 - nace, 3.0))
-	_banda.transform = Transform3D(PiezasOrbita.plano(_cara, INCLINA / (abre * abre)) * Basis.from_scale(Vector3(r, 1.0, r)), Vector3.UP * (CENTRO / sqrt(abre)))
+	_banda.transform = Transform3D(_plano(abre) * Basis.from_scale(Vector3(r, 1.0, r)), Vector3.UP * (CENTRO / sqrt(abre)))
 	_q.set_shader_parameter("reloj", _t * GIRA / TAU)
 	_q.set_shader_parameter("forma", nace)
 	_q.set_shader_parameter("roto", clampf(gastado / AGUANTA, 0.0, 1.0) * 0.9 if hace == GIRANDO else clampf(_t / SALE, 0.0, 1.0))

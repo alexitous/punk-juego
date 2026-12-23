@@ -31,6 +31,9 @@ var _luz := 0.0
 var _bola: MeshInstance3D
 var _disco: MeshInstance3D
 var _qd: ShaderMaterial
+var _onda: MeshInstance3D      ## el segundo disco del estallido, de pie
+var _qo: ShaderMaterial
+var _nova := false             ## ha estallado, y no se ha apagado sin mas
 var _suelo: MeshInstance3D
 var _qs: ShaderMaterial
 var _rocas: MultiMeshInstance3D
@@ -63,6 +66,10 @@ func _ready() -> void:
 	_disco = PiezasOrbita.disco(DISCO, {"espiral": 1.5, "media": PiezasOrbita.NARANJA, "oscura": Color(0.80, 0.24, 0.08)}, 0.34)
 	_qd = _disco.material_override
 	add_child(_disco)
+	_onda = PiezasOrbita.disco(DISCO, {"espiral": 1.1, "media": PiezasOrbita.CREMA, "oscura": PiezasOrbita.COBALTO, "clara": PiezasOrbita.NARANJA}, 0.72)
+	_qo = _onda.material_override
+	_onda.visible = false
+	add_child(_onda)
 	_cinta = CintaOrbita.crea([PiezasOrbita.NARANJA, PiezasOrbita.COBALTO, PiezasOrbita.CREMA, PiezasOrbita.COBALTO])
 	add_child(_cinta)
 	_rocas = PiezasOrbita.copias(false, PIEDRAS)
@@ -99,6 +106,9 @@ func _vence(_otro: Choque.Ataque, _punto: Vector3) -> bool:
 
 func _physics_process(dt: float) -> void:
 	if _fin >= 0.0:
+		return
+	if not is_instance_valid(quien):
+		queue_free()
 		return
 	_t += dt
 	var queda := NACE + TIRA + CIERRA - _t
@@ -169,8 +179,9 @@ func _estalla() -> void:
 	ficha.vivo = false
 	Efectos.aro(mundo, global_position, RADIO + 0.6, PiezasOrbita.NARANJA, 0.45, 0.26)
 	Efectos.aro(mundo, global_position + Vector3.UP * 0.01, RADIO * 1.7, PiezasOrbita.COBALTO, 0.65, 0.12)
-	Efectos.humo(mundo, centro() - Vector3.UP * 0.4, PiezasOrbita.NARANJA, 14, 0.85, 10.5, 0.62, 1.0)
-	Efectos.humo(mundo, centro() - Vector3.UP * 0.4, PiezasOrbita.COBALTO, 10, 0.60, 13.0, 0.75, 1.0)
+	Efectos.humo(mundo, centro() - Vector3.UP * 0.4, PiezasOrbita.NARANJA, 9, 0.62, 9.0, 0.46, 1.0)
+	Efectos.humo(mundo, centro() - Vector3.UP * 0.4, PiezasOrbita.CREMA, 7, 0.40, 12.0, 0.42, 1.0)
+	_nova = true
 	Efectos.chispas(mundo, centro(), Vector3.UP, PiezasOrbita.CREMA, 20)
 	_suelta_piedras(9.0)
 	var cerca := quien.global_position.distance_to(global_position)
@@ -194,7 +205,8 @@ func _acaba() -> void:
 	_fin = 0.0
 	ficha.vivo = false
 	_bola.visible = false
-	_disco.visible = false
+	_disco.visible = _nova
+	_onda.visible = _nova
 
 
 ## Cada piedra sube del suelo dando vueltas cada vez mas cerradas y desaparece dentro; luego empieza otra vez desde el borde
@@ -219,8 +231,36 @@ func _process(dt: float) -> void:
 	_pinta(dt)
 
 
+## El disco se abre de golpe en espiral hasta donde hiere, con otro de pie que lo cruza, y los dos se deshacen a gajos
+func _pinta_nova() -> void:
+	var g := PiezasOrbita.guinada(self)
+	var u := clampf(_fin / 0.30, 0.0, 1.0)
+	var abre := 1.0 - pow(1.0 - u, 3.0)
+	var fuera := clampf((_fin - 0.16) / 0.40, 0.0, 1.0)
+	var r := lerpf(0.4, RADIO * 1.12, abre)
+	_disco.transform = Transform3D(PiezasOrbita.plano(g, 0.16) * Basis.from_scale(Vector3(r, 1.0, r)), Vector3.UP * lerpf(ALTURA, 0.55, abre))
+	_qd.set_shader_parameter("reloj", _t * 1.1 + _fin * 1.6)
+	_qd.set_shader_parameter("roto", fuera)
+	var q := lerpf(0.3, RADIO * 0.86, abre)
+	_onda.transform = Transform3D(PiezasOrbita.plano(g + 0.5, 1.15) * Basis.from_scale(Vector3(q, 1.0, q)), Vector3.UP * ALTURA)
+	_qo.set_shader_parameter("reloj", -_fin * 1.8)
+	_qo.set_shader_parameter("roto", clampf((_fin - 0.10) / 0.34, 0.0, 1.0))
+	for k in CintaOrbita.TIRAS:
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1)
+			var lejos := RADIO * 1.35 * abre * (1.0 - 0.62 * s)
+			var a := TAU * k / CintaOrbita.TIRAS + 0.6 - 1.5 * abre * (1.0 - 0.75 * s)
+			var alto := lerpf(ALTURA, 0.35, abre * (1.0 - s)) + 1.1 * sin(PI * abre * 0.8) * (1.0 - s)
+			_cinta.pon(k, i, global_position + Vector3(cos(a) * lejos, alto, sin(a) * lejos), 0.30 * sin(PI * (0.06 + 0.94 * s)) * (1.0 - fuera))
+	_cinta.sube()
+
+
 func _pinta(dt: float) -> void:
 	_luz = maxf(0.0, _luz - dt * 5.0)
+	if _nova:
+		_qs.set_shader_parameter("rompe", clampf(_fin / MUERE, 0.0, 1.0))
+		_pinta_nova()
+		return
 	var nace := clampf(_t / NACE, 0.0, 1.0)
 	var cierra := clampf((_t - NACE - TIRA) / CIERRA, 0.0, 1.0)
 	var rompe := clampf(_fin / MUERE, 0.0, 1.0)
@@ -262,3 +302,4 @@ static func muestra(padre: Node3D) -> void:
 	padre.add_child(g)
 	g.set_process(false)
 	g.set_physics_process(false)
+	g._onda.visible = true

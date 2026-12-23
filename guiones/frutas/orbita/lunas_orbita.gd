@@ -161,7 +161,7 @@ func lanza(a: Luchador, hacia: Vector3) -> bool:
 	u.punto = hacia
 	u.sale = u.sitio
 	u.dura = clampf(0.18 + lejos * 0.030, 0.22, 0.48)
-	u.impulso = (dir * 0.55 + de_lado * _lado * 1.35 + Vector3.UP * 0.30) * lejos
+	u.impulso = (dir * 0.45 + de_lado * _lado * 1.35 + Vector3.UP * 0.30) * lejos + _tangente(u) * 1.6
 	u.llega = (dir * 0.75 - de_lado * _lado * 1.15) * lejos
 	u.tocados = {}
 	u.rendida = false
@@ -206,6 +206,8 @@ func _physics_process(dt: float) -> void:
 		u.t += dt
 		u.luz = maxf(0.0, u.luz - dt * 5.0)
 		u.giro += dt * (2.0 if u.hace == GIRANDO else 9.0)
+		if _yendose >= 0.0:
+			u.crece = move_toward(u.crece, 0.0, dt / CRECE)
 		match u.hace:
 			GIRANDO:
 				u.crece = move_toward(u.crece, 0.0 if fuera else 1.0, dt / CRECE)
@@ -237,7 +239,7 @@ func _va(u: Una) -> void:
 	if _choca(u):
 		return
 	if s >= 1.0:
-		_vuelve(u, u.llega * 0.9)
+		_vuelve(u, u.llega * 2.0)
 
 
 func _viene(u: Una) -> void:
@@ -322,14 +324,11 @@ func _process(_dt: float) -> void:
 		mm.set_instance_custom_data(u.i, Color(u.luz * 0.55, 0.0, 0.0, 0.0))
 		# la cola sale por detras de la luna y se afila
 		var n := u.rastro.size()
-		var ancho := TALLA[u.i] * (0.62 if u.hace == GIRANDO else 0.78) * k
+		var ancho := TALLA[u.i] * (0.42 if u.hace == GIRANDO else 0.78) * k
 		if n < 6 or k < 0.05:
 			_cinta.apaga(u.i)
 			continue
-		for i in CintaOrbita.PUNTOS:
-			var q := p if i == 0 else u.rastro[maxi(0, n - 1 - i * 2)]
-			var s := float(i) / (CintaOrbita.PUNTOS - 1)
-			_cinta.pon(u.i, i, q, ancho * pow(1.0 - s, 0.8))
+		_cinta.rastro(u.i, u.rastro, f, 1.15 if u.hace == GIRANDO else 1.25, ancho, 0.0, u.hace != GIRANDO)
 	_cinta.sube()
 
 

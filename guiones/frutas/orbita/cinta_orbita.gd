@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## Cuatro cintas curvas como mucho en una sola llamada de dibujo: rastros de lunas y lineas de gravedad. Los puntos van en el mundo.
 
 const TIRAS := 4
-const PUNTOS := 16
+const PUNTOS := 20             ## como en el sombreador
 
 var _p := PackedVector4Array()
 var _q: ShaderMaterial
@@ -49,6 +49,27 @@ static func crea(colores: Array[Color], opaco := 0.92) -> CintaOrbita:
 
 func pon(tira: int, i: int, donde: Vector3, medio: float) -> void:
 	_p[tira * PUNTOS + i] = Vector4(donde.x, donde.y, donde.z, medio)
+
+
+## Cinta por el camino que se acaba de recorrer: `camino`, un punto por paso de fisica, el ultimo el de ahora. f: parte del paso que se ve.
+## salto: pasos entre punto y punto. empieza: pasos que se deja por detras de la cabeza. redondea: lima las esquinas de los giros bruscos
+func rastro(tira: int, camino: PackedVector3Array, f: float, salto: float, medio: float, empieza := 0.0, redondea := false) -> void:
+	var n := camino.size()
+	var x := n - 2.0 + f - empieza
+	for i in PUNTOS:
+		var p := _en(camino, x, n)
+		if redondea and i > 0:
+			p = p * 0.5 + (_en(camino, minf(x + 1.7, n - 2.0 + f), n) + _en(camino, x - 1.7, n)) * 0.25
+		var s := float(i) / (PUNTOS - 1)
+		_p[tira * PUNTOS + i] = Vector4(p.x, p.y, p.z, medio * (1.0 - s * s * (3.0 - 2.0 * s) * 0.55 - s * 0.45))
+		x -= salto
+
+
+static func _en(camino: PackedVector3Array, x: float, n: int) -> Vector3:
+	if x <= 0.0:
+		return camino[0]
+	var i := mini(int(x), n - 1)
+	return camino[i].lerp(camino[mini(i + 1, n - 1)], x - i)
 
 
 func apaga(tira: int) -> void:

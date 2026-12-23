@@ -4,7 +4,7 @@ shader_type spatial;
 // UV.x: de un lado a otro; UV.y: 0 la cabeza, 1 la cola. UV2.x: que tira; UV2.y: que punto.
 render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, world_vertex_coords;
 
-uniform vec4 puntos[64];
+uniform vec4 puntos[80];
 uniform vec3 colores[4] : source_color;
 uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
 uniform float opaco = 0.92;
@@ -12,10 +12,10 @@ varying flat vec3 v_color;
 varying float v_ancho;
 
 void vertex() {
-	int t = int(UV2.x + 0.5) * 16;
+	int t = int(UV2.x + 0.5) * 20;
 	int i = int(UV2.y + 0.5);
 	vec3 p = puntos[t + i].xyz;
-	vec3 eje = puntos[t + max(i - 1, 0)].xyz - puntos[t + min(i + 1, 15)].xyz + vec3(0.0, 0.00001, 0.0);
+	vec3 eje = puntos[t + max(i - 1, 0)].xyz - puntos[t + min(i + 1, 19)].xyz + vec3(0.0, 0.00001, 0.0);
 	vec3 lado = cross(normalize(eje), normalize(CAMERA_POSITION_WORLD - p));
 	lado /= max(length(lado), 0.15);
 	v_ancho = puntos[t + i].w;
