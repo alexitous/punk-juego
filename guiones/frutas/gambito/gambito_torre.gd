@@ -130,7 +130,7 @@ func _physics_process(dt: float) -> void:
 		quita()
 		return
 	_t += dt
-	_pieza.despeja(dt, false)
+	_pieza.despeja(dt, false, 24.0)
 	match fase:
 		Fase.CRECE:
 			var u := clampf(_t / CRECE, 0.0, 1.0)

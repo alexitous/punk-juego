@@ -39,8 +39,9 @@ func pinta(claro_: float) -> void:
 	pintura.set_shader_parameter("claro", claro_)
 
 
-## Si se pone entre la camara de la pantalla y su personaje, se vuelve una reja de puntos. encima: tambien si esta justo sobre el
-func despeja(dt: float, encima := true) -> void:
+## Si se pone entre la camara de la pantalla y su personaje, se vuelve una reja de puntos. encima: tambien si esta justo sobre el.
+## prisa: lo deprisa que se aclara, mas para lo que pasa corriendo
+func despeja(dt: float, encima := true, prisa := 6.0) -> void:
 	var lente := get_viewport().get_camera_3d()
 	var camara := lente.get_parent() as CamaraTercera if lente else null
 	var tapa := false
@@ -50,7 +51,7 @@ func despeja(dt: float, encima := true) -> void:
 		var p := GambitoMano.llano(camara.objetivo.global_position)
 		var q := Geometry3D.get_closest_point_to_segment(c, ojo, p)
 		tapa = q.distance_to(c) < GambitoTalla.PIE[cual] * global_basis.y.length() + 0.1 and (encima or q.distance_to(p) > 0.3)
-	_clarea = move_toward(_clarea, 0.78 if tapa else 0.0, dt * 6.0)
+	_clarea = move_toward(_clarea, 0.78 if tapa else 0.0, dt * prisa)
 	pintura.set_shader_parameter("clarea", _clarea)
 
 
