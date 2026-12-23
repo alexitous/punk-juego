@@ -48,6 +48,8 @@ func _espera(cuadros: int) -> void:
 
 
 func _foto(nombre: String) -> void:
+	if DisplayServer.get_name() == "headless":   # sin pantalla no hay que esperar a que dibuje
+		return
 	RenderingServer.render_loop_enabled = true
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw

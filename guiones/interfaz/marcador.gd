@@ -55,14 +55,21 @@ func _draw() -> void:
 		var p := cam.unproject_position(alto)
 		var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.45, 1.2)
 		_barra(p - Vector2(46.0 * k, 4.0), Vector2(92.0 * k, 9.0 * k), e, Color(0.62, 0.80, 0.25) if e.bando == jugador.bando else Color(0.88, 0.33, 0.26))
+		if e is Bot:   # el nombre de su fruta, con su color
+			_centrado(p + Vector2(0.0, -9.0 * k), (e as Bot).repertorio.nombre_fruta, roundi(maxf(15.0, 21.0 * k)), (e as Bot).color().darkened(0.25), 6)
 	for t in _textos:
 		if cam.is_position_behind(t["donde"]):
 			continue
 		var u: float = t["edad"] / 0.9
 		var p := cam.unproject_position(t["donde"]) + Vector2(0.0, -58.0 * (1.0 - pow(1.0 - u, 2.0)))
-		var talla := 30 if t["que"] != "BLOQUEADO" else 24
+		# los de las peleas lejanas, mas pequenos
+		var talla := roundi((30 if t["que"] != "BLOQUEADO" else 24) * clampf(11.0 / cam.global_position.distance_to(t["donde"]), 0.5, 1.0))
 		var c: Color = t["color"]
 		c.a = 1.0 - smoothstep(0.6, 1.0, u)
-		var w := _letra.get_string_size(t["que"], HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
-		draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), t["que"], HORIZONTAL_ALIGNMENT_LEFT, -1, talla, 8, Color(1.0, 1.0, 0.96, c.a))
-		draw_string(_letra, p - Vector2(w * 0.5, 0.0), t["que"], HORIZONTAL_ALIGNMENT_LEFT, -1, talla, c)
+		_centrado(p, t["que"], talla, c, 8)
+
+
+func _centrado(p: Vector2, que: String, talla: int, c: Color, borde: int) -> void:
+	var w := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
+	draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, Color(1.0, 1.0, 0.96, c.a))
+	draw_string(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, c)

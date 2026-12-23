@@ -292,6 +292,11 @@ func chafa(talla: Vector3, dura: float) -> void:
 	_chafado = dura
 
 
+func distrae(senuelo: Luchador, de: Luchador) -> void:
+	if objetivo == de:
+		objetivo = senuelo
+
+
 func aturde(dura: float) -> void:
 	if preso or not en_pie() or (_hace == Hace.AGUANTA and 0.55 - _t >= dura):
 		return

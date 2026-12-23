@@ -103,6 +103,16 @@ func _al_encerrar() -> void:
 	pass
 
 
+## Lo deja aplastado, con esa talla en sus propios ejes. Recupera la forma solo al cabo de `dura` segundos
+func chafa(_talla: Vector3, _dura: float) -> void:
+	pass
+
+
+## Un senuelo de `de` lo llama: si iba a por `de`, ataca al senuelo mientras exista
+func distrae(_senuelo: Luchador, _de: Luchador) -> void:
+	pass
+
+
 ## La barrera lo aparta: `direccion` hacia fuera
 func apartado(_barrera: Barrera, _direccion: Vector3, _de_golpe: bool) -> void:
 	pass

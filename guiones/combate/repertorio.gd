@@ -43,6 +43,16 @@ func en_marcha() -> Tecnica:
 	return null
 
 
+## Lanza esa tecnica. false si hay otra en marcha o esta en recarga
+func lanza(t: Tecnica, quien: Luchador) -> bool:
+	var otra := en_marcha()
+	if (otra != null and otra != t) or not t.puede():
+		return false
+	t.pulsa(quien)
+	(quien as Jugador).lanzo_hace = 0.0
+	return true
+
+
 func cambia(a: Modo) -> bool:
 	if a == modo or en_marcha() != null or (a == Modo.FRUTA and not tiene_fruta()):
 		return false

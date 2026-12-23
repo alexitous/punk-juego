@@ -8,7 +8,11 @@ var calidad := Calidad.new()
 var botonera := Botonera.new()
 var marcador := Marcador.new()
 var seleccion := Seleccion.new()
-var enemigos: Array[Enemigo] = []
+var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas y con ?entrena=1
+var bots: Array[Bot] = []
+var _empezado := false    ## el jugador ya ha tocado algo
+
+const BOTS := 3
 
 var _plano: MeshInstance3D
 var _fps := Label.new()
@@ -45,7 +49,7 @@ func _ready() -> void:
 	jugador.rotation.y = 0.35
 	camara.coloca()
 	if OS.has_feature("web"):
-		var pedida := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('fruta') || ''", true))
+		var pedida := _pedido("fruta")
 		if pedida in Frutas.TODAS:
 			jugador.come(pedida)
 	entrada.camara_arrastrada.connect(camara.arrastra)
@@ -55,9 +59,13 @@ func _ready() -> void:
 	jugador.seleccion = seleccion
 	add_child(seleccion)
 	entrada.toque.connect(seleccion.toca)
-	_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
-	_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
+	var munecos := _entrena()
+	if munecos:
+		_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
+		_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
 	_precalienta()
+	if not munecos:
+		_salen_los_bots()
 	jugador.fruta_cambiada.connect(_calienta_fruta)
 	# pruebas automaticas: -- --escenario <nombre> [carpeta]  carga pruebas/prueba_<nombre>.gd
 	var a := OS.get_cmdline_user_args()
@@ -68,6 +76,59 @@ func _ready() -> void:
 				var p: Node = load("res://pruebas/%s.gd" % n).new()
 				p.set("juego", self)
 				add_child(p)
+
+
+## Las pruebas necesitan rivales que hagan siempre lo mismo: dos munecos en vez de los bots
+func _entrena() -> bool:
+	for a in ["--escenario", "--prueba", "--estudio"]:
+		if a in OS.get_cmdline_user_args():
+			return true
+	return _pedido("entrena") == "1"
+
+
+## Valor de ?que=... en la direccion de la pagina, o ""
+func _pedido(que: String) -> String:
+	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true)) if OS.has_feature("web") else ""
+
+
+## Un bot puede salir con cualquier fruta, asi que antes se preparan todas, de una en una, para que no haya tirones en plena pelea
+func _salen_los_bots() -> void:
+	var aviso := Label.new()
+	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	aviso.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	aviso.offset_top = 150.0
+	aviso.add_theme_font_size_override("font_size", 30)
+	aviso.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1))
+	aviso.add_theme_color_override("font_outline_color", Color(1.0, 1.0, 0.96))
+	aviso.add_theme_constant_override("outline_size", 10)
+	marcador.add_sibling(aviso)
+	var hechas := 0
+	for id: String in Frutas.TODAS:
+		hechas += 1
+		aviso.text = "Preparando las frutas: %d de %d" % [hechas, Frutas.TODAS.size()]
+		await get_tree().process_frame
+		_calienta(id, Frutas.tecnicas(id))
+		for k in 6:
+			await get_tree().process_frame
+	aviso.queue_free()
+	var cuantos := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else BOTS
+	for i in cuantos:
+		_bot("", jugador.global_position + Vector3(-3.2 + 3.2 * i, 0.0, -8.0 - 1.5 * (i % 2))).pelea = _empezado
+
+
+## Rival con esa fruta, o con una al azar que no tenga otro bot. Cada uno va por su cuenta
+func _bot(fruta := "", donde := Vector3.ZERO) -> Bot:
+	var b := Bot.new()
+	b.humano = jugador
+	b.marcador = marcador
+	b.bando = 10 + bots.size()
+	var libres := Frutas.TODAS.filter(func(f: String) -> bool: return bots.all(func(q: Bot) -> bool: return q.repertorio.id_fruta != f))
+	b.primera = fruta if fruta != "" else (libres if libres else Frutas.TODAS).pick_random()
+	b.position = donde
+	add_child(b)
+	b.reset_physics_interpolation()
+	bots.append(b)
+	return b
 
 
 ## En el navegador el movil puede estar en vertical: cambia la medida de referencia para que el joystick no encoja.
@@ -216,12 +277,15 @@ func _guarda(m: Material) -> void:
 
 ## Los efectos de una fruta se preparan al comerla, no todos en la carga
 func _calienta_fruta() -> void:
-	var id := jugador.repertorio.id_fruta
+	_calienta(jugador.repertorio.id_fruta, jugador.repertorio.fruta)
+
+
+func _calienta(id: String, tecnicas: Array[Tecnica]) -> void:
 	if id in _tibias:
 		return
 	_tibias[id] = true
 	var caja := _caja_tibia()
-	for t in jugador.repertorio.fruta:
+	for t in tecnicas:
 		t.muestra(caja)
 
 
@@ -229,6 +293,7 @@ func _estado() -> Dictionary:
 	var e := jugador.estado()
 	e["enemigos"] = enemigos.map(func(q: Enemigo) -> Array: return [snappedf(q.vida, 0.1), snappedf(q.global_position.distance_to(jugador.global_position), 0.01)])
 	e["lanzadas"] = botonera.lanzadas
+	e["bots"] = bots.map(func(b: Bot) -> Dictionary: return {"fruta": b.repertorio.id_fruta, "vida": roundi(b.vida), "muertes": b.muertes, "usa": b.repertorio.en_marcha().id if b.repertorio.en_marcha() else "", "lanza": b.usadas.values().reduce(func(a: int, c: int) -> int: return a + c, 0), "va_a_por": bots.find(b.presa) if b.presa is Bot else -1, "x": snappedf(b.global_position.x, 0.1), "z": snappedf(b.global_position.z, 0.1)})
 	e["recargas"] = jugador.repertorio.actuales().map(func(t: Tecnica) -> float: return snappedf(t.recarga, 0.01))
 	e["elegido"] = enemigos.find(seleccion.elegido)
 	e["botones"] = range(jugador.repertorio.actuales().size()).map(func(i: int) -> Array: return [botonera.centro(i).x / botonera.size.x, botonera.centro(i).y / botonera.size.y])
@@ -244,10 +309,15 @@ func _estado() -> Dictionary:
 func _process(dt: float) -> void:
 	# el plano sigue al jugador a saltos de 10 m: la cuadricula va en coordenadas del mundo y no se nota
 	_plano.position = Vector3(snappedf(jugador.position.x, 10.0), 0.0, snappedf(jugador.position.z, 10.0))
-	# los enemigos esperan a que toques algo por primera vez
-	if not enemigos[0].despierto and (entrada.usado or not botonera._dedos.is_empty() or jugador.rapidez > 0.1):
-		for e in enemigos:
-			e.despierto = true
+	# los rivales esperan a que toques algo por primera vez
+	if entrada.usado or not botonera._dedos.is_empty() or jugador.rapidez > 0.1:
+		if enemigos and not enemigos[0].despierto:
+			for e in enemigos:
+				e.despierto = true
+		if not _empezado:
+			_empezado = true
+			for b in bots:
+				b.pelea = true
 	_cuenta += dt
 	if _cuenta > 0.5:
 		_cuenta = 0.0

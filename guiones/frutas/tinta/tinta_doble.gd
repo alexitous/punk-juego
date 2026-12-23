@@ -73,9 +73,8 @@ static func muestra(padre: Node3D) -> void:
 ## Los que iban a por el personaje se vuelven contra la copia; cuando se borre, vuelven solos
 func _llama() -> void:
 	for e in Tintero.enemigos(self):
-		var m := e as Enemigo
-		if m != null and m.objetivo == quien and Tintero.en_plano(m.global_position, global_position) < LLAMA:
-			m.objetivo = self
+		if Tintero.en_plano(e.global_position, global_position) < LLAMA:
+			e.distrae(self, quien)
 
 
 func _al_recibir(_cantidad: float) -> void:

@@ -50,6 +50,17 @@ var _pinturas: Array[ShaderMaterial] = []
 var _destello := 0.0
 var _avisado := -9999
 
+# lo que le hacen los rivales
+var aguante := 0.6             ## parte de los aturdimientos que le llega: al jugador no se le deja vendido tanto rato
+var regenera := 14.0           ## vida por segundo tras un rato sin recibir golpes
+var suelto_hace := 99.0        ## segundos desde que salio del ultimo encierro
+var lanzo_hace := 99.0         ## segundos desde que uso una habilidad
+var _aturdido := 0.0           ## segundos que le quedan sin poder moverse ni atacar
+var _sube := 0.0               ## velocidad hacia arriba que le acaban de dar
+var _chafado := 0.0            ## segundos que sigue aplastado
+var _deforme := false          ## el modelo no tiene su talla: hay que devolversela
+var _tempo_visto := 1.0
+
 
 func _ready() -> void:
 	var forma := CollisionShape3D.new()
@@ -65,13 +76,17 @@ func _ready() -> void:
 	repertorio.fisico = [Combo.new()]
 	repertorio.come("panal")
 	repertorio.modo = Repertorio.Modo.FRUTA
-	_modelo = load("res://personaje/punk.glb").instantiate()
+	_carga_modelo()
 	add_child(_modelo)
 	_lee_ciclos()
-	_pinturas = Aspecto.aplica(_modelo)
 	_prepara_animacion()
 	_prepara_muelles()
 	_modelo.find_children("*", "Skeleton3D", true, false)[0].add_child(transforma)
+
+
+func _carga_modelo() -> void:
+	_modelo = load("res://personaje/punk.glb").instantiate()
+	_pinturas = Aspecto.aplica(_modelo)
 
 
 func _lee_ciclos() -> void:
@@ -175,7 +190,11 @@ func _prepara_muelles() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	var v := entrada.vector if entrada else Vector2.ZERO
+	dt *= tempo   # su propio tiempo: lento en un remanso, parado en una pausa
+	_aturdido = maxf(0.0, _aturdido - dt)
+	suelto_hace = 0.0 if preso else suelto_hace + dt
+	lanzo_hace = 0.0 if repertorio.en_marcha() != null else lanzo_hace + dt
+	var v := entrada.vector if entrada and puede_actuar() else Vector2.ZERO
 	var m := v.length()
 	var meta := 0.0
 	if m >= EntradaTactil.A_TOPE:
@@ -215,9 +234,21 @@ func _physics_process(dt: float) -> void:
 	velocity.x = _sentido.x * rapidez + empuje.x
 	velocity.z = _sentido.z * rapidez + empuje.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVEDAD * dt
-	if marcha != null:
+	if _sube > 0.0:
+		velocity.y = _sube
+		_sube = 0.0
+	if preso:
+		rapidez = 0.0
+		empuje = Vector3.ZERO
+		velocity = Vector3(0.0, clampf(velocity.y, -4.0, 0.0), 0.0)
+	elif marcha != null:
 		velocity = marcha.mueve(self, velocity, dt)
+	var suya := velocity
+	velocity = suya * tempo
 	move_and_slide()
+	if tempo != 1.0:
+		velocity = suya
+	_forma(dt)
 	rotation.y = rumbo
 	_inclina = lerpf(_inclina, clampf(-giro * rapidez * 0.012, -0.22, 0.22), 1.0 - exp(-8.0 * dt))
 	_modelo.rotation.z = _inclina
@@ -227,9 +258,76 @@ func _physics_process(dt: float) -> void:
 	for t in repertorio.todas():
 		t.sigue(self, dt)
 	_sin_dano += dt
-	if _sin_dano > 2.5:
-		vida = minf(vida_maxima, vida + 14.0 * dt)
+	if _sin_dano > 2.5 and en_pie():
+		vida = minf(vida_maxima, vida + regenera * dt)
 	_anima(dt)
+
+
+## Ni preso, ni aturdido, ni con el tiempo parado
+func puede_actuar() -> bool:
+	return en_pie() and not preso and _aturdido <= 0.0 and tempo > 0.0
+
+
+## Le cortan lo que estuviera haciendo, como si levantara el dedo del boton
+func _corta() -> void:
+	var t := repertorio.en_marcha()
+	if t != null:
+		t.suelta(self)
+
+
+func aturde(dura: float) -> void:
+	if preso or intocable or not en_pie():
+		return
+	_aturdido = maxf(_aturdido, dura * aguante)
+	_corta()
+	gesto("dano")
+
+
+func eleva(v: float) -> void:
+	if preso or intocable or aplomo <= 0.0:
+		return
+	_sube = v * aplomo
+	global_position.y += 0.03
+	_aturdido = maxf(_aturdido, 0.45 * aguante)
+	_corta()
+
+
+func apartado(_barrera: Barrera, direccion: Vector3, de_golpe: bool) -> void:
+	if not de_golpe or preso or not en_pie():
+		return
+	empuje = direccion * 6.5
+	_aturdido = maxf(_aturdido, 0.4 * aguante)
+	_corta()
+	gesto("dano")
+
+
+func chafa(talla: Vector3, dura: float) -> void:
+	_modelo.scale = talla
+	_chafado = dura
+	_deforme = true
+
+
+func _al_encerrar() -> void:
+	if preso:
+		_corta()
+		gesto("dano")
+		return
+	if techo < alto:
+		en_aire(false)
+	techo = INF
+
+
+## Preso bajo un techo que baja: se agacha y, si ya no cabe, se chafa. Al salir recupera su talla
+func _forma(dt: float) -> void:
+	_chafado = maxf(0.0, _chafado - dt)
+	if preso and techo < alto:
+		var cabe := clampf(techo / 0.80, 0.5, 1.0)
+		en_aire(true, "agacha")
+		_modelo.scale = Vector3(cabe, clampf(techo / 1.15, 0.25, 1.0), cabe)
+		_deforme = true
+	elif _deforme and not preso and _chafado <= 0.0:
+		_modelo.scale = _modelo.scale.move_toward(Vector3.ONE, dt * 5.0)
+		_deforme = _modelo.scale != Vector3.ONE
 
 
 ## Postura de brazos que se mantiene mientras las piernas andan: "guardia" (las dos manos al frente), "apunta" (brazo extendido),
@@ -284,8 +382,8 @@ func blanco(alcance: float, cono := 0.5) -> Luchador:
 
 ## Texto corto sobre su cabeza: por que no ha salido una habilidad. No se repite mientras dura el anterior
 func avisa(que: String) -> void:
-	if marcador and Time.get_ticks_msec() - _avisado > 700:
-		_avisado = Time.get_ticks_msec()
+	if marcador and Engine.get_physics_frames() - _avisado > 42:
+		_avisado = Engine.get_physics_frames()
 		marcador.texto(global_position + Vector3.UP * (alto + 0.2), que, Color(0.78, 0.27, 0.16))
 
 
@@ -332,6 +430,12 @@ func _al_recibir(_cantidad: float) -> void:
 
 
 func _process(dt: float) -> void:
+	# con el tiempo cambiado, las animaciones las mueve el
+	if tempo != _tempo_visto:
+		_tempo_visto = tempo
+		_arbol.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE if tempo == 1.0 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if tempo != 1.0:
+		_arbol.advance(dt * tempo)
 	if _destello > 0.0:
 		_destello = maxf(0.0, _destello - dt * 5.0)
 		for p in _pinturas:

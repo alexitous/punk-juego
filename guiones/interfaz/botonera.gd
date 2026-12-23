@@ -159,11 +159,8 @@ func _pulsa(i: int) -> void:
 		_aviso = "%s: todavía no disponible" % t.nombre
 		_aviso_t = 1.6
 		return
-	var otra := _rep().en_marcha()
-	if (otra != null and otra != t) or not t.puede():
-		return
-	lanzadas += 1
-	t.pulsa(quien)
+	if quien.puede_actuar() and _rep().lanza(t, quien):
+		lanzadas += 1
 
 
 func _suelta(i: int) -> void:

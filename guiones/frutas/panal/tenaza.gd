@@ -44,8 +44,9 @@ func _ready() -> void:
 	_estrella.visible = presa == null   # la muestra lo ensenna todo
 	add_child(_estrella)
 	if presa:
-		var g := (quien as Jugador).camara.guinada
-		eje = Vector3(cos(g), 0.0, -sin(g))
+		# el ancho de la pantalla de quien mira, tambien cuando la lanza un bot
+		var x := get_viewport().get_camera_3d().global_basis.x
+		eje = Vector3(x.x, 0.0, x.z).normalized()
 		for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 			var e := n as Luchador
 			if e == presa or (e.bando != quien.bando and e.en_pie() and not e.preso and _entre(e.global_position)):
@@ -128,9 +129,9 @@ func _estrecha(e: Luchador, lejos: float, u: float) -> void:
 	e.global_position += eje * (clampf(x, -cabe, cabe) - x)
 	if u > 0.55:
 		e.rotation.y = atan2(_fondo().x, _fondo().z)
-	if u > 0.0 and e is Enemigo:
+	if u > 0.0:
 		var k := clampf((lejos - Losa.GROSOR * 0.5) / e.radio, 0.2, 1.0)
-		(e as Enemigo).chafa(Vector3(k, 1.0 + (1.0 - k) * 0.10, 1.0 + (1.0 - k) * 0.25), 0.35)
+		e.chafa(Vector3(k, 1.0 + (1.0 - k) * 0.10, 1.0 + (1.0 - k) * 0.25), 0.35)
 
 
 func _aplasta() -> void:
