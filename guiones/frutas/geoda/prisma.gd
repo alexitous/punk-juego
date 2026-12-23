@@ -110,7 +110,8 @@ func boca() -> Vector3:
 	var c := quien.get_global_transform_interpolated().origin
 	var lado := plano.cross(Vector3.UP)
 	var d := mano - c
-	return c + plano * maxf(0.80, d.dot(plano) + 0.30) + lado * clampf(d.dot(lado), -0.25, 0.25) + Vector3.UP * clampf(d.y + 0.05, 1.15, 1.55)
+	# algo a la derecha: con la camara justo detras, el cuerpo taparia el rayo
+	return c + plano * maxf(0.80, d.dot(plano) + 0.30) + lado * clampf(d.dot(lado) + 0.16, 0.10, 0.36) + Vector3.UP * clampf(d.y + 0.05, 1.15, 1.55)
 
 
 ## Primer enemigo que toca un rayo de `a` a `b`: [metros, enemigo] o []
