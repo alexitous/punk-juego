@@ -7,15 +7,19 @@ const FICHA := ["Eclipse", Color(0.10, 0.08, 0.16), Color(1.0, 0.76, 0.26)]   ##
 const PODER := 9
 
 ## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
-const ATAQUES := {}
+const ATAQUES := {
+	"fulgor": [-1, 2, 5.0, 2.5, 0.5],
+}
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
-const PLAN := {}
+const PLAN := {
+	"fulgor": {"desde": 1.5, "hasta": 12.0, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.46, "peso": 1.4},
+}
 
 
 static func tecnicas() -> Array[Tecnica]:
 	return [
-		Tecnica.new("fulgor", "Fulgor", false),
+		TecnicaFulgor.new(),
 		Tecnica.new("menguante", "Menguante", false),
 		Tecnica.new("aureola", "Aureola", false),
 		Tecnica.new("mediodia", "Mediodía", false),
