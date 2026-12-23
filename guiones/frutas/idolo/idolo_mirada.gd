@@ -1,7 +1,7 @@
 class_name IdoloMirada
 extends Node3D
-## La mascara asoma por detras de quien la llama, pasa por encima de el, abre los ojos y echa dos chorros de lava que se
-## juntan en el suelo y lo barren hacia donde se mira. La mueve y la cierra TecnicaMirada; despues se deshace y se borra sola.
+## La mascara asoma por detras de quien la llama, se le pone por encima del hombro izquierdo, abre los ojos y echa dos chorros de lava
+## que cruzan en diagonal, se juntan en el suelo y lo barren hacia donde se mira. La mueve y la cierra TecnicaMirada; despues se deshace y se borra sola.
 
 const NACE := 0.34             ## segundos en subir y armarse
 const ABRE := 0.14             ## y en abrir los ojos, antes del chorro
@@ -17,6 +17,10 @@ const TALLA := 0.90            ## tres metros y siete: lo mas que cabe entera en
 const ALTURA := 3.72           ## de los ojos
 const NACE_EN := -1.5          ## metros por delante del personaje: nace detras...
 const DELANTE := 2.8           ## ...y se pone aqui, o mas cerca si apunta cerca
+const APARTA := 2.1            ## metros a la izquierda: justo encima, la barbilla y los chorros taparian al rival
+const APARTA_VERTICAL := 1.2   ## con la pantalla en vertical no cabe tan lejos
+const SE_VUELVE := 0.6         ## lo que gira la cara hacia donde quema
+const FOGONAZO := 0.45         ## con mas, la piedra parece oro
 const GRUESO := 0.23           ## medio ancho de cada chorro
 const COMBA := Vector2(0.24, 0.20)    ## lo que se aparta cada chorro de la recta, hacia su lado y hacia arriba: es liquido
 const RASTRO := 26             ## manchas que quedan a la vez
@@ -281,12 +285,16 @@ func _coloca() -> void:
 		var flota := sin(_luz * 2.2) * 0.05
 		var tiembla := sin(_luz * 61.0) * 0.018 if _t > NACE + ABRE else 0.0
 		_delante = lerpf(NACE_EN, clampf(_quiere - 2.4, -0.4, DELANTE), sube)
-		_mascara.position = Vector3(p.x, lerpf(-1.2, ALTURA + p.y, sube) + flota, p.z) + _hacia() * _delante + _hacia().cross(Vector3.UP) * tiembla
-		_mascara.basis = (Basis(Vector3.UP, _angulo) * Basis(Vector3.RIGHT, lerpf(-0.30, 0.10, sube))).scaled(Vector3.ONE * TALLA)
+		var pantalla := get_viewport().get_visible_rect().size
+		var aparta := (APARTA if pantalla.x >= pantalla.y else APARTA_VERTICAL) * sube
+		_mascara.position = Vector3(p.x, lerpf(-1.2, ALTURA + p.y, sube) + flota, p.z) + _hacia() * _delante + _hacia().cross(Vector3.UP) * (tiembla - aparta)
+		var alla := _pies() + _hacia() * _quiere - _mascara.position
+		var giro := lerp_angle(_angulo, atan2(alla.x, alla.z), SE_VUELVE * sube)
+		_mascara.basis = (Basis(Vector3.UP, giro) * Basis(Vector3.RIGHT, lerpf(-0.30, 0.10, sube))).scaled(Vector3.ONE * TALLA)
 		_mascara.suelta = 1.0 - clampf(_t / (NACE * 0.8), 0.0, 1.0)
 		var abre := clampf((_t - NACE) / ABRE, 0.0, 1.0)
 		_mascara.parpado = abre
-		_mascara.destello = maxf(0.0, 1.0 - absf(_t - NACE - ABRE) * 9.0)
+		_mascara.destello = FOGONAZO * maxf(0.0, 1.0 - absf(_t - NACE - ABRE) * 9.0)
 		_mascara.boca = 0.55 * smoothstep(0.0, 1.0, abre)
 		_mascara.calor = lerpf(0.4, 0.95, abre)
 	else:

@@ -17,6 +17,8 @@ const CANTO := 0.80            ## media anchura de canto: lo que queda del suelo
 const SALTA := 2.2             ## metros que pasa por encima de la recta
 const ALEJA := 4.6             ## para que quepa de pie
 const SUELTA := 0.90           ## segundos tras el golpe en que la camara vuelve
+const CLAVADA := 0.26          ## radianes que se pasa de tumbada: se clava por la frente y ensenna la otra cara, no el canto
+const LEVANTA := 0.85          ## metros que levanta entonces la barbilla
 const FOGONAZO := 0.45         ## con mas, la piedra parece oro
 const MARCA := 3.0             ## lo que tarda en borrarse la cara del suelo
 
@@ -119,7 +121,8 @@ func _coloca() -> void:
 		return
 	if caida:
 		_mascara.destello = FOGONAZO * maxf(0.0, 1.0 - _t * 5.0)
-		_mascara.transform = _vence(PI * 0.5, 0.30 * exp(-_t * 11.0) * absf(sin(_t * 22.0)))
+		var k := smoothstep(0.0, 0.09, _t)
+		_mascara.transform = _vence(PI * 0.5 + CLAVADA * k, LEVANTA * k + 0.30 * exp(-_t * 11.0) * absf(sin(_t * 22.0)))
 		_mascara.suelta = clampf((_t - APRIETA) / DESHACE, 0.0, 1.0)
 		return
 	var u := clampf(_t / SUBE, 0.0, 1.0)

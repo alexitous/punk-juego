@@ -14,6 +14,7 @@ const ATURDE := 0.75
 const APRIETA := 0.45
 const DESHACE := 0.55
 const CRUZA := 1.05            ## radianes que se cruza: de punta, desde detras solo se veria el munon
+const VUELCA := 0.26           ## radianes que se inclina al clavarse, para ensennar el dorso a quien la lanza
 const FOGONAZO := 0.45         ## con mas, la piedra parece oro
 const ASOMA := 0.18            ## segundos antes de dar en que ya choca con otros ataques
 
@@ -21,6 +22,7 @@ var quien: Jugador
 var caida := false             ## ya ha dado
 var rota := false
 var _hacia := Vector3.FORWARD  ## hacia donde apuntan los dedos
+var _aqui := Vector3.BACK      ## hacia quien la lanza, de traves a los dedos
 var _t := 0.0
 var _alto := DESDE
 var _mano: IdoloMano
@@ -34,7 +36,9 @@ static func lanza(quien_: Jugador, donde: Vector3) -> IdoloPalma:
 	g.position = Vector3(donde.x, 0.0, donde.z)
 	var d := g.position - quien_.global_position
 	d.y = 0.0
-	g._hacia = (d.normalized() if d.length() > 0.4 else quien_.global_basis.z).rotated(Vector3.UP, CRUZA)
+	var de := d.normalized() if d.length() > 0.4 else quien_.global_basis.z
+	g._hacia = de.rotated(Vector3.UP, CRUZA)
+	g._aqui = (g._hacia * de.dot(g._hacia) - de).normalized()
 	g._mano = IdoloMano.crea(true, TALLA)
 	g._mano.pon(IdoloMano.ABIERTA)
 	g._ficha = Choque.nuevo(quien_, "palma", g._anula)
@@ -130,7 +134,9 @@ func _coloca() -> void:
 	# se hunde un poco, clava los dedos y se rompe
 	var pasa := _t
 	_mano.destello = FOGONAZO * maxf(0.0, 1.0 - pasa * 7.0)
-	_mano.transform = _sitio(0.50 + 0.22 * exp(-pasa * 14.0) * absf(sin(pasa * 26.0)), 0.0)
+	var k := smoothstep(0.0, 0.08, pasa)
+	var alto := 0.50 + 0.30 * k + 0.22 * exp(-pasa * 14.0) * absf(sin(pasa * 26.0))
+	_mano.transform = IdoloMano.en(Vector3.UP * alto, _hacia, -Vector3.UP * cos(VUELCA * k) - _aqui * sin(VUELCA * k), TALLA)
 	_mano.pon(IdoloMano.ABIERTA)
 	_mano.pon(IdoloMano.ZARPA, 0.30 * smoothstep(0.05, 0.30, pasa))
 	_mano.suelta = clampf((pasa - APRIETA) / DESHACE, 0.0, 1.0)

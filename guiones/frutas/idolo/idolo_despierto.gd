@@ -287,7 +287,7 @@ func _coloca() -> void:
 		_mascara.parpado = clampf((_t - 0.50) / 0.14, 0.0, 1.0)
 		_mascara.boca = 0.75 * aprieta
 		_mascara.calor = 0.55 + 0.35 * aprieta
-		_mascara.destello = maxf(0.0, 1.0 - absf(_t - 0.62) * 7.0)
+		_mascara.destello = 0.45 * maxf(0.0, 1.0 - absf(_t - 0.62) * 7.0)
 	# los punos del suelo
 	var n := 0
 	for p: Array in _punos:
