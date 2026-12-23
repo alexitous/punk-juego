@@ -145,6 +145,7 @@ func _cae() -> void:
 		e.recibe(DANO, d if d.length() > 0.05 else _d - _c, EMPUJE)
 		e.aturde(ATURDE)
 	GambitoCasillas.onda(mundo, _d, RADIO, _corta)
+	GambitoTrozos.salpica(mundo, _d, 0.95, 9, 4.6, 0.32)
 	Efectos.aro(mundo, _d + Vector3.UP * GambitoCasillas.ENCIMA, RADIO + 0.5, GambitoPieza.COLOR_GRANATE, 0.42, 0.24)
 	Efectos.humo(mundo, _d + Vector3.UP * 0.15, Color(0.86, 0.80, 0.70), 10, 0.32, 5.0, 0.7, 0.6)
 	if quien is Jugador:

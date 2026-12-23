@@ -219,6 +219,8 @@ func _da(g: Dictionary) -> void:
 		e.recibe(q[3], fuera, q[5])
 	var mundo: Node3D = get_parent()
 	var dama: bool = q[0] == "dama"
+	if dama:
+		GambitoTrozos.salpica(mundo, meta, 1.15, 14, 5.6, 0.40)
 	Efectos.aro(mundo, meta + Vector3.UP * GambitoCasillas.ENCIMA, q[4] + (0.9 if dama else 0.3), GambitoPieza.COLOR_GRANATE, 0.5 if dama else 0.34, 0.24)
 	Efectos.humo(mundo, meta + Vector3.UP * 0.15, Color(0.86, 0.80, 0.70), 12 if dama else 7, 0.34 if dama else 0.24, 5.4 if dama else 3.4, 0.7, 0.6)
 	if quien is Jugador:

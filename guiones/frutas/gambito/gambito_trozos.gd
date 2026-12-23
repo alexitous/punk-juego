@@ -54,6 +54,16 @@ static func lanza(mundo: Node3D, trozos: Array, dura_ := 1.1) -> GambitoTrozos:
 	return g
 
 
+## El suelo salta en corro alrededor de un golpe: pedazos de casilla, negros y blancos
+static func salpica(mundo: Node3D, centro: Vector3, radio: float, cuantos: int, fuerza: float, tam: float) -> GambitoTrozos:
+	var lista := []
+	for i in cuantos:
+		var a := TAU * (i + randf_range(-0.3, 0.3)) / cuantos
+		var d := Vector3(cos(a), 0.0, sin(a))
+		lista.append([centro + d * radio + Vector3.UP * 0.15, d * fuerza * randf_range(0.5, 1.0) + Vector3.UP * fuerza * randf_range(0.7, 1.25), tam * randf_range(0.7, 1.25), float(i % 2), i % 5 == 2])
+	return lanza(mundo, lista)
+
+
 func _process(dt: float) -> void:
 	_t += dt
 	if _t > dura:
