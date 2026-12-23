@@ -53,6 +53,7 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 - Lo que se mueva en `_process` necesita `physics_interpolation_mode = OFF`; lo que se mueva en `_physics_process`, no.
 - `set_physics_process(false)` va después de `add_child`.
 - Las partículas de `CPUParticles3D` heredan la escala del padre.
+- Un sombreador que nadie usa se suelta y se vuelve a compilar al lanzar otra vez: un tirón en cada lanzamiento. `principal.gd` conserva los materiales de todo lo que ponga `muestra()`, así que ahí tiene que salir **todo**, visible y con su material final. `node pruebas/tirones.mjs - <fruta>` lo comprueba sobre la versión web: cada lanzamiento debe compilar 0. `pruebas/corre.sh costes` mide lo que tarda el código.
 
 ## Pruebas
 - Una por habilidad, `pruebas/prueba_<habilidad>.gd`, que hereda de `res://pruebas/base_prueba.gd`: `_toca`, `_mueve`, `_espera`, `_foto`, `_comprueba`, `_enemigo(tipo, donde)`. Empieza con `await _come("<fruta>")` y pulsa en `juego.botonera.centro(i)`.

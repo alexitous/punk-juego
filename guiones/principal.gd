@@ -15,6 +15,9 @@ var _fps := Label.new()
 var _ayuda := Label.new()
 var _cuenta := 0.0
 var _tibias := {}         ## frutas cuyos sombreadores ya estan compilados
+## Materiales de todos los efectos. Hay que conservarlos: si nadie usa un sombreador, Godot lo suelta y la siguiente vez
+## que se lanza la habilidad lo compila de nuevo, con un tiron cada vez
+var _guardados := {}
 
 
 func _ready() -> void:
@@ -183,7 +186,32 @@ func _caja_tibia() -> Node3D:
 func _enfria(caja: Node3D) -> void:
 	for i in 4:
 		await get_tree().process_frame
+	for n in caja.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		var malla: Mesh = null
+		_guarda(g.material_override)
+		_guarda(g.material_overlay)
+		if g is MeshInstance3D:
+			malla = (g as MeshInstance3D).mesh
+			for i in (g as MeshInstance3D).get_surface_override_material_count():
+				_guarda((g as MeshInstance3D).get_surface_override_material(i))
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh:
+			malla = (g as MultiMeshInstance3D).multimesh.mesh
+		elif g is CPUParticles3D:
+			malla = (g as CPUParticles3D).mesh
+		if malla:
+			for i in malla.get_surface_count():
+				_guarda(malla.surface_get_material(i))
 	caja.queue_free()
+
+
+## Uno por sombreador basta: los demas materiales que lo usen ya no lo compilan
+func _guarda(m: Material) -> void:
+	while m:
+		var clave: Variant = (m as ShaderMaterial).shader if m is ShaderMaterial else m
+		if clave != null and not _guardados.has(clave):
+			_guardados[clave] = m
+		m = m.next_pass
 
 
 ## Los efectos de una fruta se preparan al comerla, no todos en la carga
