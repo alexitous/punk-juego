@@ -13,6 +13,7 @@ const ATAQUES := {
 	"palma": [1, 2, 5.0, 5.0, 0.6],
 	"plegaria": [0, 30, 3.4, 3.0, 0.5],
 	"mirada": [1, 90, 5.0, 3.0, 0.6],
+	"despertar": [2, 2, 5.0, 5.0, 0.7],
 }
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
@@ -21,6 +22,7 @@ const PLAN := {
 	"palma": {"desde": 2.5, "hasta": 13.0, "como": Tacticas.APUNTA, "dura": Vector2(0.45, 0.8), "peso": 1.3},
 	"plegaria": {"hasta": 6.0, "como": Tacticas.MANTEN, "dura": Vector2(0.9, 2.0), "hace": "defiende", "mueve": "quieto"},
 	"mirada": {"desde": 2.5, "hasta": 13.0, "como": Tacticas.MANTEN, "dura": Vector2(1.6, 2.5), "peso": 1.2},
+	"despertar": {"hasta": 11.0, "peso": 1.8},
 }
 
 
@@ -30,5 +32,5 @@ static func tecnicas() -> Array[Tecnica]:
 		TecnicaPalma.new(),
 		TecnicaPlegaria.new(),
 		TecnicaMirada.new(),
-		Tecnica.new("despertar", "Despertar", false),
+		TecnicaDespertar.new(),
 	]

@@ -276,7 +276,7 @@ func _coloca() -> void:
 		var flota := sin(_luz * 2.2) * 0.05
 		var tiembla := sin(_luz * 61.0) * 0.018 if _t > NACE + ABRE else 0.0
 		var inclina := lerpf(-0.25, clampf(atan2(ALTURA, _lejos + DETRAS) * 0.42, 0.10, 0.42), sube)
-		_mascara.position = Vector3(p.x, lerpf(-1.2, ALTURA, sube) + flota, p.z) - _hacia() * DETRAS + _hacia().cross(Vector3.UP) * tiembla
+		_mascara.position = Vector3(p.x, lerpf(-1.2, ALTURA + p.y, sube) + flota, p.z) - _hacia() * DETRAS + _hacia().cross(Vector3.UP) * tiembla
 		_mascara.basis = Basis(Vector3.UP, _angulo) * Basis(Vector3.RIGHT, inclina)
 		_mascara.suelta = 1.0 - clampf(_t / (NACE * 0.8), 0.0, 1.0)
 		var abre := clampf((_t - NACE) / ABRE, 0.0, 1.0)
