@@ -5,7 +5,7 @@ extends Tecnica
 const ALCANCE := 14.0
 const DANO := 12.0
 const DANO_GRUESA := 20.0
-const CADA := 0.44            ## segundos entre lanzas
+const CADA := 0.40            ## segundos entre lanzas
 const ANUNCIA := 0.10         ## el eclipse que se enciende en la mano antes de soltarla
 const SEGUIDAS := 3           ## cada cuantas sale la gruesa
 const OLVIDA := 1.1           ## con esta pausa la cuenta vuelve a empezar

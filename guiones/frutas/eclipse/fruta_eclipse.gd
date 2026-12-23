@@ -14,11 +14,11 @@ const ATAQUES := {
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
 const PLAN := {
-	"fulgor": {"desde": 1.5, "hasta": 12.0, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.46, "peso": 1.4},
-	"menguante": {"desde": 1.5, "hasta": 10.0, "peso": 1.2},
-	"aureola": {"hasta": 12.0, "como": Tacticas.MANTEN, "dura": Vector2(1.2, 2.4), "hace": "defiende"},
-	"mediodia": {"desde": 2.5, "hasta": 13.0, "como": Tacticas.APUNTA, "dura": Vector2(0.45, 0.8), "peso": 1.2},
-	"totalidad": {"hasta": 10.0, "peso": 1.5},
+	"fulgor": {"desde": 1.0, "hasta": 12.5, "como": Tacticas.SERIE, "toques": 6, "ritmo": 0.42, "peso": 2.2},
+	"menguante": {"desde": 1.0, "hasta": 10.0, "peso": 1.6},
+	"aureola": {"hasta": 12.0, "como": Tacticas.MANTEN, "dura": Vector2(0.9, 1.9), "peso": 0.9, "hace": "defiende"},
+	"mediodia": {"desde": 1.5, "hasta": 13.0, "como": Tacticas.APUNTA, "dura": Vector2(0.24, 0.45), "peso": 1.7},
+	"totalidad": {"desde": 3.5, "hasta": 14.0, "peso": 0.9},
 }
 
 

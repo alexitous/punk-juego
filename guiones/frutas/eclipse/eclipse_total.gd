@@ -6,13 +6,15 @@ extends Node3D
 
 enum Fase { TAPA, REINA, AVISA, BARRE, ACABA }
 
-const TARDA := 0.90            ## segundos en tapar el sol
+const TARDA := 0.80            ## segundos en tapar el sol
+const CUBRE := 0.35            ## parte del dano que recibe mientras lo tapa: esta quieto y con los brazos en alto
 const DURA := 8.0
 const DEPRISA := 1.3           ## anda y corre un 30 % mas
 const AVISO := 0.70            ## los ultimos de la noche: se ve hasta donde va a llegar el destello
 const RADIO := 10.0
 const DANO := 54.0
 const EMPUJE := 9.0
+const ALCANZA_ALTO := 3.2      ## a quien tenga los pies mas arriba no le llega
 const BARRIDO := 0.30          ## lo que tarda el destello en llegar al borde
 const ASOMA := 0.15            ## un poco antes ya choca con otros ataques
 const ALTO := 2.95             ## a que altura esta el sol que tapa
@@ -30,6 +32,7 @@ var _astro: EclipseDisco
 var _aro: EclipseDisco         ## a sus pies: cuenta lo que queda
 var _cerco: EclipseDisco       ## hasta donde llega el final
 var _puesto := false
+var _cubierto := false
 var _brillo := -1              ## numero de la estrella del diamante
 
 
@@ -39,6 +42,8 @@ static func crea(quien_: Jugador) -> EclipseTotal:
 	e._monta()
 	e.position = quien_.global_position
 	quien_.get_parent().add_child(e)
+	quien_.encaja *= CUBRE
+	e._cubierto = true
 	return e
 
 
@@ -92,6 +97,7 @@ func corta() -> void:
 
 ## Lo que le tiene puesto
 func _quita() -> void:
+	_descubre()
 	if _ficha != null:
 		_ficha.vivo = false
 	if not _puesto:
@@ -104,6 +110,12 @@ func _quita() -> void:
 		var n := EclipseNoche.hay(quien.get_parent()) if quien.is_inside_tree() else null
 		if n != null:
 			n.suelta(quien)
+
+
+func _descubre() -> void:
+	if _cubierto and is_instance_valid(quien):
+		quien.encaja = minf(1.0, quien.encaja / CUBRE)
+	_cubierto = false
 
 
 func _exit_tree() -> void:
@@ -143,6 +155,7 @@ func _physics_process(dt: float) -> void:
 func _anochece() -> void:
 	fase = Fase.REINA
 	_t = 0.0
+	_descubre()
 	_puesto = true
 	quien.set_meta(EclipseComun.EN_TOTALIDAD, true)
 	EclipseNoche.de(get_parent()).pide(quien)
@@ -194,7 +207,7 @@ func _barre(u: float) -> void:
 	_ficha.disco(_centro, maxf(r, 1.0), 2.6)
 	var alto := _centro + Vector3.UP * 1.1
 	for e in EclipseComun.cerca(quien, _centro, r + 0.2):
-		if e in _dados:
+		if e in _dados or e.global_position.y > ALCANZA_ALTO:
 			continue
 		if not _ficha.ahora():
 			return

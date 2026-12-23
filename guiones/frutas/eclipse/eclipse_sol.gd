@@ -7,6 +7,7 @@ enum Fase { BAJA, POSADO, ROTO }
 const RADIO := 4.0             ## alcance del golpe
 const DANO := 34.0
 const EMPUJE := 7.0
+const ALCANZA_ALTO := 2.8      ## a quien tenga los pies mas arriba no le llega
 const TALLA := 1.2             ## radio del sol
 const CORONA := 0.80
 const DESDE := 8.0             ## altura a la que aparece
@@ -99,7 +100,7 @@ func _posa() -> void:
 	var mundo: Node3D = get_parent()
 	var alto := global_position + Vector3.UP * 1.0
 	for e in EclipseComun.cerca(quien, global_position, RADIO + 0.2):
-		if not EclipseComun.pared(quien, alto, e.pecho()).is_empty() or Barrera.detiene(get_tree(), alto, e.pecho(), 0.0, quien, 1.4) != null:
+		if e.global_position.y > ALCANZA_ALTO or not EclipseComun.pared(quien, alto, e.pecho()).is_empty() or Barrera.detiene(get_tree(), alto, e.pecho(), 0.0, quien, 1.4, _ficha) != null:
 			continue
 		var d := EclipseComun.llano(e.global_position - global_position)
 		e.recibe(EclipseComun.dano(quien, DANO), d if d.length() > 0.05 else Vector3.BACK, EMPUJE)

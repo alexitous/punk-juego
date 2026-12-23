@@ -1,5 +1,5 @@
 extends "res://pruebas/base_eclipse.gd"
-## Totalidad: 1 s tapando el sol, 8 s de noche (mas rapido y x1,5 de dano) y un destello final de 54 en 10 m.
+## Totalidad: 0,8 s tapando el sol (encaja mejor), 8 s de noche (mas rapido y x1,5 de dano) y un destello final de 54 en 10 m.
 ## Lo importante: la noche se quita siempre, tambien si cambia de fruta, si cae o si se borra de golpe.
 
 
@@ -30,6 +30,9 @@ func _corre() -> void:
 	await _foto("01_sol")
 	_toca(1, b.centro(4), false)
 	_comprueba("durante el anuncio no se lanza otra ni es de noche", j.repertorio.en_marcha() == t and not _de_noche())
+	var antes := j.vida
+	j.recibe(20.0, Vector3.BACK, 0.0)
+	_comprueba("mientras tapa el sol encaja mejor (de 20 le llegan %.1f)" % (antes - j.vida), absf(antes - j.vida - 20.0 * EclipseTotal.CUBRE) < 0.05)
 	await _espera(18)
 	await _foto("02_se_tapa")
 	var k := 0
@@ -45,6 +48,7 @@ func _corre() -> void:
 	await _espera(26)
 	await _foto("06_noche")
 	_comprueba("es de noche: se oscurece el escenario (%d mallas) y llevan filo los %d luchadores (%d)" % [_tapadas(), get_tree().get_nodes_in_group(Luchador.GRUPO).size(), _filos()], _de_noche() and _tapadas() >= 1 and _filos() == get_tree().get_nodes_in_group(Luchador.GRUPO).size() and not t.activa)
+	_comprueba("y ya de noche encaja como siempre (%.2f)" % j.encaja, j.encaja == 1.0)
 	# mas dano
 	j.seleccion.elegido = l[0]
 	await _toque(0)
@@ -158,8 +162,21 @@ func _corre() -> void:
 			juego.bots.erase(bot)
 			bot.queue_free()
 			await _espera(5)
-	# aunque borren los nodos a la fuerza
+	# uno que cae mientras tapa el sol
+	var otro: Bot = juego._bot("eclipse", j.global_position + Vector3(2, 0, -5))
+	otro.pelea = false
+	await _espera(30)
+	otro.repertorio.lanza(otro.repertorio.fruta[4], otro)
+	await _espera(15)
+	var tapando := otro.encaja < 0.5
+	otro.recibe(2000.0, Vector3.BACK, 0.0)
+	await _espera(50)
+	_comprueba("si cae mientras tapa el sol, ni anochece ni se queda protegido (%.2f)" % otro.encaja, tapando and otro.encaja == 1.0 and not _de_noche())
+	juego.bots.erase(otro)
+	otro.queue_free()
+	await _espera(5)
 	await _come("eclipse")
+	# aunque borren los nodos a la fuerza
 	await _toque(4)
 	await _espera(100)
 	habia = _de_noche()
