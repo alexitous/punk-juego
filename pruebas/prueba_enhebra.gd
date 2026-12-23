@@ -77,7 +77,9 @@ func _corre() -> void:
 	_pon(e, Vector3(-0.8, 0, -6.0))
 	await _boton(1)
 	c = await _lista_costura()
-	_comprueba("con otro a menos de 6 m los cose entre si: 8 a cada uno (%.0f y %.0f)" % [e.vida, o.vida], c != null and c.b == o and is_equal_approx(e.vida, 72.0) and is_equal_approx(o.vida, 72.0) and HilvanCostura.de(o) == c)
+	# empieza por el que tenga elegido el juego, que no es el mismo con pantalla que sin ella: vale cualquiera de los dos
+	var los_dos := c != null and ((c.a == e and c.b == o) or (c.a == o and c.b == e))
+	_comprueba("con otro a menos de 6 m los cose entre si: 8 a cada uno (%.1f y %.1f; empieza por el %s)" % [e.vida, o.vida, "de cerca" if c != null and c.a == e else "de lejos"], los_dos and is_equal_approx(e.vida, 72.0) and is_equal_approx(o.vida, 72.0) and HilvanCostura.de(o) == c and HilvanCostura.de(e) == c)
 	var lejos0 := _lejos(e, o.global_position)
 	await _espera(10)
 	await _foto("07_los_junta")
