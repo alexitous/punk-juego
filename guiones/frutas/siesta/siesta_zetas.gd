@@ -41,6 +41,12 @@ func _process(dt: float) -> void:
 	var c := get_viewport().get_camera_3d()
 	if c == null:
 		return
+	# lo que cabe por encima hasta el borde de la pantalla: con quien duerme pegado a la camara suben menos y se van mas de lado
+	var o := c.global_transform.affine_inverse() * donde
+	var ancho := get_viewport().get_visible_rect().size
+	var medio := tan(deg_to_rad(c.fov) * 0.5) * (1.0 if c.keep_aspect == Camera3D.KEEP_HEIGHT else ancho.y / ancho.x)
+	var grande := lerpf(1.0, talla, 0.8)
+	var sube := clampf(-o.z * medio - o.y - 0.36 * talla, 0.45, 1.10 * grande)
 	var vivas := false
 	for i in CABEN:
 		if _edad[i] < 0.0:
@@ -54,7 +60,7 @@ func _process(dt: float) -> void:
 		vivas = true
 		var ladea := sin(u * 7.0 + i * 1.7)
 		var k := talla * lerpf(0.17, 0.44, smoothstep(0.0, 0.75, u)) * (1.0 - smoothstep(0.80, 1.0, u)) * (1.0 + 0.35 * sin(minf(1.0, u * 7.0) * PI))
-		var p := _de[i] + (Vector3.UP * (0.08 + 1.02 * u) + c.global_basis.x * (0.14 + 0.78 * u + 0.08 * ladea)) * lerpf(1.0, talla, 0.8)
+		var p := _de[i] + Vector3.UP * (0.08 + (sube - 0.08) * u) + c.global_basis.x * ((0.14 + 0.78 * u + 0.08 * ladea) * grande + 0.45 * u * (1.10 * grande - sube))
 		_grupo.multimesh.set_instance_transform(i, Transform3D(c.global_basis * Basis(Vector3.BACK, 0.26 * ladea) * Basis.from_scale(Vector3.ONE * maxf(k, 0.0001)), p))
 	if not vivas and not sale:
 		queue_free()
