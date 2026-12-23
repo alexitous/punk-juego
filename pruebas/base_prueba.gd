@@ -60,3 +60,9 @@ func _comprueba(que: String, ok: bool) -> void:
 	print("OK    " if ok else "FALLO ", que)
 	if not ok:
 		_fallos += 1
+
+
+## Pone la fruta que se va a probar
+func _come(id: String) -> void:
+	juego.jugador.come(id)
+	await get_tree().process_frame

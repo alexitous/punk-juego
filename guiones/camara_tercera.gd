@@ -19,6 +19,9 @@ var _foco := Vector3.ZERO
 var _extra := 0.0
 var aleja := 0.0            ## metros de mas, para que quepa el domo
 var _aleja := 0.0
+var _sacude := 0.0
+var _sacude_dura := 0.3
+var _reloj := 0.0
 
 
 func _ready() -> void:
@@ -54,6 +57,13 @@ func acompana(lado: float, ritmo: float, dt: float) -> void:
 	_extra = lerpf(_extra, clampf(ritmo - 0.4, 0.0, 1.0), 1.0 - exp(-3.0 * dt))
 
 
+## Sacudida corta. fuerza en metros: 0.02 un golpe, 0.05 un remate, 0.12 una explosion cercana
+func sacude(fuerza: float, dura := 0.3) -> void:
+	if fuerza >= _sacude:
+		_sacude = fuerza
+		_sacude_dura = dura
+
+
 func _process(dt: float) -> void:
 	_actualiza(dt)
 
@@ -76,3 +86,7 @@ func _actualiza(dt: float) -> void:
 	pos.y = maxf(pos.y, 0.22)
 	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(_foco + Vector3.UP * 0.05)
 	lente.fov = 52.0 + _extra * 5.0
+	_reloj += dt
+	_sacude *= exp(-dt * 4.0 / _sacude_dura)
+	lente.h_offset = sin(_reloj * 83.0) * _sacude
+	lente.v_offset = sin(_reloj * 67.0 + 1.3) * _sacude

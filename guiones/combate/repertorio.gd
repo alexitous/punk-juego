@@ -9,6 +9,18 @@ var modo := Modo.FISICO
 var fisico: Array[Tecnica] = []
 var fruta: Array[Tecnica] = []
 var nombre_fruta := ""
+var id_fruta := ""
+var color_fruta := Color(0.16, 0.55, 0.50)
+var color_activa := Color(0.76, 0.86, 0.36)
+
+
+func come(id: String) -> void:
+	var d := Frutas.datos(id)
+	id_fruta = id
+	nombre_fruta = d["nombre"]
+	fruta.assign(d["tecnicas"])
+	color_fruta = d["color"]
+	color_activa = d["activa"]
 
 
 func tiene_fruta() -> bool:

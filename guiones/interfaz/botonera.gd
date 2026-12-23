@@ -7,13 +7,12 @@ signal arrastra_camara(delta: Vector2)
 
 const NADA := -2
 const SELECTOR := -1
+const CAMBIA_FRUTA := -3
 const GRANDE := 66.0
 const CHICO := 47.0
 const ARCO := 200.0
 const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
-const LIMA := Color(0.76, 0.86, 0.36)
-const VERDE := Color(0.16, 0.55, 0.50)
 
 var quien: Jugador
 
@@ -51,7 +50,14 @@ func caja_selector() -> Rect2:
 	return Rect2(minf(c.x - 178.0, size.x - 268.0), c.y - ARCO - CHICO - 104.0, 248.0, 78.0)
 
 
+## Solo en el entrenamiento: para probar todas las frutas con el mismo personaje
+func caja_fruta() -> Rect2:
+	return Rect2(24.0, 88.0, 214.0, 46.0)
+
+
 func _que_hay(p: Vector2) -> int:
+	if _rep().tiene_fruta() and caja_fruta().grow(8.0).has_point(p):
+		return CAMBIA_FRUTA
 	if _rep().tiene_fruta() and caja_selector().grow(8.0).has_point(p):
 		return SELECTOR
 	for i in _rep().actuales().size():
@@ -70,7 +76,9 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_dedos[e.index] = h
 			_antes[e.index] = p
-			if h == SELECTOR:
+			if h == CAMBIA_FRUTA:
+				_otra_fruta()
+			elif h == SELECTOR:
 				_elige(Repertorio.Modo.FRUTA if p.x > caja_selector().get_center().x else Repertorio.Modo.FISICO)
 			else:
 				_pulsa(h)
@@ -94,6 +102,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if k.pressed and k.physical_keycode in [KEY_Q, KEY_TAB]:
 		_elige(Repertorio.Modo.FISICO if _rep().modo == Repertorio.Modo.FRUTA else Repertorio.Modo.FRUTA)
+	if k.pressed and k.physical_keycode == KEY_E:
+		_otra_fruta()
 	var i := int(k.physical_keycode) - KEY_1
 	if i >= 0 and i < _rep().actuales().size():
 		if k.pressed:
@@ -108,6 +118,14 @@ func _notification(que: int) -> void:
 		if quien:
 			for t in _rep().todas():
 				t.suelta(quien)
+
+
+func _otra_fruta() -> void:
+	var i := Frutas.TODAS.find(_rep().id_fruta)
+	if quien.come(Frutas.TODAS[(i + 1) % Frutas.TODAS.size()]):
+		_salto = 1.0
+		_aviso = "Fruta %s" % _rep().nombre_fruta
+		_aviso_t = 1.6
 
 
 func _elige(m: Repertorio.Modo) -> void:
@@ -151,11 +169,11 @@ func _draw() -> void:
 		var r := radio(i) * (1.0 - 0.18 * _salto)
 		var apagada := not t.lista or (marcha != null and marcha != t)
 		var a := 0.62 if apagada else 0.94
-		var fondo := (VERDE if fruta else Color(0.62, 0.27, 0.20)) if not t.activa else LIMA
+		var fondo := (_rep().color_fruta if fruta else Color(0.62, 0.27, 0.20)) if not t.activa else _rep().color_activa
 		if apagada:
 			fondo = fondo.lerp(Color(0.38, 0.37, 0.38), 0.72)
 		if t.activa:
-			draw_circle(c, r + 11.0, Color(LIMA, 0.35))
+			draw_circle(c, r + 11.0, Color(_rep().color_activa, 0.35))
 		draw_circle(c, r, Color(fondo, a * 0.86))
 		draw_arc(c, r, 0.0, TAU, 56, Color(TINTA, a), 5.0, true)
 		var tono := Color(TINTA if t.activa else CREMA, a)
@@ -169,6 +187,7 @@ func _draw() -> void:
 			_escribe(letra, c + Vector2(0.0, r + 25.0), t.nombre, 21, Color(TINTA, 0.9))
 	if _rep().tiene_fruta():
 		_dibuja_selector(letra, fruta, marcha != null)
+		_dibuja_fruta(letra, marcha != null)
 	if _aviso_t > 0.0:
 		_escribe(letra, Vector2(size.x * 0.5, size.y * 0.30), _aviso, 26, Color(TINTA, minf(1.0, _aviso_t * 2.5)))
 
@@ -191,13 +210,33 @@ func _dibuja_selector(letra: Font, fruta: bool, quieto: bool) -> void:
 	var mitad := Rect2(q.position + Vector2(q.size.x * 0.5 if fruta else 0.0, 0.0), Vector2(q.size.x * 0.5, q.size.y))
 	var m := StyleBoxFlat.new()
 	m.set_corner_radius_all(32)
-	m.bg_color = Color(VERDE if fruta else Color(0.62, 0.27, 0.20), a)
+	m.bg_color = Color(_rep().color_fruta if fruta else Color(0.62, 0.27, 0.20), a)
 	draw_style_box(m, mitad.grow(-8.0))
 	for i in 2:
 		var c := Vector2(q.position.x + q.size.x * (0.25 + 0.5 * i), q.get_center().y + 8.0)
 		var t: String = ["Físico", "Fruta"][i]
 		var w := letra.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		draw_string(letra, c - Vector2(w * 0.5, 0.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(CREMA, a if (i == 1) == fruta else a * 0.7))
+
+
+func _dibuja_fruta(letra: Font, quieto: bool) -> void:
+	var q := caja_fruta()
+	var a := 0.45 if quieto else 0.95
+	var s := StyleBoxFlat.new()
+	s.set_corner_radius_all(23)
+	s.bg_color = Color(_rep().color_fruta, a)
+	s.border_color = Color(TINTA, a)
+	s.set_border_width_all(4)
+	draw_style_box(s, q)
+	draw_string(letra, q.position + Vector2(20.0, 31.0), "Fruta: %s" % _rep().nombre_fruta, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(CREMA, a))
+	# dos flechas en circulo: cambiar
+	var c := q.position + Vector2(q.size.x - 28.0, q.size.y * 0.5)
+	for i in 2:
+		var g := PI * i
+		draw_arc(c, 9.0, g + 0.35, g + 2.6, 12, Color(CREMA, a), 3.0, true)
+		var p := c + Vector2.from_angle(g + 2.75) * 9.0
+		var t := Vector2.from_angle(g + 2.75 + PI / 2.0)
+		draw_colored_polygon(PackedVector2Array([p + t * 6.0, p + t.orthogonal() * 5.0, p - t.orthogonal() * 5.0]), Color(CREMA, a))
 
 
 func _candado(c: Vector2, r: float) -> void:

@@ -12,6 +12,12 @@ var radio := 0.34
 var alto := 1.83
 var empuje := Vector3.ZERO     ## velocidad anadida por los golpes; se frena sola
 var marcador: Marcador         ## donde se escriben los numeros de dano
+var techo := INF               ## altura libre sobre un preso: si no cabe de pie, se agacha
+var preso := false:            ## encerrado por una habilidad: ni anda, ni ataca, ni lo mueven
+	set(v):
+		if v != preso:
+			preso = v
+			_al_encerrar()
 
 
 func _enter_tree() -> void:
@@ -38,6 +44,11 @@ func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 
 
 func _al_recibir(_cantidad: float) -> void:
+	pass
+
+
+## Acaba de quedar preso, o de salir
+func _al_encerrar() -> void:
 	pass
 
 

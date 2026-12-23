@@ -19,6 +19,14 @@ animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara li
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
 
+## Fruta Forja
+Partes del cuerpo que se vuelven armas de metal al rojo. En el entrenamiento se cambia de fruta con el botón «Fruta: …» (tecla E) o con `?fruta=forja` en la web.
+- `guiones/frutas/frutas.gd`: registro de frutas (nombre, colores y habilidades).
+- `guiones/frutas/forja/forjado.gd`: construye las armas por código (`caja`, `torno`, `placa`, `suma`).
+- `guiones/frutas/forja/transforma.gd`: cambia un hueso por un arma: `jugador.transforma.pon("lowerarm_r", arma)` y `quita(...)`.
+- `jugador.apunta`, `vuelta`, `blanco()`, `postura(si, aleja, toma)`, `en_aire(si, toma)`, `gesto()`; `camara.sacude()`.
+- `pruebas/corre.sh transforma`: comprueba todo lo anterior y saca capturas.
+
 ## Pendiente
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
 

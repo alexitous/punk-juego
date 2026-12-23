@@ -23,11 +23,18 @@ var repertorio := Repertorio.new()
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 
 ## animaciones que se lanzan una vez; "lanza" y "dano" solo mueven de cintura para arriba
-const GESTOS := ["golpe1", "golpe2", "lanza", "salto", "aterriza", "dano"]
+const GESTOS := ["golpe1", "golpe2", "tajo1", "tajo2", "tajo3", "lanza", "dispara", "salto", "aterriza", "dano"]
+
+var vuelco := 0.0            ## inclinacion del modelo hacia delante, en radianes; la ponen las habilidades
 
 var _modelo: Node3D
 var _arbol: AnimationTree
 var _muelles: SpringBoneSimulator3D
+var transforma := Transforma.new()   ## partes del cuerpo convertidas en armas
+var apunta := NAN                     ## si tiene valor, mira hacia ese angulo aunque ande hacia otro lado
+var vuelta := 0.0                     ## giro del modelo sobre si mismo, en radianes; lo ponen las habilidades
+var _sentido := Vector3.BACK
+var _atras := false
 var _inclina := 0.0
 var _tiempo := 0.0
 var _postura := 0.0
@@ -52,8 +59,7 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1
 	repertorio.fisico = [Combo.new()]
-	repertorio.fruta = FrutaPanal.tecnicas()
-	repertorio.nombre_fruta = FrutaPanal.NOMBRE
+	repertorio.come("panal")
 	repertorio.modo = Repertorio.Modo.FRUTA
 	_modelo = load("res://personaje/punk.glb").instantiate()
 	add_child(_modelo)
@@ -61,6 +67,7 @@ func _ready() -> void:
 	_pinturas = Aspecto.aplica(_modelo)
 	_prepara_animacion()
 	_prepara_muelles()
+	_modelo.find_children("*", "Skeleton3D", true, false)[0].add_child(transforma)
 
 
 func _lee_ciclos() -> void:
@@ -126,7 +133,7 @@ func _prepara_animacion() -> void:
 		var u := AnimationNodeOneShot.new()
 		u.fadein_time = 0.06
 		u.fadeout_time = 0.18
-		if n in ["dano", "lanza"]:
+		if n in ["dano", "lanza", "dispara"]:
 			u.filter_enabled = true
 			for p in brazos:
 				u.set_filter_path(p, true)
@@ -177,7 +184,12 @@ func _physics_process(dt: float) -> void:
 	if marcha != null:
 		meta = minf(meta, TROTA) * marcha.paso()
 	var giro := 0.0
-	if not is_nan(_encarar):
+	if not is_nan(apunta):
+		if m > 0.0:
+			_sentido = _sentido.slerp(Vector3(v.x, 0.0, v.y).normalized().rotated(Vector3.UP, camara.guinada), 1.0 - exp(-12.0 * dt)).normalized()
+		rumbo = lerp_angle(rumbo, apunta, 1.0 - exp(-14.0 * dt))
+		_atras = _sentido.dot(Vector3(sin(rumbo), 0.0, cos(rumbo))) < -0.25
+	elif not is_nan(_encarar):
 		# al golpear se gira hacia el enemigo aunque el joystick diga otra cosa
 		rumbo = lerp_angle(rumbo, _encarar, 1.0 - exp(-22.0 * dt))
 		if marcha == null:
@@ -190,10 +202,13 @@ func _physics_process(dt: float) -> void:
 		meta *= clampf(0.55 + 0.6 * cos(falta), 0.12, 1.0)
 		giro = clampf(falta * GIRO, -9.0, 9.0)
 		rumbo = wrapf(rumbo + giro * dt, -PI, PI)
+	if is_nan(apunta):
+		_sentido = Vector3(sin(rumbo), 0.0, cos(rumbo))
+		_atras = false
 	rapidez = move_toward(rapidez, meta, (ACELERA if meta > rapidez else FRENA) * dt)
 	_frena_empuje(dt)
-	velocity.x = sin(rumbo) * rapidez + empuje.x
-	velocity.z = cos(rumbo) * rapidez + empuje.z
+	velocity.x = _sentido.x * rapidez + empuje.x
+	velocity.z = _sentido.z * rapidez + empuje.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVEDAD * dt
 	if marcha != null:
 		velocity = marcha.mueve(self, velocity, dt)
@@ -201,6 +216,8 @@ func _physics_process(dt: float) -> void:
 	rotation.y = rumbo
 	_inclina = lerpf(_inclina, clampf(-giro * rapidez * 0.012, -0.22, 0.22), 1.0 - exp(-8.0 * dt))
 	_modelo.rotation.z = _inclina
+	_modelo.rotation.x = vuelco
+	_modelo.rotation.y = vuelta
 	camara.acompana(clampf(v.x, -1.0, 1.0), rapidez / TROTA, dt)
 	for t in repertorio.todas():
 		t.sigue(self, dt)
@@ -211,7 +228,9 @@ func _physics_process(dt: float) -> void:
 
 
 ## Postura de levantar la barrera
-func postura(si: bool, aleja := 2.7) -> void:
+func postura(si: bool, aleja := 2.7, toma := "guardia") -> void:
+	if si:
+		_toma("guardia", toma)
 	_postura_meta = 1.0 if si else 0.0
 	camara.aleja = aleja if si else 0.0
 
@@ -221,9 +240,48 @@ func gesto(toma: String) -> void:
 	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-## Pose de caida o vuelo de cuerpo entero
-func en_aire(si: bool) -> void:
+## Corta un gesto a medias, con un fundido corto
+func deja_gesto(toma: String) -> void:
+	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+
+func _toma(nodo: String, toma: String) -> void:
+	((_arbol.tree_root as AnimationNodeBlendTree).get_node(nodo) as AnimationNodeAnimation).animation = toma
+
+
+## Pose de cuerpo entero que se mantiene: "vuela", "agacha" o "cruz"
+func en_aire(si: bool, toma := "vuela") -> void:
+	if si:
+		_toma("vuela", toma)
 	_aire_meta = 1.0 if si else 0.0
+
+
+## A quien va dirigida una habilidad: el seleccionado o, si no hay, el que este delante y mas cerca. null si no hay nadie
+func blanco(alcance: float, cono := 0.5) -> Luchador:
+	var s := seleccion.objetivo(alcance) if seleccion else null
+	if s != null:
+		return s
+	var mejor: Luchador = null
+	var nota := 1e9
+	var frente := Vector3(-sin(camara.guinada), 0.0, -cos(camara.guinada))
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if e == self or e.bando == bando or not e.en_pie():
+			continue
+		var d := e.global_position - global_position
+		d.y = 0.0
+		if d.length() < alcance and d.normalized().dot(frente) > cono and d.length() < nota:
+			nota = d.length()
+			mejor = e
+	return mejor
+
+
+## Cambia de fruta (solo en el entrenamiento)
+func come(id: String) -> bool:
+	if repertorio.en_marcha() != null:
+		return false
+	repertorio.come(id)
+	return true
 
 
 ## Se vuelve hacia el enemigo en pie mas cercano, si hay alguno a esa distancia
@@ -270,7 +328,7 @@ func _anima(dt: float) -> void:
 	else:
 		largo = lerpf(ciclo["jog"], ciclo["sprint"], (rapidez - TROTA) / (CORRE - TROTA))
 	_arbol.set("parameters/marcha/blend_position", clampf(rapidez, CAMINA, CORRE))
-	_arbol.set("parameters/ritmo/scale", rapidez / largo)
+	_arbol.set("parameters/ritmo/scale", rapidez / largo * (-1.0 if _atras else 1.0))
 	_arbol.set("parameters/mezcla/blend_amount", smoothstep(0.05, 0.75, rapidez))
 	_postura = move_toward(_postura, _postura_meta, dt * 9.0)
 	_arbol.set("parameters/postura/blend_amount", smoothstep(0.0, 1.0, _postura))
@@ -286,7 +344,7 @@ func _anima(dt: float) -> void:
 func estado() -> Dictionary:
 	var domos := get_tree().get_nodes_in_group(Barrera.GRUPO).filter(func(b: Barrera) -> bool: return b.bloquea())
 	return {
-		"vida": snappedf(vida, 0.1), "modo": repertorio.modo, "tecnica": repertorio.en_marcha().id if repertorio.en_marcha() else "", "domo": domos.size(), "paradas": domos[0].paradas if domos else 0,
+		"vida": snappedf(vida, 0.1), "fruta": repertorio.id_fruta, "modo": repertorio.modo, "tecnica": repertorio.en_marcha().id if repertorio.en_marcha() else "", "domo": domos.size(), "paradas": domos[0].paradas if domos else 0,
 		"x": snappedf(global_position.x, 0.01), "z": snappedf(global_position.z, 0.01), "y": snappedf(global_position.y, 0.001),
 		"rapidez": snappedf(rapidez, 0.01), "rumbo": snappedf(rumbo, 0.01), "guinada": snappedf(camara.guinada, 0.01),
 		"mezcla": snappedf(_arbol.get("parameters/mezcla/blend_amount"), 0.01), "ritmo": snappedf(_arbol.get("parameters/ritmo/scale"), 0.01),

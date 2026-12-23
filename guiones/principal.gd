@@ -40,6 +40,10 @@ func _ready() -> void:
 	jugador.rumbo = 0.35
 	jugador.rotation.y = 0.35
 	camara.coloca()
+	if OS.has_feature("web"):
+		var pedida := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('fruta') || ''", true))
+		if pedida in Frutas.TODAS:
+			jugador.come(pedida)
 	entrada.camara_arrastrada.connect(camara.arrastra)
 	entrada.pellizco.connect(camara.acerca)
 	botonera.arrastra_camara.connect(camara.arrastra)
@@ -153,8 +157,13 @@ func _precalienta() -> void:
 	caja.scale = Vector3.ONE * 0.002
 	camara.lente.add_child(caja)
 	caja.position = Vector3(0.0, 0.0, -1.0)
-	for t in jugador.repertorio.todas():
-		t.muestra(caja)
+	for id: String in Frutas.TODAS:
+		for t: Tecnica in Frutas.datos(id)["tecnicas"]:
+			t.muestra(caja)
+	var pieza := MeshInstance3D.new()
+	pieza.mesh = BoxMesh.new()
+	pieza.material_override = Aspecto.metal("acero")
+	caja.add_child(pieza)
 	var bola := Proyectil.new()
 	caja.add_child(bola)
 	bola.set_physics_process(false)

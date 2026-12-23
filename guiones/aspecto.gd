@@ -56,3 +56,44 @@ static func liso(color: Color, grosor: float) -> ShaderMaterial:
 	m.set_shader_parameter("tinte", color)
 	m.next_pass = tinta
 	return m
+
+
+## Metales de la fruta Forja, por nombre de material: [color, brillo, siempre encendido, grosor del contorno]
+const FORJA := {
+	"acero": [Color(0.42, 0.42, 0.49), 1.0, 0.0, 0.0024],
+	"acero_osc": [Color(0.22, 0.21, 0.26), 0.7, 0.0, 0.0024],
+	"filo": [Color(0.80, 0.80, 0.84), 1.0, 0.0, 0.0022],
+	"laton": [Color(0.76, 0.55, 0.24), 1.0, 0.0, 0.0020],
+	"brasa": [Color(0.95, 0.42, 0.10), 0.0, 1.0, 0.0016],
+}
+
+
+static func metal(nombre: String) -> ShaderMaterial:
+	var t: Array = FORJA.get(nombre, FORJA["acero"])
+	var tinta := ShaderMaterial.new()
+	tinta.shader = load("res://sombreadores/forja_tinta.gdshader")
+	tinta.set_shader_parameter("grosor", t[3])
+	var m := ShaderMaterial.new()
+	m.shader = load("res://sombreadores/forja.gdshader")
+	m.set_shader_parameter("tinte", t[0])
+	m.set_shader_parameter("metal", t[1])
+	m.set_shader_parameter("brasa", t[2])
+	m.next_pass = tinta
+	return m
+
+
+## Viste un arma segun el nombre de sus materiales. Devuelve los creados, para poder calentarlos
+static func forja(raiz: Node) -> Array[ShaderMaterial]:
+	var hechos: Array[ShaderMaterial] = []
+	var mallas := raiz.find_children("*", "MeshInstance3D", true, false)
+	if raiz is MeshInstance3D:
+		mallas.append(raiz)
+	for n in mallas:
+		var malla := n as MeshInstance3D
+		malla.extra_cull_margin = 0.5
+		for i in malla.mesh.get_surface_count():
+			var o := malla.mesh.surface_get_material(i)
+			var m := metal(o.resource_name if o else "acero")
+			malla.set_surface_override_material(i, m)
+			hechos.append(m)
+	return hechos

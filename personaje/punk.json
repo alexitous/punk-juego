@@ -31,6 +31,30 @@
   "dur": 0.667,
   "avance_ciclo": 4.323
  },
+ "apunta": {
+  "n": 30,
+  "baja": -0.014,
+  "paso": 0.0,
+  "fase_l": 0,
+  "dur": 0.167,
+  "avance_ciclo": 0.0
+ },
+ "agacha": {
+  "n": 40,
+  "baja": -0.063,
+  "paso": 0.008,
+  "fase_l": 20,
+  "dur": 2.933,
+  "avance_ciclo": -0.0
+ },
+ "cruz": {
+  "n": 10,
+  "baja": -0.011,
+  "paso": 0.0,
+  "fase_l": 0,
+  "dur": 2.5,
+  "avance_ciclo": 0.0
+ },
  "vuela": {
   "n": 30,
   "baja": -0.086,
@@ -94,5 +118,37 @@
   "fase_l": 0,
   "dur": 1.267,
   "avance_ciclo": -0.05
+ },
+ "tajo1": {
+  "n": 14,
+  "baja": -0.049,
+  "paso": 0.591,
+  "fase_l": 0,
+  "dur": 0.433,
+  "avance_ciclo": 0.245
+ },
+ "tajo2": {
+  "n": 17,
+  "baja": -0.047,
+  "paso": 0.148,
+  "fase_l": 4,
+  "dur": 0.533,
+  "avance_ciclo": -0.091
+ },
+ "tajo3": {
+  "n": 61,
+  "baja": -0.034,
+  "paso": 0.957,
+  "fase_l": 18,
+  "dur": 2.0,
+  "avance_ciclo": 0.196
+ },
+ "dispara": {
+  "n": 20,
+  "baja": -0.016,
+  "paso": 0.0,
+  "fase_l": 0,
+  "dur": 0.633,
+  "avance_ciclo": 0.0
  }
 }
