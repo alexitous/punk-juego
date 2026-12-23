@@ -60,10 +60,10 @@ func pulsa(quien: Luchador) -> void:
 
 ## Metros que hay que retirar la camara para que, vistos de lado, quepan los dos
 static func _lejania(j: Jugador, entre: float) -> float:
-	var pide := (entre * 0.5 + 1.1) / tan(j.camara.medio_ancho())
+	var pide := (entre * 0.5 + 2.2) / tan(j.camara.medio_ancho())
 	var v := j.get_viewport().get_visible_rect().size
 	var falta := pide - j.camara.distancia if v.x >= v.y else (pide - j.camara.distancia * 1.25) / 2.05
-	return clampf(falta, 1.6, 7.0)
+	return clampf(falta, 2.4, 7.0)
 
 
 func sigue(quien: Luchador, dt: float) -> void:

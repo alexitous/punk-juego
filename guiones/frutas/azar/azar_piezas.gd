@@ -323,6 +323,7 @@ static func plato() -> ArrayMesh:
 	return _de("plato", func() -> ArrayMesh:
 		var m := Molde.new()
 		var tumba := Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)     # de XY al suelo, con lo alto hacia fuera
+		m.plano(disco(BORDE + 0.055, 48), TINTA, Transform3D(tumba, Vector3(0.0, 0.005, 0.0)))   # el contorno que toca el suelo
 		m.plano(disco(FUERA + 0.05, 48), ORO, Transform3D(tumba, Vector3(0.0, 0.010, 0.0)))
 		for i in GAJOS:
 			var t := Transform3D(Basis(Vector3.UP, TAU * i / GAJOS) * tumba, Vector3(0.0, 0.022, 0.0))
@@ -478,6 +479,12 @@ static func pared(en_: Node3D, a: Vector3, b: Vector3) -> Dictionary:
 	if a.is_equal_approx(b):
 		return {}
 	return en_.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
+
+
+## De donde sale algo que se lanza: de `hasta`, salvo que haya una pared pegada a el; entonces, de su propio cuerpo
+static func sale(j: Luchador, hasta: Vector3) -> Vector3:
+	var a := Vector3(j.global_position.x, hasta.y, j.global_position.z)
+	return hasta if pared(j, a, hasta).is_empty() else a
 
 
 ## Lleva a alguien hasta `b` por el suelo; si hay una pared en medio, se queda medio metro antes

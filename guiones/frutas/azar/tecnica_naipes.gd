@@ -59,7 +59,7 @@ func _tira(j: Jugador) -> void:
 		j.get_parent().add_child(naipes)
 	var b := j.blanco(AzarNaipes.ALCANCE + 2.0)
 	var frente := AzarPiezas.frente(j, AzarNaipes.ALCANCE + 2.0)
-	var mano := j.global_position + Vector3.UP * 1.38 + frente * 0.7
+	var mano := AzarPiezas.sale(j, j.global_position + Vector3.UP * 1.38 + frente * 0.7)
 	if b != null:
 		var alto := (b.pecho().y - 0.1 - mano.y) / maxf(0.8, Vector2(b.global_position.x - mano.x, b.global_position.z - mano.z).length())
 		frente = (frente + Vector3.UP * clampf(alto, -0.6, 0.6)).normalized()

@@ -46,7 +46,12 @@ func _corre() -> void:
 				await _foto("03_golpe_%d" % (cara + 1))
 		var d2 := _uno(AzarDado) as AzarDado
 		_comprueba("cara %d: quita %.0f (toca %.0f) en %.2f s, y en el dado se lee un %d" % [cara + 1, e.vida_maxima - e.vida, AzarDado.DANO[cara], tardo / 60.0, leida + 1], is_equal_approx(e.vida_maxima - e.vida, AzarDado.DANO[cara]) and leida == cara)
-		if d2 != null:
+		for k in 40:   # hasta que se clava
+			if not is_instance_valid(d2) or d2._hace == AzarDado.CLAVADO:
+				break
+			await _espera(1)
+		await _foto("04_clavado_%d" % (cara + 1))
+		if is_instance_valid(d2):
 			_comprueba("clavado en el suelo se sigue leyendo un %d" % (_se_lee(d2) + 1), _se_lee(d2) == cara or d2._t > AzarDado.QUEDA)
 		_comprueba("al de al lado no le toca", is_equal_approx(lado.vida, lado.vida_maxima))
 		await _espera(50)
