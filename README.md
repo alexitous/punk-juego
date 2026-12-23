@@ -29,7 +29,19 @@ Partes del cuerpo que se vuelven armas de metal al rojo. En el entrenamiento se 
 - `pruebas/corre.sh transforma`: comprueba todo lo anterior y saca capturas.
 
 ## Frutas
-Panal, Forja, Tinta, Zarza, Péndulo, Nimbo y Geoda (`guiones/frutas/frutas.gd`). Se eligen con el botón «Fruta: …», con la tecla E o con `?fruta=tinta` en la web. Para hacer o cambiar habilidades: `docs/HACER_UNA_FRUTA.md`. `pruebas/corre.sh estados` comprueba lo que comparten todas.
+Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen con el botón «Fruta: …», con la tecla E o con `?fruta=tinta` en la web. Para hacer o cambiar habilidades: `docs/HACER_UNA_FRUTA.md`.
+
+- **Panal:** arriba, en Combate.
+- **Forja:** *Filo* (hasta tres tajos seguidos; parte proyectiles), *Ráfaga* (cañón giratorio mientras se mantiene), *Bombarda* (se apunta manteniendo y al soltar sale la bola), *Torbellino* (gira con dos hojas mientras se mantiene) y *Arpón* (engancha a un enemigo y lo trae).
+- **Tinta:** *Trazo* (pinceladas; la tercera es mayor), *Charco* (se apunta y al soltar frena y mancha), *Buceo* (nada bajo el suelo y sale de golpe), *Doble* (deja una copia a la que atacan) y *Marea* (una ola que arrastra).
+- **Zarza:** *Látigo* (tres golpes de liana), *Vaina* (planta que dispara sola; dos como mucho), *Cepo* (raíces que sujetan), *Jardín* (corro que cura y frena) y *Fauces* (planta carnívora donde se apunte).
+- **Péndulo:** *Aguja* (se clava y repite el golpe), *Remanso* (burbuja donde el tiempo casi no corre), *Rebobina* (vuelve tres segundos atrás, con la vida que tenía), *Pausa* (congela a uno y el daño le llega junto) y *Campanada* (se carga hasta tres).
+- **Nimbo:** *Chispazo* (rayo que salta entre enemigos), *Vendaval* (viento que empuja y devuelve proyectiles), *Centella* (cruza 9 m hecho rayo; dos cargas), *Nube* (persigue a un enemigo) y *Tormenta* (rayos alrededor y uno enorme al soltar).
+- **Geoda:** *Puños* (tres golpes de cristal), *Grieta* (fila de púas), *Coraza* (aguanta y, con otro toque, devuelve lo parado), *Prisma* (rayo que se reparte) y *Menhir* (cristal que cae y se queda clavado; otro toque lo revienta).
+
+### Comprobar una fruta
+- `pruebas/corre.sh <habilidad>`: la juega con toques y saca capturas. `pruebas/corre.sh estados`: lo que comparten todas.
+- `node pruebas/tirones.mjs - tinta 1`: lanza las cinco en un navegador y falla si alguna no sale, da error o compila un sombreador en pleno combate. Si falla por eso, falta algo en su `muestra()`.
 
 ## Pendiente
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.

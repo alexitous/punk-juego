@@ -8,6 +8,7 @@ let url = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null, s
 if (!url) { srv = http.createServer((q, r) => { const f = path.join(raiz, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!f.startsWith(raiz) || !fs.existsSync(f)) { r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r) }).listen(0, '127.0.0.1'); await new Promise(o => srv.once('listening', o)); url = `http://127.0.0.1:${srv.address().port}/` }
 const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await nav.newContext({ viewport: { width: 640, height: 296 }, isMobile: true, hasTouch: true }), p = await c.newPage()
+const errores = []; p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
 await p.addInitScript(() => {
   const n = window.cuenta = { compila: 0, enlaza: 0, texturas: 0, lienzos: 0, mallas: 0, kb: 0, borra: 0 }, G = WebGL2RenderingContext.prototype
   const mira = (f, k, extra) => { const o = G[f]; G[f] = function (...a) { n[k]++; extra?.(a); return o.apply(this, a) } }
@@ -25,4 +26,5 @@ for (let v = 1; v <= veces; v++) for (let i = 0; i < e.botones.length; i++) {
   await hasta(e => e.tecnica === '' && e.recargas[i] === 0, 45000); q = await cu(); await p.evaluate('window.que.length = 0'); const n0 = (await est()).lanzadas; await T('touchStart', [1, e.botones[i][0] * w, e.botones[i][1] * h]); let d = await hasta(e => e.lanzadas > n0, 15000); const id = `${i} ${d.lanzadas > n0 ? d.tecnica || 'al instante' : 'NO SALE'}`; if (d.lanzadas === n0) mal++; await espera(2200); await T('touchEnd'); await hasta(e => e.tecnica === '', 20000); await espera(2500)
   const r = dif(q, await cu()); if (r.compila + r.enlaza) mal++; console.log(`vuelta ${v} ${id}`, JSON.stringify(r)); if (r.compila) for (const x of new Set(await p.evaluate('window.que'))) console.log('    compila:', x)
 }
-console.log(mal ? `RESULTADO ${mal} lanzamientos compilan o no salen` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(mal ? 1 : 0)
+for (const x of new Set(errores)) { mal++; console.log('error de consola:', x.slice(0, 240)) }
+console.log(mal ? `RESULTADO ${mal} lanzamientos compilan, no salen o dan error` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(mal ? 1 : 0)
