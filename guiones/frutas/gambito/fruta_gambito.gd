@@ -7,16 +7,22 @@ const FICHA := ["Gambito", Color(0.34, 0.12, 0.16), Color(0.96, 0.90, 0.76)]   #
 const PODER := 6
 
 ## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
-const ATAQUES := {}
+const ATAQUES := {
+	"peon": [-1, 2, 4.0, 2.6, 0.6],
+	"alfil": [0, 2, 3.5, 2.0, 0.6],
+}
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
-const PLAN := {}
+const PLAN := {
+	"peon": {"desde": 1.5, "hasta": 8.0, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.42, "peso": 1.4},
+	"alfil": {"desde": 1.0, "hasta": 5.6, "mueve": "persigue"},
+}
 
 
 static func tecnicas() -> Array[Tecnica]:
 	return [
-		Tecnica.new("peon", "Peón", false),
-		Tecnica.new("alfil", "Alfil", false),
+		TecnicaPeon.new(),
+		TecnicaAlfil.new(),
 		Tecnica.new("caballo", "Caballo", false),
 		Tecnica.new("torre", "Torre", false),
 		Tecnica.new("jaque", "Jaque mate", false),
