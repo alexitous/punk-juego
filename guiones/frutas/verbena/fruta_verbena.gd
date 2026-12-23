@@ -15,7 +15,7 @@ const PLAN := {}
 
 static func tecnicas() -> Array[Tecnica]:
 	return [
-		Tecnica.new("matasuegras", "Matasuegras", false),
+		TecnicaMatasuegras.new(),
 		Tecnica.new("confeti", "Confeti", false),
 		Tecnica.new("globos", "Globos", false),
 		Tecnica.new("pinata", "Piñata", false),
