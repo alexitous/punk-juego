@@ -7,9 +7,10 @@ const ALCANCE := 14.0
 const LIBRE := 0.66            ## segundos tras soltar en que ya puede hacer otra cosa
 const TOQUE := 0.22            ## si se suelta antes, va derecha al blanco
 const ALEJA := 2.8
+const LADEA := 1.0             ## metros que se aparta la camara, para que el cuerpo no tape la mano
+const LADEA_VERTICAL := 1.7    ## con la pantalla en vertical la camara solo aplica la tercera parte
 
 var palma: IdoloPalma
-var _j: Jugador
 var _apunte: Apunte
 var _t := 0.0
 var _soltado := false
@@ -21,12 +22,14 @@ func _init() -> void:
 
 
 func pulsa(quien: Luchador) -> void:
-	_j = quien as Jugador
+	var j := quien as Jugador
 	activa = true
 	_soltado = false
 	_t = 0.0
-	_apunte = Apunte.crea(_j, IdoloPalma.RADIO, IdoloCascotes.LAVA, ALCANCE)
-	_j.postura(true, ALEJA, "invoca")   # los dos brazos al cielo, a por ella
+	_apunte = Apunte.crea(j, IdoloPalma.RADIO, IdoloCascotes.LAVA, ALCANCE)
+	j.postura(true, ALEJA, "invoca")   # los dos brazos al cielo, a por ella
+	var v := quien.get_viewport().get_visible_rect().size
+	j.camara.lado = LADEA if v.x >= v.y else LADEA_VERTICAL
 
 
 func suelta(quien: Luchador) -> void:
@@ -67,6 +70,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		activa = false
 		j.apunta = NAN
 		j.camara.aleja = 0.0
+		j.camara.lado = 0.0
 		j.deja_gesto("tira")
 
 
@@ -76,7 +80,7 @@ func paso() -> float:
 
 func muestra(padre: Node3D) -> void:
 	for huella: bool in [false, true]:
-		var g := IdoloHuella._hazla(Transform3D(Basis(Vector3.RIGHT, 0.0), Vector3.ZERO), true, huella)
+		var g := IdoloHuella._hazla(Transform3D.IDENTITY, IdoloMano.malla(true), huella)
 		padre.add_child(g)
 		g.set_physics_process(false)
 		g.position = Vector3.ZERO

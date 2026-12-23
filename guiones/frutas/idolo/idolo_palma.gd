@@ -13,13 +13,13 @@ const EMPUJE := 7.5
 const ATURDE := 0.75
 const APRIETA := 0.45
 const DESHACE := 0.55
+const CRUZA := 1.05            ## radianes que se cruza: de punta, desde detras solo se veria el munon
 const ASOMA := 0.18            ## segundos antes de dar en que ya choca con otros ataques
 
 var quien: Jugador
-var derecha := true
 var caida := false             ## ya ha dado
 var rota := false
-var _hacia := Vector3.FORWARD  ## hacia donde apuntan los dedos: lejos de quien la lanza
+var _hacia := Vector3.FORWARD  ## hacia donde apuntan los dedos
 var _t := 0.0
 var _alto := DESDE
 var _mano: IdoloMano
@@ -33,14 +33,14 @@ static func lanza(quien_: Jugador, donde: Vector3) -> IdoloPalma:
 	g.position = Vector3(donde.x, 0.0, donde.z)
 	var d := g.position - quien_.global_position
 	d.y = 0.0
-	g._hacia = d.normalized() if d.length() > 0.4 else quien_.global_basis.z
+	g._hacia = (d.normalized() if d.length() > 0.4 else quien_.global_basis.z).rotated(Vector3.UP, CRUZA)
 	g._mano = IdoloMano.crea(true, TALLA)
 	g._mano.pon(IdoloMano.ABIERTA)
 	g._ficha = Choque.nuevo(quien_, "palma", g._anula)
 	g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	g.add_child(g._mano)
 	quien_.get_parent().add_child(g)
-	g._sombra = IdoloHuella.sombra(g, g._sitio(0.0, 0.0), true)
+	g._sombra = IdoloHuella.sombra(g, g._sitio(0.0, 0.0), IdoloMano.malla(true))
 	g._coloca()
 	return g
 
@@ -99,7 +99,7 @@ func _aplasta() -> void:
 		if debajo:
 			e.aturde(ATURDE)
 			e.chafa(Vector3(1.40, 0.24, 1.40), APRIETA)
-	IdoloHuella.marca(quien, global_transform * _sitio(0.0, 0.0), derecha)
+	IdoloHuella.marca(quien, global_transform * _sitio(0.0, 0.0), IdoloMano.malla(true))
 	IdoloCascotes.machaca(get_parent(), global_position, RADIO, 2.2, IdoloHuella.DURA - 0.5)
 	var cerca := quien.global_position.distance_to(global_position)
 	quien.camara.sacude(clampf(0.19 - cerca * 0.008, 0.07, 0.17), 0.55)

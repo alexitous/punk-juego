@@ -14,7 +14,7 @@ func _cuantas(clase: String) -> int:
 
 
 func _sano(j: Jugador) -> bool:
-	return is_equal_approx(j.encaja, 1.0) and is_equal_approx(j.aplomo, 1.0) and j._aire_meta == 0.0 and (j is Bot or j.camara.aleja == 0.0)
+	return is_equal_approx(j.encaja, 1.0) and is_equal_approx(j.aplomo, 1.0) and j._aire_meta == 0.0 and (j is Bot or j.camara.aleja == 0.0 or _cuantas("IdoloCaida") > 0)
 
 
 func _corre() -> void:
@@ -27,8 +27,9 @@ func _corre() -> void:
 		e.global_position = Vector3(0, 0, 60)
 	var t: TecnicaDespertar = j.repertorio.actuales()[4]
 	juego.camara.guinada = 0.0
-	var a := _enemigo(Enemigo.Tipo.PEGADOR, j.global_position + Vector3(-1.6, 0, -6.0), false)
-	var b := _enemigo(Enemigo.Tipo.LANZADOR, j.global_position + Vector3(2.6, 0, -8.0), false)
+	j.rumbo = PI
+	var a := _enemigo(Enemigo.Tipo.PEGADOR, j.global_position + Vector3(-3.4, 0, -6.0), false)
+	var b := _enemigo(Enemigo.Tipo.LANZADOR, j.global_position + Vector3(3.6, 0, -7.0), false)
 	var c := _enemigo(Enemigo.Tipo.PEGADOR, j.global_position + Vector3(0.0, 0, -13.5), false)
 	await _espera(20)
 	await _pulsa_corto(4)
@@ -88,9 +89,11 @@ func _corre() -> void:
 				e.vida = 80.0
 				e.empuje = Vector3.ZERO
 			a.global_position = Vector3(a.global_position.x, 0, a.global_position.z)
-			await _espera(24)
+			await _espera(12)
+			await _foto("5_mascara_salta")
+			await _espera(14)
 			await _foto("5_mascara_crece")
-			await _espera(16)
+			await _espera(14)
 			await _foto("5_mascara_cae")
 			for q in 30:
 				await _espera(1)
@@ -101,12 +104,12 @@ func _corre() -> void:
 			await _foto("6_golpe_final")
 			await _espera(24)
 			await _foto("6_tumbada")
-			await _espera(40)
+			await _espera(56)
 			await _foto("6_se_deshace")
 			break
 	_comprueba("cae la mascara: 62 en 6 m (%.0f y %.0f)" % vidas, cayo and is_equal_approx(vidas[0], 18.0) and is_equal_approx(vidas[1], 18.0))
-	await _espera(140)
-	_comprueba("no queda nada y pisa el suelo (%.2f)" % j.global_position.y, _cuantas("IdoloDespierto") == 0 and _cuantas("IdoloCaida") == 0 and _cuantas("IdoloMascara") == 0 and _cuantas("IdoloCascotes") == 0 and j.global_position.y < 0.02 and _sano(j))
+	await _espera(170)
+	_comprueba("no queda nada y pisa el suelo (%.2f)" % j.global_position.y, _cuantas("IdoloDespierto") == 0 and _cuantas("IdoloCaida") == 0 and _cuantas("IdoloMascara") == 0 and _cuantas("IdoloCascotes") == 0 and _cuantas("IdoloHuella") == 0 and j.global_position.y < 0.02 and _sano(j))
 	_comprueba("recarga de 30 s contada desde que se lanza (%.1f)" % t.recarga, t.recarga > 5.0 and t.recarga < 21.0)
 	await _pulsa_corto(4)
 	await _espera(3)

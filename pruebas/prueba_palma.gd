@@ -7,7 +7,7 @@ func _cuantas(clase: String) -> int:
 
 
 func _libre(j: Jugador) -> bool:
-	return j.repertorio.en_marcha() == null and is_nan(j.apunta) and juego.camara.aleja == 0.0 and _cuantas("Apunte") == 0
+	return j.repertorio.en_marcha() == null and is_nan(j.apunta) and juego.camara.aleja == 0.0 and juego.camara.lado == 0.0 and _cuantas("Apunte") == 0
 
 
 func _corre() -> void:

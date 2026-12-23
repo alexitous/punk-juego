@@ -1,6 +1,6 @@
 shader_type spatial;
-// La silueta de la mano en el suelo: la misma malla, aplastada contra el. Sirve de sombra mientras la mano cae (una trama de puntos que
-// se va cerrando) y de huella cuando ya ha caido (lava viva que hace costra). La mano mira con la palma hacia abajo: su -Z es el cielo.
+// La silueta de la mano, o de la mascara, en el suelo: la misma malla, aplastada contra el. Sirve de sombra mientras cae (una trama de
+// puntos que se va cerrando) y de huella despues (lava viva que hace costra). La pieza mira hacia abajo: su -Z es el cielo.
 render_mode unshaded, shadows_disabled, cull_disabled;
 #include "res://sombreadores/idolo_mano.gdshaderinc"
 
@@ -17,17 +17,21 @@ uniform vec3 lava_clara : source_color = vec3(1.0, 0.84, 0.32);
 varying vec2 v_local;
 varying vec2 v_mundo;
 varying flat float v_borde;
+varying flat float v_materia;
 
 void vertex() {
 	vec3 p = VERTEX;
 	vec3 n = NORMAL;
 	vec3 h = CUSTOM0.xyz;
-	dobla(p, n, h, UV, CUSTOM1, 0.0);
+	if (UV.x < 4.5) {
+		dobla(p, n, h, UV, CUSTOM1, 0.0);
+	}
 	v_local = p.xy;
+	v_materia = COLOR.r;
 	v_borde = 1.0 - step(0.5, COLOR.a);
 	p.xy += normalize(h.xy + vec2(1e-4)) * v_borde * borde * huella;
 	p.xy = mix(p.xy, CUSTOM2.xy, borra);
-	p.z = -0.008 - 0.007 * (1.0 - v_borde);
+	p.z = -0.006 + 0.012 * p.z * (1.0 - v_borde);   // casi plana, pero lo que estaba encima sigue encima
 	p *= step(n.z, -0.05) * step(v_borde, huella + 0.5);   // bastan las caras del dorso; la sombra va sin borde
 	vec4 m = MODEL_MATRIX * vec4(p, 1.0);
 	v_mundo = m.xz;
@@ -37,8 +41,8 @@ void vertex() {
 void fragment() {
 	vec3 c = tinta;
 	if (huella < 0.5) {
-		vec2 g = fract(vec2(v_mundo.x + v_mundo.y, v_mundo.x - v_mundo.y) * 3.4) - 0.5;
-		if (length(g) > mix(0.20, 0.74, t)) {
+		vec2 g = fract(vec2(v_mundo.x + v_mundo.y, v_mundo.x - v_mundo.y) * 2.6) - 0.5;
+		if (length(g) > mix(0.30, 0.74, t)) {
 			discard;
 		}
 		c = sombra;
@@ -49,7 +53,9 @@ void fragment() {
 		float placa = max(a.x, a.y + 0.10 * sin(q.x * 6.0));
 		float viva = smoothstep(0.0, 0.05, placa - mix(0.02, 0.43, sqrt(t)));
 		float b = sin(v_local.y * 7.0 - TIME * 3.0 + sin(v_local.x * 9.0) * 1.5);
+		viva = max(viva, step(0.8, v_materia));
 		c = mix(costra, mix(lava, lava_clara, smoothstep(0.35 + t * 0.6, 0.45 + t * 0.6, b)), viva);
+		c = mix(c, tinta, step(0.1, v_materia) * step(v_materia, 0.4));
 	}
 	ALBEDO = c;
 }

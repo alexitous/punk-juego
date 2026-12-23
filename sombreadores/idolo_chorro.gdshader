@@ -1,6 +1,7 @@
 shader_type spatial;
 // Chorro de lava de la Mirada: cinta gorda que siempre da la cara a la camara, a tres tonos y con borde de tinta. Se comba un poco y le
-// corren bultos hacia abajo. Cada instancia va del origen a su +Y. INSTANCE_CUSTOM: x medio ancho, y desfase, z largo en metros, w lo que se comba.
+// corren bultos hacia abajo. Cada instancia va del origen a su +Y y se aparta de la recta, a mitad de camino, lo que diga su +X.
+// INSTANCE_CUSTOM: x medio ancho, y desfase, z largo en metros.
 render_mode unshaded, shadows_disabled, cull_disabled;
 
 uniform vec3 fuera : source_color = vec3(0.80, 0.20, 0.06);
@@ -14,16 +15,19 @@ varying float v_medio;
 varying float v_d;
 varying float v_fase;
 
-vec3 punto(vec3 a, vec3 b, float u, float comba) {
-	return mix(a, b, u) + vec3(0.0, comba * 4.0 * u * (1.0 - u), 0.0);
+// se abre nada mas salir y llega recto abajo
+vec3 punto(vec3 a, vec3 b, float u, vec3 comba) {
+	float k = pow(u, 0.62);
+	return mix(a, b, u) + comba * 4.0 * k * (1.0 - k);
 }
 
 void vertex() {
 	vec3 a = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 b = (MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 1.0)).xyz;
+	vec3 comba = MODEL_MATRIX[0].xyz;
 	float u = VERTEX.y;
-	vec3 p = (VIEW_MATRIX * vec4(punto(a, b, u, INSTANCE_CUSTOM.w), 1.0)).xyz;
-	vec3 q = (VIEW_MATRIX * vec4(punto(a, b, u + 0.02, INSTANCE_CUSTOM.w), 1.0)).xyz;
+	vec3 p = (VIEW_MATRIX * vec4(punto(a, b, u, comba), 1.0)).xyz;
+	vec3 q = (VIEW_MATRIX * vec4(punto(a, b, u + 0.02, comba), 1.0)).xyz;
 	vec3 lado = cross(q - p, p);
 	lado /= max(length(lado), 1e-4);
 	float d = u * INSTANCE_CUSTOM.z;

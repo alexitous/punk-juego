@@ -1,8 +1,9 @@
 class_name IdoloCaida
 extends Node3D
-## Final de Despertar: la mascara crece hasta los seis metros, se echa hacia atras y cae de cara contra el suelo. Se deshace y se borra sola.
+## Final de Despertar: la mascara salta por encima de todos creciendo hasta los seis metros, se planta detras del rival, mirando hacia aqui,
+## y se vence de cara contra el suelo. Deja su cara marcada, se deshace y se borra sola.
 
-const SUBE := 0.46             ## segundos en crecer y coger impulso
+const SUBE := 0.52             ## segundos en saltar, crecer y echarse hacia atras
 const CAE := 0.32
 const TALLA := 1.5
 const RADIO := 6.0
@@ -13,6 +14,10 @@ const ASOMA := 0.18            ## segundos antes de dar en que ya choca con otro
 const APRIETA := 0.75
 const DESHACE := 0.80
 const CANTO := 0.80            ## media anchura de canto: lo que queda del suelo a los ojos cuando esta tumbada
+const SALTA := 2.2             ## metros que pasa por encima de la recta
+const ALEJA := 4.6             ## para que quepa de pie
+const SUELTA := 0.55           ## segundos tras el golpe en que la camara vuelve
+const MARCA := 3.0             ## lo que tarda en borrarse la cara del suelo
 
 var quien: Jugador
 var caida := false
@@ -21,7 +26,8 @@ var _hacia := Vector3.FORWARD
 var _desde := Transform3D()
 var _t := 0.0
 var _mascara: IdoloMascara
-var _sombra: MeshInstance3D
+var _sombra: IdoloHuella
+var _sujeta := true            ## todavia retira la camara
 var _ficha: Choque.Ataque
 
 
@@ -38,12 +44,34 @@ static func lanza(quien_: Jugador, donde: Vector3, hacia: Vector3, desde: Transf
 	g.add_child(g._mascara)
 	g._ficha = Choque.nuevo(quien_, "despertar", g._anula)
 	quien_.get_parent().add_child(g)
+	g._sombra = IdoloHuella.sombra(g, g._tumbada(), IdoloMascara.malla())
+	IdoloCascotes.rajas(quien_.get_parent(), g.position, RADIO * 0.7, SUBE + CAE)
 	g._coloca()
 	return g
 
 
+## La camara se retira mientras la mascara esta en pie, y vuelve aunque esto se borre de golpe
+func _retira() -> void:
+	if not _sujeta or not is_instance_valid(quien):
+		return
+	if (caida and _t > SUELTA) or rota or quien.repertorio.id_fruta != "idolo":
+		_sujeta = false
+		if quien.repertorio.en_marcha() == null:
+			quien.camara.aleja = 0.0
+		return
+	quien.camara.aleja = maxf(quien.camara.aleja, ALEJA)
+
+
+func _exit_tree() -> void:
+	if _sujeta and is_instance_valid(quien):
+		_sujeta = false
+		if quien.repertorio.en_marcha() == null:
+			quien.camara.aleja = 0.0
+
+
 func _physics_process(dt: float) -> void:
 	_t += dt
+	_retira()
 	if caida or rota:
 		return
 	if not is_instance_valid(quien):
@@ -60,13 +88,16 @@ func _physics_process(dt: float) -> void:
 func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
 	rota = true
 	_t = 0.0
+	_sombra.queue_free()
 	IdoloCascotes.salta(get_parent(), global_position + Vector3.UP * 2.0, 14, 1.8, 4.5, 0.55, 1.3)
 
 
 func _golpea() -> void:
 	caida = true
 	_t = 0.0
+	_sombra.queue_free()
 	_mascara.destello = 1.0
+	IdoloHuella.marca(quien, global_transform * _tumbada(), IdoloMascara.malla(), false, MARCA)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e.bando == quien.bando or not e.en_pie() or e.intocable:
@@ -88,12 +119,17 @@ func _process(_dt: float) -> void:
 		queue_free()
 
 
-## De pie sobre la barbilla, vencida esos radianes hacia delante
+## De pie sobre la barbilla, al otro lado del rival y de cara hacia aqui; vencida esos radianes hacia nosotros
 func _vence(a: float, alza: float) -> Transform3D:
-	var arriba := Vector3.UP * cos(a) + _hacia * sin(a)
-	var mira := _hacia * cos(a) - Vector3.UP * sin(a)
-	var barbilla := -_hacia * 3.0 + Vector3.UP * (alza + CANTO * maxf(0.0, sin(a)))
+	var aqui := -_hacia
+	var arriba := Vector3.UP * cos(a) + aqui * sin(a)
+	var mira := aqui * cos(a) - Vector3.UP * sin(a)
+	var barbilla := _hacia * 3.0 + Vector3.UP * (alza + CANTO * maxf(0.0, sin(a)))
 	return Transform3D(Basis(arriba.cross(mira), arriba, mira).scaled(Vector3.ONE * TALLA), barbilla - arriba * IdoloMascara.BARBILLA * TALLA)
+
+
+func _tumbada() -> Transform3D:
+	return _vence(PI * 0.5, 0.0)
 
 
 func _coloca() -> void:
@@ -107,12 +143,18 @@ func _coloca() -> void:
 		return
 	var u := clampf(_t / SUBE, 0.0, 1.0)
 	var c := clampf((_t - SUBE) / CAE, 0.0, 1.0)
-	var pie := _vence(-0.26, 0.9)
+	if is_instance_valid(_sombra):
+		_sombra.acerca(maxf(0.25 * u, c))
 	if u < 1.0:
-		# sale de la espalda, crece y se echa hacia atras
-		var k := 1.0 - pow(1.0 - u, 2.4)
-		_mascara.transform = Transform3D(Basis(_desde.basis.get_rotation_quaternion().slerp(pie.basis.get_rotation_quaternion(), k)).scaled(Vector3.ONE * lerpf(_desde.basis.get_scale().y, TALLA, k)), _desde.origin.lerp(pie.origin, k))
+		# salta por encima, crece y se echa hacia atras. Como tiene dos caras, no hace falta que se de la vuelta
+		var k := 1.0 - pow(1.0 - u, 2.2)
+		var pie := _vence(-0.24, 0.7)
+		var talla := lerpf(_desde.basis.get_scale().y, TALLA, k)
+		var inclina := lerpf(0.0, 0.24, k)
+		var arriba := Vector3.UP * cos(inclina) + _hacia * sin(inclina)
+		var mira := -_hacia * cos(inclina) + Vector3.UP * sin(inclina)
+		_mascara.transform = Transform3D(Basis(arriba.cross(mira), arriba, mira).scaled(Vector3.ONE * talla), _desde.origin.lerp(pie.origin, k) + Vector3.UP * SALTA * sin(k * PI))
 		_mascara.boca = k
 	else:
-		_mascara.transform = _vence(lerpf(-0.26, PI * 0.5, c * c), 0.9 * (1.0 - c))
-		_mascara.boca = 1.0 - c
+		_mascara.transform = _vence(lerpf(-0.24, PI * 0.5, c * c), 0.7 * (1.0 - c))
+		_mascara.boca = 1.0 - c * 0.5

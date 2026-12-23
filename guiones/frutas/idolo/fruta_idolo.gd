@@ -3,7 +3,7 @@ extends RefCounted
 ## Fruta Idolo, nivel 10: un dios de piedra volcanica que despierta. No tiene cuerpo: una mascara colosal y unas manos sueltas de basalto,
 ## con vetas de lava y remates de oro, que imitan los gestos del personaje. Cinco habilidades. El encargo esta en docs/FRUTAS_NUEVAS.md
 
-const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const LISTA := true       ## las cinco se pueden jugar: sale en la lista de frutas y la llevan los bots
 const FICHA := ["Ídolo", Color(0.24, 0.19, 0.23), Color(1.0, 0.46, 0.12)]   ## nombre, color de los botones y color con la habilidad en marcha
 const PODER := 10
 

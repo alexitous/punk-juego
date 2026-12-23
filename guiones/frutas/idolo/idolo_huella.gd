@@ -1,6 +1,7 @@
 class_name IdoloHuella
 extends MeshInstance3D
-## La mano marcada en el suelo. Como sombra solo avisa; como huella quema a quien la pisa y se enfria hasta cerrarse. Se borra sola.
+## La mano, o la mascara, marcada en el suelo. Como sombra solo avisa; como huella quema a quien la pisa (la de la mano) y se enfria hasta
+## cerrarse. Se borra sola.
 
 const DURA := 4.0
 const TICO := 0.5
@@ -10,15 +11,17 @@ const ANCHA := 1.55
 const CIERRA := 0.45
 
 var quien: Luchador
+var quema := true
+var dura := DURA
 var _t := 0.0
 var _tico := TICO
 var _q: ShaderMaterial
 
 
-## La silueta de una mano que mira al suelo con esa colocacion
-static func _hazla(donde: Transform3D, derecha: bool, huella: bool) -> IdoloHuella:
+## La silueta de una pieza que mira al suelo con esa colocacion
+static func _hazla(donde: Transform3D, malla: Mesh, huella: bool) -> IdoloHuella:
 	var g := IdoloHuella.new()
-	g.mesh = IdoloMano.malla(derecha)
+	g.mesh = malla
 	g._q = ShaderMaterial.new()
 	g._q.shader = load("res://sombreadores/idolo_huella.gdshader")
 	g._q.set_shader_parameter("huella", 1.0 if huella else 0.0)
@@ -30,16 +33,18 @@ static func _hazla(donde: Transform3D, derecha: bool, huella: bool) -> IdoloHuel
 	return g
 
 
-static func sombra(padre: Node3D, donde: Transform3D, derecha: bool) -> IdoloHuella:
-	var g := _hazla(donde, derecha, false)
+static func sombra(padre: Node3D, donde: Transform3D, malla: Mesh) -> IdoloHuella:
+	var g := _hazla(donde, malla, false)
 	padre.add_child(g)
 	g.set_physics_process(false)
 	return g
 
 
-static func marca(quien_: Luchador, donde: Transform3D, derecha: bool) -> IdoloHuella:
-	var g := _hazla(donde, derecha, true)
+static func marca(quien_: Luchador, donde: Transform3D, malla: Mesh, quema_ := true, dura_ := DURA) -> IdoloHuella:
+	var g := _hazla(donde, malla, true)
 	g.quien = quien_
+	g.quema = quema_
+	g.dura = dura_
 	quien_.get_parent().add_child(g)
 	return g
 
@@ -51,13 +56,13 @@ func acerca(u: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	_t += dt
-	_q.set_shader_parameter("t", clampf(_t / DURA, 0.0, 1.0))
-	_q.set_shader_parameter("borra", clampf((_t - DURA) / CIERRA, 0.0, 1.0))
-	if _t > DURA + CIERRA or not is_instance_valid(quien):
+	_q.set_shader_parameter("t", clampf(_t / dura, 0.0, 1.0))
+	_q.set_shader_parameter("borra", clampf((_t - dura) / CIERRA, 0.0, 1.0))
+	if _t > dura + CIERRA or not is_instance_valid(quien):
 		queue_free()
 		return
 	_tico -= dt
-	if _tico > 0.0 or _t > DURA + 0.05:
+	if not quema or _tico > 0.0 or _t > dura + 0.05:
 		return
 	_tico += TICO
 	var talla := global_basis.get_scale().y

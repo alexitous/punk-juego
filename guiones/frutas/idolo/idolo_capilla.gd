@@ -124,7 +124,8 @@ func _physics_process(dt: float) -> void:
 	if fase == Fase.CIERRA and _t >= CIERRA:
 		fase = Fase.CERRADA
 		_t = 0.0
-		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.1, IdoloCascotes.POLVO, 8, 0.26, 3.2, 0.6, 0.4)
+		for s: float in [-1.0, 1.0]:
+			Efectos.humo(get_parent(), global_position + _derecha() * s * 1.35 + Vector3.UP * 0.1, IdoloCascotes.POLVO, 5, 0.20, 2.6, 0.55, 0.3)
 		(duenno as Jugador).camara.sacude(0.045, 0.25)
 	elif fase == Fase.ABRE:
 		_ficha.disco(global_position, ONDA, 2.4)

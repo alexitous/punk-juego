@@ -1,6 +1,6 @@
 class_name IdoloDespierto
 extends Node3D
-## El dios despierto: su duenno flota con la mascara a la espalda y seis manos en rueda, encaja mejor los golpes, y de vez en cuando sale
+## El dios despierto: su duenno flota con la mascara a la espalda y seis manos en rueda, tres a cada lado, encaja mejor los golpes, y de vez en cuando sale
 ## un puno del suelo debajo de cada rival. Es un nodo del personaje, no de la habilidad: los estados vuelven a su valor pase lo que pase
 ## (se acaba, cae, cambia de fruta o lo borran de golpe). Al terminar por su tiempo, la mascara cae de cara contra el suelo (IdoloCaida).
 
@@ -15,9 +15,10 @@ const APRISA := 3.0            ## veces que corre la recarga de las otras habili
 const ALEJA := 3.6
 const DESHACE := 0.65
 
-const MANOS := 6
+const MANOS := 3               ## a cada lado
+const ABANICO := [1.12, 1.76, 2.42]   ## radianes desde lo alto: arriba queda libre la cara
 const TALLA_MANO := 0.62
-const RUEDA := 1.42            ## metros del centro al medio de cada palma
+const RUEDA := 1.60            ## metros del centro al medio de cada palma
 const TALLA_MASCARA := 0.64
 
 const AVISO := 0.36            ## segundos desde que el suelo se enciende hasta que sale el puno
@@ -40,14 +41,13 @@ var _tanda := CADA
 var _alto := 0.0
 var _antes := {}               ## estados del personaje antes de despertar
 var _punos: Array = []         ## [donde, a quien, segundos, ya ha dado, ficha, giro, roto]
-var _giro := 0.0
 var _cierra := 0.0             ## las manos de la rueda aprietan el puno a la vez que salen los otros
 var _oculta := 0.0             ## la mascara se retira mientras la usa la Mirada
 var _sigue := Vector3.ZERO     ## la rueda va un poco detras: pesa
 var _mira := 0.0
 var _fin := 0.0
 var _mascara: IdoloMascara
-var _rueda: MultiMeshInstance3D
+var _rueda: Array[MultiMeshInstance3D] = []   ## la derecha y la izquierda
 var _suelo: MultiMeshInstance3D
 
 
@@ -74,17 +74,18 @@ func _monta() -> void:
 	_mascara = IdoloMascara.crea(TALLA_MASCARA)
 	_mascara.suelta = 1.0
 	add_child(_mascara)
-	_rueda = _grupo(MANOS)
-	_suelo = _grupo(CABEN)
+	for derecha: bool in [true, false]:
+		_rueda.append(_grupo(MANOS, derecha))
+	_suelo = _grupo(CABEN, true)
 
 
-func _grupo(cuantas: int) -> MultiMeshInstance3D:
+func _grupo(cuantas: int, derecha: bool) -> MultiMeshInstance3D:
 	var n := MultiMeshInstance3D.new()
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_colors = true
 	m.use_custom_data = true
-	m.mesh = IdoloMano.malla(true)
+	m.mesh = IdoloMano.malla(derecha)
 	m.instance_count = cuantas
 	for i in cuantas:
 		m.set_instance_color(i, Color.WHITE)
@@ -248,7 +249,6 @@ func _process(dt: float) -> void:
 			queue_free()
 			return
 	_cierra = maxf(0.0, _cierra - dt / 0.75)
-	_giro += dt * (0.55 + 1.4 * _cierra)
 	var otra := quien.repertorio.en_marcha() if is_instance_valid(quien) else null
 	_oculta = move_toward(_oculta, 1.0 if otra != null and otra.id == "mirada" else 0.0, dt * 5.0)
 	if is_instance_valid(quien) and fase == Fase.DESPIERTO:
@@ -264,17 +264,17 @@ func _coloca() -> void:
 	var va := clampf(_fin / DESHACE, 0.0, 1.0) if fase == Fase.SE_VA else 0.0
 	# el puno se cierra de golpe y se abre despacio
 	var aprieta := smoothstep(0.0, 0.18, _cierra) * smoothstep(1.02, 0.80, _cierra) if _cierra < 1.0 else 0.0
-	var centro := _sigue + Vector3.UP * 1.22 - frente * 0.55
-	_rueda.multimesh.visible_instance_count = MANOS
-	for i in MANOS:
-		var a := _giro + TAU * i / MANOS
-		var fuera := Vector3.UP * cos(a) + derecha * sin(a)
-		var nace := clampf((_t - 0.12 - 0.075 * i) / 0.22, 0.0, 1.0) if fase == Fase.DESPIERTO else 1.0
-		var r := RUEDA * (0.55 + 0.45 * smoothstep(0.0, 1.0, nace)) + 0.06 * sin(_t * 2.0 + i * 1.7) + 0.22 * aprieta + va * 0.5
-		var donde := centro + fuera * r
-		donde.y = maxf(donde.y, 0.35)
-		_rueda.multimesh.set_instance_transform(i, IdoloMano.en(donde, fuera, frente + fuera * 0.12, TALLA_MANO))
-		_rueda.multimesh.set_instance_custom_data(i, Color(0.10 + 0.90 * aprieta, maxf(1.0 - nace, va), 0.0, 0.0))
+	var centro := _sigue + Vector3.UP * 1.30 - frente * 0.55
+	for l in 2:
+		var s := 1.0 if l == 0 else -1.0
+		_rueda[l].multimesh.visible_instance_count = MANOS
+		for i in MANOS:
+			var a: float = ABANICO[i] + 0.09 * sin(_t * 1.5 - i * 0.9)      # una ola que baja de mano en mano
+			var fuera := Vector3.UP * cos(a) + derecha * s * sin(a)
+			var nace := clampf((_t - 0.14 - 0.10 * i) / 0.22, 0.0, 1.0) if fase == Fase.DESPIERTO else 1.0
+			var r := RUEDA * (0.55 + 0.45 * smoothstep(0.0, 1.0, nace)) + 0.05 * sin(_t * 2.0 + i * 1.7) + 0.30 * aprieta + va * 0.5
+			_rueda[l].multimesh.set_instance_transform(i, IdoloMano.en(centro + fuera * r, fuera, frente + fuera * 0.12, TALLA_MANO))
+			_rueda[l].multimesh.set_instance_custom_data(i, Color(0.10 + 0.90 * aprieta, maxf(1.0 - nace, va), 0.0, 0.0))
 	# la mascara, por encima de su cabeza
 	if _mascara.visible or va == 0.0:
 		var sube := smoothstep(0.0, 1.0, clampf(_t / 0.55, 0.0, 1.0))

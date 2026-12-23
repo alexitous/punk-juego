@@ -1,7 +1,7 @@
 class_name IdoloMirada
 extends Node3D
-## La mascara asoma por detras de quien la llama, abre los ojos y echa dos chorros de lava que se juntan en el suelo y lo barren hacia
-## donde se mira. La mueve y la cierra TecnicaMirada; despues se deshace y se borra sola.
+## La mascara asoma por detras de quien la llama, pasa por encima de el, abre los ojos y echa dos chorros de lava que se abren a los
+## lados, se juntan en el suelo y lo barren hacia donde se mira. La mueve y la cierra TecnicaMirada; despues se deshace y se borra sola.
 
 const NACE := 0.34             ## segundos en subir y armarse
 const ABRE := 0.14             ## y en abrir los ojos, antes del chorro
@@ -13,10 +13,12 @@ const TOPE := 60.0             ## lo mas que hace a cada uno
 const RADIO := 1.35            ## de lo que quema donde cae
 const GIRA := 6.5              ## lo deprisa que sigue la mirada
 const CORRE := 15.0            ## metros por segundo a los que se acerca o se aleja la mancha
-const DETRAS := 1.5
-const ALTURA := 4.0            ## de los ojos
-const GRUESO := 0.20           ## medio ancho de cada chorro
-const COMBA := 0.45
+const TALLA := 0.90            ## tres metros y siete: lo mas que cabe entera en la pantalla sin tapar al rival
+const ALTURA := 3.72           ## de los ojos
+const NACE_EN := -1.5          ## metros por delante del personaje: nace detras...
+const DELANTE := 2.8           ## ...y se pone aqui, o mas cerca si apunta cerca
+const GRUESO := 0.23           ## medio ancho de cada chorro
+const ABRAZA := Vector2(1.75, 0.55)   ## lo que se aparta cada chorro de la recta, hacia su lado y hacia arriba
 const RASTRO := 26             ## manchas que quedan a la vez
 const VIVE := 1.5              ## segundos que arde cada una
 const DESHACE := 0.55
@@ -31,6 +33,8 @@ var _t := 0.0
 var _tico := 0.0
 var _angulo := 0.0
 var _lejos := CERCA
+var _quiere := 8.0             ## a que distancia quiere mirar
+var _delante := NACE_EN
 var _fin := -1.0
 var _mascara: IdoloMascara
 var _chorros: MultiMeshInstance3D
@@ -61,7 +65,7 @@ func _monta() -> void:
 		_cinta = _tira(22)
 		_malla_corona = _forma_corona()
 		_malla_mancha = _forma_mancha()
-	_mascara = IdoloMascara.crea()
+	_mascara = IdoloMascara.crea(TALLA)
 	_mascara.suelta = 1.0
 	add_child(_mascara)
 	_q = ShaderMaterial.new()
@@ -158,6 +162,7 @@ func _apunta(dt: float) -> void:
 		var retira := quien.camara.distancia + quien.camara.aleja
 		lejos = (CamaraTercera.ALTURA + sin(c) * retira) / tan(c) - cos(c) * retira
 	lejos = clampf(lejos, CERCA, ALCANCE)
+	_quiere = lejos
 	_angulo = lerp_angle(_angulo, angulo, 1.0 - exp(-GIRA * dt))
 	if _t > NACE + ABRE:
 		_lejos = move_toward(_lejos, lejos, CORRE * dt)
@@ -275,9 +280,9 @@ func _coloca() -> void:
 		var sube := 1.0 - pow(1.0 - u, 3.0)
 		var flota := sin(_luz * 2.2) * 0.05
 		var tiembla := sin(_luz * 61.0) * 0.018 if _t > NACE + ABRE else 0.0
-		var inclina := lerpf(-0.25, clampf(atan2(ALTURA, _lejos + DETRAS) * 0.42, 0.10, 0.42), sube)
-		_mascara.position = Vector3(p.x, lerpf(-1.2, ALTURA + p.y, sube) + flota, p.z) - _hacia() * DETRAS + _hacia().cross(Vector3.UP) * tiembla
-		_mascara.basis = Basis(Vector3.UP, _angulo) * Basis(Vector3.RIGHT, inclina)
+		_delante = lerpf(NACE_EN, clampf(_quiere - 2.4, -0.4, DELANTE), sube)
+		_mascara.position = Vector3(p.x, lerpf(-1.2, ALTURA + p.y, sube) + flota, p.z) + _hacia() * _delante + _hacia().cross(Vector3.UP) * tiembla
+		_mascara.basis = (Basis(Vector3.UP, _angulo) * Basis(Vector3.RIGHT, lerpf(-0.30, 0.10, sube))).scaled(Vector3.ONE * TALLA)
 		_mascara.suelta = 1.0 - clampf(_t / (NACE * 0.8), 0.0, 1.0)
 		var abre := clampf((_t - NACE) / ABRE, 0.0, 1.0)
 		_mascara.parpado = abre
@@ -294,10 +299,12 @@ func _coloca() -> void:
 	if chorrea:
 		var ancho := GRUESO * (1.0 - cierra) * minf(1.0, (_t - NACE - ABRE) / 0.10 + 0.2)
 		for i in 2:
-			var ojo := _mascara.transform * Vector3(IdoloMascara.OJO.x * (1.0 if i == 0 else -1.0), IdoloMascara.OJO.y, IdoloMascara.OJO.z)
+			var s := 1.0 if i == 0 else -1.0
+			var ojo := _mascara.transform * Vector3(IdoloMascara.OJO.x * s, IdoloMascara.OJO.y, IdoloMascara.OJO.z)
 			var v := punto + Vector3.UP * 0.12 - ojo
-			_chorros.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, v, Vector3.BACK), ojo))
-			_chorros.multimesh.set_instance_custom_data(i, Color(ancho, i * 0.43, v.length(), COMBA))
+			var fuera := _mascara.basis.x.normalized() * s * ABRAZA.x + Vector3.UP * ABRAZA.y
+			_chorros.multimesh.set_instance_transform(i, Transform3D(Basis(fuera, v, Vector3.BACK), ojo))
+			_chorros.multimesh.set_instance_custom_data(i, Color(ancho, i * 0.43, v.length() + 1.5, 0.0))
 		var late := 0.92 + 0.13 * sin(_luz * 31.0)
 		_corona.transform = Transform3D(Basis(Vector3.UP, floorf(_luz * 14.0) * 0.9).scaled(Vector3(1.05, 0.92 + 0.22 * sin(_luz * 43.0), 1.05) * late * (1.0 - cierra)), punto)
 	# el suelo encendido: nace deprisa y se seca encogiendo

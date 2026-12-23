@@ -1,12 +1,14 @@
 class_name TecnicaMirada
 extends Tecnica
-## Mirada: la mascara aparece detras, abre los ojos y dos chorros de lava barren el suelo hacia donde se mira mientras se mantiene pulsado.
+## Mirada: la mascara sale de detras y se pone por encima, abre los ojos y dos chorros de lava barren el suelo hacia donde se mira mientras se mantiene pulsado.
 
 const DURA := 2.5
 const ESPERA := 12.0           ## recarga si se gasta entera; si no, en proporcion
 const MINIMA := 3.0
 const PASO := 0.30
-const ALEJA := 4.6             ## la mascara mide cuatro metros: hay que retirarse para verla
+const ALEJA := 5.0             ## para que quepa la mascara entera
+const LADEA := 1.0             ## metros que se aparta la camara, para que el cuerpo no tape al rival
+const LADEA_VERTICAL := 1.7    ## con la pantalla en vertical la camara solo aplica la tercera parte
 
 var mirada: IdoloMirada
 var _t := 0.0
@@ -20,8 +22,11 @@ func _init() -> void:
 func pulsa(quien: Luchador) -> void:
 	activa = true
 	_t = 0.0
-	(quien as Jugador).postura(true, ALEJA, "cruz")
-	mirada = IdoloMirada.crea(quien as Jugador)
+	var j := quien as Jugador
+	j.postura(true, ALEJA, "cruz")
+	var v := quien.get_viewport().get_visible_rect().size
+	j.camara.lado = LADEA if v.x >= v.y else LADEA_VERTICAL
+	mirada = IdoloMirada.crea(j)
 	mirada.ficha = Choque.nuevo(quien, "mirada", _anula.bind(quien))
 
 
@@ -48,6 +53,7 @@ func _acaba(j: Jugador) -> void:
 	activa = false
 	recarga = maxf(MINIMA, ESPERA * _t / DURA)
 	j.postura(false)
+	j.camara.lado = 0.0
 	j.apunta = NAN
 	if is_instance_valid(mirada):
 		mirada.cierra_ya()
