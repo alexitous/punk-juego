@@ -25,6 +25,7 @@ var _antes := Vector3.ZERO
 var _cabeza := -1
 var _pide := false
 var _agacha := 0.0
+var _j: Jugador
 
 
 func _init() -> void:
@@ -42,6 +43,7 @@ func pulsa(quien: Luchador) -> void:
 		_pide = true
 		return
 	var j := quien as Jugador
+	_j = j
 	_pide = false
 	activa = true
 	cargas -= 1
@@ -167,6 +169,12 @@ func _termina(j: Jugador) -> void:
 	Efectos.chispas(j.get_parent(), j.global_position + Vector3.UP * 0.5, Vector3.UP, RayosNimbo.AMARILLO, 9)
 	if _pide and cargas > 0:
 		pulsa(j)
+
+
+## Cambio de fruta mientras aun esta agachado: nadie va a llamar ya a `sigue`
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_PREDELETE and _agacha > 0.0 and is_instance_valid(_j):
+		_j.en_aire(false)
 
 
 func muestra(padre: Node3D) -> void:

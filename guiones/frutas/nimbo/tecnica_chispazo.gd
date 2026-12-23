@@ -23,6 +23,7 @@ var _dado := false
 var _brazo := false
 var _angulo := NAN
 var _blanco: Luchador
+var _j: Jugador
 var _hilo := -1               ## numero del rayo que sale de la mano
 var _lumbre := -1             ## numero de la estrella que se enciende antes en la mano
 var _saltos: Array[Dictionary] = []   ## saltos que faltan: cuando, desde quien y a quien
@@ -48,6 +49,7 @@ func pulsa(quien: Luchador) -> void:
 
 
 func _dispara(j: Jugador) -> void:
+	_j = j
 	seguidos = seguidos % SEGUIDOS + 1 if _t < OLVIDA else 1
 	_t = 0.0
 	_pide = false
@@ -91,16 +93,22 @@ func sigue(quien: Luchador, dt: float) -> void:
 		if otra == null or otra == self:
 			_dispara(j)
 	if _brazo and (_t > CADA + 0.22 or (otra != null and otra != self)):
-		_baja(j, otra == null or otra == self)
+		_baja(otra == null or otra.id not in ["vendaval", "nube", "tormenta"])
 
 
-## Deja la mirada libre y, si no la esta usando otra habilidad, tambien la postura
-func _baja(j: Jugador, brazo: bool) -> void:
+## Deja la mirada libre y, si otra habilidad no ha puesto ya la suya, tambien la postura
+func _baja(brazo: bool) -> void:
 	_brazo = false
-	if j.apunta == _angulo:
-		j.apunta = NAN
+	if _j.apunta == _angulo:
+		_j.apunta = NAN
 	if brazo:
-		j.postura(false)
+		_j.postura(false)
+
+
+## Cambio de fruta con el brazo aun levantado: nadie va a llamar ya a `sigue`
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_PREDELETE and _brazo and is_instance_valid(_j):
+		_baja(true)
 
 
 func _suelta(j: Jugador) -> void:
