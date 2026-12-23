@@ -80,6 +80,7 @@ func _lanza(j: Jugador) -> void:
 	var meta := j.global_position + frente * PenduloAgujas.ALCANCE
 	if b != null:
 		meta = b.pecho() + b.velocity * (mano.distance_to(b.pecho()) / PenduloAgujas.RAPIDEZ)
+		meta += Vector3(randf_range(-0.12, 0.12), randf_range(-0.34, 0.14), randf_range(-0.12, 0.12))   # que no caigan todas en el mismo punto
 	agujas.lanza(mano, meta)
 
 
