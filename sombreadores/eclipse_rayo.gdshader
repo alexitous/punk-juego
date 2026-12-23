@@ -53,8 +53,9 @@ void vertex() {
 		float donde = parte < 1.5 ? 0.13 : (parte < 2.5 ? 0.36 : 0.64);
 		float tt = clamp((t - 0.05 * donde) / (INSTANCE_CUSTOM.y * 0.92), 0.0, 1.0);
 		float abre = 1.0 - pow(1.0 - tt, 2.4);
-		float r = ancho * mix(0.7, 2.5 + 0.7 * gruesa, abre) * (parte < 1.5 ? 0.8 : 1.0);
-		float w = min(ancho, 0.46) * 0.17 * (1.0 - tt) * step(0.001, t - 0.05 * donde) * MODEL_MATRIX[2].y;
+		float r = ancho * mix(0.7, 2.5 - 0.6 * gruesa, abre) * (parte < 1.5 ? 0.8 : 1.0);
+		float w = min(ancho, 0.46) * 0.14 * (1.0 - tt) * step(0.001, t - 0.05 * donde) * MODEL_MATRIX[2].y;
+		w *= gruesa > 0.5 || abs(parte - 2.0) < 0.5 ? 1.0 : 0.0;      // la fina, con uno solo: que se vea la lanza
 		float lejos = distance(CAMERA_POSITION_WORLD, a + ab * donde);
 		float g = 0.016 * clamp(lejos / 3.6, 0.6, 3.6) * cabe * step(0.0005, w);
 		vec3 e1 = normalize(cross(eje, vec3(0.0, 1.0, 0.0)) + vec3(1e-6));
@@ -78,11 +79,15 @@ void vertex() {
 		p = b + (INV_VIEW_MATRIX[0].xyz * cos(ang) + INV_VIEW_MATRIX[1].xyz * sin(ang)) * r * UV.y;
 		p += normalize(CAMERA_POSITION_WORLD - b) * min(0.55, lejos * 0.2) * step(0.001, MODEL_MATRIX[1].z);
 	} else {
-		// el eclipse que se enciende en la mano: tinta, oro y negro
+		// el eclipse que se enciende sobre el hombro: tinta, oro y negro, con corona de puntas que se estira al soltar la lanza
 		float r = MODEL_MATRIX[2].x * clamp(t / 0.05, 0.0, 1.0) * (1.0 - smoothstep(0.60, 1.0, u));
 		float lejos = distance(CAMERA_POSITION_WORLD, a);
-		r = capa < 0.5 ? r * 1.0 + 0.018 * clamp(lejos / 3.6, 0.6, 3.6) * cabe * step(0.001, r) : r * (capa < 2.5 ? 1.0 : 0.66);
-		p = a + (INV_VIEW_MATRIX[0].xyz * cos(UV.x) + INV_VIEW_MATRIX[1].xyz * sin(UV.x)) * r * UV.y;
+		float pico = mod(floor(UV.x / TAU * 22.0 + 0.5), 2.0) * step(capa, 2.5);
+		float g = 0.018 * clamp(lejos / 3.6, 0.6, 3.6) * cabe * step(0.001, r);
+		float suelta = smoothstep(0.08, 0.12, t) * (1.0 - smoothstep(0.12, 0.30, t));
+		r = r * (capa < 2.5 ? 0.98 : 0.72) * (1.0 + pico * (0.55 + 0.75 * suelta)) + (capa < 0.5 ? g * (1.0 + 1.6 * pico) : 0.0);
+		float ang = UV.x + t * 1.5;
+		p = a + (INV_VIEW_MATRIX[0].xyz * cos(ang) + INV_VIEW_MATRIX[1].xyz * sin(ang)) * r * UV.y;
 		p += normalize(CAMERA_POSITION_WORLD - a) * 0.12 * step(0.001, MODEL_MATRIX[2].x);
 	}
 	VERTEX = viva > 0.5 ? p : a;

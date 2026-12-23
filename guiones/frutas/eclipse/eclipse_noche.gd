@@ -11,6 +11,7 @@ const ALTURA_SOL := 0.138      ## seno de la elevacion del sol negro: con el cab
 const REPASA := 0.25           ## cada cuanto busca luchadores nuevos
 const GRUESO := 0.030          ## filo de luz del que la ha traido
 const GRUESO_OTROS := 0.017
+const FILO_HASTA := 32.0       ## metros a los que el filo se deja de dibujar: mas lejos no se nota
 const GRANDE := 6.0            ## metros a partir de los que una malla suelta en el mundo es escenario
 
 static var _viva: EclipseNoche
@@ -95,7 +96,8 @@ func _ready() -> void:
 	var cam := get_viewport().get_camera_3d()
 	var g := cam.global_rotation.y if cam else 0.0
 	var h := Vector3(-sin(g), 0.0, -cos(g)) * sqrt(1.0 - ALTURA_SOL * ALTURA_SOL) + Vector3.UP * ALTURA_SOL
-	_cielo.set_shader_parameter("hacia", h)
+	for m: ShaderMaterial in [_cielo, _capa]:
+		m.set_shader_parameter("hacia", h)
 	_cielo.set_shader_parameter("lejos", (cam.far if cam else 260.0) * 0.77)
 	_sigue_a(cam)
 	_tapa_escenario()
@@ -148,9 +150,9 @@ func _sigue_a(cam: Camera3D) -> void:
 func _pinta() -> void:
 	for m: ShaderMaterial in [_cielo, _capa]:
 		m.set_shader_parameter("pasa", _pasa)
-	_cielo.set_shader_parameter("reloj", _t)
-	_cielo.set_shader_parameter("sale", clampf(_t / 0.7, 0.0, 1.0))
-	_cielo.set_shader_parameter("diamante", _diamante)
+		m.set_shader_parameter("reloj", _t)
+		m.set_shader_parameter("sale", clampf(_t / 0.7, 0.0, 1.0))
+		m.set_shader_parameter("diamante", _diamante)
 	var cuanto := clampf((_pasa if _pasa <= 1.0 else 2.0 - _pasa) * 2.0 - 0.6, 0.0, 1.0)
 	_halo.set_shader_parameter("hay", cuanto)
 	_halo_otros.set_shader_parameter("hay", cuanto)
@@ -229,6 +231,7 @@ func _pon_filo(e: Luchador) -> void:
 		m.material_override = _halo if e in duennos else _halo_otros
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.extra_cull_margin = 1.0
+		m.visibility_range_end = FILO_HASTA
 		m.transform = s.transform
 		s.get_parent().add_child(m)
 		m.skeleton = s.skeleton
