@@ -91,26 +91,25 @@ static func astro(lienzo: CanvasItem, c: Vector2, r: float, puntas: int, largo: 
 		lienzo.draw_colored_polygon(PackedVector2Array([c + Vector2.from_angle(a - m) * r, c + Vector2.from_angle(a) * (r + l), c + Vector2.from_angle(a + m) * r]), col)
 
 
-## Luna menguante; `gira` en radianes, `hueco` de 0 a 1: lo que se come el otro circulo
+## Luna menguante, con los cuernos hacia `gira`
 static func luna(lienzo: CanvasItem, c: Vector2, r: float, col: Color, gira := 0.0) -> void:
 	var p := PackedVector2Array()
-	for q in silueta_luna(r, 14):
+	for q in silueta_luna(r, r * 0.26, r * 0.85, 12):
 		p.append(c + q.rotated(gira))
 	lienzo.draw_colored_polygon(p, col)
 
 
-## Contorno de una luna de ese radio, con los cuernos hacia +X
-static func silueta_luna(r: float, pasos: int) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	var abre := deg_to_rad(52.0)            # a que angulo quedan los cuernos
-	var cuerno := Vector2.from_angle(abre) * r
-	for i in pasos + 1:                      # por fuera, de un cuerno al otro
-		p.append(Vector2.from_angle(lerpf(abre, TAU - abre, float(i) / pasos)) * r)
-	var cx := r * 0.42                       # el circulo que la muerde pasa por los dos cuernos
-	var hondo := Vector2(cx, 0.0).distance_to(cuerno)
+## Contorno de una luna: un circulo de radio `r` al que muerde otro de radio `muerde` con el centro en `cx`. Los cuernos, hacia +X
+static func silueta_luna(r: float, cx: float, muerde: float, pasos: int) -> PackedVector2Array:
+	var x := (r * r - muerde * muerde + cx * cx) / (2.0 * cx)
+	var cuerno := Vector2(x, sqrt(maxf(0.0, r * r - x * x)))
+	var a := cuerno.angle()
 	var b := (cuerno - Vector2(cx, 0.0)).angle()
-	for i in range(1, pasos):
-		p.append(Vector2(cx, 0.0) + Vector2.from_angle(lerpf(TAU - b, b, float(i) / pasos)) * hondo)
+	var p := PackedVector2Array()
+	for i in pasos + 1:                      # por fuera, de un cuerno al otro
+		p.append(Vector2.from_angle(lerpf(a, TAU - a, float(i) / pasos)) * r)
+	for i in range(1, pasos):                # y vuelta por dentro
+		p.append(Vector2(cx, 0.0) + Vector2.from_angle(lerpf(TAU - b, b, float(i) / pasos)) * muerde)
 	return p
 
 
