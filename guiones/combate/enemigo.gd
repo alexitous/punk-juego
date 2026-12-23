@@ -145,8 +145,8 @@ func _ataca(lejos: float, dir: Vector3) -> void:
 		if not _dado and _t > 0.33:
 			_dado = true
 			var a := pecho()
-			# una barrera entre los dos se lleva el golpe
-			if Barrera.detiene(get_tree(), a, a + dir * minf(1.7, lejos), 0.12, self) == null and lejos < 1.75 and objetivo.en_pie():
+			# una barrera entre los dos se lleva el golpe; y no alcanza a quien tiene los pies por encima de su pecho
+			if Barrera.detiene(get_tree(), a, a + dir * minf(1.7, lejos), 0.12, self) == null and lejos < 1.75 and objetivo.global_position.y < a.y and objetivo.en_pie():
 				objetivo.recibe(8.0, dir, 2.6)
 				Efectos.chispas(get_parent(), objetivo.pecho() - dir * 0.3, -dir, Color(1.0, 0.85, 0.6), 9)
 		if _t > 0.95:

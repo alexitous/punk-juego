@@ -25,6 +25,8 @@ const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upper
 ## animaciones que se lanzan una vez; "lanza" y "dano" solo mueven de cintura para arriba
 const GESTOS := ["golpe1", "golpe2", "lanza", "salto", "aterriza", "dano"]
 
+var vuelco := 0.0            ## inclinacion del modelo hacia delante, en radianes; la ponen las habilidades
+
 var _modelo: Node3D
 var _arbol: AnimationTree
 var _muelles: SpringBoneSimulator3D
@@ -201,6 +203,7 @@ func _physics_process(dt: float) -> void:
 	rotation.y = rumbo
 	_inclina = lerpf(_inclina, clampf(-giro * rapidez * 0.012, -0.22, 0.22), 1.0 - exp(-8.0 * dt))
 	_modelo.rotation.z = _inclina
+	_modelo.rotation.x = vuelco
 	camara.acompana(clampf(v.x, -1.0, 1.0), rapidez / TROTA, dt)
 	for t in repertorio.todas():
 		t.sigue(self, dt)
@@ -219,6 +222,11 @@ func postura(si: bool, aleja := 2.7) -> void:
 ## Lanza una animacion de GESTOS
 func gesto(toma: String) -> void:
 	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+## Corta un gesto a medias, con un fundido corto
+func deja_gesto(toma: String) -> void:
+	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 
 ## Pose de caida o vuelo de cuerpo entero
