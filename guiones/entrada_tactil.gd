@@ -33,7 +33,7 @@ func _reposo() -> Vector2:
 		var util := DisplayServer.get_display_safe_area()
 		var escala := size.x / maxf(1.0, float(DisplayServer.window_get_size().x))
 		margen = float(util.position.x) * escala
-	return Vector2(maxf(70.0, margen + 30.0) + RADIO * 1.35, size.y - RADIO * 1.75)
+	return Vector2(maxf(70.0, margen + 30.0) + RADIO * 1.35, size.y - RADIO * (1.75 if size.x >= size.y else 2.5))
 
 
 func _input(evento: InputEvent) -> void:

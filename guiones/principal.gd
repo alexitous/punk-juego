@@ -44,7 +44,12 @@ func _ready() -> void:
 ## En el navegador el movil puede estar en vertical: cambia la medida de referencia para que el joystick no encoja.
 func _encaja() -> void:
 	var v := get_window()
-	v.content_scale_size = Vector2i(1600, 720) if v.size.x >= v.size.y else Vector2i(720, 1280)
+	var ancho := v.size.x >= v.size.y
+	v.content_scale_size = Vector2i(1600, 720) if ancho else Vector2i(720, 1280)
+	var ayuda := ["Izquierda: joystick para moverte", "Derecha: arrastra para girar la cámara"]
+	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		ayuda = ["WASD para moverte, Mayúsculas para correr", "Arrastra para girar la cámara"]
+	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
 
 
 func _mundo() -> void:
@@ -99,13 +104,13 @@ func _textos(capa: CanvasLayer) -> void:
 	_fps.add_theme_font_size_override("font_size", 20)
 	_fps.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1, 0.55))
 	capa.add_child(_fps)
-	_ayuda.text = "Izquierda: joystick para moverte      Derecha: arrastra para girar la cámara"
-	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
-		_ayuda.text = "WASD para moverte, Mayúsculas para correr      Arrastra para girar la cámara"
-	_ayuda.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_ayuda.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_ayuda.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_ayuda.offset_top = -56.0
 	_ayuda.offset_bottom = -20.0
+	_ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ayuda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ayuda.add_theme_font_size_override("font_size", 24)
 	_ayuda.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1, 0.8))
 	capa.add_child(_ayuda)
