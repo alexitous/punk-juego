@@ -1,6 +1,6 @@
 class_name HilvanSuelo
 extends MeshInstance3D
-## Marca de costura en el suelo. redondel(): zona tenida, con puntadas alrededor o sin ellas. corte(): la linea que va a cortar la tijera.
+## Marca de costura en el suelo. redondel(): zona tenida, con puntadas alrededor o sin ellas. corte(): la raja que deja la tijera.
 
 static var _plano: PlaneMesh
 

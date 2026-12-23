@@ -4,9 +4,9 @@ extends RefCounted
 ## Cada malla es una sola superficie: el color de cada cara va apuntado en UV2.x, asi que se dibuja en dos llamadas (pieza y contorno).
 
 const ROJO := Color(0.82, 0.09, 0.15)
-const GRANATE := Color(0.50, 0.06, 0.13)
-const VAQUERO := Color(0.22, 0.41, 0.70)
-const ACERO := Color(0.62, 0.67, 0.75)
+const GRANATE := Color(0.62, 0.07, 0.14)
+const VAQUERO := Color(0.25, 0.42, 0.68)
+const ACERO := Color(0.66, 0.72, 0.80)
 const ACERO_OSC := Color(0.32, 0.35, 0.43)
 const FILO := Color(0.88, 0.91, 0.95)
 const LATON := Color(0.84, 0.60, 0.20)
@@ -35,8 +35,8 @@ static func pintura(grosor := 0.0032) -> ShaderMaterial:
 	if not _pinturas.has(grosor):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://sombreadores/hilvan_pieza.gdshader")
-		m.set_shader_parameter("paleta", _lineal(PALETA))
-		m.set_shader_parameter("cabezas", _lineal(CABEZAS))
+		m.set_shader_parameter("paleta", _lista(PALETA))
+		m.set_shader_parameter("cabezas", _lista(CABEZAS))
 		var borde := ShaderMaterial.new()
 		borde.shader = load("res://sombreadores/forja_tinta.gdshader")
 		borde.set_shader_parameter("grosor", grosor)
@@ -45,11 +45,11 @@ static func pintura(grosor := 0.0032) -> ShaderMaterial:
 	return _pinturas[grosor]
 
 
-static func _lineal(colores: Array) -> PackedVector3Array:
+## Tal cual: en Compatibilidad el color llega a la pantalla como se escribe; pasado a lineal, sale casi negro
+static func _lista(colores: Array) -> PackedVector3Array:
 	var l := PackedVector3Array()
 	for c: Color in colores:
-		var q := c.srgb_to_linear()
-		l.append(Vector3(q.r, q.g, q.b))
+		l.append(Vector3(c.r, c.g, c.b))
 	return l
 
 
@@ -134,8 +134,10 @@ static func _anilla(dentro: float, fuera: float, vueltas := 16, lados := 6) -> T
 static func aguja() -> ArrayMesh:
 	if not _mallas.has("aguja"):
 		var f := Forjado.new()
-		f.torno("acero", _pf([0.0, -0.285, 0.028, -0.280, 0.036, -0.200, 0.038, 0.45, 0.031, 0.85, 0.017, 1.14, 0.0, PUNTA]), Transform3D(), 10)
-		f.suma("acero", _anilla(0.032, 0.072), Forjado.en(Vector3(0.0, OJO, 0.0), Vector3(90.0, 0.0, 0.0), Vector3(1.0, 1.0, 2.1)))
+		f.torno("acero", _pf([0.0, -0.265, 0.040, -0.260, 0.052, -0.190, 0.055, 0.45, 0.046, 0.85, 0.026, 1.12, 0.0, PUNTA]), Transform3D(), 10)
+		f.suma("acero", _anilla(0.046, 0.100), Forjado.en(Vector3(0.0, OJO, 0.0), Vector3(90.0, 0.0, 0.0), Vector3(1.0, 1.0, 1.75)))
+		for i in 3:   # unas vueltas de hilo donde se empuna
+			f.suma("rojo", _anilla(0.040, 0.082, 12, 5), Forjado.en(Vector3(0.0, 0.10 + 0.045 * i, 0.0), Vector3(6.0, 0.0, 0.0)))
 		_mallas["aguja"] = _funde(f)
 	return _mallas["aguja"]
 
@@ -205,7 +207,7 @@ static func _gajos(radio: float, alto: float, cuantos: int) -> ArrayMesh:
 		return Vector3(cos(a) * r, sin(v) * alto * lerpf(0.93, 1.0, gajo), sin(a) * r)
 	for i in 9:
 		for k in vueltas:
-			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)]:
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0)]:
 				st.add_vertex(p.call(i + q.x, (k + q.y) % vueltas))
 	return st.commit()
 

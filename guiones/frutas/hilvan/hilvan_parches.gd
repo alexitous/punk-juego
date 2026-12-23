@@ -164,8 +164,13 @@ func _acaba() -> void:
 	if is_queued_for_deletion():
 		return
 	_devuelve()
+	# el nodo todavia vive hasta el final del fotograma: que no los vuelva a coser
+	puestos.clear()
+	set_physics_process(false)
+	set_process(false)
 	for i: int in _piezas:
 		if is_instance_valid(_piezas[i]):
+			(_piezas[i] as MeshInstance3D).visible = true
 			quien.transforma.quita(SITIOS[i][0], _piezas[i])
 	_piezas.clear()
 	acabados.emit()

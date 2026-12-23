@@ -121,6 +121,17 @@ func rodea(centro: Vector3, radio: float, dadas := 1.0, tirante := Vector3.ZERO)
 	visible = true
 
 
+## Una linea recta de puntadas en el suelo, que crece desde el centro: por ahi va a cortar la tijera
+func hilvana(centro: Vector3, eje: Vector3, medio: float, dadas := 1.0) -> void:
+	mesh = _larga
+	pintura.set_shader_parameter("corro", Vector4(centro.x, centro.y, centro.z, -medio))
+	pintura.set_shader_parameter("puntadas", roundf(medio * 2.0 / 0.46))
+	pintura.set_shader_parameter("largo", medio * 2.0)
+	pintura.set_shader_parameter("dadas", dadas)
+	pintura.set_shader_parameter("tirante", eje)
+	visible = true
+
+
 ## Un cabo suelto que va detras de `cabeza`: cada punto sigue al anterior y cae. Se llama en cada fotograma
 func arrastra(cabeza: Vector3, largo: float, dt: float, piso := 0.0) -> void:
 	var paso := largo / (NUDOS - 1)

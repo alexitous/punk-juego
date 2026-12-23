@@ -1,7 +1,7 @@
 class_name TecnicaPuntada
 extends Tecnica
-## Puntada: estocadas con una aguja de coser de 1,8 m, hasta tres seguidas. Cada una deja un zigzag de puntadas rojas en el aire, y al que
-## acierta le va cosiendo una cruz en el pecho.
+## Puntada: estocadas con una aguja de coser de 1,8 m, hasta tres seguidas: por abajo, por encima del hombro y a fondo. Cada una deja puntadas
+## rojas en el aire, y al que acierta le va cosiendo una cruz en el pecho.
 
 ## animacion del cuerpo (el brazo lo lleva HilvanBrazo); segundo del golpe, del que ya encadena y en que acaba; dano; empuje; sacudida
 const PASOS := [["tajo1", 0.18, 0.31, 0.42, 6.0, 1.4, 0.014], ["tajo2", 0.18, 0.31, 0.44, 6.0, 1.4, 0.014], ["golpe2", 0.29, 9.0, 0.64, 9.0, 6.5, 0.04]]
@@ -13,7 +13,7 @@ const SALE := 0.14             ## segundos antes del golpe en que ya cuenta como
 const GUARDA := 1.1            ## segundos sin tocar hasta que la aguja desaparece
 const ENCADENA := 0.5          ## tras una estocada, lo que espera al siguiente toque antes de volver a la primera
 const AVANZA := Vector2(0.18, 1.0)   ## metros que se echa encima: sin nadie, y como mucho
-const CERCA := 1.55            ## no se arrima mas que esto
+const CERCA := 1.85            ## no se arrima mas que esto
 const PASO := 0.3
 
 var mano: HilvanEnMano
@@ -131,12 +131,11 @@ func _mueve_brazo(j: Jugador, p: Array) -> void:
 		mano.brazo = HilvanBrazo.pon(j)
 	var b := mano.brazo
 	b.meta = 1.0
-	b.echa = 0.34 if _paso == 2 else 0.20
+	b.echa = 0.38 if _paso == 2 else 0.18
+	b.alza = move_toward(b.alza, 1.0 if _paso == 1 else 0.0, 0.2)
 	var e := _cerca(j)
 	b.mira = e.pecho() if e != null else j.global_position + j.global_basis.z * 4.0 + Vector3.UP * 1.25
-	# cada estocada viene de un sitio: por abajo, por arriba y de frente
-	var alto: float = [-0.22, 0.24, 0.0][_paso]
-	b.mira.y += alto
+	b.mira.y += float([0.18, -0.12, 0.0][_paso])   # la de abajo sale hacia arriba, y al reves
 	var golpe: float = p[1]
 	if _t < golpe - PINCHA:
 		b.atras = move_toward(b.atras, 1.0, 0.16)
@@ -169,41 +168,35 @@ func _pega(j: Jugador, p: Array) -> void:
 		Efectos.chispas(mundo, e.pecho() - hacia * e.radio, -hacia, HilvanPiezas.ROJO, 10 if ultimo else 6)
 	if not dio and tope == ALCANCE:
 		Barrera.detiene(arbol, j.pecho(), j.pecho() + frente * ALCANCE, 0.1, j, 1.0, _ficha)
-	_zigzag(j, frente, tope)
+	_rastro(j, frente, tope, dio)
 	j.camara.sacude(p[6] if dio else p[6] * 0.4, 0.25 if ultimo else 0.18)
 
 
-## El rastro de la aguja: puntadas en zigzag por donde ha pasado
-func _zigzag(j: Jugador, frente: Vector3, tope: float) -> void:
+## Por donde ha pasado la aguja: un hilvan que cruza el aire de lado a lado. Si acierta, se queda corto para no tapar la cruz
+func _rastro(j: Jugador, frente: Vector3, tope: float, dio: bool) -> void:
 	var lado := frente.cross(Vector3.UP).normalized()
-	var a := j.global_position + Vector3.UP * (1.30 + float([-0.12, 0.12, 0.0][_paso])) + frente * 0.75 + lado * 0.22
-	var b := j.global_position + Vector3.UP * (1.30 + float([0.10, -0.10, 0.0][_paso])) + frente * (tope + 0.35)
-	var n := 7 if _paso == 2 else 5
-	var alto := 0.24 if _paso == 2 else 0.17
-	var puntadas := HilvanPuntadas.de(j.get_parent())
-	var antes := a
-	for i in range(1, n + 1):
-		var s := 1.0 if i % 2 == 0 else -1.0
-		var q := a.lerp(b, float(i) / n) + lado * 0.20 * s + Vector3.UP * alto * s
-		puntadas.pon(antes.lerp(q, 0.06), antes.lerp(q, 0.94), 0.012 * i, 0.30 + 0.02 * i)
-		antes = q
+	var o := j.global_position + Vector3.UP * 1.25
+	var de: Vector3 = [lado * 0.95 - Vector3.UP * 0.45, lado * 0.75 + Vector3.UP * 0.75, lado * 1.05 + Vector3.UP * 0.05][_paso]
+	var a: Vector3 = [lado * -0.55 + Vector3.UP * 0.50, lado * -0.55 - Vector3.UP * 0.40, lado * -0.75 + Vector3.UP * 0.05][_paso]
+	var largo := minf(tope, 1.25) if dio else tope
+	HilvanPuntadas.de(j.get_parent()).hilera(o + de + frente * 0.55, o + a * (0.25 if dio else 1.0) + frente * (largo + 0.3), 4 if _paso < 2 else 5, 0.016, 0.26)
 
 
-## La cruz que le va quedando en el pecho: un aspa y, con la tercera, la vuelta que la cierra
+## La cruz que le va quedando en el pecho: un aspa y, con la tercera, los dos lazos que la cierran. Sale cuando la aguja ya se retira
 func _cose(mundo: Node3D, e: Luchador, hacia: Vector3) -> void:
 	var lado := hacia.cross(Vector3.UP).normalized()
-	var c := e.pecho() - hacia * (e.radio + 0.05)
-	var u := Vector3.UP * 0.25
+	var c := e.pecho() - hacia * (e.radio + 0.05) - Vector3.UP * 0.08
+	var u := Vector3.UP * 0.24
 	var puntadas := HilvanPuntadas.de(mundo)
 	match _paso:
 		0:
-			puntadas.pon(c - lado * 0.25 - u, c + lado * 0.25 + u, 0.0, 1.1, 1.0, e)
+			puntadas.pon(c - lado * 0.24 - u, c + lado * 0.24 + u, 0.09, 1.2, 0.9, e)
 		1:
-			puntadas.pon(c + lado * 0.25 - u, c - lado * 0.25 + u, 0.0, 0.9, 1.0, e)
+			puntadas.pon(c + lado * 0.24 - u, c - lado * 0.24 + u, 0.09, 1.0, 0.9, e)
 		_:
 			for s: float in [-1.0, 1.0]:
-				puntadas.pon(c + lado * 0.34 * s - u * 1.2, c + lado * 0.34 * s + u * 1.2, 0.02, 0.55, 1.0, e)
-			puntadas.pon(c - lado * 0.40, c + lado * 0.40, 0.0, 0.55, 1.15, e)
+				puntadas.pon(c + lado * 0.36 * s - u * 1.2, c + lado * 0.36 * s + u * 1.2, 0.07, 0.6, 0.9, e)
+			puntadas.pon(c - lado * 0.42, c + lado * 0.42, 0.04, 0.6, 1.1, e)
 
 
 func deja() -> void:

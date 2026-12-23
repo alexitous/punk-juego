@@ -10,7 +10,9 @@ const PASO := 0.4
 const ALEJA := 2.3             ## metros que se retira la camara: que quepan enteras
 
 var tijera: HilvanTijera
+var _quien: Jugador
 var _t := 0.0
+var _mira := 0.0               ## segundos que la camara sigue lejos despues de soltarla: hasta que se van las hojas
 
 
 func _init() -> void:
@@ -21,6 +23,7 @@ func _init() -> void:
 func pulsa(quien: Luchador) -> void:
 	var j := quien as Jugador
 	activa = true
+	_quien = j
 	_t = 0.0
 	recarga = ESPERA
 	var e := j.blanco(ALCANCE)
@@ -34,9 +37,13 @@ func pulsa(quien: Luchador) -> void:
 
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
-	if not activa:
-		return
 	var j := quien as Jugador
+	if not activa:
+		if _mira > 0.0:
+			_mira -= dt
+			if _mira <= 0.0:
+				_acerca(j)
+		return
 	_t += dt
 	if _t >= HilvanTijera.AVISO - 0.12 and j._postura_meta > 0.0:   # baja los brazos con las hojas
 		j.postura(false)
@@ -44,8 +51,20 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if _t >= HilvanTijera.AVISO + SUELTA:
 		activa = false
 		j.apunta = NAN
-		j.postura(false)
+		_mira = 0.45
 		tijera = null
+
+
+## Solo si la camara sigue como la dejo: otra habilidad puede haberla movido entretanto
+func _acerca(j: Jugador) -> void:
+	_mira = 0.0
+	if is_equal_approx(j.camara.aleja, ALEJA):
+		j.camara.aleja = 0.0
+
+
+func deja() -> void:
+	if _mira > 0.0 and _quien != null:
+		_acerca(_quien)
 
 
 func paso() -> float:

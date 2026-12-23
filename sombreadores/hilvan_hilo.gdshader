@@ -1,7 +1,7 @@
 shader_type spatial;
 // El hilo rojo: una cinta sin forma propia que pasa por los puntos que se le dan y mira siempre a la camara. Lleva su borde de tinta y dos
 // cabos retorcidos. De lejos no adelgaza mas de lo que se lee en un movil. UV.x: lado (-1..1); UV.y: a lo largo.
-// Con `corro` es un redondel de puntadas que entran y salen del suelo: el limite hasta el que llega quien esta cosido.
+// Con `corro` es un hilvan que entra y sale del suelo: un redondel (el limite hasta el que llega quien esta cosido) o una linea (la de corte).
 render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
 
 uniform vec3 puntos[14];
@@ -15,7 +15,7 @@ uniform float gasta = 0.0;        // 0 entero, 1 sin grosor
 uniform vec3 color : source_color = vec3(0.80, 0.08, 0.14);
 uniform vec3 vivo : source_color = vec3(0.98, 0.17, 0.16);
 uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
-uniform vec4 corro = vec4(0.0);   // centro y radio; radio 0: la curva de los puntos
+uniform vec4 corro = vec4(0.0);   // centro y radio; radio 0: la curva de los puntos; negativo: una linea de ese medio largo hacia `tirante`
 uniform float puntadas = 28.0;
 uniform float dadas = 1.0;        // 0..1: parte de ellas que ya se ve
 uniform vec3 tirante = vec3(0.0); // junto a este punto, las puntadas aguantan el tiron
@@ -45,6 +45,10 @@ void vertex() {
 		v_junto = tension * smoothstep(1.7, 0.3, distance(p.xz, tirante.xz));
 		p.y += (0.075 + 0.10 * v_junto) * sin(3.14159 * clamp(fract(UV.y * puntadas) / 0.70, 0.0, 1.0));
 		t = vec3(-sin(g), 0.0, cos(g));
+	} else if (corro.w < 0.0) {
+		p = corro.xyz + tirante * (UV.y * 2.0 - 1.0) * corro.w;
+		p.y += 0.06 * sin(3.14159 * clamp(fract(UV.y * puntadas) / 0.70, 0.0, 1.0));
+		t = tirante;
 	} else {
 		p = curva(s);
 		t = curva(min(s + 0.012, 1.0)) - curva(max(s - 0.012, 0.0));
@@ -64,10 +68,11 @@ void vertex() {
 void fragment() {
 	float u = UV.x / v_borde;
 	bool cabo = false;
-	if (corro.w > 0.0) {
+	if (corro.w != 0.0) {
 		float g = UV.y * puntadas;
 		float q = fract(g) / 0.70;
-		if (q > 1.0 || (floor(g) + 0.5) / puntadas > dadas) {
+		float cual = (floor(g) + 0.5) / puntadas;
+		if (q > 1.0 || (corro.w > 0.0 ? cual : abs(cual * 2.0 - 1.0)) > dadas) {
 			discard;
 		}
 		cabo = q < 0.06 || q > 0.94;

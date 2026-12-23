@@ -15,12 +15,13 @@ const RAPIDEZ := 19.0
 const ALCANCE := 6.5           ## metros, desde el centro
 const GRUESO := 0.26           ## con el que toca un alfiler
 const VUELO := 0.45            ## altura a la que van
-const RADIO := 0.80            ## del alfiletero
-const APARTA := 1.0            ## a los que pilla debajo los echa hasta aqui: es un cojin, no hace dano
+const TALLA := 1.25            ## con 1,6 m, a siete metros se quedaba en nada
+const RADIO := 0.80 * TALLA    ## del alfiletero
+const APARTA := 1.05           ## a los que pilla debajo los echa hasta aqui: es un cojin, no hace dano
 const EMPUJE := 1.6
 const SOBRA := 0.75            ## segundos que tarda en deshincharse
 const CLAVADO := 0.9           ## lo que sigue a la vista un alfiler que ha dado en el suelo o en alguien
-const MEDIO := 0.50            ## altura del centro, posado
+const MEDIO := 0.52 * TALLA    ## altura del centro, posado
 
 var quien: Luchador
 var fase := Fase.CAE
@@ -50,10 +51,10 @@ static func lanza(j: Luchador, donde: Vector3) -> HilvanAlfiletero:
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_bola = HilvanPiezas.pieza(HilvanPiezas.acerico(), 0.0075)
+	_bola = HilvanPiezas.pieza(HilvanPiezas.acerico(), 0.0052)
 	_pinchos = HilvanPiezas.copias(HilvanPiezas.alfiler(), ALFILERES + 9, 0.0045)
 	_hilo = HilvanHilo.nuevo(self, 0.05)
-	_sombra = HilvanSuelo.redondel(1.05, true, 0.30)
+	_sombra = HilvanSuelo.redondel(1.25, true, 0.30)
 	_sombra.position.y = 0.018
 	for n: Node3D in [_bola, _pinchos, _sombra]:
 		add_child(n)
@@ -234,8 +235,8 @@ func _pinta(dt: float) -> void:
 			_sombra.pon("borra", u)
 	_bola.visible = not _roto
 	_bola.position = Vector3(0.0, y, 0.0)
-	_bola.scale = talla.max(Vector3.ONE * 0.01)
-	_pinta_hilo(y + 0.55 * talla.y)
+	_bola.scale = (talla * TALLA).max(Vector3.ONE * 0.01)
+	_pinta_hilo(y + 0.55 * talla.y * TALLA)
 	_pinta_pinchos()
 
 
@@ -306,7 +307,7 @@ static func ejes(y: Vector3) -> Basis:
 
 
 static func muestra(padre: Node3D) -> void:
-	padre.add_child(HilvanPiezas.pieza(HilvanPiezas.acerico(), 0.0075))
+	padre.add_child(HilvanPiezas.pieza(HilvanPiezas.acerico(), 0.0052))
 	var p := HilvanPiezas.copias(HilvanPiezas.alfiler(), 1, 0.0045)
 	p.multimesh.visible_instance_count = 1
 	p.multimesh.set_instance_transform(0, Transform3D())

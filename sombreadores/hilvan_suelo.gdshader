@@ -1,7 +1,7 @@
 shader_type spatial;
 // Lo que la costura dibuja en el suelo, en metros. forma 0: un redondel tenido, con el lado hacia el que tira el hilo mas fuerte (y, con
-// `trazos`, puntadas alrededor). forma 1: la linea de
-// corte de la tijera, que se abre en una raja y se cose despues con cruces rojas.
+// `trazos`, puntadas alrededor). forma 1: la raja que deja la tijera,
+// que se cierra segun la cosen.
 render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never;
 
 uniform float forma = 0.0;
@@ -14,7 +14,7 @@ uniform float borra = 0.0;
 uniform float tira = 0.0;         // 0..1: el hilo esta tenso...
 uniform vec2 hacia = vec2(1.0, 0.0);   // ...hacia ese lado
 uniform float abre = 0.0;         // 0..1: raja del corte
-uniform float cose = 0.0;         // 0..1: cruces que la cierran
+uniform float cose = 0.0;         // 0..1: ya la han cosido
 uniform vec3 color : source_color = vec3(0.82, 0.09, 0.15);
 uniform vec3 fondo : source_color = vec3(0.16, 0.10, 0.13);
 uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
@@ -50,28 +50,11 @@ void fragment() {
 		a = max(a, relleno);
 	} else {
 		float u = p.x / radio;
-		float ancho = 0.20 * abre * sqrt(max(0.0, 1.0 - u * u)) * (1.0 + 0.16 * sin(p.x * 17.0) * sin(p.x * 7.0 + 1.0)) * (1.0 - cose * 0.75);
-		// antes del corte: rayas de patron, como las de un papel de costura
-		float s = (fract(p.x / 0.46 + 0.5) - 0.5) * 0.46;
-		float d = palito(vec2(s, p.y), 0.13);
-		float raya = (1.0 - smoothstep(0.040, 0.040 + f, d)) * step(abs(u), nace) * (1.0 - step(0.02, abre));
-		float raja = (1.0 - smoothstep(ancho, ancho + f, abs(p.y))) * step(abs(u), 1.0) * step(0.02, abre);
-		float labio = (1.0 - smoothstep(ancho + 0.035, ancho + 0.035 + f, abs(p.y))) * step(abs(u), 1.0) * step(0.02, abre);
+		float ancho = 0.20 * abre * sqrt(max(0.0, 1.0 - u * u)) * (1.0 + 0.16 * sin(p.x * 17.0) * sin(p.x * 7.0 + 1.0)) * (1.0 - cose * 0.80);
+		float raja = (1.0 - smoothstep(ancho, ancho + f, abs(p.y))) * step(abs(u), 1.0);
+		float labio = (1.0 - smoothstep(ancho + 0.035, ancho + 0.035 + f, abs(p.y))) * step(abs(u), 1.0);
 		c = mix(tinta, fondo, raja);
-		a = max(max(raya, labio), 0.0);
-		// las cruces, de una punta a la otra
-		float k = floor(p.x / 0.44 + 0.5);
-		vec2 q = vec2(p.x - k * 0.44, p.y);
-		float hay = step((k * 0.44 / radio) * 0.5 + 0.5, cose * 1.05) * step(abs(k * 0.44), radio * 0.93) * step(0.001, cose);
-		float x1 = palito(vec2(q.x + q.y, q.y - q.x) * 0.70711, 0.19);
-		float x2 = palito(vec2(q.x - q.y, q.y + q.x) * 0.70711, 0.19);
-		float x = min(x1, x2);
-		float g = 0.042 * (1.0 - borra);
-		float cruz = (1.0 - smoothstep(g, g + f, x)) * hay;
-		float orla = (1.0 - smoothstep(g + 0.024, g + 0.024 + f, x)) * hay;
-		c = mix(mix(c, tinta, orla), color, cruz);
-		a = max(a, orla);
-		a *= 1.0 - smoothstep(0.5, 1.0, borra);
+		a = labio * step(0.02, abre) * (1.0 - smoothstep(0.4, 1.0, borra));
 	}
 	ALBEDO = c;
 	ALPHA = a;

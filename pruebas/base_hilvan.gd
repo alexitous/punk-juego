@@ -104,5 +104,5 @@ func _restos() -> Array:
 
 
 func _suelto(que: String) -> void:
-	await _espera(150)
+	await _espera(220)
 	_comprueba("%s: no queda nada puesto ni en escena %s" % [que, _restos()], _restos().is_empty() and is_nan(j.apunta) and j._postura_meta == 0.0 and j._aire_meta == 0.0 and j.camara.aleja == 0.0 and j.encaja == 1.0 and j.aplomo == 1.0 and j.repertorio.en_marcha() == null and j.transforma._partes.is_empty())

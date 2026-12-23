@@ -48,7 +48,8 @@ func paso() -> float:
 
 
 func muestra(padre: Node3D) -> void:
-	padre.add_child(HilvanPiezas.pieza(HilvanPiezas.parche(0, 0.40)))
+	for s: Array in HilvanParches.SITIOS:   # las tres mallas, ya hechas
+		padre.add_child(HilvanPiezas.pieza(HilvanPiezas.parche_en(s[1], s[2], s[3], s[4])))
 
 
 ## Un parche torcido con sus puntadas; debajo, los que le quedan puestos

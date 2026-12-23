@@ -21,8 +21,10 @@ const LADEA := 0.17            ## inclinacion, para que no caiga a plomo
 const SESGO := 0.38            ## radianes que se gira respecto al que la lanza: se le ve el grueso
 const QUEDA := 0.34
 const SUBE := 0.30
-const COSE := Vector2(0.45, 1.05)    ## segundos tras el corte en que se cose la raja...
-const BORRA := 1.75                  ## ...y en que ya no queda nada
+const LARGO := 2.1                   ## medio largo de la linea de corte
+const COSE := Vector2(0.42, 0.95)    ## segundos tras el corte en que se cose la raja...
+const BORRA := 1.85                  ## ...y en que ya no queda nada
+const CRUCES := 7
 
 var quien: Luchador
 var blanco: Luchador
@@ -37,7 +39,8 @@ var _rota := false
 var _raiz := Node3D.new()
 var _uno: MeshInstance3D
 var _dos: MeshInstance3D
-var _linea: HilvanSuelo
+var _linea: HilvanHilo         ## por donde va a cortar
+var _raja: HilvanSuelo
 
 
 static func lanza(j: Luchador, a_quien: Luchador, donde: Vector3) -> HilvanTijera:
@@ -58,10 +61,11 @@ func _ready() -> void:
 	_dos = HilvanPiezas.pieza(HilvanPiezas.media_tijera(false), 0.0085)
 	_raiz.add_child(_uno)
 	_raiz.add_child(_dos)
-	_linea = HilvanSuelo.corte(2.2)
-	_linea.position.y = 0.019
-	_linea.rotation.y = atan2(-_lado.z, _lado.x)
-	add_child(_linea)
+	_linea = HilvanHilo.nuevo(self, 0.036)
+	_raja = HilvanSuelo.corte(LARGO)
+	_raja.position.y = 0.019
+	_raja.rotation.y = atan2(-_lado.z, _lado.x)
+	add_child(_raja)
 	_raiz.basis = Basis(_lado, Vector3.UP, _lado.cross(Vector3.UP)) * Basis(Vector3.BACK, LADEA)
 	if quien != null:
 		ficha = Choque.nuevo(quien, "tijera", _anula)
@@ -134,6 +138,14 @@ func _corta() -> void:
 		e.aturde(ATONTA)
 		Efectos.chispas(mundo, e.pecho(), _lado + Vector3.UP * 0.4, HilvanPiezas.ROJO, 14)
 		Efectos.chispas(mundo, e.pecho(), -_lado + Vector3.UP * 0.4, HilvanPiezas.FILO, 10)
+	# cruces que van cosiendo la raja, de una punta a la otra
+	var puntadas := HilvanPuntadas.de(mundo)
+	for k in CRUCES:
+		var o := global_position + _lado * LARGO * 0.88 * (2.0 * k / (CRUCES - 1) - 1.0) + Vector3.UP * 0.05
+		var espera := lerpf(COSE.x, COSE.y, float(k) / (CRUCES - 1))
+		for s: float in [-1.0, 1.0]:
+			var d := (_lado + n * s * 1.25).normalized() * 0.23
+			puntadas.pon(o - d, o + d, espera + (0.03 if s > 0.0 else 0.0), BORRA - espera - 0.35, 0.95)
 	Efectos.aro(mundo, global_position + Vector3.UP * 0.02, 2.4, HilvanPiezas.GRANATE, 0.40, 0.16)
 	if quien is Jugador:
 		(quien as Jugador).camara.sacude(0.05 if dados.is_empty() else 0.095, 0.4)
@@ -178,16 +190,19 @@ func _pinta() -> void:
 		_raiz.scale = Vector3.ONE * maxf(talla, 0.01)
 		_uno.rotation.z = PI + a
 		_dos.rotation.z = PI - a
-	var tras := _tras if fase != Fase.ABRE else 0.0
-	_linea.pon("nace", clampf(t / 0.28, 0.0, 1.0) if fase == Fase.ABRE else 1.0)
-	_linea.pon("abre", 0.0 if fase == Fase.ABRE or _rota else clampf(tras / 0.05, 0.03, 1.0))
-	_linea.pon("cose", 0.0 if _rota else clampf((tras - COSE.x) / (COSE.y - COSE.x), 0.0, 1.0))
-	_linea.pon("borra", clampf(tras / 0.4, 0.0, 1.0) if _rota else clampf((tras - COSE.y - 0.15) / (BORRA - COSE.y - 0.15), 0.0, 1.0))
+	var va := clampf(t / AVISO, 0.0, 1.0)
+	_linea.hilvana(global_position + Vector3.UP * 0.02, _lado, LARGO, clampf(t / 0.24, 0.02, 1.0))
+	_linea.tension = smoothstep(0.55, 1.0, va)
+	_linea.visible = fase == Fase.ABRE
+	if fase != Fase.ABRE and not _rota:
+		_raja.pon("abre", clampf(_tras / 0.05, 0.03, 1.0))
+		_raja.pon("cose", clampf((_tras - COSE.x) / (COSE.y - COSE.x), 0.0, 1.0))
+		_raja.pon("borra", clampf((_tras - COSE.y) / (BORRA - COSE.y), 0.0, 1.0))
 
 
 static func muestra(padre: Node3D) -> void:
 	padre.add_child(HilvanPiezas.pieza(HilvanPiezas.media_tijera(true), 0.0085))
 	padre.add_child(HilvanPiezas.pieza(HilvanPiezas.media_tijera(false), 0.0085))
 	var l := HilvanSuelo.corte(1.0)
-	l.pon("nace", 1.0)
+	l.pon("abre", 1.0)
 	padre.add_child(l)

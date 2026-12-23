@@ -8,6 +8,7 @@ const HUESOS := ["spine_01", "spine_02", "Head", "upperarm_r", "lowerarm_r", "ha
 
 var mira := Vector3.ZERO       ## punto del mundo
 var atras := 1.0
+var alza := 0.0                ## 0: recoge por abajo, con el codo fuera; 1: por encima del hombro
 var echa := 0.0                ## radianes que se vuelca hacia delante
 var meta := 1.0                ## influencia a la que va: 0 lo suelta y se borra
 var _i := {}
@@ -57,8 +58,9 @@ func _process_modification_with_delta(_dt: float) -> void:
 	if d.length() > CERCA:
 		_dir = d.normalized()
 	var lado := _dir.cross(Vector3.UP).normalized()
-	# el codo va de detras y abajo a delante
-	var brazo := (_dir * lerpf(0.96, -0.62, atras) + lado * lerpf(0.16, 0.42, atras) + Vector3.UP * lerpf(-0.10, -0.58, atras)).normalized()
+	# el codo va de recogido, bien fuera del cuerpo para que la aguja se vea desde la espalda, a delante
+	var recogido := (_dir * -0.40 + lado * 0.80 + Vector3.UP * -0.42).lerp(_dir * -0.10 + lado * 0.62 + Vector3.UP * 0.86, alza)
+	var brazo := (_dir * 0.96 + lado * 0.16 + Vector3.UP * -0.06).lerp(recogido, atras).normalized()
 	_lleva(esq, "upperarm_r", "lowerarm_r", brazo)
 	var codo := esq.get_bone_global_pose(_i["lowerarm_r"]).origin
 	var recto := (punto - codo).normalized() if punto.distance_to(codo) > CERCA else _dir
