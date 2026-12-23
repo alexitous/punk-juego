@@ -56,7 +56,9 @@ func _draw() -> void:
 		var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.45, 1.2)
 		_barra(p - Vector2(46.0 * k, 4.0), Vector2(92.0 * k, 9.0 * k), e, Color(0.62, 0.80, 0.25) if e.bando == jugador.bando else Color(0.88, 0.33, 0.26))
 		if e is Bot:   # el nombre de su fruta, con su color
-			_centrado(p + Vector2(0.0, -9.0 * k), (e as Bot).repertorio.nombre_fruta, roundi(maxf(15.0, 21.0 * k)), (e as Bot).color().darkened(0.25), 6)
+			var talla := roundi(maxf(15.0, 21.0 * k))
+			var ancho := _centrado(p + Vector2(talla * 0.62, -9.0 * k), (e as Bot).repertorio.nombre_fruta, talla, (e as Bot).color().darkened(0.25), 6)
+			Botonera.chapa(self, _letra, p + Vector2(-ancho * 0.5 - talla * 0.24, -9.0 * k - talla * 0.36), talla * 0.66, (e as Bot).repertorio.id_fruta)
 	for t in _textos:
 		if cam.is_position_behind(t["donde"]):
 			continue
@@ -69,7 +71,9 @@ func _draw() -> void:
 		_centrado(p, t["que"], talla, c, 8)
 
 
-func _centrado(p: Vector2, que: String, talla: int, c: Color, borde: int) -> void:
+## Devuelve lo que ocupa
+func _centrado(p: Vector2, que: String, talla: int, c: Color, borde: int) -> float:
 	var w := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
 	draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, Color(1.0, 1.0, 0.96, c.a))
 	draw_string(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, c)
+	return w

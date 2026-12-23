@@ -25,6 +25,8 @@ func _ready() -> void:
 	if duenno:
 		sitio = Muro.delante(duenno, LEJOS)
 		barre = LEJOS - 0.2
+		choque = Choque.nuevo(duenno, "ariete", _anula)
+		choque.vence = _aguanta
 	if _trazos == null:
 		_trazos = _hace_trazos()
 	var e := MeshInstance3D.new()
@@ -58,16 +60,44 @@ static func _hace_trazos() -> ArrayMesh:
 
 func _avanza(dt: float) -> void:
 	var paso := minf(RAPIDEZ * dt, RECORRIDO - recorrido)
+	var antes := sitio.origin
 	recorrido += paso
 	sitio.origin += sitio.basis.z * paso
+	var medio := sitio.basis.x * LADO * 0.5
+	# domos y muros paran cualquier ataque, tambien este
+	for x: float in [0.0, -0.7, 0.7]:
+		var p := medio * x + Vector3.UP * 1.2
+		if Barrera.detiene(get_tree(), antes + p, sitio.origin + p, 0.05, duenno, 1.6, choque) != null:
+			_acaba(-1.2)
+			return
+	choque.frente(antes, sitio.origin, medio, GROSOR, LADO)
 	_hiere(dt)
-	if recorrido >= RECORRIDO - 0.001:
-		arrastre = Vector3(0.0, 0.0, 2.6)
-		deshace()
-		# si ya hay otra habilidad en marcha, la camara es cosa suya
-		var j := duenno as Jugador
-		if j and j.repertorio.en_marcha() == null:
-			j.camara.aleja = 0.0
+	if choque.vivo and recorrido >= RECORRIDO - 0.001:
+		_acaba(2.6)
+
+
+## Se rompe. sigue: m/s que llevan los trozos hacia delante
+func _acaba(sigue: float) -> void:
+	choque.vivo = false
+	arrastre = Vector3(0.0, 0.0, sigue)
+	deshace()
+	# si ya hay otra habilidad en marcha, la camara es cosa suya
+	var j := duenno as Jugador
+	if j and j.repertorio.en_marcha() == null:
+		j.camara.aleja = 0.0
+
+
+## Un ataque mas fuerte lo rompe
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	_onda(sitio.affine_inverse() * punto, 1.6)
+	_acaba(-1.6)
+
+
+## Uno mas debil se estrella contra el
+func _aguanta(_otro: Choque.Ataque, punto: Vector3) -> bool:
+	paradas += 1
+	_onda(sitio.affine_inverse() * punto, 0.8)
+	return false
 
 
 ## No aparta hacia los lados: se lleva por delante a quien tiene en la cara de fuera
@@ -99,6 +129,8 @@ func _hiere(dt: float) -> void:
 		if not _tocados.has(e):
 			if not e.en_pie():
 				continue
+			if not choque.ahora():
+				return
 			_tocados[e] = 0.0
 			e.recibe(DANO, hacia, EMPUJON)
 			e.apartado(self, hacia, true)

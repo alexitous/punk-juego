@@ -38,6 +38,7 @@ var _lleva := []                       ## arrastrados: [enemigo, lado, delante]
 var _hechos: Array[Luchador] = []
 var _rastro: TintaRastro
 var _q: ShaderMaterial
+var _fichas: Array[Choque.Ataque] = []   ## una por carril: lo que choca con la ola abre un hueco, y el resto sigue
 
 
 ## La levanta sin que avance todavia: es el anuncio
@@ -84,6 +85,23 @@ static func muestra(padre: Node3D) -> void:
 
 func corre() -> void:
 	_corre = true
+	for i in CARRILES:
+		_fichas.append(Choque.nuevo(quien, "marea", _anula.bind(i)))
+		_fichas[i].haz = get_instance_id()
+
+
+## A ese carril lo ha roto otro ataque
+func _anula(_punto: Vector3, _por: Choque.Ataque, i: int) -> void:
+	if _topes[i] > 900.0 and _fin < 0.0:
+		_corta(i)
+		if i % 2 == 0:
+			TintaSalpica.lanza(get_parent(), _en_carril(i, recorrido), -_dir * 0.6 + Vector3.UP, 5.0, 1.8, 0.8, 0.5, 0.8)
+
+
+## Pie de la ola en ese carril cuando lleva andados esos metros
+func _en_carril(i: int, metros: float) -> Vector3:
+	var x := ((i + 0.5) / CARRILES - 0.5) * ANCHO
+	return _origen + _lateral * x + _dir * (metros - _comba(x) + 0.3) + Vector3.UP * 0.8
 
 
 ## Retraso del frente a ese lado (metros desde el centro)
@@ -116,14 +134,16 @@ func _physics_process(dt: float) -> void:
 	for i in CARRILES:
 		if _topes[i] < 900.0:
 			continue
-		var x := ((i + 0.5) / CARRILES - 0.5) * ANCHO
-		var a := _origen + _lateral * x + _dir * (antes - _comba(x) + 0.3) + Vector3.UP * 0.8
-		if Barrera.detiene(get_tree(), a, a + _dir * (recorrido - antes), 0.3, quien) != null:
+		var a := _en_carril(i, antes)
+		if Barrera.detiene(get_tree(), a, a + _dir * (recorrido - antes), 0.3, quien, 1.0, _fichas[i]) != null:
 			_corta(i)
 			if i % 2 == 0:
 				TintaSalpica.lanza(get_parent(), a, -_dir * 0.6 + Vector3.UP, 5.0, 1.8, 0.8, 0.5, 0.8)
 		else:
 			vivos += 1
+			_fichas[i].tramo(a, a + _dir * (recorrido - antes), ANCHO / CARRILES * 0.6)
+			_fichas[i].bajo = 0.0
+			_fichas[i].alto = ALTO
 	_atrapa(antes)
 	_arrastra(dt)
 	if recorrido >= RECORRE or vivos == 0:
@@ -149,6 +169,8 @@ func _atrapa(antes: float) -> void:
 		if z < antes - 0.9 or z > recorrido + DELANTE:
 			continue
 		if Tintero.tapado(quien, _origen + _lateral * x + _dir * (antes - _comba(x)) + Vector3.UP * 0.8, e.pecho()):
+			continue
+		if not _fichas[_carril(x)].ahora():
 			continue
 		_hechos.append(e)
 		Tintero.hiere(e, DANO, _dir, 0.0)

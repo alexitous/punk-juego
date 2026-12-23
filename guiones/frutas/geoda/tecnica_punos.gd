@@ -8,6 +8,7 @@ const ALCANCE := 1.9           ## hasta el borde del enemigo
 const CONO := 0.30             ## coseno del angulo que barre
 const ELEVA := 5.0
 const DURAN := 1.5             ## segundos que quedan los guanteletes desde el ultimo toque
+const SALE := 0.15             ## segundos antes del impacto en que el puno ya va hacia delante
 const ENCADENA := 0.55         ## tras un golpe, lo que se espera al siguiente toque antes de volver al primero
 
 var guantes: GeodaGuantes
@@ -17,6 +18,7 @@ var _t := 0.0
 var _dado := false
 var _otros := 0                ## golpes pedidos mientras daba este
 var _pausa := 0.0
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -40,6 +42,7 @@ func _empieza(j: Jugador, i: int) -> void:
 	_t = 0.0
 	_dado = false
 	activa = true
+	_ficha = Choque.nuevo(j, "punos", _anula.bind(j), Choque.GOLPE)
 	j.encara(3.2)
 	j.gesto(PASOS[_paso][0])
 	# se echa encima lo justo para llegar
@@ -52,6 +55,12 @@ func _empieza(j: Jugador, i: int) -> void:
 		j.empuje += d.normalized() * sqrt(2.0 * 16.0 * falta)
 	else:
 		j.empuje += j.global_basis.z * sqrt(2.0 * 16.0 * falta)
+
+
+## Otro ataque se lo ha llevado: el golpe no llega
+func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	_dado = true
+	Choque.recula(j, punto)
 
 
 func _cerca(j: Jugador, hasta: float) -> Luchador:
@@ -74,9 +83,13 @@ func sigue(quien: Luchador, dt: float) -> void:
 		return
 	_t += dt
 	var p: Array = PASOS[_paso]
+	if not _dado and _t >= p[2] - SALE:
+		_ficha.arco(quien.global_position, quien.global_basis.z, ALCANCE + 0.2, CONO)
 	if not _dado and _t >= p[2]:
 		_dado = true
-		_pega(quien as Jugador, p)
+		if _ficha.ahora():
+			_ficha.vivo = false
+			_pega(quien as Jugador, p)
 	if _t >= p[3]:
 		if _otros > 0:
 			_otros -= 1
@@ -98,7 +111,7 @@ func _pega(j: Jugador, p: Array) -> void:
 	var e := _cerca(j, ALCANCE + 0.5)
 	if e != null:
 		tope = minf(tope, Vector2(e.global_position.x - j.global_position.x, e.global_position.z - j.global_position.z).length())
-	if Barrera.detiene(arbol, j.pecho(), j.pecho() + frente * tope, 0.12, j) != null:
+	if Barrera.detiene(arbol, j.pecho(), j.pecho() + frente * tope, 0.12, j, 1.0, _ficha) != null:
 		j.camara.sacude(0.02, 0.18)
 		return
 	for n in arbol.get_nodes_in_group(Luchador.GRUPO):
@@ -109,7 +122,7 @@ func _pega(j: Jugador, p: Array) -> void:
 		d.y = 0.0
 		if d.length() > ALCANCE + q.radio or d.normalized().dot(frente) < CONO or absf(q.global_position.y - j.global_position.y) > 1.6:
 			continue
-		if Barrera.detiene(arbol, j.pecho(), q.pecho(), 0.0, j) != null:
+		if Barrera.detiene(arbol, j.pecho(), q.pecho(), 0.0, j, 1.0, _ficha) != null:
 			continue
 		dio = true
 		q.recibe(p[4], d, p[5])

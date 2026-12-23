@@ -19,6 +19,7 @@ var cortada := false
 var _dados := {}
 var _puas: GeodaPuas
 var _raja: GeodaRaja
+var _ficha: Choque.Ataque
 
 
 static func lanza(quien_: Luchador, origen: Vector3, hacia_: Vector3) -> GeodaGrieta:
@@ -26,6 +27,7 @@ static func lanza(quien_: Luchador, origen: Vector3, hacia_: Vector3) -> GeodaGr
 	g.quien = quien_
 	g.hacia = hacia_
 	g.position = Vector3(origen.x, 0.0, origen.z)
+	g._ficha = Choque.nuevo(quien_, "grieta", g._anula)
 	quien_.get_parent().add_child(g)
 	g._siembra()
 	return g
@@ -57,6 +59,19 @@ func _pua(lista: Array, u: float, x: float, alto: float, radio: float, grados: f
 	lista.append([GeodaPuas.pua(hacia * u + lado * x, hacia + ladea, grados, radio, alto, randf() * TAU), sale, sale + AGUANTA, tinte])
 
 
+func _corta(donde: Vector3) -> void:
+	cortada = true
+	_puas.corta()
+	_raja.corta()
+	GeodaTrozos.revienta(get_parent(), donde, 7, 0.3, 3.2, 0.34, -hacia * 1.5)
+
+
+## Ha perdido contra otro ataque: no pasa de ahi
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	if not cortada:
+		_corta(Vector3(punto.x, 0.55, punto.z) - hacia * 0.2)
+
+
 func _physics_process(dt: float) -> void:
 	if avance >= LARGO or cortada:
 		if not is_instance_valid(_puas) and not is_instance_valid(_raja):
@@ -66,13 +81,11 @@ func _physics_process(dt: float) -> void:
 	avance = minf(LARGO, avance + VELOCIDAD * dt)
 	var a := global_position + hacia * (antes - (0.6 if antes == 0.0 else 0.0)) + Vector3.UP * 0.55
 	var b := global_position + hacia * (avance + 0.25) + Vector3.UP * 0.55
-	if Barrera.detiene(get_tree(), a, b, 0.30, quien) != null:
-		cortada = true
-		_puas.corta()
-		_raja.corta()
-		GeodaTrozos.revienta(get_parent(), a + hacia * 0.2, 7, 0.3, 3.2, 0.34, -hacia * 1.5)
+	if Barrera.detiene(get_tree(), a, b, 0.30, quien, 1.0, _ficha) != null:
+		_corta(a + hacia * 0.2)
 		return
 	var lado := hacia.cross(Vector3.UP).normalized()
+	_ficha.frente(a, b, lado * ANCHO * 0.35, 0.2, ALTO)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e.bando == quien.bando or not e.en_pie() or _dados.has(e) or e.global_position.y > 1.3:
@@ -81,6 +94,8 @@ func _physics_process(dt: float) -> void:
 		var u := d.dot(hacia)
 		if u > avance + 0.2 or u < avance - VELOCIDAD * COLA or u < -0.4 or absf(d.dot(lado)) > ANCHO * 0.5 + e.radio * 0.7:
 			continue
+		if not _ficha.ahora():
+			return
 		_dados[e] = true
 		e.recibe(DANO, hacia, EMPUJE)
 		e.eleva(ELEVA)

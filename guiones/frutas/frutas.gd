@@ -15,6 +15,27 @@ const FICHAS := {
 	"geoda": ["Geoda", Color(0.49, 0.25, 0.61), Color(0.96, 0.68, 0.95)],
 }
 
+## Lo fuerte que es cada fruta, de 1 a 10. No estan equilibradas a proposito: se puede cambiar a mano
+const PODER := {"panal": 6, "forja": 6, "tinta": 6, "zarza": 6, "pendulo": 6, "nimbo": 6, "geoda": 6}
+
+## Habilidades que chocan con los ataques del enemigo: de que fruta son y lo que suman o restan a su poder.
+## -1 lo que se repite sin parar; 0 lo normal; +1 lo que tarda en recargarse; +2 lo mas fuerte de la fruta. Las que no estan aqui no chocan
+const ATAQUES := {
+	"ariete": ["panal", 0], "tenaza": ["panal", 1],
+	"filo": ["forja", -1], "rafaga": ["forja", -1], "bombarda": ["forja", 2], "torbellino": ["forja", 1], "arpon": ["forja", 0],
+	"trazo": ["tinta", -1], "marea": ["tinta", 2], "buceo": ["tinta", 1],
+	"latigo": ["zarza", -1], "vaina": ["zarza", -1], "cepo": ["zarza", 1], "fauces": ["zarza", 2],
+	"aguja": ["pendulo", -1], "campanada": ["pendulo", 2],
+	"chispazo": ["nimbo", -1], "vendaval": ["nimbo", 0], "centella": ["nimbo", 0], "nube": ["nimbo", 0], "tormenta": ["nimbo", 2],
+	"punos": ["geoda", -1], "grieta": ["geoda", 0], "prisma": ["geoda", 1], "menhir": ["geoda", 2],
+}
+
+
+## Poder de una habilidad de ATAQUES
+static func poder(habilidad: String) -> int:
+	var a: Array = ATAQUES[habilidad]
+	return PODER[a[0]] + int(a[1])
+
 
 static func tecnicas(id: String) -> Array[Tecnica]:
 	match id:

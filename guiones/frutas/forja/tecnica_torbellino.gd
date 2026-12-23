@@ -33,6 +33,7 @@ var _tarda := 0.3
 var _desde := 0.0
 var _resto := 0.0
 var _toca := {}                ## enemigo -> segundo en que le toca el siguiente corte
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -56,6 +57,15 @@ func pulsa(quien: Luchador) -> void:
 	_remolino = Remolino.new()
 	_remolino.quien = j
 	j.get_parent().add_child(_remolino)
+	_ficha = Choque.nuevo(j, "torbellino", _anula.bind(j))
+	_ficha.vence = Cuchillas.parte.bind(j)
+
+
+## Otro ataque lo para en seco
+func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	if activa and _frena < 0.0:
+		_empieza_a_frenar(j)
+		Choque.recula(j, punto)
 
 
 func suelta(_quien: Luchador) -> void:
@@ -77,6 +87,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		j.vuelta += _rapidez * dt
 		j.vuelco = BAMBOLEO * minf(1.0, _t / ARRANQUE)
 		if _t >= BROTAN:
+			_ficha.disco(j.global_position, ALCANCE)
 			_hiere(j)
 		if _t >= DURA or (_soltado and _t >= MINIMO):
 			_empieza_a_frenar(j)
@@ -92,7 +103,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		if s >= 1.0:
 			_acaba(j)
 			return
-	Cuchillas.parte_proyectiles(j, ALCANCE + 0.3)
+	if not Choque.activo:
+		Cuchillas.parte_proyectiles(j, ALCANCE + 0.3)
 	_remolino.fuerza = smoothstep(BROTAN, BROTAN + 0.18, _t)   # hasta que los brazos no estan en cruz no hay estela
 	_remolino.calor = u
 
@@ -105,7 +117,7 @@ func _hiere(j: Jugador) -> void:
 		var d := e.global_position - j.global_position
 		d = Vector3(d.x, 0.0, d.z).normalized()
 		var tajo := Vector3.UP.cross(d)   # por donde le pasa la hoja
-		if Cuchillas.corta(j, e, DANO, d * 0.8 + tajo * 0.6, EMPUJE, tajo, 0.8):
+		if Cuchillas.corta(j, e, DANO, d * 0.8 + tajo * 0.6, EMPUJE, tajo, 0.8, _ficha):
 			j.camara.sacude(0.010, 0.12)
 
 

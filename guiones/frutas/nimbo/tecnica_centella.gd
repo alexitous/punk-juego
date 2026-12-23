@@ -26,6 +26,7 @@ var _cabeza := -1
 var _pide := false
 var _agacha := 0.0
 var _j: Jugador
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -52,6 +53,7 @@ func pulsa(quien: Luchador) -> void:
 	_t = 0.0
 	_heridos.clear()
 	_antes = j.global_position
+	_ficha = Choque.nuevo(j, "centella", _anula.bind(j))
 	var v := j.entrada.vector
 	var dir := Vector3(v.x, 0.0, v.y).normalized().rotated(Vector3.UP, j.camara.guinada) if v.length() > 0.0 else TrazosNimbo.frente(j)
 	_traza(j, dir)
@@ -83,7 +85,7 @@ func _traza(j: Jugador, dir: Vector3) -> void:
 		var con: Barrera
 		for n in j.get_tree().get_nodes_in_group(Barrera.GRUPO):
 			var b := n as Barrera
-			if b.duenno == j or not b.bloquea():
+			if b.duenno == j or not b.bloquea() or b.es_ataque():
 				continue
 			var c := b.corta(a, q + Vector3.UP, CUERPO)
 			if not c.is_empty() and (choca.is_empty() or a.distance_to(c["punto"]) < a.distance_to(choca["punto"])):
@@ -137,7 +139,10 @@ func sigue(quien: Luchador, dt: float) -> void:
 	estela.avanza(p.w)
 	var c := j.pecho()
 	RayosNimbo.de(j.get_parent()).ajusta(_cabeza, c, c + Vector3.UP * 0.02)
+	_ficha.tramo(_antes + Vector3.UP, j.global_position + Vector3.UP, CUERPO)
 	_hiere(j, _antes, j.global_position)
+	if not activa:   # la han parado
+		return
 	_antes = j.global_position
 	if _t >= _total - 0.0001:
 		_termina(j)
@@ -150,6 +155,8 @@ func _hiere(j: Jugador, a: Vector3, b: Vector3) -> void:
 		var q := Geometry3D.get_closest_point_to_segment(TrazosNimbo.llano(e.global_position), TrazosNimbo.llano(a), TrazosNimbo.llano(b))
 		if q.distance_to(TrazosNimbo.llano(e.global_position)) > ANCHO or TrazosNimbo.tapado(j, q + Vector3.UP, e.pecho()):
 			continue
+		if not _ficha.ahora():
+			return
 		_heridos.append(e)
 		e.recibe(DANO, b - a, 2.0)
 		e.aturde(ATURDE)
@@ -160,8 +167,17 @@ func _hiere(j: Jugador, a: Vector3, b: Vector3) -> void:
 		j.camara.sacude(0.05, 0.25)
 
 
+## Un ataque mas fuerte la para donde se cruzan: vuelve a ser el, y ahi se queda
+func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	if activa:
+		_pide = false
+		_termina(j)
+		Choque.recula(j, punto)
+
+
 func _termina(j: Jugador) -> void:
 	activa = false
+	_ficha.vivo = false
 	estela.llega()
 	estela = null
 	j.intocable = false

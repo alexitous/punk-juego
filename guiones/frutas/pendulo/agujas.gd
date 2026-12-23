@@ -35,10 +35,13 @@ class Una:
 	var esqueleto: Skeleton3D
 	var hueso := -1
 	var suyo := Transform3D()      ## su sitio respecto al hueso
+	var ficha: Choque.Ataque
+	var numero := 0
 
 
 var quien: Luchador
 var vivas: Array[Una] = []
+var _lanzadas := 0
 var _piezas: MultiMeshInstance3D
 var _estelas: MultiMeshInstance3D
 var _cuentas: MultiMeshInstance3D
@@ -89,7 +92,17 @@ func lanza(desde: Vector3, hacia: Vector3) -> void:
 	u.antes = desde
 	u.origen = desde
 	u.va = u.dir * RAPIDEZ
+	_lanzadas += 1
+	u.numero = _lanzadas
+	u.ficha = Choque.nuevo(quien, "aguja", _anula.bind(u.numero))
 	vivas.append(u)
+
+
+## Se ha roto en el aire contra otro ataque
+func _anula(_punto: Vector3, _por: Choque.Ataque, numero: int) -> void:
+	for u in vivas:
+		if u.numero == numero and u.hace == VUELA:
+			_rompe(u, -u.va * 0.12)
 
 
 func _physics_process(dt: float) -> void:
@@ -121,9 +134,10 @@ func _vuela(u: Una, dt: float) -> void:
 		u.dir = u.va.normalized()
 	var a := u.punta
 	var b := a + u.va * dt
-	if Barrera.detiene(get_tree(), a, b, 0.05, quien) != null:
+	if Barrera.detiene(get_tree(), a, b, 0.05, quien, 1.0, u.ficha) != null:
 		_rompe(u, -u.va * 0.12)
 		return
+	u.ficha.tramo(a, b, GRUESO)
 	var cerca := INF
 	var tocado: Luchador = null
 	var donde := b
@@ -138,7 +152,9 @@ func _vuela(u: Una, dt: float) -> void:
 			tocado = e
 			donde = par[0]
 	if tocado != null:
-		_clava(u, tocado, donde)
+		if u.ficha.ahora():
+			u.ficha.vivo = false
+			_clava(u, tocado, donde)
 		return
 	if b.y <= 0.0:
 		u.punta = a.lerp(b, clampf(a.y / maxf(a.y - b.y, 0.0001), 0.0, 1.0)) + u.dir * HUNDE
@@ -147,6 +163,7 @@ func _vuela(u: Una, dt: float) -> void:
 		u.punta.y = -HUNDE * 0.6
 		u.antes = u.punta
 		u.hace = CLAVADA
+		u.ficha.vivo = false
 		u.t = 0.0
 		Efectos.chispas(get_parent(), Vector3(u.punta.x, 0.05, u.punta.z), Vector3.UP, PenduloPiezas.LATON, 5)
 		return

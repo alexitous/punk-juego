@@ -6,6 +6,7 @@ const GRUPO := "barreras"
 
 var duenno: Luchador          ## quien la crea: a el no le estorba
 var paradas := 0              ## ataques detenidos
+var choque: Choque.Ataque     ## ficha de la que ademas es un ataque (muro lanzado, tenaza): contra otro ataque no para, decide el poder
 
 var _roce := {}
 var _primero := true
@@ -17,6 +18,10 @@ func _enter_tree() -> void:
 
 func bloquea() -> bool:
 	return true
+
+
+func es_ataque() -> bool:
+	return choque != null and Choque.activo
 
 
 ## Posicion corregida de un cuerpo de ese radio, que no puede quedar dentro
@@ -59,11 +64,12 @@ func al_rozar(_e: Luchador, _fuera: Vector3) -> void:
 	pass
 
 
-## Para un ataque que va de `a` a `b`. Devuelve la barrera que lo detiene, o null
-static func detiene(arbol: SceneTree, a: Vector3, b: Vector3, radio_: float, de: Luchador, fuerza := 1.0) -> Barrera:
+## Para un ataque que va de `a` a `b`. Devuelve la barrera que lo detiene, o null.
+## `ficha`: la del ataque, si es de los que chocan. Entonces no lo paran las barreras que tambien son ataques: eso lo resuelve Choque
+static func detiene(arbol: SceneTree, a: Vector3, b: Vector3, radio_: float, de: Luchador, fuerza := 1.0, ficha: Choque.Ataque = null) -> Barrera:
 	for n in arbol.get_nodes_in_group(GRUPO):
 		var q := n as Barrera
-		if q.duenno == de or not q.bloquea():
+		if q.duenno == de or not q.bloquea() or (ficha != null and ficha.poder > 0 and q.es_ataque()):
 			continue
 		var c := q.corta(a, b, radio_)
 		if not c.is_empty():

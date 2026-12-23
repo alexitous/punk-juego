@@ -26,6 +26,7 @@ var _t := 0.0
 var _dado := false
 var _suelto := false
 var _estrella: MeshInstance3D
+var _ficha: Choque.Ataque      ## las dos losas y lo que hay entre ellas, hasta que aplastan
 
 
 func _ready() -> void:
@@ -47,8 +48,12 @@ func _ready() -> void:
 		# el ancho de la pantalla de quien mira, tambien cuando la lanza un bot
 		var x := get_viewport().get_camera_3d().global_basis.x
 		eje = Vector3(x.x, 0.0, x.z).normalized()
+		_ficha = Choque.nuevo(quien, "tenaza", _anula)
+		var entra := not _en_un_domo()   # si no, las losas se rompen contra el
 		for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 			var e := n as Luchador
+			if not entra:
+				break
 			if e == presa or (e.bando != quien.bando and e.en_pie() and not e.preso and _entre(e.global_position)):
 				_presos.append(e)
 				e.preso = true
@@ -59,9 +64,27 @@ func _ready() -> void:
 		l.canto = Vidrio.MIEL
 		l.nace = 0.12
 		l.salvo = _presos
+		l.choque = _ficha
 		l.sitio = _puesto(s, SEPARA, ABRE)
 		_losas.append(l)
 		add_child(l)
+
+
+## La presa esta cubierta por los dos lados con una barrera de las que paran todo
+func _en_un_domo() -> bool:
+	var c := presa.pecho()
+	for s: float in [-1.0, 1.0]:
+		if Barrera.detiene(get_tree(), c + eje * SEPARA * s, c, 0.0, quien, 1.4, _ficha) == null:
+			return false
+	return true
+
+
+## Un ataque mas fuerte la rompe: suelta a todos sin haberlos tocado
+func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
+	for e in _presos:
+		if is_instance_valid(e):
+			e.preso = false
+	_abre()
 
 
 func _fondo() -> Vector3:
@@ -103,6 +126,9 @@ func _physics_process(dt: float) -> void:
 	if not _suelto:
 		for i in 2:
 			_losas[i].sitio = _puesto(-1.0 if i == 0 else 1.0, lejos, ABRE * (1.0 - smoothstep(0.0, 0.85, u)))
+		if not _dado and not _presos.is_empty():
+			_ficha.tramo(global_position - eje * lejos, global_position + eje * lejos, LADO * 0.5)
+			_ficha.alto = global_position.y + LADO
 	for e in _presos.duplicate():
 		if not is_instance_valid(e):
 			_presos.erase(e)
@@ -115,7 +141,9 @@ func _physics_process(dt: float) -> void:
 		if not _dado and _presos.is_empty():
 			_abre()
 		elif not _dado and u >= 1.0:
-			_aplasta()
+			if _ficha.ahora():
+				_ficha.vivo = false
+				_aplasta()
 		elif _t > AVISA + CIERRA + APRIETA:
 			_abre()
 	if _t > AVISA + CIERRA + APRIETA + Losa.MUERE + 0.1:

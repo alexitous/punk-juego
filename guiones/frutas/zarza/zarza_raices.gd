@@ -30,6 +30,7 @@ var _aprieta := 0.0
 var _frente := 0.0
 var _rastro: ZarzaPlanta
 var _suelo: ZarzaSuelo
+var _ficha: Choque.Ataque        ## solo mientras avanzan
 
 
 ## Tres raices trenzadas a lo largo de +Z que entran y salen de la tierra
@@ -79,6 +80,7 @@ func _ready() -> void:
 	add_child(_rastro)
 	_rastro.top_level = true
 	_rastro.global_position = Vector3(global_position.x, 0.0, global_position.z)
+	_ficha = Choque.nuevo(quien, "cepo", _anula)
 	_mira()
 
 
@@ -113,16 +115,24 @@ func _corre() -> void:
 	var o := _rastro.global_position + Vector3.UP * 0.35
 	var hacia := _rastro.basis.z
 	var nuevo := lejos * clampf(_t / CORRE, 0.0, 1.0)
-	var q := Barrera.detiene(get_tree(), o + hacia * _frente, o + hacia * nuevo, 0.10, quien)
+	var q := Barrera.detiene(get_tree(), o + hacia * _frente, o + hacia * nuevo, 0.10, quien, 1.0, _ficha)
 	if q != null:
-		parada = true
-		Efectos.humo(get_parent(), o + hacia * _frente, Color(0.74, 0.66, 0.55), 7, 0.22, 2.2, 0.5)
-		_acaba()
+		_anula(o + hacia * _frente, null)
 		return
+	_ficha.tramo(o + hacia * _frente, o + hacia * nuevo, 0.35)
+	_ficha.alto = 1.5   # al topar con algo saltan hasta el
 	_frente = nuevo
-	if _t >= CORRE:
+	if _t >= CORRE and _ficha.ahora():
+		_ficha.vivo = false
 		_llega = 0.0
 		_prende()
+
+
+## Una barrera o un ataque mas fuerte les corta el paso
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	parada = true
+	Efectos.humo(get_parent(), punto, Color(0.74, 0.66, 0.55), 7, 0.22, 2.2, 0.5)
+	_acaba()
 
 
 ## Brotan debajo del blanco y atrapan a los que esten cerca

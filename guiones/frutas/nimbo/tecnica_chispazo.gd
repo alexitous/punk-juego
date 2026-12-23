@@ -27,6 +27,7 @@ var _j: Jugador
 var _hilo := -1               ## numero del rayo que sale de la mano
 var _lumbre := -1             ## numero de la estrella que se enciende antes en la mano
 var _saltos: Array[Dictionary] = []   ## saltos que faltan: cuando, desde quien y a quien
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -58,6 +59,7 @@ func _dispara(j: Jugador) -> void:
 	_brazo = true
 	_hilo = -1
 	_blanco = j.blanco(ALCANCE)
+	_ficha = Choque.nuevo(j, "chispazo", Callable(), Choque.RAYO)
 	_apunta(j)
 	j.postura(true, 0.0, "apunta")
 	var m := TrazosNimbo.mano(j)
@@ -80,6 +82,9 @@ func sigue(quien: Luchador, dt: float) -> void:
 		if _t < ANUNCIA + 0.07:
 			var m := TrazosNimbo.mano(j)
 			RayosNimbo.de(j.get_parent()).ajusta(_lumbre, m, m + Vector3.UP * 0.02)
+		if not _dado:   # con el brazo en alto ya cuenta contra golpes y otros rayos
+			var de := TrazosNimbo.mano(j)
+			_ficha.tramo(de, _blanco.pecho() if is_instance_valid(_blanco) else de + TrazosNimbo.frente(j) * RECTO, ANCHO)
 		if not _dado and _t >= ANUNCIA:
 			_dado = true
 			_suelta(j)
@@ -118,21 +123,28 @@ func _suelta(j: Jugador) -> void:
 	var rayos := RayosNimbo.de(j.get_parent())
 	j.camara.sacude(0.05 if fuerte() else 0.012, 0.25)
 	if is_instance_valid(_blanco) and _blanco.en_pie():
-		ultimo_fin = _llega(j, a, _blanco, 0, [])
+		ultimo_fin = _llega(j, a, _blanco, 0, [], _ficha)
 	else:
 		ultimo_fin = a + TrazosNimbo.frente(j) * RECTO
-		var q := Barrera.detiene(j.get_tree(), a, ultimo_fin, 0.05, j)
+		var q := Barrera.detiene(j.get_tree(), a, ultimo_fin, 0.05, j, 1.0, _ficha)
 		if q != null:
 			ultimo_fin = q.corta(a, ultimo_fin, 0.05).get("punto", ultimo_fin)
+		_ficha.tramo(a, ultimo_fin, ANCHO)
+		if not _ficha.ahora():
+			ultimo_fin = _ficha.corte
 	_hilo = rayos.rayo(a, ultimo_fin, ANCHO_FUERTE if fuerte() else ANCHO, float(fuerte()), 0.62 if fuerte() else 0.36, RayosNimbo.DURA * (1.35 if fuerte() else 1.0))
 
 
-## El rayo llega a un enemigo, o a la barrera que haya en medio: devuelve donde acaba y prepara el salto siguiente
-func _llega(j: Jugador, a: Vector3, e: Luchador, i: int, dados: Array) -> Vector3:
+## El rayo llega a un enemigo, o a la barrera o el ataque que haya en medio: devuelve donde acaba y prepara el salto siguiente
+func _llega(j: Jugador, a: Vector3, e: Luchador, i: int, dados: Array, ficha: Choque.Ataque) -> Vector3:
 	var b := e.pecho()
-	var q := Barrera.detiene(j.get_tree(), a, b, 0.05, j)
+	var q := Barrera.detiene(j.get_tree(), a, b, 0.05, j, 1.0, ficha)
 	if q != null:
 		return q.corta(a, b, 0.05).get("punto", b)
+	ficha.tramo(a, b, ANCHO)
+	if not ficha.ahora():
+		return ficha.corte
+	ficha.vivo = false
 	var dano: float = DANOS[i] * (2.0 if fuerte() else 1.0)
 	e.recibe(dano, b - a, 4.5 if fuerte() else 1.2)
 	if fuerte():
@@ -158,7 +170,7 @@ func _salta(j: Jugador) -> void:
 		if not is_instance_valid(s["de"]) or not is_instance_valid(s["a"]) or not (s["a"] as Luchador).en_pie():
 			continue
 		var a: Vector3 = (s["de"] as Luchador).pecho()
-		var b := _llega(j, a, s["a"], s["i"], s["dados"])
+		var b := _llega(j, a, s["a"], s["i"], s["dados"], Choque.nuevo(j, "chispazo", Callable(), Choque.RAYO))
 		RayosNimbo.de(j.get_parent()).rayo(a, b, (ANCHO_FUERTE if s["fuerte"] else ANCHO) * (0.9 - 0.12 * s["i"]), float(s["fuerte"]), 0.44 if s["fuerte"] else 0.28)
 
 

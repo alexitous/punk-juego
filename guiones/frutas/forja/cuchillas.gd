@@ -115,8 +115,10 @@ static func _dentro(quien: Luchador, p: Vector3, alcance: float, coseno: float) 
 
 
 ## Un corte a un enemigo. empuja: hacia donde sale; tajo: direccion en que pasa la hoja. false: lo ha parado una barrera
-static func corta(quien: Luchador, e: Luchador, dano: float, empuja: Vector3, fuerza: float, tajo: Vector3, talla := 1.0) -> bool:
-	if Barrera.detiene(quien.get_tree(), quien.pecho(), e.pecho(), 0.0, quien) != null:
+static func corta(quien: Luchador, e: Luchador, dano: float, empuja: Vector3, fuerza: float, tajo: Vector3, talla := 1.0, ficha: Choque.Ataque = null) -> bool:
+	if Barrera.detiene(quien.get_tree(), quien.pecho(), e.pecho(), 0.0, quien, 1.0, ficha) != null:
+		return false
+	if ficha != null and not ficha.ahora():
 		return false
 	e.recibe(dano, empuja, fuerza)
 	var hacia := e.pecho() - quien.pecho()
@@ -142,6 +144,14 @@ static func parte_proyectiles(quien: Luchador, alcance: float, coseno := -1.0) -
 		Raja.abre(quien.get_parent(), p.global_position, p.velocidad.cross(Vector3.UP), 0.55)
 		p.queue_free()
 	return cuantos
+
+
+## La hoja ha podido con otro ataque: si era algo que venia por el aire, se ve partido
+static func parte(otro: Choque.Ataque, punto: Vector3, quien: Luchador) -> bool:
+	if otro.clase == Choque.VUELA:
+		Efectos.chispas(quien.get_parent(), punto, Vector3.UP, CARBON, 6)
+		Raja.abre(quien.get_parent(), punto, (punto - quien.pecho()).cross(Vector3.UP), 0.55)
+	return false
 
 
 ## Mientras corta no se encoge al recibir un golpe: el gesto de dolor le bajaria los brazos

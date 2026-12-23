@@ -17,6 +17,7 @@ const ELEVA := 5.0
 const ALCANCE := 2.3
 const RECARGA_MIN := 2.0
 const RECARGA_MAX := 6.0
+const EN_PIE := 0.20          ## segundos que la columna sigue parando lo que le llegue
 
 var _fase := Fase.QUIETO
 var _t := 0.0                 ## segundos en la fase
@@ -26,6 +27,8 @@ var _puesto := false          ## hay estados suyos en el personaje
 var _v := Vector3.ZERO
 var _vy := 0.0
 var _buzo: TintaBuzo
+var _ficha: Choque.Ataque     ## la columna con que sale
+var _pie := Vector3.ZERO
 
 
 func _init() -> void:
@@ -84,6 +87,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 			if _soltado or _usado >= MAXIMO:
 				_sale(j)
 		Fase.SALTA:
+			if _t < EN_PIE:
+				_ficha.disco(_pie, ALCANCE, COLUMNA)
 			j._modelo.position.y = -1.2 * maxf(0.0, 1.0 - _t / 0.10)
 			Tintero.tizna(j, 1.0 - smoothstep(0.12, 0.45, _t))
 			if (_t > 0.2 and j.is_on_floor()) or _t > 1.2:
@@ -114,11 +119,16 @@ func _sale(j: Jugador) -> void:
 	TintaBorron.deja(j.get_parent(), pie, 1.35, 0.25, 0.8, 0.10)
 	TintaSalpica.lanza(j.get_parent(), pie + Vector3.UP * 0.3, Vector3.UP * 1.6, 7.0, 1.7, 0.9, 1.0, 0.95)
 	Efectos.aro(j.get_parent(), pie + Vector3.UP * 0.02, ALCANCE, Tintero.INDIGO, 0.4, 0.16)
+	_pie = pie
+	_ficha = Choque.nuevo(j, "buceo", Callable(), Choque.GOLPE)
+	_ficha.disco(pie, ALCANCE, COLUMNA)
+	if not _ficha.ahora():   # sale, pero otro ataque se lleva el golpe
+		return
 	for e in Tintero.enemigos(j):
 		var d := e.global_position - pie
 		if Vector2(d.x, d.z).length() > ALCANCE or d.y > COLUMNA or e.intocable:
 			continue
-		if Barrera.detiene(j.get_tree(), pie + Vector3.UP * 0.9, e.pecho(), 0.0, j) == null:
+		if Barrera.detiene(j.get_tree(), pie + Vector3.UP * 0.9, e.pecho(), 0.0, j, 1.0, _ficha) == null:
 			Tintero.hiere(e, DANO, Vector3(d.x, 0.0, d.z), 1.2)
 			e.eleva(ELEVA)
 

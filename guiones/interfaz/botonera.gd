@@ -55,13 +55,13 @@ func caja_selector() -> Rect2:
 
 ## Solo en el entrenamiento: para probar todas las frutas con el mismo personaje
 func caja_fruta() -> Rect2:
-	return Rect2(24.0, 88.0, 214.0, 46.0)
+	return Rect2(24.0, 88.0, 246.0, 46.0)
 
 
 ## Lugar de cada fruta en la lista, en dos columnas debajo del boton
 func caja_opcion(i: int) -> Rect2:
 	var q := caja_fruta()
-	return Rect2(q.position + Vector2((i % 2) * 226.0, 58.0 + floorf(i / 2.0) * 56.0), q.size)
+	return Rect2(q.position + Vector2((i % 2) * 258.0, 58.0 + floorf(i / 2.0) * 56.0), q.size)
 
 
 func _que_hay(p: Vector2) -> int:
@@ -210,6 +210,16 @@ func _draw() -> void:
 		_escribe(letra, Vector2(size.x * 0.5, size.y * 0.30), _aviso, 26, Color(TINTA, minf(1.0, _aviso_t * 2.5)))
 
 
+## Ranking de una fruta: su numero del 1 al 10 en una chapa redonda. Tambien va encima de los bots
+static func chapa(lienzo: CanvasItem, letra: Font, c: Vector2, r: float, id: String, a := 1.0) -> void:
+	lienzo.draw_circle(c, r, Color(TINTA, a))
+	lienzo.draw_circle(c, r * 0.84, Color(CREMA, a))
+	var n := str(int(Frutas.PODER[id]))
+	var talla := maxi(8, roundi(r * 1.35))
+	var w := letra.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
+	lienzo.draw_string(letra, c + Vector2(-w * 0.5, talla * 0.36), n, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, Color(TINTA, a))
+
+
 func _escribe(letra: Font, p: Vector2, que: String, talla: int, c: Color) -> void:
 	var w := letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
 	draw_string_outline(letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, 7, Color(CREMA, c.a * 0.9))
@@ -255,7 +265,8 @@ func _dibuja_fruta(letra: Font, quieto: bool) -> void:
 			p.set_border_width_all(6 if Frutas.TODAS[i] == _rep().id_fruta else 4)
 			draw_style_box(p, o)
 			var w := letra.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			draw_string(letra, o.get_center() + Vector2(-w * 0.5, 8.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
+			draw_string(letra, o.get_center() + Vector2(-w * 0.5 + 12.0, 8.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
+			chapa(self, letra, Vector2(o.position.x + o.size.y * 0.5, o.get_center().y), o.size.y * 0.31, Frutas.TODAS[i])
 	var q := caja_fruta()
 	var a := 0.45 if quieto else 0.95
 	var s := StyleBoxFlat.new()
@@ -264,7 +275,8 @@ func _dibuja_fruta(letra: Font, quieto: bool) -> void:
 	s.border_color = Color(TINTA, a)
 	s.set_border_width_all(4)
 	draw_style_box(s, q)
-	draw_string(letra, q.position + Vector2(20.0, 31.0), "Fruta: %s" % _rep().nombre_fruta, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(CREMA, a))
+	chapa(self, letra, q.position + Vector2(q.size.y * 0.5, q.size.y * 0.5), q.size.y * 0.33, _rep().id_fruta, a)
+	draw_string(letra, q.position + Vector2(q.size.y * 0.5 + 22.0, 31.0), "Fruta: %s" % _rep().nombre_fruta, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(CREMA, a))
 	# dos flechas en circulo: cambiar
 	var c := q.position + Vector2(q.size.x - 28.0, q.size.y * 0.5)
 	for i in 2:

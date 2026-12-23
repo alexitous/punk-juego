@@ -120,7 +120,7 @@ func _physics_process(dt: float) -> void:
 		_dadas += 1
 		_latido = 1.0
 		var ultima := _dadas == cargadas
-		_ondas.append({"t": 0.0, "ultima": ultima, "heridos": {}})
+		_ondas.append({"t": 0.0, "ultima": ultima, "heridos": {}, "ficha": Choque.nuevo(quien, "campanada", _anula.bind(_dadas - 1))})
 		(quien as Jugador).camara.sacude(0.07 if ultima else 0.035, 0.35)
 		campana.emit(_dadas)
 	for o in _ondas:
@@ -135,15 +135,25 @@ static func _frente(t: float) -> float:
 	return RADIO * (1.0 - (1.0 - k) * (1.0 - k))
 
 
+## A esa onda la ha roto otro ataque; las que falten suenan igual
+func _anula(_punto: Vector3, _por: Choque.Ataque, cual: int) -> void:
+	_ondas[cual]["t"] = BARRE * 1.2
+
+
 func _barre(o: Dictionary) -> void:
 	if o["t"] > BARRE + 0.05:
 		return
+	var ficha: Choque.Ataque = o["ficha"]
+	if o["t"] <= BARRE:
+		ficha.disco(global_position, _frente(o["t"]))
 	for e in PenduloPiezas.rivales(quien, global_position, minf(_frente(o["t"]) + 0.2, RADIO)):
 		if o["heridos"].has(e) or e.global_position.y > global_position.y + 1.2:
 			continue
 		o["heridos"][e] = true
-		if Barrera.detiene(get_tree(), global_position + Vector3.UP * 0.6, e.pecho(), 0.0, quien) != null:
+		if Barrera.detiene(get_tree(), global_position + Vector3.UP * 0.6, e.pecho(), 0.0, quien, 1.0, ficha) != null:
 			continue
+		if not ficha.ahora():
+			return
 		var d := e.global_position - global_position
 		e.recibe(DANO, d, EMPUJE if o["ultima"] else 0.0)
 		e.aturde(ATURDE)

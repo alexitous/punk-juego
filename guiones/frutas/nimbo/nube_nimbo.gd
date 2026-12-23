@@ -34,6 +34,7 @@ var _busca := 0.0
 var _forma := 0.0
 var _destello := 0.0
 var _hay := 0.0
+var _ficha: Choque.Ataque     ## la del rayo que esta a punto de caer
 var _nube: MeshInstance3D
 var _lluvia: MeshInstance3D
 var _charco: MeshInstance3D
@@ -130,6 +131,10 @@ func _physics_process(dt: float) -> void:
 				var meta := presa.global_position + Vector3.UP * ALTURA
 				global_position = global_position.move_toward(meta, minf(SIGUE, global_position.distance_to(meta) * 9.0) * dt)
 				_toca -= dt
+				if _toca < AVISA:
+					if _ficha == null:
+						_ficha = Choque.nuevo(quien, "nube", Callable(), Choque.RAYO)
+					_ficha.tramo(global_position, presa.pecho(), 0.2)
 				if _toca <= 0.0:
 					_toca += CADA
 					_rayo()
@@ -163,10 +168,16 @@ func _rayo() -> void:
 	var a := global_position + Vector3.UP * 0.05
 	var b := presa.pecho()
 	var luces := RayosNimbo.de(get_parent())
-	var q := Barrera.detiene(get_tree(), a, b, 0.05, quien)
+	var ficha := _ficha
+	_ficha = null
+	var q := Barrera.detiene(get_tree(), a, b, 0.05, quien, 1.0, ficha)
 	if q != null:
 		luces.rayo(a, q.corta(a, b, 0.05).get("punto", b), 0.20, 0.0, 0.40, 0.20)
 		return
+	if not ficha.ahora():
+		luces.rayo(a, ficha.corte, 0.20, 0.0, 0.40, 0.20)
+		return
+	ficha.vivo = false
 	# cae por delante del cuerpo, para que se vea entero
 	var ojo := TrazosNimbo.llano(quien.camara.lente.global_position - b).normalized()
 	luces.rayo(a, b + ojo * 0.30 + Vector3.DOWN * 0.15, 0.22, 0.0, 0.46, 0.20)

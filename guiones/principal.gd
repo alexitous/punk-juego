@@ -8,6 +8,7 @@ var calidad := Calidad.new()
 var botonera := Botonera.new()
 var marcador := Marcador.new()
 var seleccion := Seleccion.new()
+var choque := Choque.new()
 var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas y con ?entrena=1
 var bots: Array[Bot] = []
 var _empezado := false    ## el jugador ya ha tocado algo
@@ -44,6 +45,8 @@ func _ready() -> void:
 	camara.objetivo = jugador
 	add_child(jugador)
 	add_child(camara)
+	choque.jugador = jugador
+	add_child(choque)
 	# empieza de frente a la camara para que se vea el personaje
 	jugador.rumbo = 0.35
 	jugador.rotation.y = 0.35
@@ -233,6 +236,7 @@ func _precalienta() -> void:
 	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
+	Choque.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:

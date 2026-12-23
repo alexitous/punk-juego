@@ -44,6 +44,10 @@ func devuelve(nuevo: Luchador, hacia: Vector3) -> void:
 	_endereza()
 
 
+func _hace_ficha() -> Choque.Ataque:
+	return Choque.nuevo(de, "vaina", _anula)
+
+
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(de):
 		queue_free()
@@ -52,15 +56,21 @@ func _physics_process(dt: float) -> void:
 	_edad += dt
 	var a := global_position
 	var b := a + velocidad * dt
-	if Barrera.detiene(get_tree(), a, b, GRUESA, de) != null:
+	if ficha == null:
+		ficha = _hace_ficha()
+	if Barrera.detiene(get_tree(), a, b, GRUESA, de, 1.0, ficha) != null:
 		rompe()
 		return
+	ficha.tramo(a, b, GRUESA)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e == de or e.bando == de.bando or not e.en_pie():
 			continue
 		var eje := Vector3(e.global_position.x, clampf(b.y, e.global_position.y + 0.2, e.global_position.y + e.alto - 0.1), e.global_position.z)
 		if eje.distance_to(b) < e.radio + GRUESA:
+			if not ficha.ahora():
+				return
+			ficha.vivo = false
 			e.recibe(dano, velocidad, 0.9)
 			Efectos.chispas(get_parent(), b, -velocidad.normalized(), ZarzaMalla.FLOR, 7)
 			queue_free()

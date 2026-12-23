@@ -16,6 +16,7 @@ const EMPUJE := 8.0
 const ESTORBA := 0.9           ## radio del obstaculo
 const DURA := 6.0
 const AGRIETA := 1.1           ## segundos finales en que se raja
+const ASOMA := 0.18            ## segundos antes de clavarse en que ya choca con otros ataques
 const ESTALLA := 16.0
 const RADIO_ESTALLA := 3.5
 
@@ -31,6 +32,7 @@ var _raja: GeodaRaja
 var _luz := 0.0
 var _heridas := 0.0            ## rajas que le han hecho los ataques parados
 var _clarea := 0.0
+var _ficha: Choque.Ataque      ## mientras cae. Clavado ya no es un ataque: es una barrera
 static var _malla: ArrayMesh
 static var _disco: PlaneMesh
 
@@ -40,6 +42,7 @@ static func lanza(quien: Jugador, donde: Vector3) -> GeodaMenhir:
 	g.duenno = quien
 	g.position = Vector3(donde.x, 0.0, donde.z)
 	g._monta()
+	g._ficha = Choque.nuevo(quien, "menhir", g._anula)
 	quien.get_parent().add_child(g)
 	return g
 
@@ -136,18 +139,26 @@ func _physics_process(dt: float) -> void:
 			var u := clampf(_t / TARDA, 0.0, 1.0)
 			_y = DESDE * (1.0 - u * u)
 			# una barrera en el camino lo rompe en el aire
-			var q := Barrera.detiene(get_tree(), global_position + Vector3.UP * (antes + 0.3), global_position + Vector3.UP * maxf(0.0, _y - 0.4), 0.35, duenno)
+			var q := Barrera.detiene(get_tree(), global_position + Vector3.UP * (antes + 0.3), global_position + Vector3.UP * maxf(0.0, _y - 0.4), 0.35, duenno, 1.0, _ficha)
 			if q != null:
-				_y = maxf(_y, 1.5)
-				_rompe(3.0, false)
+				_anula(global_position, null)
 				return
-			if u >= 1.0:
+			if _t > TARDA - ASOMA:
+				_ficha.disco(global_position, RADIO, 2.6)
+			if u >= 1.0 and _ficha.ahora():
+				_ficha.vivo = false
 				_clava()
 		Fase.CLAVADO:
 			aparta()
 			_corta_el_paso(dt)
 			if _t > TARDA + DURA:
 				_rompe(1.4, true)
+
+
+## Una barrera o un ataque mas fuerte lo rompe en el aire
+func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
+	_y = maxf(_y, 1.5)
+	_rompe(3.0, false)
 
 
 ## aparta() se salta al duenno: a el tambien le estorba
@@ -194,6 +205,8 @@ func _clava() -> void:
 func estalla() -> void:
 	if fase != Fase.CLAVADO:
 		return
+	var ficha := Choque.nuevo(duenno, "menhir", Callable(), Choque.GOLPE)
+	ficha.disco(global_position, RADIO_ESTALLA, 2.6)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e.bando == duenno.bando or not e.en_pie():
@@ -202,6 +215,8 @@ func estalla() -> void:
 		d.y = 0.0
 		if d.length() > RADIO_ESTALLA or Barrera.detiene(get_tree(), global_position + Vector3.UP * 1.0, e.pecho(), 0.0, duenno) != null:
 			continue
+		if not ficha.ahora():
+			break
 		e.recibe(ESTALLA, d if d.length() > 0.05 else Vector3.BACK, 6.0)
 	Efectos.aro(get_parent(), global_position, RADIO_ESTALLA, GeodaCristal.COLOR_MAGENTA, 0.42, 0.26)
 	(duenno as Jugador).camara.sacude(0.12, 0.45)

@@ -22,6 +22,13 @@ func pulsa(quien: Luchador) -> void:
 	_t = 0.0
 	(quien as Jugador).postura(true, ALEJA, "apunta")
 	prisma = GeodaPrisma.crea(quien as Jugador)
+	prisma.ficha = Choque.nuevo(quien, "prisma", _anula.bind(quien))
+
+
+## Un ataque mas fuerte parte el rayo: se apaga y empieza la recarga
+func _anula(_punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	if activa:
+		_acaba(j)
 
 
 func suelta(quien: Luchador) -> void:

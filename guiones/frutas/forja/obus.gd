@@ -15,6 +15,7 @@ static var _malla: Mesh
 var de: Luchador
 var destino := Vector3.ZERO
 var aro: Aro
+var ficha: Choque.Ataque
 
 var _t := 0.0
 var _origen := Vector3.ZERO
@@ -39,6 +40,7 @@ static func lanza(padre: Node, quien: Luchador, a: Vector3, aro_: Aro) -> Obus:
 	o._origen = a
 	o._salida = tiro(a, o.destino)
 	o.position = a
+	o.ficha = Choque.nuevo(quien, "bombarda", o._anula)
 	padre.add_child(o)
 	return o
 
@@ -64,12 +66,13 @@ func _physics_process(dt: float) -> void:
 	var a := _sitio(_t)
 	_t = minf(_t + dt, VUELO)
 	var b := _sitio(_t)
-	var q := Barrera.detiene(get_tree(), a, b, RADIO, de, 1.8)
+	var q := Barrera.detiene(get_tree(), a, b, RADIO, de, 1.8, ficha)
 	if q != null:
 		var c := q.corta(a, b, RADIO)
 		_explota((c.get("punto", a) as Vector3) + (c.get("normal", Vector3.UP) as Vector3) * 0.25)
 		return
 	position = b
+	ficha.tramo(a, b, RADIO + 0.12)
 	_bola.scale = Vector3.ONE * lerpf(0.7, 1.0, clampf(_t / 0.15, 0.0, 1.0))
 	_bola.rotation = Vector3(0.0, atan2(_salida.x, _salida.z), 0.0)
 	_bola.rotate_object_local(Vector3.RIGHT, _t * 9.0)
@@ -78,13 +81,27 @@ func _physics_process(dt: float) -> void:
 	while _sopla > HUMO:
 		_sopla -= HUMO
 		_estela.bocanada(a.lerp(b, randf()), (b - a) / dt * 0.05 + Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3), randf_range(-0.3, 0.3)), randf_range(0.16, 0.26), randf_range(0.40, 0.68), 0.22)
-	if _t >= VUELO:
+	if _t >= VUELO and ficha.ahora():
+		ficha.vivo = false
 		_explota(destino)
 
 
 func _process(_dt: float) -> void:
 	_chispa.scale = Vector3.ONE * randf_range(0.14, 0.24)
 	_chispa.rotation.y = randf() * TAU
+
+
+## Ha perdido contra otro ataque: se parte en el aire y no llega a explotar
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	set_physics_process(false)
+	Efectos.humo(get_parent(), punto, Color(0.44, 0.40, 0.43), 9, 0.30, 3.2, 0.6)
+	var r := Remaches.crea(get_parent(), punto, 0, 9)
+	for i in 9:
+		r.trozo(punto, Vector3(randf_range(-4.0, 4.0), randf_range(1.5, 5.0), randf_range(-4.0, 4.0)), randf_range(0.06, 0.12), randf_range(0.7, 1.0))
+	r.acaba()
+	_estela.acaba()
+	aro.borra()
+	queue_free()
 
 
 func _explota(donde: Vector3) -> void:

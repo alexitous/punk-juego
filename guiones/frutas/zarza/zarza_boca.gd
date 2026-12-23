@@ -20,6 +20,7 @@ const TALLO := 1.12              ## metros hasta las valvas...
 const VALVA := 1.86              ## ...y lo que miden; con los dientes llega a 3,2
 const ABIERTA := 64.0            ## grados de cada valva
 const LLENA := 9.0               ## con alguien dentro no cierra del todo
+const ASOMA := 0.18              ## segundos antes de salir en que ya choca con otros ataques
 
 static var _valva: ArrayMesh
 static var _tronco: ArrayMesh
@@ -41,6 +42,7 @@ var _valvas: Array[ZarzaPlanta] = []
 var _tallo: ZarzaPlanta
 var _raices: ZarzaPlanta
 var _suelo: ZarzaSuelo
+var _ficha: Choque.Ataque
 
 
 ## Media boca: concha con el hueco hacia +Z, la bisagra en el eje X y dientes de espina que se cruzan con los de enfrente
@@ -149,6 +151,7 @@ static func raigones() -> ArrayMesh:
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	hacia = hacia.rotated(Vector3.UP, deg_to_rad(LADEA) * (1.0 if randf() < 0.5 else -1.0))
+	_ficha = Choque.nuevo(quien, "fauces", _anula)
 	_suelo = ZarzaSuelo.crea(6.2, {"tierra": 1.25, "hueco": 0.72, "radio": 2.7, "ramas": 11.0, "gordo": 0.30}, 0.0)
 	add_child(_suelo)
 	add_child(_cabeza)
@@ -187,11 +190,14 @@ func _physics_process(dt: float) -> void:
 	if _una_vez("cruje2", AVISA * 0.6):
 		_sacude(0.030, 0.4)
 		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.1, tierra, 7, 0.24, 3.4, 0.6)
-	if _una_vez("sale", AVISA):
+	if _t >= AVISA - ASOMA and _t < MUERDE and not parada:
+		_ficha.disco(global_position, RADIO, 2.6)
+	if _una_vez("sale", AVISA) and not parada and _ficha.ahora():
 		_brota()
 	if parada:
 		return
-	if _una_vez("muerde", MUERDE):
+	if _una_vez("muerde", MUERDE) and _ficha.ahora():
+		_ficha.vivo = false
 		_muerde()
 	if _escupe_t > 0.0 and _una_vez("escupe", _escupe_t):
 		_suelta(true)
@@ -199,10 +205,17 @@ func _physics_process(dt: float) -> void:
 		_lleva()
 
 
+## Un ataque mas fuerte no la deja cerrarse: suelta lo que tuviera y se hunde
+func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
+	parada = true
+	_suelta(false)
+	_acaba_t = _t + 0.25
+
+
 ## Lo que haya encima cuando sale se queda en la boca
 func _brota() -> void:
 	var arbol := get_tree()
-	if Barrera.detiene(arbol, global_position + Vector3.UP * 3.0, global_position + Vector3.UP * 0.3, 0.1, quien) != null:
+	if Barrera.detiene(arbol, global_position + Vector3.UP * 3.0, global_position + Vector3.UP * 0.3, 0.1, quien, 1.0, _ficha) != null:
 		parada = true
 		_acaba_t = _t + 0.25
 		return
@@ -229,7 +242,7 @@ func _alcanzados() -> Array[Luchador]:
 		var e := n as Luchador
 		if e.bando == quien.bando or not e.en_pie() or e.intocable or e in presas or _dista(e) > RADIO + e.radio * 0.5 or e.global_position.y > 3.2:
 			continue
-		if Barrera.detiene(get_tree(), global_position + Vector3.UP * 3.0, e.pecho(), 0.05, quien) != null:
+		if Barrera.detiene(get_tree(), global_position + Vector3.UP * 3.0, e.pecho(), 0.05, quien, 1.0, _ficha) != null:
 			continue
 		r.append(e)
 	return r

@@ -28,6 +28,7 @@ var _cola := 0                    ## toques guardados: tres seguidos dan los tre
 var _pausa := 0.0
 var _tocados := {}
 var _parado := false
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -66,7 +67,17 @@ func _empieza(j: Jugador, i: int) -> void:
 		var d := b.global_position - j.global_position
 		j._encarar = atan2(d.x, d.z)
 	liana.golpea(GOLPES[i])
+	_ficha = Choque.nuevo(j, "latigo", _anula.bind(j), Choque.GOLPE)
 	ZarzaGesto.lanza(j, GOLPES[i]["toma"])
+
+
+## Otro ataque ha parado la liana: ya no da a nadie mas
+func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	_parado = true
+	_tocados["suelo"] = true
+	if is_instance_valid(liana):
+		liana.tope = maxf(0.4, Vector2(punto.x - j.global_position.x, punto.z - j.global_position.z).length() - 0.3)
+	Choque.recula(j, punto)
 
 
 func sigue(quien: Luchador, dt: float) -> void:
@@ -81,6 +92,12 @@ func sigue(quien: Luchador, dt: float) -> void:
 	var j := quien as Jugador
 	var g := GOLPES[_paso]
 	_t += dt
+	if _t >= float(g["sale"]) - 0.03 and _t <= float(g["sale"]) + float(g["dura"]) + float(g["retraso"]) and not _parado:
+		if g["cae"]:
+			_ficha.tramo(j.global_position + j.global_basis.z * 0.6, j.global_position + j.global_basis.z * float(g["alcance"]), ANCHO)
+			_ficha.alto = j.global_position.y + 2.2
+		else:
+			_ficha.arco(j.global_position, j.global_basis.z, g["alcance"], cos(deg_to_rad(ARCO * 0.5)))
 	if g["cae"]:
 		_cae(j, g)
 	else:
@@ -169,7 +186,7 @@ static func reguero() -> ArrayMesh:
 
 
 func _hiere(j: Jugador, e: Luchador, g: Dictionary, hacia: Vector3) -> void:
-	if tapado(j.get_tree(), j.pecho(), e.pecho(), j):
+	if tapado(j.get_tree(), j.pecho(), e.pecho(), j) or not _ficha.ahora():
 		return
 	e.recibe(g["dano"], hacia, g["empuje"])
 	var d := (e.global_position - j.global_position).normalized()
@@ -180,7 +197,7 @@ func _hiere(j: Jugador, e: Luchador, g: Dictionary, hacia: Vector3) -> void:
 func _tropieza(j: Jugador, hacia: Vector3, alcance: float) -> void:
 	var a := j.global_position + Vector3.UP * 1.05
 	var b := a + hacia * alcance
-	var q := Barrera.detiene(j.get_tree(), a, b, 0.05, j)
+	var q := Barrera.detiene(j.get_tree(), a, b, 0.05, j, 1.0, _ficha)
 	if q == null:
 		return
 	_parado = true
@@ -189,11 +206,11 @@ func _tropieza(j: Jugador, hacia: Vector3, alcance: float) -> void:
 	j.camara.sacude(0.03, 0.2)
 
 
-## Hay una barrera ajena entre `a` y `b`? Solo mira: no cuenta como ataque parado
+## Hay una barrera ajena entre `a` y `b`? Solo mira: no cuenta como ataque parado. Las que tambien son ataques no tapan: choca con ellas
 static func tapado(arbol: SceneTree, a: Vector3, b: Vector3, de: Luchador) -> bool:
 	for n in arbol.get_nodes_in_group(Barrera.GRUPO):
 		var q := n as Barrera
-		if q.duenno != de and q.bloquea() and not q.corta(a, b, 0.0).is_empty():
+		if q.duenno != de and q.bloquea() and not q.es_ataque() and not q.corta(a, b, 0.0).is_empty():
 			return true
 	return false
 

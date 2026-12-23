@@ -45,11 +45,11 @@ static func llano(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-## Hay una barrera de otro entre los dos puntos. Solo mira: no cuenta como golpe
+## Hay una barrera de otro entre los dos puntos. Solo mira: no cuenta como golpe. Las que tambien son ataques no tapan: choca con ellas
 static func tapado(quien: Luchador, a: Vector3, b: Vector3, radio := 0.0) -> bool:
 	for n in quien.get_tree().get_nodes_in_group(Barrera.GRUPO):
 		var q := n as Barrera
-		if q.duenno != quien and q.bloquea() and not q.corta(a, b, radio).is_empty():
+		if q.duenno != quien and q.bloquea() and not q.es_ataque() and not q.corta(a, b, radio).is_empty():
 			return true
 	return false
 

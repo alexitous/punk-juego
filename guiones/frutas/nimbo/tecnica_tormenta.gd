@@ -29,6 +29,7 @@ var _t := 0.0
 var _sigue := 0.0
 var _turno := 0
 var _avisos: Array[Dictionary] = []
+var _grande: Choque.Ataque    ## el del final
 
 
 func _init() -> void:
@@ -53,6 +54,7 @@ func suelta(quien: Luchador) -> void:
 		return
 	fase = Fase.CARGA
 	_t = 0.0
+	_grande = Choque.nuevo(quien, "tormenta", _anula.bind(quien), Choque.GOLPE)
 	anillo.carga()
 	MarcasNimbo.de(quien.get_parent()).marca(quien.global_position, FINAL_ALCANZA, FINAL_AVISA, 1.0)
 
@@ -65,10 +67,14 @@ func sigue(quien: Luchador, dt: float) -> void:
 	_t += dt
 	# lo avisado cae, aunque se suelte en medio
 	for k in range(_avisos.size() - 1, -1, -1):
-		_avisos[k]["falta"] -= dt
-		if _avisos[k]["falta"] <= 0.0:
-			_cae(j, _avisos[k]["donde"])
+		var a := _avisos[k]
+		a["falta"] -= dt
+		(a["ficha"] as Choque.Ataque).disco(a["donde"], ANCHO, ALTURA)
+		if a["falta"] <= 0.0:
 			_avisos.remove_at(k)
+			_cae(j, a["donde"], a["ficha"])
+			if fase == Fase.REMATE:   # se la han roto
+				break
 	match fase:
 		Fase.MANTIENE:
 			_sigue -= dt
@@ -78,7 +84,9 @@ func sigue(quien: Luchador, dt: float) -> void:
 			if _t >= DURA:
 				suelta(j)
 		Fase.CARGA:
-			if _t >= FINAL_AVISA:
+			_grande.disco(j.global_position, FINAL_ALCANZA, 2.4)
+			if _t >= FINAL_AVISA and _grande.ahora():
+				_grande.vivo = false
 				fase = Fase.REMATE
 				_t = 0.0
 				_remata(j)
@@ -88,6 +96,17 @@ func sigue(quien: Luchador, dt: float) -> void:
 				anillo = null
 				recarga = ESPERA
 				j.en_aire(false)
+
+
+## Un ataque mas fuerte puede con uno de sus rayos: se deshace entera y empieza la recarga
+func _anula(_punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	if not activa or fase == Fase.REMATE:
+		return
+	fase = Fase.REMATE
+	_t = 0.0
+	_avisos.clear()
+	anillo.rompe()
+	j.postura(false)
 
 
 ## Reparte los avisos entre los enemigos de dentro; sin nadie, caen al azar dentro del anillo
@@ -102,21 +121,25 @@ func _avisa(j: Jugador) -> void:
 		p = e.global_position + TrazosNimbo.llano(e.velocity) * AVISA * 0.6
 	_turno += 1
 	p.y = 0.0
-	_avisos.append({"falta": AVISA, "donde": p})
+	_avisos.append({"falta": AVISA, "donde": p, "ficha": Choque.nuevo(j, "tormenta", _anula.bind(j), Choque.RAYO)})
 	MarcasNimbo.de(j.get_parent()).marca(p, ALCANZA, AVISA, 0.6)
 
 
-func _cae(j: Jugador, p: Vector3) -> void:
+func _cae(j: Jugador, p: Vector3, ficha: Choque.Ataque) -> void:
 	caidos += 1
 	var a := anillo.boca(p, randf_range(-0.25, 0.25))
 	var b := p + Vector3.UP * 0.05
 	var luces := RayosNimbo.de(j.get_parent())
 	anillo.relampago(a)
 	j.camara.sacude(0.022, 0.25)
-	var q := Barrera.detiene(j.get_tree(), a, b, 0.1, j)
+	var q := Barrera.detiene(j.get_tree(), a, b, 0.1, j, 1.0, ficha)
 	if q != null:
 		luces.rayo(a, q.corta(a, b, 0.1).get("punto", b), ANCHO, 0.0, 0.8, 0.22)
 		return
+	if not ficha.ahora():
+		luces.rayo(a, ficha.corte, ANCHO, 0.0, 0.8, 0.22)
+		return
+	ficha.vivo = false
 	luces.rayo(a, b, ANCHO, 0.0, 0.85, 0.22)
 	for e in TrazosNimbo.cerca(j, p, ALCANZA):
 		if not TrazosNimbo.tapado(j, a, e.pecho()):
@@ -131,7 +154,7 @@ func _remata(j: Jugador) -> void:
 	Efectos.chispas(mundo, p + Vector3.UP * 0.4, Vector3.UP, RayosNimbo.AMARILLO, 16)
 	j.camara.sacude(0.13, 0.5)
 	for e in TrazosNimbo.cerca(j, p, FINAL_ALCANZA):
-		if Barrera.detiene(j.get_tree(), j.pecho(), e.pecho(), 0.0, j) == null:
+		if Barrera.detiene(j.get_tree(), j.pecho(), e.pecho(), 0.0, j, 1.0, _grande) == null:
 			e.recibe(FINAL_DANO, TrazosNimbo.llano(e.global_position - p), FINAL_FUERZA)
 	anillo.rompe()
 	j.postura(false)

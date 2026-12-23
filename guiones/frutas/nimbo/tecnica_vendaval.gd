@@ -16,6 +16,7 @@ var devueltos := 0
 var _t := 0.0
 var _toca := 0.0
 var _angulo := NAN
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -31,6 +32,22 @@ func pulsa(quien: Luchador) -> void:
 	_mira(j)
 	j.postura(true, 1.5, "guardia")
 	viento = VientoNimbo.crea(j, ALCANCE)
+	_ficha = Choque.nuevo(j, "vendaval", _anula.bind(j))
+	_ficha.vence = _vence.bind(j)
+
+
+## Un ataque mas fuerte atraviesa el viento y lo deshace
+func _anula(_punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	suelta(j)
+
+
+## Los proyectiles con los que puede no se rompen: se los devuelve
+func _vence(otro: Choque.Ataque, _punto: Vector3, j: Jugador) -> bool:
+	var p := otro.pierde.get_object() as Proyectil
+	if p == null or not is_instance_valid(p.de):
+		return false
+	_devuelve(j, p)
+	return true
 
 
 func suelta(quien: Luchador) -> void:
@@ -61,6 +78,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 	_toca -= dt
 	_mira(j)
 	var f := TrazosNimbo.frente(j)
+	_ficha.arco(j.global_position, f, ALCANCE, cos(deg_to_rad(MEDIO_CONO)))
 	var golpea := _toca <= 0.0
 	if golpea:
 		_toca += CADA
@@ -73,10 +91,12 @@ func sigue(quien: Luchador, dt: float) -> void:
 		var v := dir * lerpf(CERCA, LEJOS, d.length() / ALCANCE) * e.aplomo
 		e.empuje = e.empuje.move_toward(v, 60.0 * dt)
 		if golpea:
+			if not _ficha.ahora():
+				return
 			e.recibe(DANO, dir, 0.0)
 	if golpea:   # el viento tambien choca contra las barreras
-		Barrera.detiene(j.get_tree(), j.pecho() + f * 0.3, j.pecho() + f * ALCANCE, 0.1, j, 0.4)
-	for n in j.get_tree().get_nodes_in_group(Proyectil.GRUPO):
+		Barrera.detiene(j.get_tree(), j.pecho() + f * 0.3, j.pecho() + f * ALCANCE, 0.1, j, 0.4, _ficha)
+	for n in j.get_tree().get_nodes_in_group(Proyectil.GRUPO) if not Choque.activo else []:
 		var p := n as Proyectil
 		if not is_instance_valid(p.de) or p.de.bando == j.bando:
 			continue

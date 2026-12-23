@@ -20,6 +20,7 @@ var quien: Jugador
 var blanco: Luchador
 var golpeados := 0             ## enemigos a los que alcanza ahora mismo
 var alcance := 0.0             ## largo del rayo principal
+var ficha: Choque.Ataque       ## la del rayo principal
 
 var _t := 0.0
 var _tico := 0.0
@@ -136,7 +137,7 @@ func _tapa(a: Vector3, b: Vector3, grueso: float) -> Array:
 	var mejor := []
 	for n in get_tree().get_nodes_in_group(Barrera.GRUPO):
 		var q := n as Barrera
-		if q.duenno == quien or not q.bloquea():
+		if q.duenno == quien or not q.bloquea() or q.es_ataque():
 			continue
 		var c := q.corta(a, b, grueso)
 		if not c.is_empty() and (mejor.is_empty() or a.distance_to(c["punto"]) < a.distance_to(mejor[0])):
@@ -176,6 +177,10 @@ func _traza(a: Vector3, pega: bool) -> void:
 	if not tapa.is_empty():
 		b = tapa[0]
 	var c := _choca(cuerpo, b, GRUESO)
+	if ficha != null:
+		ficha.tramo(cuerpo, b if c.is_empty() else cuerpo + _dir * maxf(DENTRO, c[0]), GRUESO)
+		if pega and not ficha.ahora():
+			return
 	if c.is_empty():
 		_tramos.append([a, b, GRUESO, tapa.is_empty()])
 		if pega and not tapa.is_empty():

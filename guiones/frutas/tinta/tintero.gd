@@ -164,11 +164,11 @@ static func desgasta(e: Luchador, dano: float) -> void:
 		e.marcador.texto(e.global_position + Vector3.UP * (e.alto + 0.15), "-%d" % roundi(quita), Color(0.36, 0.32, 0.74))
 
 
-## Hay una barrera de otro entre los dos puntos. Solo mira: no cuenta como golpe parado
+## Hay una barrera de otro entre los dos puntos. Solo mira: no cuenta como golpe parado. Las que tambien son ataques no tapan: choca con ellas
 static func tapado(quien: Luchador, a: Vector3, b: Vector3) -> bool:
 	for n in quien.get_tree().get_nodes_in_group(Barrera.GRUPO):
 		var q := n as Barrera
-		if q.duenno != quien and q.bloquea() and not q.corta(a, b, 0.0).is_empty():
+		if q.duenno != quien and q.bloquea() and not q.es_ataque() and not q.corta(a, b, 0.0).is_empty():
 			return true
 	return false
 

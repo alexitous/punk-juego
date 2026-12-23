@@ -56,6 +56,7 @@ var preso: Luchador            ## el que trae, hasta que se le pasa el aturdimie
 var arma: Node3D
 var punta: MeshInstance3D
 var cadena: Cadena
+var ficha: Choque.Ataque       ## solo mientras va de ida
 var boca := Vector3.ZERO       ## el borde del canon, donde se ha dibujado
 
 var _t := 0.0                  ## segundos en esta fase
@@ -247,6 +248,7 @@ func _dispara() -> void:
 	_ojo = _ahora
 	_dir = (_mira - _ahora).normalized()
 	_calor = 0.8
+	ficha = Choque.nuevo(quien, "arpon", _anula)
 	_cargada.visible = false
 	punta.visible = true
 	_culatazo = true
@@ -297,7 +299,7 @@ func _choca(a: Vector3, b: Vector3) -> bool:
 			# donde entra, no donde pasa mas cerca
 			hasta = c[0] - dir * minf(sqrt(tope * tope - hueco * hueco), a.distance_to(c[0]))
 			dado = e
-	var q := Barrera.detiene(get_tree(), a, hasta, RADIO, quien)
+	var q := Barrera.detiene(get_tree(), a, hasta, RADIO, quien, 1.0, ficha)
 	if q != null:
 		var c := q.corta(a, hasta, RADIO)
 		_rebota(c.get("punto", hasta), c.get("normal", -dir))
@@ -307,10 +309,19 @@ func _choca(a: Vector3, b: Vector3) -> bool:
 	if not pared.is_empty():
 		_rebota(pared["position"], pared["normal"])
 		return true
+	ficha.tramo(a, hasta, RADIO + 0.06)
 	if dado != null:
-		_clava(dado, hasta)
+		if ficha.ahora():
+			ficha.vivo = false
+			_clava(dado, hasta)
 		return true
 	return false
+
+
+## Ha perdido contra otro ataque: rebota en el, como en una barrera
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	if fase == Fase.VUELA:
+		_rebota(punto, -_dir)
 
 
 func _rebota(donde: Vector3, normal: Vector3) -> void:

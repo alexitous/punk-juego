@@ -27,6 +27,7 @@ var _fuerza := 0.0
 var _edad := 0.0
 var _fin := -1.0
 var _tocados: Array[Luchador] = []
+var _ficha: Choque.Ataque
 
 
 static func hazlo() -> TintaTrazo:
@@ -51,6 +52,7 @@ func lanza(quien_: Luchador, desde: Vector3, dir: Vector3, ancho: float, dano: f
 	_fin = -1.0
 	recorrido = 0.0
 	_tocados.clear()
+	_ficha = Choque.nuevo(quien, "trazo", _anula)
 	scale = Vector3.ONE * (_medio / MEDIO)
 	rotation = Vector3(0.0, atan2(dir.x, dir.z), 0.0)
 	global_position = desde + dir * 0.35
@@ -83,14 +85,25 @@ func _physics_process(dt: float) -> void:
 	var lateral := _dir.cross(Vector3.UP)
 	for x: float in [0.0, -0.7, 0.7]:
 		var a := _origen + lateral * _medio * x + _dir * antes
-		if Barrera.detiene(get_tree(), a, a + _dir * (recorrido - antes), 0.12, quien) != null:
-			TintaSalpica.lanza(get_parent(), _origen + _dir * recorrido, -_dir + Vector3.UP * 0.5, 4.2, 1.1, 0.9)
-			_fin = SECA * 0.35
+		if Barrera.detiene(get_tree(), a, a + _dir * (recorrido - antes), 0.12, quien, 1.0, _ficha) != null:
+			_revienta()
 			return
 	global_position = _origen + _dir * recorrido
+	_ficha.frente(_origen + _dir * antes, global_position, lateral * _medio * 0.85, 0.25, 0.8)
 	_hiere(antes, lateral)
 	if recorrido >= VUELA:
 		_fin = 0.0
+
+
+func _revienta() -> void:
+	TintaSalpica.lanza(get_parent(), _origen + _dir * recorrido, -_dir + Vector3.UP * 0.5, 4.2, 1.1, 0.9)
+	_fin = SECA * 0.35
+
+
+## Ha perdido contra otro ataque
+func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
+	if not libre and _fin < 0.0:
+		_revienta()
 
 
 func _hiere(antes: float, lateral: Vector3) -> void:
@@ -106,6 +119,8 @@ func _hiere(antes: float, lateral: Vector3) -> void:
 		var z := d.dot(_dir) + 0.56 * talla * minf(1.0, x * x / (_medio * _medio))
 		if z < antes - e.radio or z > recorrido + e.radio:
 			continue
+		if not _ficha.ahora():
+			return
 		_tocados.append(e)
 		Tintero.hiere(e, _dano, _dir, _fuerza)
 		var donde := Vector3(e.global_position.x, clampf(_origen.y, e.global_position.y + 0.3, e.global_position.y + e.alto), e.global_position.z)

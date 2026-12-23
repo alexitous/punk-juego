@@ -9,6 +9,7 @@ var de: Luchador
 var velocidad := Vector3.ZERO
 var dano := 9.0
 var tempo := 1.0            ## velocidad de su tiempo, como en Luchador
+var ficha: Choque.Ataque    ## para chocar con otros ataques: su poder se fija al salir
 
 var _edad := 0.0
 static var _malla: SphereMesh
@@ -44,6 +45,18 @@ func devuelve(nuevo: Luchador, hacia: Vector3) -> void:
 	de = nuevo
 	velocidad = hacia.normalized() * maxf(13.0, velocidad.length())
 	_edad = 0.0
+	ficha = null
+
+
+## La que le toca la primera vez que se mueve
+func _hace_ficha() -> Choque.Ataque:
+	return Choque.suelto(de, "bola", Choque.SUELTO, _anula)
+
+
+## Ha perdido contra otro ataque
+func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
+	set_physics_process(false)
+	rompe()
 
 
 func _physics_process(dt: float) -> void:
@@ -55,15 +68,21 @@ func _physics_process(dt: float) -> void:
 	velocidad.y -= 3.2 * dt
 	var a := global_position
 	var b := a + velocidad * dt
-	if Barrera.detiene(get_tree(), a, b, RADIO, de) != null:
+	if ficha == null:
+		ficha = _hace_ficha()
+	if Barrera.detiene(get_tree(), a, b, RADIO, de, 1.0, ficha) != null:
 		queue_free()
 		return
+	ficha.tramo(a, b, RADIO)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e == de or e.bando == de.bando or not e.en_pie():
 			continue
 		var eje := Vector3(e.global_position.x, clampf(b.y, e.global_position.y + 0.2, e.global_position.y + e.alto - 0.1), e.global_position.z)
 		if eje.distance_to(b) < e.radio + RADIO:
+			if not ficha.ahora():
+				return
+			ficha.vivo = false
 			e.recibe(dano, velocidad, 2.4)
 			Efectos.chispas(get_parent(), b, -velocidad.normalized(), Color(0.98, 0.55, 0.25), 12)
 			queue_free()

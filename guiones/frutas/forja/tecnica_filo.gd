@@ -38,6 +38,7 @@ var _cola := 0                 ## toques guardados
 var _sin_tocar := 0.0
 var _salido := false
 var _dado := false
+var _ficha: Choque.Ataque
 
 
 func _init() -> void:
@@ -69,6 +70,8 @@ func _empieza(j: Jugador, i: int) -> void:
 	activa = true
 	_salido = false
 	_dado = false
+	_ficha = Choque.nuevo(j, "filo", _anula.bind(j), Choque.GOLPE)
+	_ficha.vence = Cuchillas.parte.bind(j)
 	var d := TAJOS[i]
 	_s = float(d["desde"]) - float(d["ritmo"]) / Engine.physics_ticks_per_second   # la animacion sale un paso despues
 	_arma.giro = camino(j, i)["giro"]
@@ -80,6 +83,12 @@ func _empieza(j: Jugador, i: int) -> void:
 	e.dato = d
 	e.camino = camino(j, i)
 	j.get_parent().add_child(e)
+
+
+## Otro ataque se lo ha llevado: el tajo no llega
+func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
+	_dado = true
+	Choque.recula(j, punto)
 
 
 ## Hacia el enemigo cercano; si no hay, hacia donde diga el joystick
@@ -126,7 +135,9 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if not _salido and _s >= golpe - ADELANTA * float(d["ritmo"]):
 		_salido = true
 		_avanza(j)
-	if _s >= d["estela"][0] and _s <= d["estela"][1]:
+	if _salido and _s <= d["estela"][1]:
+		_ficha.arco(j.global_position, j.global_basis.z, ALCANCE + 0.2, cos(deg_to_rad(ARCO * 0.5)))
+	if not Choque.activo and _s >= d["estela"][0] and _s <= d["estela"][1]:
 		Cuchillas.parte_proyectiles(j, ALCANCE + 0.2, cos(deg_to_rad(ARCO * 0.5)))
 	if not _dado and _s >= golpe:
 		_dado = true
@@ -161,7 +172,7 @@ func _pega(j: Jugador, d: Dictionary) -> void:
 	for e in Cuchillas.al_alcance(j, ALCANCE, cos(deg_to_rad(ARCO * 0.5))):
 		var hacia := e.global_position - j.global_position
 		hacia.y = 0.0
-		Cuchillas.corta(j, e, d["dano"], hacia.normalized() + j.global_basis.x * float(d["lado"]), d["empuje"], tajo, 1.35 if _paso == 2 else 1.0)
+		Cuchillas.corta(j, e, d["dano"], hacia.normalized() + j.global_basis.x * float(d["lado"]), d["empuje"], tajo, 1.35 if _paso == 2 else 1.0, _ficha)
 
 
 func _recoge() -> void:

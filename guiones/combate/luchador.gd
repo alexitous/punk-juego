@@ -29,6 +29,7 @@ var oculto := false            ## los enemigos no lo ven: van a donde lo vieron 
 var tempo := 1.0               ## velocidad de su tiempo: 0.25 a camara lenta, 0 congelado
 var retiene := false           ## guarda el dano en `retenido` en vez de perder vida
 var retenido := 0.0
+var temple := 0                ## de 0 a 10: energia de voluntad con que refuerza los golpes. Con 0 un golpe es corriente y no choca con nada
 var _freno := 1.0
 var _freno_t := 0.0
 

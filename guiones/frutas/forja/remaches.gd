@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ## Los remaches los mueve este guion, que mira contra que dan. Lo demas lo mueve el sombreador desde su velocidad de salida.
 
 const RADIO := 0.05
+const TOPA := 0.13           ## radio con que choca con otros ataques
 const GRUESO := 0.034
 const LARGO := 0.85          ## lo que mide el trazo en vuelo
 const RAPIDEZ := 34.0
@@ -32,6 +33,7 @@ var _hasta := 0.0
 var _cierra := false
 var _pintura := ShaderMaterial.new()
 var _suma := {}              ## luchador -> [dano sin escribir, segundos hasta escribirlo]
+var _fichas: Array[Choque.Ataque] = []    ## una por remache, que se reutiliza: cada uno choca por su cuenta
 
 
 static func crea(padre: Node, cerca: Vector3, balas := 14, sueltas := 48) -> Remaches:
@@ -71,6 +73,9 @@ func dispara(desde: Vector3, boca: Vector3, rumbo: Vector3) -> void:
 	if i < 0:
 		return
 	salidas += 1
+	while _fichas.size() < _balas:
+		_fichas.append(Choque.nuevo(de, "rafaga", _anula.bind(_fichas.size())))
+	_fichas[i].vivo = true
 	_estado[i] = 1
 	_antes[i] = boca
 	_ahora[i] = boca
@@ -141,7 +146,11 @@ func _avanza(i: int, a: Vector3, b: Vector3) -> void:
 		u = a.y / (a.y - b.y)
 		quien = null
 	var fin := a + ab * u
-	var q := Barrera.detiene(get_tree(), a, fin, RADIO, de)
+	var q := Barrera.detiene(get_tree(), a, fin, RADIO, de, 1.0, _fichas[i])
+	if q == null:
+		_fichas[i].tramo(a, fin, TOPA)
+		if quien != null and not _fichas[i].ahora():
+			return
 	if q != null:
 		var c := q.corta(a, fin, RADIO)
 		parados += 1
@@ -194,7 +203,13 @@ func _toca(a: Vector3, ab: Vector3, e: Luchador) -> float:
 	return u if u >= 0.0 and u <= 1.0 and y > 0.0 and y < e.alto else 2.0
 
 
+## Se ha roto contra otro ataque
+func _anula(punto: Vector3, _por: Choque.Ataque, i: int) -> void:
+	_golpe(i, punto, -_rumbo[i])
+
+
 func _golpe(i: int, punto: Vector3, normal: Vector3) -> void:
+	_fichas[i].vivo = false
 	_estado[i] = 2
 	_ahora[i] = punto
 	for k in 5:
