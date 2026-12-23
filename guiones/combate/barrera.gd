@@ -7,6 +7,9 @@ const GRUPO := "barreras"
 var duenno: Luchador          ## quien la crea: a el no le estorba
 var paradas := 0              ## ataques detenidos
 
+var _roce := {}
+var _primero := true
+
 
 func _enter_tree() -> void:
 	add_to_group(GRUPO)
@@ -28,6 +31,32 @@ func corta(_a: Vector3, _b: Vector3, _radio: float) -> Dictionary:
 
 func impacto(_punto: Vector3, _fuerza := 1.0) -> void:
 	paradas += 1
+
+
+## Llamar en cada paso de fisica: saca de la barrera a todos menos a su duenno y a los de `salvo`
+func aparta(salvo: Array[Luchador] = []) -> void:
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if e == duenno or e in salvo:
+			continue
+		var p := expulsa(e.global_position, e.radio)
+		if p.is_equal_approx(e.global_position):
+			continue
+		var fuera := p - e.global_position
+		fuera.y = 0.0
+		fuera = fuera.normalized()
+		e.global_position = p
+		e.apartado(self, fuera, _primero)
+		var ahora := Time.get_ticks_msec()
+		if ahora - int(_roce.get(e, -9999)) > 420:
+			_roce[e] = ahora
+			al_rozar(e, fuera)
+	_primero = false
+
+
+## Un personaje empuja contra la barrera (como mucho cada 0,4 s): para pintar el contacto
+func al_rozar(_e: Luchador, _fuera: Vector3) -> void:
+	pass
 
 
 ## Para un ataque que va de `a` a `b`. Devuelve la barrera que lo detiene, o null

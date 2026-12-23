@@ -1,0 +1,62 @@
+extends Node
+## Base de las pruebas: dedos de verdad, capturas y comprobaciones. Cada prueba hereda de aqui y escribe _corre().
+## pruebas/corre.sh <nombre> [carpeta] [ancho x alto]   (pruebas/prueba_<nombre>.gd)
+
+var juego: Node
+var _dir := "/tmp/punk"
+var _fallos := 0
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var i := a.find("--escenario")
+	if i >= 0 and i + 2 < a.size():
+		_dir = a[i + 2]
+	DirAccess.make_dir_recursive_absolute(_dir)
+	seed(5)
+	RenderingServer.render_loop_enabled = false
+	await _corre()
+	print("RESULTADO ", "TODO BIEN" if _fallos == 0 else "%d FALLOS" % _fallos)
+	get_tree().quit(1 if _fallos else 0)
+
+
+func _corre() -> void:
+	pass
+
+
+func _toca(indice: int, p: Vector2, baja: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = indice
+	e.position = get_window().get_final_transform() * p
+	e.pressed = baja
+	Input.parse_input_event(e)
+
+
+func _mueve(indice: int, de: Vector2, a: Vector2, pasos: int) -> void:
+	for k in range(1, pasos + 1):
+		var e := InputEventScreenDrag.new()
+		e.index = indice
+		e.position = get_window().get_final_transform() * de.lerp(a, float(k) / pasos)
+		e.relative = (a - de) / pasos
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+
+
+func _espera(cuadros: int) -> void:
+	for k in cuadros:
+		await get_tree().process_frame
+
+
+func _foto(nombre: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, nombre])
+	RenderingServer.render_loop_enabled = false
+	print("FOTO ", nombre, " ", JSON.stringify(juego._estado()))
+
+
+func _comprueba(que: String, ok: bool) -> void:
+	print("OK    " if ok else "FALLO ", que)
+	if not ok:
+		_fallos += 1

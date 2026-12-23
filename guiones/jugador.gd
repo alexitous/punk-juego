@@ -14,12 +14,16 @@ var ciclo := {"walk": 1.02, "jog": 4.4, "sprint": 4.5}
 
 var entrada: EntradaTactil
 var camara: CamaraTercera
+var seleccion: Seleccion
 var rapidez := 0.0
 var rumbo := 0.0
 var repertorio := Repertorio.new()
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
+
+## animaciones que se lanzan una vez; "lanza" y "dano" solo mueven de cintura para arriba
+const GESTOS := ["golpe1", "golpe2", "lanza", "salto", "aterriza", "dano"]
 
 var _modelo: Node3D
 var _arbol: AnimationTree
@@ -28,6 +32,8 @@ var _inclina := 0.0
 var _tiempo := 0.0
 var _postura := 0.0
 var _postura_meta := 0.0
+var _aire := 0.0
+var _aire_meta := 0.0
 var _sin_dano := 99.0
 var _encarar := NAN
 var _pinturas: Array[ShaderMaterial] = []
@@ -69,7 +75,7 @@ func _lee_ciclos() -> void:
 func _prepara_animacion() -> void:
 	var repro: AnimationPlayer = _modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	for n in repro.get_animation_list():
-		repro.get_animation(n).loop_mode = Animation.LOOP_NONE if n in ["golpe1", "golpe2", "dano"] else Animation.LOOP_LINEAR
+		repro.get_animation(n).loop_mode = Animation.LOOP_NONE if n in GESTOS else Animation.LOOP_LINEAR
 	# paseo, trote y carrera duran un segundo exacto y empiezan con el mismo pie: se mezclan en fase
 	var marcha := AnimationNodeBlendSpace1D.new()
 	marcha.min_space = 0.0
@@ -106,13 +112,21 @@ func _prepara_animacion() -> void:
 	arbol.connect_node("postura", 0, "mezcla")
 	arbol.connect_node("postura", 1, "guardia")
 	var ultimo := "postura"
-	for n in ["golpe1", "golpe2", "dano"]:
+	# en el aire: el cuerpo entero
+	var vuela := AnimationNodeAnimation.new()
+	vuela.animation = "vuela"
+	arbol.add_node("vuela", vuela)
+	arbol.add_node("aire", AnimationNodeBlend2.new())
+	arbol.connect_node("aire", 0, ultimo)
+	arbol.connect_node("aire", 1, "vuela")
+	ultimo = "aire"
+	for n: String in GESTOS:
 		var a := AnimationNodeAnimation.new()
 		a.animation = n
 		var u := AnimationNodeOneShot.new()
 		u.fadein_time = 0.06
 		u.fadeout_time = 0.18
-		if n == "dano":
+		if n in ["dano", "lanza"]:
 			u.filter_enabled = true
 			for p in brazos:
 				u.set_filter_path(p, true)
@@ -181,6 +195,8 @@ func _physics_process(dt: float) -> void:
 	velocity.x = sin(rumbo) * rapidez + empuje.x
 	velocity.z = cos(rumbo) * rapidez + empuje.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVEDAD * dt
+	if marcha != null:
+		velocity = marcha.mueve(self, velocity, dt)
 	move_and_slide()
 	rotation.y = rumbo
 	_inclina = lerpf(_inclina, clampf(-giro * rapidez * 0.012, -0.22, 0.22), 1.0 - exp(-8.0 * dt))
@@ -195,9 +211,19 @@ func _physics_process(dt: float) -> void:
 
 
 ## Postura de levantar la barrera
-func postura(si: bool) -> void:
+func postura(si: bool, aleja := 2.7) -> void:
 	_postura_meta = 1.0 if si else 0.0
-	camara.aleja = 2.7 if si else 0.0
+	camara.aleja = aleja if si else 0.0
+
+
+## Lanza una animacion de GESTOS
+func gesto(toma: String) -> void:
+	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+## Pose de caida o vuelo de cuerpo entero
+func en_aire(si: bool) -> void:
+	_aire_meta = 1.0 if si else 0.0
 
 
 ## Se vuelve hacia el enemigo en pie mas cercano, si hay alguno a esa distancia
@@ -216,7 +242,7 @@ func encara(hasta: float) -> void:
 
 
 func golpea(toma: String) -> void:
-	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	gesto(toma)
 	empuje += Vector3(sin(_encarar), 0.0, cos(_encarar)) * 2.2
 
 
@@ -225,7 +251,7 @@ func _al_recibir(_cantidad: float) -> void:
 	vida = maxf(1.0, vida)
 	_sin_dano = 0.0
 	_destello = 1.0
-	_arbol.set("parameters/toma_dano/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	gesto("dano")
 
 
 func _process(dt: float) -> void:
@@ -248,6 +274,8 @@ func _anima(dt: float) -> void:
 	_arbol.set("parameters/mezcla/blend_amount", smoothstep(0.05, 0.75, rapidez))
 	_postura = move_toward(_postura, _postura_meta, dt * 9.0)
 	_arbol.set("parameters/postura/blend_amount", smoothstep(0.0, 1.0, _postura))
+	_aire = move_toward(_aire, _aire_meta, dt * 7.0)
+	_arbol.set("parameters/aire/blend_amount", smoothstep(0.0, 1.0, _aire))
 	if _muelles:
 		# brisa suave que mueve las colas aunque este quieto
 		_tiempo += dt
@@ -258,7 +286,7 @@ func _anima(dt: float) -> void:
 func estado() -> Dictionary:
 	var domos := get_tree().get_nodes_in_group(Barrera.GRUPO).filter(func(b: Barrera) -> bool: return b.bloquea())
 	return {
-		"vida": snappedf(vida, 0.1), "modo": repertorio.modo, "domo": domos.size(), "paradas": domos[0].paradas if domos else 0,
+		"vida": snappedf(vida, 0.1), "modo": repertorio.modo, "tecnica": repertorio.en_marcha().id if repertorio.en_marcha() else "", "domo": domos.size(), "paradas": domos[0].paradas if domos else 0,
 		"x": snappedf(global_position.x, 0.01), "z": snappedf(global_position.z, 0.01), "y": snappedf(global_position.y, 0.001),
 		"rapidez": snappedf(rapidez, 0.01), "rumbo": snappedf(rumbo, 0.01), "guinada": snappedf(camara.guinada, 0.01),
 		"mezcla": snappedf(_arbol.get("parameters/mezcla/blend_amount"), 0.01), "ritmo": snappedf(_arbol.get("parameters/ritmo/scale"), 0.01),

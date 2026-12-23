@@ -7,6 +7,7 @@ var entrada := EntradaTactil.new()
 var calidad := Calidad.new()
 var botonera := Botonera.new()
 var marcador := Marcador.new()
+var seleccion := Seleccion.new()
 var enemigos: Array[Enemigo] = []
 
 var _plano: MeshInstance3D
@@ -42,21 +43,22 @@ func _ready() -> void:
 	entrada.camara_arrastrada.connect(camara.arrastra)
 	entrada.pellizco.connect(camara.acerca)
 	botonera.arrastra_camara.connect(camara.arrastra)
+	seleccion.quien = jugador
+	jugador.seleccion = seleccion
+	add_child(seleccion)
+	entrada.toque.connect(seleccion.toca)
 	_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
 	_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
 	_precalienta()
-	if "--prueba" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/prueba.gd"):
-		var p: Node = load("res://pruebas/prueba.gd").new()
-		p.set("juego", self)
-		add_child(p)
-	if "--domo" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/prueba_domo.gd"):
-		var r: Node = load("res://pruebas/prueba_domo.gd").new()
-		r.set("juego", self)
-		add_child(r)
-	if "--estudio" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/estudio.gd"):
-		var q: Node = load("res://pruebas/estudio.gd").new()
-		q.set("juego", self)
-		add_child(q)
+	# pruebas automaticas: -- --escenario <nombre> [carpeta]  carga pruebas/prueba_<nombre>.gd
+	var a := OS.get_cmdline_user_args()
+	for par in [["--prueba", "prueba"], ["--estudio", "estudio"], ["--escenario", ""]]:
+		if par[0] in a:
+			var n: String = par[1] if par[1] != "" else "prueba_" + a[a.find(par[0]) + 1]
+			if ResourceLoader.exists("res://pruebas/%s.gd" % n):
+				var p: Node = load("res://pruebas/%s.gd" % n).new()
+				p.set("juego", self)
+				add_child(p)
 
 
 ## En el navegador el movil puede estar en vertical: cambia la medida de referencia para que el joystick no encoja.
@@ -151,11 +153,8 @@ func _precalienta() -> void:
 	caja.scale = Vector3.ONE * 0.002
 	camara.lente.add_child(caja)
 	caja.position = Vector3(0.0, 0.0, -1.0)
-	var domo := Domo.new()
-	caja.add_child(domo)
-	domo.remove_from_group(Barrera.GRUPO)
-	domo.set_process(false)
-	domo.set_physics_process(false)
+	for t in jugador.repertorio.todas():
+		t.muestra(caja)
 	var bola := Proyectil.new()
 	caja.add_child(bola)
 	bola.set_physics_process(false)
@@ -168,6 +167,8 @@ func _precalienta() -> void:
 func _estado() -> Dictionary:
 	var e := jugador.estado()
 	e["enemigos"] = enemigos.map(func(q: Enemigo) -> Array: return [snappedf(q.vida, 0.1), snappedf(q.global_position.distance_to(jugador.global_position), 0.01)])
+	e["elegido"] = enemigos.find(seleccion.elegido)
+	e["botones"] = range(jugador.repertorio.actuales().size()).map(func(i: int) -> Array: return [botonera.centro(i).x / botonera.size.x, botonera.centro(i).y / botonera.size.y])
 	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
 	e["fps"] = Engine.get_frames_per_second()

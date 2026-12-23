@@ -31,6 +31,14 @@
   "dur": 0.667,
   "avance_ciclo": 4.323
  },
+ "vuela": {
+  "n": 30,
+  "baja": -0.086,
+  "paso": 0.006,
+  "fase_l": 18,
+  "dur": 2.5,
+  "avance_ciclo": -0.007
+ },
  "guardia": {
   "n": 50,
   "baja": -0.012,
@@ -62,5 +70,29 @@
   "fase_l": 0,
   "dur": 0.333,
   "avance_ciclo": 0.005
+ },
+ "lanza": {
+  "n": 16,
+  "baja": -0.015,
+  "paso": 0.001,
+  "fase_l": 0,
+  "dur": 0.5,
+  "avance_ciclo": -0.001
+ },
+ "salto": {
+  "n": 41,
+  "baja": -0.086,
+  "paso": 0.331,
+  "fase_l": 2,
+  "dur": 1.333,
+  "avance_ciclo": 0.026
+ },
+ "aterriza": {
+  "n": 39,
+  "baja": -0.06,
+  "paso": 0.112,
+  "fase_l": 0,
+  "dur": 1.267,
+  "avance_ciclo": -0.05
  }
 }

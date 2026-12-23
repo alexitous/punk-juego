@@ -158,7 +158,9 @@ func _draw() -> void:
 			draw_circle(c, r + 11.0, Color(LIMA, 0.35))
 		draw_circle(c, r, Color(fondo, a * 0.86))
 		draw_arc(c, r, 0.0, TAU, 56, Color(TINTA, a), 5.0, true)
-		_icono(t.id, c, r * 0.62, Color(TINTA if t.activa else CREMA, a))
+		var tono := Color(TINTA if t.activa else CREMA, a)
+		if not t.icono(self, c, r * 0.62, tono):
+			_icono(t.id, c, r * 0.62, tono)
 		if t.recarga > 0.0 and t.espera > 0.0:
 			draw_arc(c, r - 6.0, -PI / 2.0, -PI / 2.0 + TAU * t.recarga / t.espera, 40, Color(CREMA, 0.8), 6.0, true)
 		if not t.lista:

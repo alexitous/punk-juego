@@ -15,8 +15,6 @@ var _edad := 0.0
 var _fin := -1.0
 var _golpes: Array[Vector4] = []   ## direccion del impacto y edad
 var _fuerzas: Array[float] = []
-var _roce := {}
-var _primero := true
 
 
 func _ready() -> void:
@@ -118,25 +116,12 @@ func deshace() -> void:
 
 
 func _physics_process(_dt: float) -> void:
-	if not bloquea():
-		return
-	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
-		var e := n as Luchador
-		if e == duenno:
-			continue
-		var p := expulsa(e.global_position, e.radio)
-		if p.is_equal_approx(e.global_position):
-			continue
-		var fuera := (p - centro())
-		fuera.y = 0.0
-		fuera = fuera.normalized()
-		e.global_position = p
-		e.apartado(self, fuera, _primero)
-		var ahora := Time.get_ticks_msec()
-		if ahora - int(_roce.get(e, -9999)) > 420:
-			_roce[e] = ahora
-			_onda((fuera * RADIO + Vector3.UP * 0.75).normalized(), 0.45)
-	_primero = false
+	if bloquea():
+		aparta()
+
+
+func al_rozar(_e: Luchador, fuera: Vector3) -> void:
+	_onda((fuera * RADIO + Vector3.UP * 0.75).normalized(), 0.45)
 
 
 func _process(dt: float) -> void:

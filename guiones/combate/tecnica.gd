@@ -36,3 +36,18 @@ func sigue(_quien: Luchador, dt: float) -> void:
 ## Multiplica la velocidad del personaje mientras esta activa
 func paso() -> float:
 	return 1.0
+
+
+## Ultima palabra sobre la velocidad del personaje mientras esta activa (volar, embestir, quedarse clavado)
+func mueve(_quien: Luchador, v: Vector3, _dt: float) -> Vector3:
+	return v
+
+
+## Pone en `padre` una copia quieta de sus efectos: se dibujan una vez, diminutos, durante la carga para compilar los sombreadores
+func muestra(_padre: Node3D) -> void:
+	pass
+
+
+## Dibuja su icono en el boton. false: que lo dibuje la botonera segun el id
+func icono(_lienzo: CanvasItem, _c: Vector2, _r: float, _col: Color) -> bool:
+	return false

@@ -4,6 +4,7 @@ extends Control
 
 signal camara_arrastrada(delta: Vector2)
 signal pellizco(factor: float)
+signal toque(p: Vector2)      ## toque corto y sin arrastrar en la zona de la camara
 
 const RADIO := 100.0          ## radio del anillo
 const RADIO_POMO := 44.0
@@ -19,6 +20,7 @@ var _dedo := -1
 var _base := Vector2.ZERO
 var _punta := Vector2.ZERO
 var _camara := {}
+var _toques := {}             ## dedo -> [donde empezo, cuando]
 var _brillo := 0.0
 
 
@@ -48,12 +50,18 @@ func _input(evento: InputEvent) -> void:
 				usado = true
 			else:
 				_camara[evento.index] = p
+				_toques[evento.index] = [p, Time.get_ticks_msec()]
 		elif evento.index == _dedo:
 			_dedo = -1
 			vector = Vector2.ZERO
 			queue_redraw()
 		else:
 			_camara.erase(evento.index)
+			if _toques.has(evento.index):
+				var t: Array = _toques[evento.index]
+				_toques.erase(evento.index)
+				if p.distance_to(t[0]) < 14.0 and Time.get_ticks_msec() - int(t[1]) < 320:
+					toque.emit(p)
 	elif evento is InputEventScreenDrag:
 		var p: Vector2 = make_input_local(evento).position
 		if evento.index == _dedo:

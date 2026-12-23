@@ -1,59 +1,5 @@
-extends Node
-## Comprueba la fruta Panal con toques de verdad: nada atraviesa el domo, dura lo que dura el dedo, se anda con el
-## y no deja lanzar otra cosa.  xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 -- --domo [carpeta]
-
-var juego: Node
-var _dir := "/tmp/domo"
-var _fallos := 0
-
-
-func _ready() -> void:
-	var a := OS.get_cmdline_user_args()
-	var i := a.find("--domo")
-	if i >= 0 and i + 1 < a.size():
-		_dir = a[i + 1]
-	DirAccess.make_dir_recursive_absolute(_dir)
-	seed(5)
-	RenderingServer.render_loop_enabled = false
-	_corre()
-
-
-func _toca(indice: int, p: Vector2, baja: bool) -> void:
-	var e := InputEventScreenTouch.new()
-	e.index = indice
-	e.position = get_window().get_final_transform() * p
-	e.pressed = baja
-	Input.parse_input_event(e)
-
-
-func _mueve(indice: int, de: Vector2, a: Vector2, pasos: int) -> void:
-	for k in range(1, pasos + 1):
-		var e := InputEventScreenDrag.new()
-		e.index = indice
-		e.position = get_window().get_final_transform() * de.lerp(a, float(k) / pasos)
-		e.relative = (a - de) / pasos
-		Input.parse_input_event(e)
-		await get_tree().process_frame
-
-
-func _espera(cuadros: int) -> void:
-	for k in cuadros:
-		await get_tree().process_frame
-
-
-func _foto(nombre: String) -> void:
-	RenderingServer.render_loop_enabled = true
-	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, nombre])
-	RenderingServer.render_loop_enabled = false
-	print("FOTO ", nombre, " ", JSON.stringify(juego._estado()))
-
-
-func _comprueba(que: String, ok: bool) -> void:
-	print("OK    " if ok else "FALLO ", que)
-	if not ok:
-		_fallos += 1
+extends "res://pruebas/base_prueba.gd"
+## Domo: nada lo atraviesa, dura lo que dura el dedo, se anda con el y no deja lanzar otra cosa.
 
 
 func _domo() -> Domo:
@@ -159,5 +105,3 @@ func _corre() -> void:
 			await _foto("10_golpe")
 		await _espera(10)
 	_comprueba("los golpes hacen dano (%.0f de %.0f)" % [peg.vida, peg.vida_maxima], peg.vida < peg.vida_maxima - 10.0)
-	print("RESULTADO ", "TODO BIEN" if _fallos == 0 else "%d FALLOS" % _fallos)
-	get_tree().quit(1 if _fallos else 0)
