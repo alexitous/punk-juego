@@ -1,0 +1,222 @@
+class_name AzarDado
+extends Node3D
+## El dado: rueda por el suelo, rebota en el primero que toca (o al llegar al final), se para en el aire ensennando la cara que ha
+## salido y cae con ella encima del rival: ese es su dano. Se queda clavado un momento, para que se lea, y se hunde.
+
+const DANO := [1.0, 3.0, 5.0, 8.0, 12.0, 18.0]   ## por cara, del uno al seis
+const RAPIDEZ := 15.0
+const ALCANCE := 7.0
+const ANCHO := 0.48          ## radio con el que toca
+const CERCA := 1.15          ## y a quien alcanza al caer
+const SALTA := 0.24          ## segundos: del rebote a pararse en el aire, parado, y cayendo
+const ENSENA := 0.20
+const CAE := 0.09
+const QUEDA := 0.75          ## clavado en el suelo con la cara a la vista
+const HUNDE := 0.22
+const ALTO := 2.35           ## a que altura se para
+
+enum { RUEDA, SUBE, PARADO, BAJA, CLAVADO }
+
+var quien: Luchador
+var salio := 0               ## la cara, de 0 (un punto) a 5 (seis)
+var dir := Vector3.FORWARD
+var ficha: Choque.Ataque
+var _hace := RUEDA
+var _t := 0.0
+var _hecho := 0.0
+var _suelo := Vector3.ZERO   ## por donde va, a ras de suelo
+var _desde := Vector3.ZERO   ## de donde sale cada salto
+var _giro := Quaternion.IDENTITY
+var _base := Basis()         ## como salio de la mano
+var _victima: Luchador
+var _pieza: MultiMeshInstance3D
+
+
+static func lanza(quien_: Luchador, desde: Vector3, dir_: Vector3) -> AzarDado:
+	var d := AzarDado.new()
+	d.quien = quien_
+	d.dir = dir_
+	d.salio = AzarSuerte.saca("dados")
+	d._suelo = Vector3(desde.x, maxf(quien_.global_position.y, 0.0), desde.z)
+	d._base = Basis.from_euler(Vector3(randi() % 4, randi() % 4, randi() % 4) * PI * 0.5)
+	d.ficha = Choque.nuevo(quien_, "dados", d._anula)
+	quien_.get_parent().add_child(d)
+	d._rueda(0.0)
+	d.reset_physics_interpolation()
+	return d
+
+
+func _ready() -> void:
+	_pieza = AzarPiezas.copias(AzarPiezas.dado(), 1, 0.009)
+	add_child(_pieza)
+
+
+func _physics_process(dt: float) -> void:
+	if not is_instance_valid(quien):
+		queue_free()
+		return
+	_t += dt
+	match _hace:
+		RUEDA:
+			_rueda(dt)
+		SUBE:
+			_sube()
+		PARADO, BAJA:
+			_baja()
+		CLAVADO:
+			var k := clampf((_t - QUEDA) / HUNDE, 0.0, 1.0)
+			position = _suelo + Vector3.UP * (0.36 - 1.1 * k * k)
+			_luz(maxf(0.0, 0.6 - _t * 4.0))
+			if k >= 1.0:
+				queue_free()
+
+
+func _luz(cuanto: float) -> void:
+	_pieza.multimesh.set_instance_custom_data(0, Color(0.0, 0.0, cuanto, 0.0))
+
+
+# ---------------------------------------------------------------- rueda
+
+func _rueda(dt: float) -> void:
+	var a := _suelo
+	var b := a + dir * RAPIDEZ * (1.0 - 0.35 * _hecho / ALCANCE) * dt
+	if dt > 0.0:
+		var alto := Vector3.UP * 0.5
+		if Barrera.detiene(get_tree(), a + alto, b + alto, ANCHO, quien, 1.0, ficha) != null or not AzarPiezas.pared(self, a + alto, b + alto + dir * ANCHO).is_empty():
+			_bota(null, a - dir * 0.7)
+			return
+		ficha.tramo(a + alto, b + alto, ANCHO)
+		var e := _toca(a, b)
+		if e != null:
+			if ficha.ahora():
+				_bota(e, b)
+			return
+	_hecho += a.distance_to(b)
+	_suelo = b
+	# rueda sobre sus aristas: un cuarto de vuelta por cada lado recorrido, y el centro sube al pasar por cada canto
+	var vuelta := PI * 0.5 * _hecho / AzarPiezas.LADO_DADO
+	var canto := fposmod(vuelta, PI * 0.5) - PI * 0.25
+	transform = Transform3D(Basis(Vector3.UP.cross(dir).normalized(), vuelta) * _a_escuadra() * _base, _suelo + Vector3.UP * AzarPiezas.LADO_DADO * 0.7071 * cos(canto))
+	if _hecho >= ALCANCE:
+		_bota(null, b)
+
+
+## Alineado con la direccion en que rueda, para que apoye las caras
+func _a_escuadra() -> Basis:
+	return Basis(Vector3.UP, atan2(dir.x, dir.z))
+
+
+func _toca(a: Vector3, b: Vector3) -> Luchador:
+	var cerca := INF
+	var tocado: Luchador = null
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	for e in AzarPiezas.rivales(quien, b, 3.0):
+		var p := Vector2(e.global_position.x, e.global_position.z)
+		var q := Geometry2D.get_closest_point_to_segment(p, a2, b2)
+		if q.distance_to(p) < e.radio + ANCHO and absf(e.global_position.y - a.y) < 1.1 and a2.distance_to(q) < cerca:
+			cerca = a2.distance_to(q)
+			tocado = e
+	return tocado
+
+
+# ---------------------------------------------------------------- bota, se ensenna y cae
+
+func _bota(e: Luchador, donde: Vector3) -> void:
+	_hace = SUBE
+	_t = 0.0
+	_victima = e
+	_desde = position
+	_suelo = donde
+	_giro = transform.basis.get_rotation_quaternion()
+	Efectos.chispas(get_parent(), position + dir * 0.3, -dir + Vector3.UP, AzarPiezas.MARFIL, 7)
+	if e != null:
+		e.empuje += dir * 1.6 * e.aplomo
+		(quien as Jugador).camara.sacude(0.012, 0.2)
+
+
+## Sobre quien va a caer; si se mueve, lo sigue
+func _meta() -> Vector3:
+	if is_instance_valid(_victima) and _victima.en_pie() and not _victima.intocable:
+		_suelo = Vector3(_victima.global_position.x, maxf(_victima.global_position.y, 0.0), _victima.global_position.z)
+	return _suelo
+
+
+## Hacia el ojo de quien mira la pantalla, levantado `cuanto`
+func _al_ojo(cuanto: float) -> Vector3:
+	var d := AzarPiezas.ojo(self) - position
+	d.y = 0.0
+	return (d.normalized() + Vector3.UP * cuanto).normalized()
+
+
+func _cara_a(hacia: Vector3) -> Basis:
+	var b := AzarPiezas.cara(salio)
+	return AzarPiezas.vuelve(b.z, b.y, hacia)
+
+
+func _sube() -> void:
+	var k := minf(_t / SALTA, 1.0)
+	var arriba := _meta() + Vector3.UP * ALTO + _al_ojo(0.0) * 0.35
+	var u := 1.0 - (1.0 - k) * (1.0 - k)
+	position = _desde.lerp(arriba, u)
+	# da dos vueltas de mas y llega derecho
+	var fin := _cara_a(_al_ojo(0.12)).get_rotation_quaternion()
+	basis = Basis(Vector3.UP.cross(dir).normalized(), (1.0 - u) * TAU * 1.5) * Basis(_giro.slerp(fin, u))
+	if k >= 1.0:
+		_hace = PARADO
+		_t = 0.0
+
+
+func _baja() -> void:
+	var abajo := _meta()
+	var arriba := abajo + Vector3.UP * ALTO + _al_ojo(0.0) * 0.35
+	if _hace == PARADO:
+		var h := 1.0 + 0.22 * sin(minf(_t / ENSENA, 1.0) * PI)
+		transform = Transform3D(_cara_a(_al_ojo(0.12)).scaled(Vector3.ONE * h), arriba + Vector3.UP * 0.12 * sin(minf(_t / ENSENA, 1.0) * PI))
+		_luz(maxf(0.0, 0.75 - _t * 6.0))
+		if _t >= ENSENA:
+			_hace = BAJA
+			_t = 0.0
+	else:
+		var k := minf(_t / CAE, 1.0)
+		var cae := abajo + _al_ojo(0.0) * 0.45
+		transform = Transform3D(_cara_a(_al_ojo(lerpf(0.12, 0.55, k))), arriba.lerp(cae + Vector3.UP * 0.36, k * k))
+		if k >= 1.0:
+			_suelo = cae
+			_pega(abajo)
+			return
+	ficha.disco(abajo, CERCA * 0.8, 2.2)
+
+
+func _pega(centro: Vector3) -> void:
+	_hace = CLAVADO
+	_t = 0.0
+	var dano: float = DANO[salio]
+	var hiere := false
+	for e in AzarPiezas.rivales(quien, centro, CERCA):
+		if absf(e.global_position.y - centro.y) > 1.4 or Barrera.detiene(get_tree(), centro + Vector3.UP * 2.6, e.pecho(), 0.0, quien, 1.0, ficha) != null:
+			continue
+		if not ficha.ahora():
+			return
+		var d := e.global_position - quien.global_position
+		e.recibe(dano, d, 1.0 + dano * 0.42)
+		if salio == 5:
+			e.eleva(4.5)
+		hiere = true
+	ficha.vivo = false
+	(quien as Jugador).camara.sacude(0.012 + 0.0032 * dano, 0.3)
+	Efectos.aro(get_parent(), _suelo + Vector3.UP * 0.02, 0.9 + 0.085 * dano, AzarPiezas.ORO if salio >= 3 else AzarPiezas.TAPETE, 0.42, 0.26)
+	Efectos.chispas(get_parent(), _suelo + Vector3.UP * 0.3, Vector3.UP, AzarPiezas.ROJO if hiere else AzarPiezas.MARFIL, 5 + salio * 2)
+
+
+## Otro ataque lo ha roto: se deshace donde esta y no hace dano
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	set_physics_process(false)
+	Efectos.chispas(get_parent(), punto, Vector3.UP, AzarPiezas.MARFIL, 14)
+	Efectos.humo(get_parent(), position, AzarPiezas.MARFIL, 6, 0.24, 2.6, 0.5)
+	queue_free()
+
+
+## Copia quieta, para compilar el sombreador durante la carga
+static func muestra(padre: Node3D) -> void:
+	padre.add_child(AzarPiezas.copias(AzarPiezas.dado(), 1, 0.009))
