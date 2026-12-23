@@ -8,6 +8,7 @@ const ATURDE := 0.65         ## segundos, una vez descubierto
 const GIRA_DE := 0.03        ## cuando empieza y acaba de girar la camara
 const GIRA_A := 0.74
 const VUELVE := 0.30         ## si no sale, lo que tarda en volver
+const LADEA := 1.5           ## metros que se corre la camara a la derecha en horizontal: si no, uno de los dos queda bajo los botones
 
 var cartas: AzarCambiazo
 var _t := 0.0
@@ -56,6 +57,9 @@ func pulsa(quien: Luchador) -> void:
 	j.get_parent().add_child(_guia)
 	j.camara.objetivo = _guia
 	_retira(j, _lejania(j, d.length()), GIRA_A)
+	var v := j.get_viewport().get_visible_rect().size
+	if v.x >= v.y:
+		j.camara.lado = LADEA
 
 
 ## Metros que hay que retirar la camara para que, vistos de lado, quepan los dos
@@ -139,6 +143,8 @@ func _acaba() -> void:
 	if _cambio:
 		_cambio = false
 		_de.intocable = false
+	if is_equal_approx(_de.camara.lado, LADEA):
+		_de.camara.lado = 0.0
 	if _guia != null:
 		if is_instance_valid(_guia):
 			if _de.camara.objetivo == _guia:
