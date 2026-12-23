@@ -5,7 +5,7 @@ extends Node3D
 
 const TAPA := 0.26           ## lo que tardan en taparlos
 const VUELTA := 0.36         ## en dar la vuelta
-const QUEDA := 0.40          ## boca arriba detras de cada uno
+const QUEDA := [0.05, 0.50]  ## boca arriba detras de cada uno; la de el, menos: queda entre los dos y no deja ver al rival
 const SE_VA := 0.24
 const TALLA := 3.9           ## agranda el naipe de 0,7 m: 2,7 de alto
 const LEJOS := 0.62          ## de la carta al que tapa
@@ -26,7 +26,7 @@ func _ready() -> void:
 
 func _physics_process(dt: float) -> void:
 	_t += dt
-	if _t >= TAPA + VUELTA + QUEDA + SE_VA:
+	if _t >= TAPA + VUELTA + QUEDA[1] + SE_VA:
 		queue_free()
 
 
@@ -39,8 +39,8 @@ func _pinta() -> void:
 	var sale := clampf(_t / TAPA, 0.0, 1.0)
 	var alto := CARTA_ALTO * 0.5 + 0.06 - (1.0 - sale) * (1.0 - sale) * (CARTA_ALTO + 0.2) + 0.25 * sin(sale * PI)
 	var gira := smoothstep(0.0, 1.0, (_t - TAPA) / VUELTA) * PI
-	var cae := clampf((_t - TAPA - VUELTA - QUEDA) / SE_VA, 0.0, 1.0)
 	for i in 2:
+		var cae := clampf((_t - TAPA - VUELTA - QUEDA[i]) / SE_VA, 0.0, 1.0)
 		var e: Luchador = uno if i == 0 else otro
 		if is_instance_valid(e):
 			_sitios[i] = e.global_position

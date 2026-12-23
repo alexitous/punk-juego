@@ -4,9 +4,10 @@ extends AzarTecnica
 ## hacer nada. La camara da media vuelta con ellos, para acabar mirandolo. Sin nadie a tiro no gasta la recarga.
 
 const ALCANCE := 14.0
-const ATURDE := 0.5          ## segundos, una vez descubierto
-const GIRA_DE := 0.12        ## cuando empieza y acaba de girar la camara
+const ATURDE := 0.65         ## segundos, una vez descubierto
+const GIRA_DE := 0.03        ## cuando empieza y acaba de girar la camara
 const GIRA_A := 0.74
+const VUELVE := 0.30         ## si no sale, lo que tarda en volver
 
 var cartas: AzarCambiazo
 var _t := 0.0
@@ -37,14 +38,32 @@ func pulsa(quien: Luchador) -> void:
 	_hecho = false
 	_cambio = false
 	_a_quien = b
+	_de_sitio = j.global_position
+	_a_sitio = b.global_position
 	cartas = AzarCambiazo.new()
 	cartas.uno = j
 	cartas.otro = b
 	cartas.position = j.global_position
 	j.get_parent().add_child(cartas)
 	var d := b.global_position - j.global_position
+	d.y = 0.0
 	_vuelve(j, d, 0.3)
 	j.gesto("lanza")
+	_guinada = j.camara.guinada
+	_guia = Node3D.new()
+	_guia.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_guia.position = _de_sitio
+	j.get_parent().add_child(_guia)
+	j.camara.objetivo = _guia
+	_retira(j, _lejania(j, d.length()), GIRA_A)
+
+
+## Metros que hay que retirar la camara para que, vistos de lado, quepan los dos
+static func _lejania(j: Jugador, entre: float) -> float:
+	var pide := (entre * 0.5 + 1.1) / tan(j.camara.medio_ancho())
+	var v := j.get_viewport().get_visible_rect().size
+	var falta := pide - j.camara.distancia if v.x >= v.y else (pide - j.camara.distancia * 1.25) / 2.05
+	return clampf(falta, 1.6, 7.0)
 
 
 func sigue(quien: Luchador, dt: float) -> void:
@@ -53,18 +72,21 @@ func sigue(quien: Luchador, dt: float) -> void:
 		return
 	var j := quien as Jugador
 	_t += dt
-	if not _hecho and _t >= AzarCambiazo.TAPA:
-		_hecho = true
-		_cambia(j)
-	if _cambio:
-		_gira(j)
-	if _t >= (GIRA_A if _cambio else AzarCambiazo.TAPA + AzarCambiazo.VUELTA):
+	if not _hecho:
+		_de_sitio = j.global_position
+		if is_instance_valid(_a_quien):
+			_a_sitio = _a_quien.global_position
+		if _t >= AzarCambiazo.TAPA:
+			_hecho = true
+			_cambia(j)
+	_gira(j)
+	if _t >= (GIRA_A if _cambio or not _hecho else AzarCambiazo.TAPA + VUELVE):
 		_acaba()
 
 
 func _puede(j: Jugador) -> bool:
 	var b := _a_quien
-	if not is_instance_valid(b) or not b.en_pie() or b.intocable or b.preso or b.aplomo <= 0.0 or j.preso:
+	if not is_instance_valid(b) or not b.en_pie() or b.intocable or b.preso or b.aplomo <= 0.0 or j.preso or not j.en_pie():
 		return false
 	return Barrera.detiene(j.get_tree(), j.pecho(), b.pecho(), 0.0, j) == null
 
@@ -75,8 +97,6 @@ func _cambia(j: Jugador) -> void:
 		return
 	_cambio = true
 	var b := _a_quien
-	_de_sitio = j.global_position
-	_a_sitio = b.global_position
 	j.intocable = true
 	for par: Array in [[j, _a_sitio], [b, _de_sitio]]:
 		var e: Luchador = par[0]
@@ -95,13 +115,6 @@ func _cambia(j: Jugador) -> void:
 	j.rotation.y = mira
 	j.rapidez = 0.0
 	_vuelve(j, d, GIRA_A - _t + 0.15)
-	_guinada = j.camara.guinada
-	_guia = Node3D.new()
-	_guia.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_guia.position = _de_sitio
-	j.get_parent().add_child(_guia)
-	j.camara.objetivo = _guia
-	_retira(j, clampf(d.length() * 0.35, 1.6, 4.0), GIRA_A - _t)
 	Efectos.aro(j.get_parent(), _de_sitio + Vector3.UP * 0.02, 1.5, AzarPiezas.NEGRO, 0.4, 0.3)
 	Efectos.aro(j.get_parent(), _a_sitio + Vector3.UP * 0.02, 1.5, AzarPiezas.ROJO, 0.4, 0.3)
 	j.camara.sacude(0.02)
@@ -109,11 +122,12 @@ func _cambia(j: Jugador) -> void:
 
 ## La camara va de un sitio al otro por fuera, mirando siempre hacia los dos, y acaba detras de el con el rival delante
 func _gira(j: Jugador) -> void:
-	var k := smoothstep(0.0, 1.0, (_t - AzarCambiazo.TAPA) / (GIRA_A - AzarCambiazo.TAPA))
+	var k := smoothstep(0.0, 1.0, (_t - GIRA_DE) / (GIRA_A - GIRA_DE))
+	if _hecho and not _cambio:   # no ha salido: vuelve por donde iba
+		k = smoothstep(0.0, 1.0, (AzarCambiazo.TAPA - GIRA_DE) / (GIRA_A - GIRA_DE)) * (1.0 - smoothstep(0.0, 1.0, (_t - AzarCambiazo.TAPA) / VUELVE))
 	if is_instance_valid(_guia):
-		_guia.global_position = _de_sitio.lerp(j.global_position, k)
-	var d := _de_sitio - _a_sitio
-	j.camara.guinada = lerp_angle(_guinada, _guinada + PI - 0.0001, k) if d.length() > 0.1 else _guinada
+		_guia.global_position = _de_sitio.lerp(_a_sitio, k)
+	j.camara.guinada = _guinada + PI * k
 
 
 func _acaba() -> void:

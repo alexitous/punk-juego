@@ -1,7 +1,7 @@
 class_name AzarDado
 extends Node3D
 ## El dado: rueda por el suelo, rebota en el primero que toca (o al llegar al final), se para en el aire ensennando la cara que ha
-## salido y cae con ella encima del rival: ese es su dano. Se queda clavado un momento, para que se lea, y se hunde.
+## salido y cae con ella encima del rival: ese es su dano. Bota a un lado y se queda clavado un momento, para que se lea, y se hunde.
 
 const DANO := [1.0, 3.0, 5.0, 8.0, 12.0, 18.0]   ## por cara, del uno al seis
 const RAPIDEZ := 15.0
@@ -11,11 +11,14 @@ const CERCA := 1.15          ## y a quien alcanza al caer
 const SALTA := 0.24          ## segundos: del rebote a pararse en el aire, parado, y cayendo
 const ENSENA := 0.20
 const CAE := 0.09
-const QUEDA := 0.75          ## clavado en el suelo con la cara a la vista
+const REBOTA := 0.20         ## del golpe al sitio donde se clava
+const APARTA := 1.45         ## y lo que se aparta hacia un lado de la pantalla: delante de el lo taparia su propia espalda
+const QUEDA := 0.80          ## clavado en el suelo con la cara a la vista
 const HUNDE := 0.22
-const ALTO := 2.35           ## a que altura se para
+const HINCADO := 0.42        ## altura del centro cuando esta clavado
+const ALTO := 2.85           ## a que altura se para: por encima de la barra de vida
 
-enum { RUEDA, SUBE, PARADO, BAJA, CLAVADO }
+enum { RUEDA, SUBE, PARADO, BAJA, BOTA, CLAVADO }
 
 var quien: Luchador
 var salio := 0               ## la cara, de 0 (un punto) a 5 (seis)
@@ -63,10 +66,12 @@ func _physics_process(dt: float) -> void:
 			_sube()
 		PARADO, BAJA:
 			_baja()
+		BOTA:
+			_se_clava()
 		CLAVADO:
 			var k := clampf((_t - QUEDA) / HUNDE, 0.0, 1.0)
-			position = _suelo + Vector3.UP * (0.36 - 1.1 * k * k)
-			_luz(maxf(0.0, 0.6 - _t * 4.0))
+			position = _suelo + Vector3.UP * (HINCADO - 1.3 * k * k)
+			_luz(maxf(0.0, 0.5 - _t * 4.0))
 			if k >= 1.0:
 				queue_free()
 
@@ -129,7 +134,7 @@ func _bota(e: Luchador, donde: Vector3) -> void:
 	_desde = position
 	_suelo = donde
 	_giro = transform.basis.get_rotation_quaternion()
-	Efectos.chispas(get_parent(), position + dir * 0.3, -dir + Vector3.UP, AzarPiezas.MARFIL, 7)
+	Efectos.chispas(get_parent(), position + dir * 0.3, -dir + Vector3.UP, AzarPiezas.ORO, 7)
 	if e != null:
 		e.empuje += dir * 1.6 * e.aplomo
 		(quien as Jugador).camara.sacude(0.012, 0.2)
@@ -179,18 +184,30 @@ func _baja() -> void:
 			_t = 0.0
 	else:
 		var k := minf(_t / CAE, 1.0)
-		var cae := abajo + _al_ojo(0.0) * 0.45
-		transform = Transform3D(_cara_a(_al_ojo(lerpf(0.12, 0.55, k))), arriba.lerp(cae + Vector3.UP * 0.36, k * k))
+		transform = Transform3D(_cara_a(_al_ojo(lerpf(0.12, 0.40, k))), arriba.lerp(abajo + _al_ojo(0.0) * 0.30 + Vector3.UP * 1.35, k * k))
 		if k >= 1.0:
-			_suelo = cae
 			_pega(abajo)
 			return
 	ficha.disco(abajo, CERCA * 0.8, 2.2)
 
 
+## Del golpe sale botado hacia la derecha de la pantalla y se clava de esquina en el suelo, con la cara vuelta hacia quien mira
+func _se_clava() -> void:
+	var k := minf(_t / REBOTA, 1.0)
+	var fin := _cara_a(_al_ojo(0.50)).rotated(_al_ojo(0.50), -0.20)
+	position = _desde.lerp(_suelo + Vector3.UP * HINCADO, k) + Vector3.UP * 0.55 * sin(k * PI)
+	basis = Basis(_al_ojo(0.0), (1.0 - k) * -1.2) * fin
+	if k >= 1.0:
+		_hace = CLAVADO
+		_t = 0.0
+		Efectos.chispas(get_parent(), _suelo + Vector3.UP * 0.1, Vector3.UP, AzarPiezas.TAPETE, 6)
+
+
 func _pega(centro: Vector3) -> void:
-	_hace = CLAVADO
+	_hace = BOTA
 	_t = 0.0
+	_desde = position
+	_suelo = centro + _al_ojo(0.0) * 0.55 + Vector3.UP.cross(_al_ojo(0.0)).normalized() * APARTA
 	var dano: float = DANO[salio]
 	var hiere := false
 	for e in AzarPiezas.rivales(quien, centro, CERCA):
@@ -205,8 +222,8 @@ func _pega(centro: Vector3) -> void:
 		hiere = true
 	ficha.vivo = false
 	(quien as Jugador).camara.sacude(0.012 + 0.0032 * dano, 0.3)
-	Efectos.aro(get_parent(), _suelo + Vector3.UP * 0.02, 0.9 + 0.085 * dano, AzarPiezas.ORO if salio >= 3 else AzarPiezas.TAPETE, 0.42, 0.26)
-	Efectos.chispas(get_parent(), _suelo + Vector3.UP * 0.3, Vector3.UP, AzarPiezas.ROJO if hiere else AzarPiezas.MARFIL, 5 + salio * 2)
+	Efectos.aro(get_parent(), centro + Vector3.UP * 0.02, 0.9 + 0.085 * dano, AzarPiezas.ORO if salio >= 3 else AzarPiezas.TAPETE, 0.42, 0.26)
+	Efectos.chispas(get_parent(), centro + Vector3.UP * 1.3, Vector3.UP, AzarPiezas.ROJO if hiere else AzarPiezas.ORO, 5 + salio * 2)
 
 
 ## Otro ataque lo ha roto: se deshace donde esta y no hace dano

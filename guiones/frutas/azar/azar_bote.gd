@@ -235,6 +235,11 @@ func _pinta_monedas(t: float) -> void:
 	var n := 0
 	var boca := global_position + Vector3.UP * 2.9
 	var fuera := AzarPiezas.ojo(self)
+	if t < CAE:   # antes de caer la maquina, su sombra
+		var k := clampf(t / CAE, 0.0, 1.0)
+		mm.set_instance_transform(0, Transform3D(global_basis * Basis.from_scale(Vector3(3.3, 0.02, 2.4) * lerpf(0.35, 1.0, k)), global_position + Vector3(0.0, 0.016, 0.0)))
+		mm.set_instance_custom_data(0, Color(0.0, 0.0, 0.0, 1.0))
+		n = 1
 	for m in _caen:
 		var falta: float = m["cae"] - t
 		var sale: float = t - m["sale"]

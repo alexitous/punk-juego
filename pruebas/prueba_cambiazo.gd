@@ -4,7 +4,7 @@ extends "res://pruebas/azar_comun.gd"
 
 func _corre() -> void:
 	await _prepara()
-	var t := _t(3)
+	var t := _t(3) as TecnicaCambiazo
 	_comprueba("el cambiazo esta abierto", t.lista and t.id == "cambiazo")
 	# sin nadie a tiro
 	await _pulsa(3)
@@ -15,41 +15,39 @@ func _corre() -> void:
 	await _espera(20)
 	var el := j.global_position
 	_toca(1, b.centro(3), true)
-	await _espera(3)
+	await _espera(2)
 	_toca(1, b.centro(3), false)
 	_comprueba("empieza sin moverlos", j.repertorio.en_marcha() == t and j.global_position.distance_to(el) < 0.2)
-	await _espera(6)
-	await _foto("01_se_levantan")
 	_toca(2, b.centro(0), true)
 	await _espera(1)
 	_toca(2, b.centro(0), false)
 	_comprueba("no se lanza otra a la vez", _uno(AzarDado) == null)
-	await _espera(4)
-	await _foto("02_tapados")
+	# segun va el reloj de la habilidad: con capturas se pierden cuadros
+	var fotos := [[0.12, "01_se_levantan"], [0.22, "02_tapados"], [0.36, "03_dan_la_vuelta"], [0.46, "04_de_lado"], [0.56, "05_ya_cambiados"], [0.70, "06_descubiertos"]]
 	var rival := e.global_position
-	el = j.global_position
-	var k := 0
-	while j.global_position.distance_to(el) < 1.0 and k < 30:
-		rival = e.global_position
-		el = j.global_position
+	var visto := false
+	while j.repertorio.en_marcha() == t:
+		if not t._cambio:
+			rival = e.global_position
+			el = j.global_position
+		elif not visto:
+			visto = true
+			_comprueba("cambian de sitio (el a %.2f m de donde estaba el rival; el rival a %.2f m de donde estaba el)" % [j.global_position.distance_to(rival), e.global_position.distance_to(el)], j.global_position.distance_to(rival) < 0.25 and e.global_position.distance_to(el) < 0.25)
+			_comprueba("intocable mientras tanto", j.intocable)
+			var vida := j.vida
+			j.recibe(20.0, Vector3.BACK)
+			_comprueba("y no le quitan vida", j.vida >= vida)
+		if not fotos.is_empty() and t._t >= fotos[0][0]:
+			await _foto(fotos.pop_front()[1])
 		await _espera(1)
-		k += 1
-	_comprueba("cambian de sitio (el a %.2f m de donde estaba el rival; el rival a %.2f m de donde estaba el)" % [j.global_position.distance_to(rival), e.global_position.distance_to(el)], j.global_position.distance_to(rival) < 0.25 and e.global_position.distance_to(el) < 0.25)
-	_comprueba("intocable mientras tanto", j.intocable)
-	var vida := j.vida
-	j.recibe(20.0, Vector3.BACK)
-	_comprueba("y no le quitan vida", j.vida >= vida)
-	await _espera(6)
-	await _foto("03_dan_la_vuelta")
-	await _espera(8)
-	await _foto("04_descubiertos")
+	_comprueba("ha cambiado", visto)
 	var hacia := j.global_position - e.global_position
 	hacia.y = 0.0
 	var de_cara := e.global_basis.z.dot(hacia.normalized())
 	var sitio := e.global_position
 	_comprueba("el rival queda de espaldas (%.2f)" % de_cara, de_cara < -0.95)
-	await _espera(20)
-	await _foto("05_de_espaldas")
+	await _espera(6)
+	await _foto("07_de_espaldas")
 	_comprueba("y quieto (%.2f m)" % e.global_position.distance_to(sitio), e.global_position.distance_to(sitio) < 0.1 and e._hace == Enemigo.Hace.AGUANTA)
 	var frente := Vector3(-sin(j.camara.guinada), 0.0, -cos(j.camara.guinada))
 	var d := e.global_position - j.global_position

@@ -99,7 +99,7 @@ func _physics_process(dt: float) -> void:
 		_alto[i] = move_toward(_alto[i], quiere, dt * (16.0 if quiere > _alto[i] else 2.6))
 		if _alto[i] >= quiere:
 			_sube[i] = 0.0
-		_luz[i] = maxf(0.0, _luz[i] - dt * 2.6)
+		_luz[i] = maxf(0.0, _luz[i] - dt * 7.0)
 	if _t > DURA + ENSENA + SE_VA:
 		queue_free()
 
@@ -182,10 +182,11 @@ func _lleva(cuanto: float, dt: float) -> void:
 func _canta() -> void:
 	var todos: bool = AzarPiezas.COLORES[gajo] == 2
 	var hiere := false
-	if todos:
+	if todos:   # la rueda entera se vuelve del color del cero
 		for i in AzarPiezas.GAJOS:
-			_sube[i] = LEVANTA[2] * (0.7 if i % 2 == 0 else 1.0)
-			_luz[i] = 0.7
+			_sube[i] = LEVANTA[2] * (0.62 if i % 2 == 0 else 1.0)
+			_luz[i] = 1.0
+			_gajos.multimesh.set_instance_color(i, AzarPiezas.TAPETE.lightened(0.10 if i % 2 == 0 else 0.22))
 	else:
 		_luz[gajo] = 1.0
 		_sube[gajo] = LEVANTA[AzarPiezas.COLORES[gajo]]
@@ -238,7 +239,7 @@ func _pinta(f: float) -> void:
 	var mm := _gajos.multimesh
 	for i in AzarPiezas.GAJOS:
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, TAU * i / AzarPiezas.GAJOS).scaled_local(Vector3(1.0, _alto[i], 1.0)), Vector3(0.0, 0.0, 0.0)))
-		mm.set_instance_custom_data(i, Color(0.0, 0.0, _luz[i] * 0.55, 0.0))
+		mm.set_instance_custom_data(i, Color(0.0, 0.0, _luz[i] * 0.45, 0.0))
 	# la bola: por el borde mientras gira y, al frenar, salta y se mete en su casilla
 	var a := lerpf(_bola_antes, _bola, f)
 	var k := clampf((_t - DURA + 0.45) / 0.45, 0.0, 1.0)

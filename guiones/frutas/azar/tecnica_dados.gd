@@ -31,9 +31,17 @@ func sigue(quien: Luchador, dt: float) -> void:
 	_t += dt
 	if not _hecho and _t >= SALE:
 		_hecho = true
-		var d := AzarPiezas.frente(quien as Jugador, AzarDado.ALCANCE + 2.0)
-		_vuelve(quien as Jugador, d)
-		AzarDado.lanza(quien, quien.global_position + d * 0.75, d)
+		var j := quien as Jugador
+		var d := AzarPiezas.frente(j, AzarDado.ALCANCE + 2.0)
+		_vuelve(j, d)
+		# sale por su derecha, para que no lo tape el, y va recto hacia el rival
+		var desde := j.global_position + d * 0.55 + d.cross(Vector3.UP) * 0.65
+		var b := j.blanco(AzarDado.ALCANCE + 2.0)
+		if b != null:
+			var a := b.global_position + b.velocity * 0.12 - desde
+			a.y = 0.0
+			d = a.normalized() if a.length() > 0.3 else d
+		AzarDado.lanza(j, desde, d)
 	if _t >= LIBRE:
 		activa = false
 

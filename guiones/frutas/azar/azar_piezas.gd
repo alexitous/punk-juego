@@ -15,6 +15,7 @@ const TINTA := Color(0.05, 0.04, 0.047)
 enum { CORAZON = 1, DIAMANTE, PICA, TREBOL }      ## los palos de los naipes
 const FIGURAS := ["10", "J", "Q", "K", "A"]       ## las de la escalera, de la 1 a la 5; la 0 es un palo grande
 const PEGA := 0.004                               ## lo que se separa una figura de la cara en que va
+const BRILLAN := ["oro", "lacado"]                ## los demas materiales son mates: en una cara plana el brillo se come el color
 
 const LADO_DADO := 0.9
 const CARTA := Vector2(0.50, 0.70)
@@ -30,7 +31,7 @@ const BORDE := 3.50
 
 const RODILLO := 0.80                             ## del eje a la cara de un rodillo de la tragaperras
 const ANCHO_RODILLO := 0.68
-const EJE := Vector3(0.0, 1.66, -0.36)            ## donde esta el eje de los rodillos dentro del mueble
+const EJE := Vector3(0.0, 1.66, -0.29)            ## donde esta el eje de los rodillos dentro del mueble
 
 static var _mallas := {}
 static var _pinturas := {}
@@ -38,7 +39,8 @@ static var _pinturas := {}
 
 # ---------------------------------------------------------------- el molde
 
-## Junta trozos de Forjado y figuras planas en una sola superficie: color en los vertices, contorno en CUSTOM0 y, en UV, de quien es cada trozo
+## Junta trozos de Forjado y figuras planas en una sola superficie: color y brillo en los vertices y, en UV, de quien es cada trozo.
+## El contorno de tinta va en la misma malla: las caras de Forjado otra vez, del reves y con UV.x -1, que el sombreador hincha segun CUSTOM0
 class Molde:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -48,14 +50,23 @@ class Molde:
 
 	func forja(f: Forjado, colores: Dictionary) -> Molde:
 		for metal: String in f._capas:
-			var capa: Array = f._capas[metal]
-			v.append_array(capa[0])
-			n.append_array(capa[1])
-			k.append_array(capa[2])
-			var tono: Color = colores[metal]
-			for i in (capa[0] as PackedVector3Array).size():
+			var sitios: PackedVector3Array = f._capas[metal][0]
+			var hacia: PackedVector3Array = f._capas[metal][1]
+			var borde: PackedFloat32Array = f._capas[metal][2]
+			v.append_array(sitios)
+			n.append_array(hacia)
+			k.append_array(borde)
+			var tono := Color(colores[metal], 1.0 if metal in BRILLAN else 0.0)
+			for i in sitios.size():
 				c.append(tono)
 				u.append(Vector2.ZERO)
+			for i in range(0, sitios.size(), 3):
+				for j: int in [i, i + 2, i + 1]:
+					v.append(sitios[j])
+					n.append(hacia[j])
+					c.append(tono)
+					u.append(Vector2(-1.0, 0.0))
+					k.append_array([borde[j * 3], borde[j * 3 + 1], borde[j * 3 + 2]])
 		return self
 
 	## Poligono plano que mira hacia +Z de `donde`
@@ -63,7 +74,7 @@ class Molde:
 		return _tapa(p, Geometry2D.triangulate_polygon(p), color, donde, de)
 
 	func _tapa(p: PackedVector2Array, t: PackedInt32Array, color: Color, donde: Transform3D, de: Vector2) -> Molde:
-		var tono := color
+		var tono := Color(color, 0.0)
 		var hacia := donde.basis.z.normalized()
 		for i in range(0, t.size() - 2, 3):
 			var a := p[t[i]]
@@ -98,7 +109,7 @@ class Molde:
 		m.font_size = 48
 		m.pixel_size = 1.0
 		m.depth = 0.0
-		m.curve_step = 5.0
+		m.curve_step = 8.0
 		m.text = que
 		var a := m.get_mesh_arrays()
 		if a.is_empty() or a[Mesh.ARRAY_VERTEX] == null:
@@ -167,15 +178,16 @@ static func _tallo(r: float) -> PackedVector2Array:
 	return pon(PackedVector2Array([Vector2(-0.09, 0.0), Vector2(0.09, 0.0), Vector2(0.13, -0.55), Vector2(0.40, -1.0), Vector2(-0.40, -1.0), Vector2(-0.13, -0.55)]), Vector2.ONE * r)
 
 
-static func palo(cual: int, r: float) -> Array:
+static func palo(cual: int, r: float, lados := 20) -> Array:
 	match cual:
 		CORAZON:
-			return [corazon(r)]
+			return [corazon(r, lados)]
 		DIAMANTE:
 			return [pon(PackedVector2Array([Vector2(0.0, 1.1), Vector2(-0.80, 0.0), Vector2(0.0, -1.1), Vector2(0.80, 0.0)]), Vector2.ONE * r)]
 		PICA:
-			return [_tallo(r), pon(corazon(r * 0.92), Vector2(1.0, -1.0), Vector2(0.0, r * 0.18))]
-	return [_tallo(r), disco(r * 0.45, 12, Vector2(0.0, 0.52) * r), disco(r * 0.45, 12, Vector2(-0.50, -0.14) * r), disco(r * 0.45, 12, Vector2(0.50, -0.14) * r), disco(r * 0.26, 6)]
+			return [_tallo(r), pon(corazon(r * 0.92, lados), Vector2(1.0, -1.0), Vector2(0.0, r * 0.18))]
+	var n := lados * 3 / 5
+	return [_tallo(r), disco(r * 0.45, n, Vector2(0.0, 0.52) * r), disco(r * 0.45, n, Vector2(-0.50, -0.14) * r), disco(r * 0.45, n, Vector2(0.50, -0.14) * r), disco(r * 0.26, 6)]
 
 
 static func siete(r: float) -> Array:
@@ -243,7 +255,7 @@ static func carta() -> ArrayMesh:
 				m.plano(q, tono, frente, Vector2(s, -1.0))
 			for e: float in [1.0, -1.0]:   # en dos esquinas, el palo pequeno; la de abajo, del reves
 				var t := frente * Transform3D(Basis(Vector3.BACK, 0.0 if e > 0.0 else PI), Vector3(-0.175 * e, 0.255 * e, 0.0))
-				for q in palo(s, 0.052):
+				for q in palo(s, 0.052, 10):
 					m.plano(q, tono, t, Vector2(s, 0.0))
 		for i in FIGURAS.size():
 			m.letra(FIGURAS[i], 0.33, NEGRO, frente, Vector2(0.0, i + 1))
@@ -262,10 +274,10 @@ static func carta() -> ArrayMesh:
 static func moneda() -> ArrayMesh:
 	return _de("moneda", func() -> ArrayMesh:
 		const H := 0.065
-		var m := Molde.new().forja(Forjado.new().torno("oro", PackedVector2Array([Vector2(0.0, -H), Vector2(MONEDA - 0.03, -H), Vector2(MONEDA, -H * 0.5), Vector2(MONEDA, H * 0.5), Vector2(MONEDA - 0.03, H), Vector2(0.0, H)]), Transform3D(), 14), {"oro": ORO})
+		var m := Molde.new().forja(Forjado.new().torno("oro", PackedVector2Array([Vector2(0.0, -H), Vector2(MONEDA, -H), Vector2(MONEDA, H), Vector2(0.0, H)]), Transform3D(), 14), {"oro": ORO})
 		for e: float in [1.0, -1.0]:
 			var t := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5 * e), Vector3(0.0, (H + 0.003) * e, 0.0))
-			m.plano(disco(MONEDA * 0.76, 14), ORO_OSC, t)
+			m.plano(disco(MONEDA * 0.76, 12), ORO_OSC, t)
 			m.plano(estrella(MONEDA * 0.62), ORO.lightened(0.35), t.translated_local(Vector3(0.0, 0.0, PEGA)))
 		return m.malla())
 
@@ -315,9 +327,10 @@ static func plato() -> ArrayMesh:
 		for i in GAJOS:
 			var t := Transform3D(Basis(Vector3.UP, TAU * i / GAJOS) * tumba, Vector3(0.0, 0.022, 0.0))
 			m.plano(_corona(MEDIO + 0.05, FUERA, PI / GAJOS - 0.018, 3), color_gajo(i), t)
-			m.letra(NUMEROS[i], 0.40, MARFIL, t.translated_local(Vector3(0.0, (MEDIO + FUERA) * 0.5, 0.006)))
+			# lo alto del numero, hacia el centro: los que quedan cerca de quien mira se leen derechos
+			m.letra(NUMEROS[i], 0.42, MARFIL, t.translated_local(Vector3(0.0, (MEDIO + FUERA) * 0.5 + 0.02, 0.006)).rotated_local(Vector3.BACK, PI))
 		m.forja(Forjado.new() \
-			.torno("oro", PackedVector2Array([Vector2(FUERA, 0.0), Vector2(FUERA + 0.04, 0.17), Vector2(BORDE - 0.10, 0.20), Vector2(BORDE, 0.0)]), Transform3D(), 48) \
+			.torno("oro", PackedVector2Array([Vector2(BORDE, 0.0), Vector2(BORDE - 0.08, 0.20), Vector2(FUERA + 0.06, 0.17), Vector2(FUERA, 0.0)]), Transform3D(), 48) \
 			.torno("oro", PackedVector2Array([Vector2(DENTRO, 0.0), Vector2(DENTRO, 0.10), Vector2(0.56, 0.20), Vector2(0.22, 0.38), Vector2(0.13, 0.62), Vector2(0.22, 0.72), Vector2(0.20, 0.86), Vector2(0.0, 0.94)]), Transform3D(), 16) \
 			.caja("oro", Vector3(1.10, 0.09, 0.09), en(0.55), 0.02).caja("oro", Vector3(0.09, 0.09, 1.10), en(0.55), 0.02), {"oro": ORO})
 		return m.malla())
@@ -372,11 +385,11 @@ static func mueble() -> ArrayMesh:
 			.caja("oro", Vector3(2.76, 0.30, 2.02), Transform3D(Basis(), Vector3(0.0, 0.15, -0.36)), 0.06) \
 			.caja("oro", Vector3(2.44, 0.17, 0.30), Transform3D(Basis(), Vector3(0.0, EJE.y + alto * 0.5 + 0.05, 0.50)), 0.03) \
 			.caja("oro", Vector3(2.44, 0.17, 0.30), Transform3D(Basis(), Vector3(0.0, EJE.y - alto * 0.5 - 0.05, 0.50)), 0.03) \
-			.caja("rojo", Vector3(1.50, 0.34, 0.36), Transform3D(Basis(), Vector3(0.0, 0.62, 0.52)), 0.05)
+			.caja("lacado", Vector3(1.50, 0.34, 0.36), Transform3D(Basis(), Vector3(0.0, 0.62, 0.52)), 0.05)
 		for e: float in [-1.0, 1.0]:
 			f.caja("oro", Vector3(0.15, alto + 0.05, 0.30), Transform3D(Basis(), Vector3(1.145 * e, EJE.y, 0.50)), 0.03)
 			f.caja("oro", Vector3(0.07, alto, 0.24), Transform3D(Basis(), Vector3((ANCHO_RODILLO + 0.04) * 0.5 * e, EJE.y, 0.48)), 0.02)
-		var m := Molde.new().forja(f, {"verde": TAPETE, "oro": ORO, "rojo": ROJO})
+		var m := Molde.new().forja(f, {"verde": TAPETE, "oro": ORO, "lacado": ROJO})
 		var delante := Transform3D(Basis(), Vector3(0.0, 0.0, 0.445))
 		m.plano(PackedVector2Array([Vector2(-1.10, EJE.y - 0.5), Vector2(1.10, EJE.y - 0.5), Vector2(1.10, EJE.y + 0.5), Vector2(-1.10, EJE.y + 0.5)]), NEGRO, delante)
 		m.figura([estrella(0.36)], ORO, delante * Transform3D(Basis(), Vector3(0.0, 2.63, 0.0)), 0.035)
@@ -398,7 +411,7 @@ static func palanca() -> ArrayMesh:
 		return Molde.new().forja(Forjado.new() \
 			.torno("oro", PackedVector2Array([Vector2(0.0, -0.05), Vector2(0.055, -0.05), Vector2(0.045, 1.0), Vector2(0.0, 1.0)]), Transform3D(), 8) \
 			.torno("oro", PackedVector2Array([Vector2(0.0, -0.10), Vector2(0.16, -0.10), Vector2(0.16, 0.10), Vector2(0.0, 0.10)]), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), 10) \
-			.suma("rojo", s, en(1.08)), {"oro": ORO, "rojo": ROJO}).malla())
+			.suma("lacado", s, en(1.08)), {"oro": ORO, "lacado": ROJO}).malla())
 
 
 # ---------------------------------------------------------------- dibujo
@@ -408,15 +421,12 @@ static func pintura(grosor := 0.007) -> ShaderMaterial:
 	if not _pinturas.has(grosor):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://sombreadores/azar_pieza.gdshader")
-		var borde := ShaderMaterial.new()
-		borde.shader = load("res://sombreadores/forja_tinta.gdshader")
-		borde.set_shader_parameter("grosor", grosor)
-		m.next_pass = borde
+		m.set_shader_parameter("grosor", grosor)
 		_pinturas[grosor] = m
 	return _pinturas[grosor]
 
 
-## Varias copias de una pieza en una llamada (dos, con el contorno)
+## Varias copias de una pieza en una sola llamada
 static func copias(malla: Mesh, cuantas: int, grosor := 0.007) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
