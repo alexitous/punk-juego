@@ -141,6 +141,11 @@ func mueve(quien: Luchador, v: Vector3, dt: float) -> Vector3:
 	return Vector3(_v.x, v.y, _v.z)
 
 
+## Hay estados suyos en el personaje
+func puesto() -> bool:
+	return _puesto
+
+
 ## Deja al personaje como estaba, sin columna ni golpe
 func aborta(j: Jugador) -> void:
 	if recarga <= 0.0:

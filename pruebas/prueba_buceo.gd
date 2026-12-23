@@ -101,6 +101,15 @@ func _corre() -> void:
 	_sube(2)
 	await _come("tinta")
 	t = j.repertorio.fruta[2]
+	await _tap(2, 1)
+	await _espera(15)
+	_comprueba("(esta en pleno salto)", t._fase == TecnicaBuceo.Fase.SALTA)
+	j.repertorio.come("panal")
+	await _espera(5)
+	_comprueba("si la pierde en pleno salto, tambien queda limpio", _limpio())
+	await _espera(60)
+	await _come("tinta")
+	t = j.repertorio.fruta[2]
 	# una barrera entre los dos
 	_coloca()
 	var g := _blanco(0.0, 1.6)

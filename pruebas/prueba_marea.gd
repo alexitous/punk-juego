@@ -115,9 +115,6 @@ func _corre() -> void:
 	_ola().queue_free()
 	await _espera(3)
 	_comprueba("si la ola se borra a medias suelta al que llevaba", estaba and not z.preso)
-	for n in _restos():
-		if n is TintaRastro:
-			n.acaba()
 	# y si el que se borra es el arrastrado, la ola sigue
 	await _espera(200)
 	_retira(z)

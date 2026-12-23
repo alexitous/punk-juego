@@ -62,7 +62,7 @@ func acaba() -> void:
 
 
 func _physics_process(_dt: float) -> void:
-	if quien != null and _fin < 0.0 and not tecnica in quien.repertorio.todas():
+	if quien != null and tecnica.puesto() and not tecnica in quien.repertorio.todas():
 		tecnica.aborta(quien)
 
 
@@ -100,5 +100,5 @@ func _process(dt: float) -> void:
 		viva = true
 		var t := (0.085 + 0.055 * sin(i * 1.9)) * smoothstep(0.0, 0.10, 1.0 - k) * sqrt(k)
 		_estela.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, g.z).scaled_local(Vector3(t, 0.022 * k + 0.001, t * 2.1)), Vector3(g.x, 0.012, g.y)))
-	if _fin >= 0.0 and seca >= 1.0 and not viva:
+	if _fin >= 0.0 and seca >= 1.0 and not viva and not tecnica.puesto():
 		queue_free()
