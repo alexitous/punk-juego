@@ -66,6 +66,9 @@ func _actualiza(dt: float) -> void:
 		_foco.y = lerpf(_foco.y, meta.y, 1.0 - exp(-9.0 * dt))
 	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -cabeceo)
 	var lejos := distancia + _extra * 0.5
+	var pantalla := get_viewport().get_visible_rect().size
+	if pantalla.x < pantalla.y:
+		lejos *= 1.35   # en vertical se ve menos a los lados
 	var pos := _foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
 	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(_foco + Vector3.UP * 0.05)

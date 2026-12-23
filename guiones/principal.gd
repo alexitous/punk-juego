@@ -12,6 +12,8 @@ var _cuenta := 0.0
 
 
 func _ready() -> void:
+	get_window().size_changed.connect(_encaja)
+	_encaja()
 	_mundo()
 	_suelo()
 	var capa := CanvasLayer.new()
@@ -37,6 +39,12 @@ func _ready() -> void:
 		var q: Node = load("res://pruebas/estudio.gd").new()
 		q.set("juego", self)
 		add_child(q)
+
+
+## En el navegador el movil puede estar en vertical: cambia la medida de referencia para que el joystick no encoja.
+func _encaja() -> void:
+	var v := get_window()
+	v.content_scale_size = Vector2i(1600, 720) if v.size.x >= v.size.y else Vector2i(720, 1280)
 
 
 func _mundo() -> void:
@@ -92,6 +100,8 @@ func _textos(capa: CanvasLayer) -> void:
 	_fps.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1, 0.55))
 	capa.add_child(_fps)
 	_ayuda.text = "Izquierda: joystick para moverte      Derecha: arrastra para girar la cámara"
+	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		_ayuda.text = "WASD para moverte, Mayúsculas para correr      Arrastra para girar la cámara"
 	_ayuda.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_ayuda.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_ayuda.offset_top = -56.0
@@ -110,5 +120,7 @@ func _process(dt: float) -> void:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 		if OS.is_debug_build():
 			print("ESTADO ", JSON.stringify(jugador.estado()))
+		if OS.has_feature("web"):   # lo leen las pruebas en el navegador
+			JavaScriptBridge.eval("window.punk = %s" % JSON.stringify(jugador.estado()), true)
 	if entrada.usado and _ayuda.modulate.a > 0.0:
 		_ayuda.modulate.a = move_toward(_ayuda.modulate.a, 0.0, dt * 0.6)
