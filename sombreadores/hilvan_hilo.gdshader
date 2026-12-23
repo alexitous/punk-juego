@@ -1,0 +1,54 @@
+shader_type spatial;
+// El hilo rojo: una cinta sin forma propia que pasa por los puntos que se le dan y mira siempre a la camara. Lleva su borde de tinta y dos
+// cabos retorcidos. De lejos no adelgaza mas de lo que se lee en un movil. UV.x: lado (-1..1); UV.y: a lo largo.
+render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
+
+uniform vec3 puntos[14];
+uniform float ancho = 0.045;      // radio, en metros
+uniform float minimo = 0.0052;    // radio por metro de distancia a la camara
+uniform float largo = 1.0;
+uniform float tension = 0.0;      // 0 flojo, 1 a punto de romperse: mas grueso y mas vivo
+uniform float desde = 0.0;
+uniform float hasta = 1.0;
+uniform float gasta = 0.0;        // 0 entero, 1 sin grosor
+uniform vec3 color : source_color = vec3(0.80, 0.08, 0.14);
+uniform vec3 vivo : source_color = vec3(0.98, 0.17, 0.16);
+uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
+varying float v_borde;
+varying float v_metros;
+
+vec3 curva(float s) {
+	float x = clamp(s, 0.0, 1.0) * 13.0;
+	int i = int(min(floor(x), 12.0));
+	float f = x - float(i);
+	vec3 a = puntos[max(i - 1, 0)];
+	vec3 b = puntos[i];
+	vec3 c = puntos[i + 1];
+	vec3 d = puntos[min(i + 2, 13)];
+	return 0.5 * (2.0 * b + (c - a) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * f * f + (3.0 * b - a - 3.0 * c + d) * f * f * f);
+}
+
+void vertex() {
+	float s = mix(desde, hasta, UV.y);
+	vec3 p = curva(s);
+	vec3 t = curva(min(s + 0.012, 1.0)) - curva(max(s - 0.012, 0.0));
+	t = normalize(t + vec3(0.00001, 0.00002, 0.0));
+	vec3 ojo = CAMERA_POSITION_WORLD - p;
+	float d = max(length(ojo), 0.05);
+	vec3 lado = cross(t, ojo / d);
+	lado = normalize(lado + vec3(0.00001, 0.0, 0.0));
+	float r = max(ancho, minimo * d) * (1.0 + 0.30 * tension) * (1.0 - gasta);
+	float b = 0.0085 * clamp(d / 3.6, 0.6, 3.6) * (1.0 - gasta);
+	v_borde = r / max(r + b, 0.0001);
+	v_metros = s * largo;
+	VERTEX = p + lado * UV.x * (r + b);
+}
+
+void fragment() {
+	float u = UV.x / v_borde;
+	float x = v_metros * 7.0 + u * 0.55;
+	vec3 base = mix(color, vivo, tension);
+	vec3 c = base * mix(mix(0.58, 1.0, step(0.26, fract(x))), 0.92, smoothstep(0.35, 0.9, fwidth(x)));
+	c = mix(c, c * 0.72, step(0.42, u));
+	ALBEDO = abs(u) > 1.0 ? tinta : c;
+}
