@@ -45,6 +45,8 @@ func suelta(quien: Luchador) -> void:
 	d.y = 0.0
 	d = d.normalized() if d.length() > 0.2 else j.global_basis.z
 	var derecha := d.cross(Vector3.UP)
+	if Barrera.tapado(j, j.pecho(), j.pecho() + d * 0.70 + derecha * 1.2):   # con una casa a ese lado, por el otro
+		derecha = -derecha
 	reloj = SiestaReloj.lanza(j, j.global_position + d * 0.70 + derecha * 0.85, donde, b)
 	j.postura(false)
 	j._encarar = atan2(d.x, d.z)

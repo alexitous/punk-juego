@@ -64,12 +64,22 @@ func al_rozar(_e: Luchador, _fuera: Vector3) -> void:
 	pass
 
 
+## Hay una barrera de otro, o una pared, entre los dos puntos. Solo mira: no cuenta como golpe
+static func tapado(quien: Luchador, a: Vector3, b: Vector3) -> bool:
+	for n in quien.get_tree().get_nodes_in_group(GRUPO):
+		var q := n as Barrera
+		if q.duenno != quien and q.bloquea() and not q.es_ataque() and not q.corta(a, b, 0.0).is_empty():
+			return true
+	return false
+
+
 ## Para un ataque que va de `a` a `b`. Devuelve la barrera que lo detiene, o null.
 ## `ficha`: la del ataque, si es de los que chocan. Entonces no lo paran las barreras que tambien son ataques: eso lo resuelve Choque
-static func detiene(arbol: SceneTree, a: Vector3, b: Vector3, radio_: float, de: Luchador, fuerza := 1.0, ficha: Choque.Ataque = null) -> Barrera:
+## `borde`: no es el centro, sino el borde de algo ancho. Ese puede rozar las casas: si no, pegado a una pared se perderia
+static func detiene(arbol: SceneTree, a: Vector3, b: Vector3, radio_: float, de: Luchador, fuerza := 1.0, ficha: Choque.Ataque = null, borde := false) -> Barrera:
 	for n in arbol.get_nodes_in_group(GRUPO):
 		var q := n as Barrera
-		if q.duenno == de or not q.bloquea() or (ficha != null and ficha.poder > 0 and q.es_ataque()):
+		if q.duenno == de or not q.bloquea() or (ficha != null and ficha.poder > 0 and q.es_ataque()) or (borde and q is Muralla):
 			continue
 		var c := q.corta(a, b, radio_)
 		if not c.is_empty():

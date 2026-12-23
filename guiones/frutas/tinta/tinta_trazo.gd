@@ -85,7 +85,7 @@ func _physics_process(dt: float) -> void:
 	var lateral := _dir.cross(Vector3.UP)
 	for x: float in [0.0, -0.7, 0.7]:
 		var a := _origen + lateral * _medio * x + _dir * antes
-		if Barrera.detiene(get_tree(), a, a + _dir * (recorrido - antes), 0.12, quien, 1.0, _ficha) != null:
+		if Barrera.detiene(get_tree(), a, a + _dir * (recorrido - antes), 0.12, quien, 1.0, _ficha, x != 0.0) != null:
 			_revienta()
 			return
 	global_position = _origen + _dir * recorrido
