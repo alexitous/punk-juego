@@ -40,8 +40,6 @@ static var _manda: AbismoBallena  ## la que mueve la camara
 var quien: Luchador
 var blanco: Luchador
 var parada := false
-var alcanzados := 0
-var caidos := 0
 
 var _t := 0.0
 var _hecho := {}
@@ -154,7 +152,6 @@ func _levanta() -> void:
 		var e := n as Luchador
 		if not _alcanza(e, global_position, RADIO_SALE):
 			continue
-		alcanzados += 1
 		# sale por delante de la ballena, donde se le ve, y queda debajo de donde va a caer
 		var d := (_ojo * 0.85 + _cae * 0.55).normalized()
 		e.recibe(DANO_SALE, d, 0.0)
@@ -170,12 +167,11 @@ func _aplasta() -> void:
 	AbismoCorona.lanza(mundo, c, 5.6, 3.2, 1.05, 14.0, 0.07)
 	Efectos.aro(mundo, Vector3(c.x, 0.0, c.z), RADIO + 1.6, AbismoMalla.PIEL.lightened(0.12), 0.55, 0.22)
 	for s: float in [-1.0, 1.0]:
-		AbismoCorona.gotas(mundo, c + _cae * 2.2 * s + Vector3.UP * 0.5, 9, 0.26, 7.5, 0.8)
+		AbismoCorona.gotas(mundo, c + _cae * 2.2 * s + Vector3.UP * 0.5, 7, 0.28, 7.5, 0.8)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if not _alcanza(e, c, RADIO):
 			continue
-		caidos += 1
 		var d := e.global_position - c
 		d.y = 0.0
 		e.recibe(DANO, d if d.length() > 0.1 else _ojo, EMPUJE)

@@ -41,8 +41,8 @@ func pulsa(quien: Luchador) -> void:
 	_visto = 0.0
 	_pone(0.0)
 	_j.golpeado.connect(_le_dan)
-	_j.postura(true, ALEJA, "cruz")
-	_j.en_aire(true, "cruz")
+	_j.en_aire(true, "vuela")
+	_j.camara.aleja = ALEJA
 	burbuja = AbismoBurbuja.new()
 	burbuja.quien = _j
 	_j.get_parent().add_child(burbuja)

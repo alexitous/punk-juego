@@ -29,7 +29,6 @@ enum { ESPERA, COGE, GOLPEA, TUMBADO, LEVANTA, HUNDIDO }
 
 var quien: Luchador
 var golpes := {}               ## rival -> los que lleva
-var latigazos := 0
 var _mirando := false
 
 var _t := 0.0
@@ -49,7 +48,7 @@ func _ready() -> void:
 	for i in CUANTOS:
 		var a := giro + TAU * i / CUANTOS
 		_brazos.append({"base": Vector3(sin(a), 0.0, cos(a)) * CORRO, "mira": a, "quiere": a, "fase": randf(), "que": ESPERA, "t": 0.0, "sale": 0.0,
-			"cuando": PRIMERO + DESFASE * ((i * 2) % CUANTOS), "ficha": null, "roto": false})
+			"cuando": PRIMERO + DESFASE * ((i * 2) % CUANTOS), "ficha": null})
 	_pinta()
 
 
@@ -141,7 +140,6 @@ func _azota(b: Dictionary) -> void:
 	var f: Choque.Ataque = b["ficha"]
 	var base: Vector3 = global_position + b["base"]
 	var punta := _punta(b)
-	latigazos += 1
 	var medio := base.lerp(punta, 0.62)
 	AbismoCorona.lanza(get_parent(), medio, 1.05, 1.15, 0.50, 8.0, 0.14)
 	Efectos.aro(get_parent(), Vector3(medio.x, 0.0, medio.z), 1.7, AbismoMalla.PIEL.lightened(0.12), 0.36, 0.22)
@@ -170,7 +168,6 @@ func _azota(b: Dictionary) -> void:
 
 ## Un ataque mas fuerte lo corta: se hunde. Los demas siguen
 func _pierde(b: Dictionary) -> void:
-	b["roto"] = true
 	_pasa(b, HUNDIDO)
 	AbismoCorona.gotas(get_parent(), global_position + b["base"] + Vector3.UP * 0.6, 7, 0.17, 3.6, 0.55)
 

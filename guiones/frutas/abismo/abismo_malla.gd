@@ -295,8 +295,8 @@ static func corona() -> ArrayMesh:
 		var v := PackedVector3Array()
 		var uv := PackedVector2Array()
 		var ind := PackedInt32Array()
-		var filas := 6
-		var caras := 56
+		var filas := 4
+		var caras := 44
 		for f in filas + 1:
 			for k in caras + 1:
 				var a := TAU * k / caras
