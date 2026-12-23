@@ -19,6 +19,9 @@ animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara li
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
 
+## Pendiente
+- **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
+
 ## Archivos
 - `guiones/principal.gd`: monta la escena (suelo, luz, jugador, controles).
 - `guiones/jugador.gd`: movimiento y mezcla de animaciones.
