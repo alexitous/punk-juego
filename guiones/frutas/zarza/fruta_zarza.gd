@@ -8,6 +8,6 @@ static func tecnicas() -> Array[Tecnica]:
 		ZarzaLatigo.new(),
 		ZarzaVaina.new(),
 		ZarzaCepo.new(),
-		Tecnica.new("jardin", "Jardín", false),
+		ZarzaJardin.new(),
 		Tecnica.new("fauces", "Fauces", false),
 	]
