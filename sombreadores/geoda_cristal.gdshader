@@ -55,8 +55,8 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * ojo;
 	// un tono por cara, segun hacia donde mira
 	float d = dot(normalize(MODELVIEW_NORMAL_MATRIX * NORMAL), normalize(hacia_luz)) + CUSTOM0.w;
-	float alto = step(0.58, d);
-	float bajo = 1.0 - step(0.08, d);
+	float alto = step(0.70, d);
+	float bajo = 1.0 - step(0.20, d);
 	float e = clamp((encendido + INSTANCE_CUSTOM.z - COLOR.b) / 0.10, 0.0, 1.0);
 	vec3 a = mix(mix(mix(medio, claro, alto), oscuro, bajo), mix(mix(magenta_medio, magenta_claro, alto), magenta_oscuro, bajo), COLOR.r);
 	a = mix(a, mix(mix(roca_medio, roca_claro, alto), roca_oscuro, bajo), COLOR.g);
@@ -77,7 +77,8 @@ void fragment() {
 	float d = min(min(v_lejos.x, v_lejos.y), min(v_lejos.z, v_lejos.w));
 	float w = fwidth(d);
 	float g = clamp(linea, w * 0.7, w * 1.9);
-	c = mix(c, v_canto, 1.0 - smoothstep(g - w * 0.5, g + w * 0.5, d));
+	// de lejos el canto se apaga: si no, un grupo de cristales se vuelve ruido
+	c = mix(c, v_canto, (1.0 - smoothstep(g - w * 0.5, g + w * 0.5, d)) * clamp(1.35 - w * 62.0, 0.30, 1.0));
 	if (grietas > 0.0) {
 		// rajas en zigzag que cruzan las caras: primero unas pocas, luego todas
 		float y = v_local.y * 2.6 + (v_local.x - v_local.z) * 0.9;

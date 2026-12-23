@@ -28,9 +28,7 @@ func puede() -> bool:
 
 
 func pulsa(quien: Luchador) -> void:
-	if not is_instance_valid(guantes) or guantes.is_queued_for_deletion():
-		guantes = GeodaGuantes.pon(quien as Jugador, DURAN)
-	guantes.quedan = DURAN
+	guantes = GeodaGuantes.pon(quien as Jugador, DURAN)
 	if activa:
 		_otro = true
 	else:
@@ -135,6 +133,7 @@ func _puas(j: Jugador, frente: Vector3) -> void:
 		var sale: float = (par[1] - 0.95) * 0.07
 		lista.append([GeodaPuas.pua(donde, frente + lado * par[0] * 1.3, randf_range(12.0, 26.0), par[2] * 0.17, par[2], randf() * TAU), sale, sale + 0.55, GeodaCristal.MAGENTA if randf() < 0.3 else GeodaCristal.AMATISTA])
 	GeodaPuas.crea(j.get_parent(), lista)
+	GeodaRaja.crater(j.get_parent(), j.global_position + frente * 1.35, 1.25, 0.0, 0.62, 0.10, 8.0, 0.13)
 
 
 func paso() -> float:

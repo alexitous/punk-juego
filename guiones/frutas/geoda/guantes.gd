@@ -12,7 +12,12 @@ static var _mallas := {}
 static var _q: ShaderMaterial
 
 
+## Los pone, o alarga los que ya lleve
 static func pon(quien_: Jugador, dura: float) -> GeodaGuantes:
+	for n in quien_.get_children():
+		if n is GeodaGuantes and not n.is_queued_for_deletion():
+			n.quedan = maxf(n.quedan, dura)
+			return n
 	var g := GeodaGuantes.new()
 	g.quien = quien_
 	g.quedan = dura
