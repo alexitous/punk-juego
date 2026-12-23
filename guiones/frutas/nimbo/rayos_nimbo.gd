@@ -17,7 +17,7 @@ static var _pintura: ShaderMaterial
 static var _reloj := 0.0
 static var _vivo: RayosNimbo
 
-var _i := 0
+var _muere := PackedFloat64Array()     ## cuando acaba el de cada hueco
 var _hasta := 0.0
 var _presas: Array[Dictionary] = []    ## aturdidos: quien, hasta cuando y cuando le toca la siguiente chispa
 
@@ -40,8 +40,9 @@ static func _hazlo() -> RayosNimbo:
 	r.multimesh.use_custom_data = true
 	r.multimesh.mesh = _malla
 	r.multimesh.instance_count = CABEN
-	for i in CABEN:
-		r.multimesh.set_instance_custom_data(i, Color(-99.0, 0.01, 0.0, 0.0))
+	r.multimesh.visible_instance_count = 0
+	r._muere.resize(CABEN)
+	r._muere.fill(-1.0)
 	r.material_override = _pintura
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	r.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -60,8 +61,17 @@ static func muestra(padre: Node3D) -> void:
 
 ## fuerte: 1 = azul cobalto con el centro amarillo. estrella: radio del fogonazo del final. Devuelve su numero, para `ajusta`
 func rayo(a: Vector3, b: Vector3, ancho := 0.15, fuerte := 0.0, estrella := 0.30, dura := DURA, tarda := 0.0) -> int:
-	var i := _i
-	_i = (_i + 1) % CABEN
+	# el primer hueco libre, para que solo se dibujen los que hay; si no queda ninguno, el que antes acabe
+	var i := 0
+	while i < CABEN and _muere[i] > _reloj:
+		i += 1
+	if i == CABEN:
+		i = 0
+		for k in CABEN:
+			if _muere[k] < _muere[i]:
+				i = k
+	_muere[i] = _reloj + tarda + dura
+	multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, i + 1)
 	multimesh.set_instance_transform(i, Transform3D(Basis(b - a, Vector3(ancho, fuerte, estrella), Vector3.BACK), a))
 	multimesh.set_instance_custom_data(i, Color(_reloj + tarda, dura, randf(), 0.0))
 	_hasta = maxf(_hasta, _reloj + tarda + dura)
@@ -100,6 +110,10 @@ func _process(dt: float) -> void:
 			g += randf_range(0.7, 1.5) * (1.0 if randf() < 0.5 else -1.0)
 			rayo(a, e.global_position + Vector3(cos(g) * e.radio * 1.25, h + randf_range(0.25, 0.6), sin(g) * e.radio * 1.25), 0.075, 0.0, 0.0, 0.13)
 	visible = _reloj <= _hasta
+	var n := multimesh.visible_instance_count
+	while n > 0 and _muere[n - 1] < _reloj:
+		n -= 1
+	multimesh.visible_instance_count = n
 	if _reloj > _hasta + 2.0 and _presas.is_empty():
 		queue_free()
 

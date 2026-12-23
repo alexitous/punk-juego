@@ -9,5 +9,5 @@ static func tecnicas() -> Array[Tecnica]:
 		TecnicaVendaval.new(),
 		TecnicaCentella.new(),
 		TecnicaNube.new(),
-		Tecnica.new("tormenta", "Tormenta", false),
+		TecnicaTormenta.new(),
 	]

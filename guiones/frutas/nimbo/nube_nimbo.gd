@@ -51,7 +51,7 @@ static func crea(j: Jugador, a: Luchador, donde: Vector3) -> NubeNimbo:
 
 static func _hazlo() -> NubeNimbo:
 	if _cuerpo == null:
-		_cuerpo = CumuloNimbo.malla(BOLAS)
+		_cuerpo = CumuloNimbo.malla(BOLAS, 16, 6)
 		_gotas = _teje()
 		_plano = PlaneMesh.new()
 		_plano.size = Vector2(2.0, 2.0)

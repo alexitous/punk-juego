@@ -10,7 +10,8 @@ uniform float grosor = 0.013;
 uniform float respira = 0.05;
 uniform float aprieta = 0.0;      // se encoge un poco antes de soltar el rayo
 uniform float destello = 0.0;     // 0..1: relampago por dentro
-uniform float aparta = 0.0;       // 1: se encogen las bolas que quedarian entre la camara y `cuerpo`
+uniform vec4 foco = vec4(0.0);    // relampago solo cerca de ese punto del mundo; w: cuanto
+uniform float aparta = 0.0;       // 1: se encogen las bolas que quedan mas cerca de la camara que `cuerpo`
 uniform vec3 cuerpo = vec3(0.0);
 uniform vec3 clara : source_color = vec3(0.62, 0.68, 0.80);
 uniform vec3 oscura : source_color = vec3(0.27, 0.32, 0.45);
@@ -21,6 +22,7 @@ uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
 
 varying float v_abajo;
 varying float v_tinta;
+varying float v_luz;
 
 void vertex() {
 	vec3 c = CUSTOM0.xyz;
@@ -33,9 +35,9 @@ void vertex() {
 	vec3 cm = (MODEL_MATRIX * vec4(c, 1.0)).xyz;
 	if (aparta > 0.5) {
 		vec3 d = cuerpo - CAMERA_POSITION_WORLD;
-		float k = clamp(dot(cm - CAMERA_POSITION_WORLD, d) / max(dot(d, d), 0.001), 0.0, 1.0);
-		float hueco = distance(cm, CAMERA_POSITION_WORLD + d * k) - r * 1.1;
-		talla *= smoothstep(0.35, 1.5, hueco);
+		float k = dot(cm - CAMERA_POSITION_WORLD, d) / max(dot(d, d), 0.001);      // 0 en la camara, 1 a la altura del personaje
+		float hueco = distance(cm, CAMERA_POSITION_WORLD + d * clamp(k, 0.0, 1.0)) - r * 1.1;
+		talla *= smoothstep(0.35, 1.5, hueco) * smoothstep(0.50, 0.75, k);
 	}
 	float g = UV.y * grosor * clamp(distance(CAMERA_POSITION_WORLD, cm) / 3.6, 0.6, 3.6) * step(0.02, talla) * min(1.0, r * e * 20.0) / e;
 	vec3 p = c + NORMAL * (r * talla + g);
@@ -48,6 +50,7 @@ void vertex() {
 	NORMAL = n;
 	v_abajo = -n.y;
 	v_tinta = UV.y;
+	v_luz = max(destello, foco.w * (1.0 - smoothstep(1.6, 3.4, distance(cm, foco.xyz))));
 }
 
 void fragment() {
@@ -56,5 +59,5 @@ void fragment() {
 	c = mix(c, clara, smoothstep(0.64, 0.69, luz));
 	c = mix(c, panza, smoothstep(0.70, 0.76, v_abajo));
 	vec3 f = mix(amarillo, claro, smoothstep(0.02, 0.07, luz));
-	ALBEDO = v_tinta > 0.5 ? tinta : mix(c, f, destello);
+	ALBEDO = v_tinta > 0.5 ? tinta : mix(c, f, v_luz);
 }

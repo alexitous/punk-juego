@@ -44,7 +44,7 @@ void vertex() {
 	} else {
 		w *= mix(0.12, 1.0, smoothstep(0.0, 0.55, rel)) * step(0.001, cabeza - cola);
 		w = capa < 0.5 ? w + g * step(0.0001, w) : (capa < 1.5 ? w : w * 0.45);
-		p += vista * delante(capa, lejos) * e;
+		p += vista * delante(capa, lejos, ancho) * e;
 	}
 	VERTEX = p + costado(d1, d2, vista) * UV.y * w;
 	v_capa = capa;

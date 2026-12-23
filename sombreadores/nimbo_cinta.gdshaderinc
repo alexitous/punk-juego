@@ -21,7 +21,7 @@ float grueso_tinta(float lejos) {
 	return borde * clamp(lejos / 3.6, 0.6, 3.6);
 }
 
-// Cada capa, un pelo mas cerca de la camara que la anterior
-float delante(float capa, float lejos) {
-	return capa * 0.012 * max(1.0, lejos / 4.0);
+// Cada capa, un pelo mas cerca de la camara que la anterior; en las anchas, mas: vistas de cerca se retuercen y se taparian
+float delante(float capa, float lejos, float ancho_) {
+	return capa * max(0.012 * max(1.0, lejos / 4.0), ancho_ * 0.13);
 }

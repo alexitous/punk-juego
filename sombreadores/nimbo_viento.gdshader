@@ -71,7 +71,7 @@ void vertex() {
 	float w = ancho * 0.5 * e * pow(max(sin(UV.x * PI), 0.0), 0.65) * mix(0.16, 1.0, smoothstep(0.0, 0.5, u)) * (1.0 - 0.55 * smoothstep(0.8, 1.0, u));
 	w *= 1.0 - smoothstep(0.86, 1.0, fase);
 	w = capa < 0.5 ? w + grueso_tinta(lejos) * e * 0.85 * smoothstep(0.0, 0.02, w / e) : w;
-	p += costado(d1, d2, vista) * UV.y * w + vista * delante(capa, lejos) * e;
+	p += costado(d1, d2, vista) * UV.y * w + vista * delante(capa, lejos, ancho) * e;
 	VERTEX = hay > 0.5 ? p : MODEL_MATRIX[3].xyz;
 	v_capa = capa;
 	v_tono = step(0.62, fract(CUSTOM0.z * 13.0));

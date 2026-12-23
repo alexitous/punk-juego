@@ -41,7 +41,7 @@ void vertex() {
 	float escorzo = abs(dot(eje, normalize(ojo)));       // 1: se aleja recto de la camara, detras del personaje
 	float forma = floor(clamp(u, 0.0, 0.999) * 3.0);
 	float sem = INSTANCE_CUSTOM.z * 91.0 + forma * 13.7;
-	float n = clamp(floor(largo * mix(1.0, 0.42, smoothstep(0.7, 1.0, escorzo)) / max(0.62, ancho * 2.3) + 0.5), 3.0, NUDOS);
+	float n = clamp(floor(largo * mix(1.0, 0.42, smoothstep(0.7, 1.0, escorzo)) / max(0.62, ancho * 1.9) + 0.5), 3.0, NUDOS);
 	float vaiven = min(ancho * mix(1.4, 2.2, smoothstep(0.75, 1.0, escorzo)), largo * 0.13);
 	float vivo = (1.0 + 0.5 * exp(-t * 45.0)) * (forma > 0.5 && forma < 1.5 ? 0.74 : 1.0) * (1.0 - smoothstep(0.66, 1.0, u));
 	float llega = clamp(t / 0.034, 0.0, 1.0);             // sale de la mano y llega en dos fotogramas
@@ -58,7 +58,7 @@ void vertex() {
 		r = capa < 0.5 ? r + grueso_tinta(lejos) * 2.0 * cabe * step(0.001, r) : r * (capa < 1.5 ? 1.0 : 0.55);
 		p = b + (INV_VIEW_MATRIX[0].xyz * cos(ang) + INV_VIEW_MATRIX[1].xyz * sin(ang)) * r * UV.y;
 		vec3 vista = normalize(CAMERA_POSITION_WORLD - p);
-		p += vista * (MODEL_MATRIX[1].z * 0.9 + delante(capa, lejos));
+		p += vista * (MODEL_MATRIX[1].z * 0.9 + delante(capa, lejos, ancho));
 	} else {
 		vec3 q0;
 		vec3 q1;
@@ -97,7 +97,7 @@ void vertex() {
 		w = capa < 0.5 ? w + g : (capa < 1.5 ? w : w * 0.42);
 		p = q1 + costado(d1, d2, vista) * UV.y * w;
 		p += capa < 0.5 ? (k < 0.5 ? -d1 : (k > fin - 0.5 ? d1 : vec3(0.0))) * g : vec3(0.0);
-		p += vista * delante(capa, lejos);
+		p += vista * delante(capa, lejos, ancho);
 	}
 	VERTEX = viva > 0.5 ? p : a;
 	v_capa = capa;
