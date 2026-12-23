@@ -129,10 +129,10 @@ func _physics_process(dt: float) -> void:
 		if not _dado and not _presos.is_empty():
 			_ficha.tramo(global_position - eje * lejos, global_position + eje * lejos, LADO * 0.5)
 			_ficha.alto = global_position.y + LADO
+	# el Doble de la tinta puede deshacerse aqui dentro. Con erase() no sale: la lista no admite uno que ya no existe
+	_presos.assign(_presos.filter(func(e: Variant) -> bool: return is_instance_valid(e)))
 	for e in _presos.duplicate():
-		if not is_instance_valid(e):
-			_presos.erase(e)
-		elif not e.en_pie() and not _dado:   # ha caido antes de tiempo
+		if not e.en_pie() and not _dado:   # ha caido antes de tiempo
 			e.preso = false
 			_presos.erase(e)
 		else:

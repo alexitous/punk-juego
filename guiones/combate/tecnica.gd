@@ -28,6 +28,12 @@ func suelta(_quien: Luchador) -> void:
 	pass
 
 
+## Quien la tiene cambia de fruta: quita lo que le haya puesto, que nadie va a llamar ya a `sigue`.
+## No vale hacerlo en NOTIFICATION_PREDELETE: llamar desde ahi al personaje tumba el motor
+func deja() -> void:
+	pass
+
+
 ## Se llama en cada paso de fisica, este activa o no
 func sigue(_quien: Luchador, dt: float) -> void:
 	recarga = maxf(0.0, recarga - dt)

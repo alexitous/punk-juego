@@ -27,6 +27,8 @@ enum { TRAMO, ARCO }
 # lo que se ve
 const CABEN := 6              ## estrellas a la vez
 const DURA := 0.42
+const CABE := 0.17            ## talla maxima por metro de distancia a la camara: de cerca no llena la pantalla
+const SUBE := 0.45            ## metros que se dibuja por encima de donde chocan: delante del jugador lo tapa su propia espalda
 const JUNTA := 24             ## pasos en que los choques de los mismos dos ataques cuentan como uno
 const TINTA := Color(0.07, 0.05, 0.06)
 const TEMPLE := Color(0.36, 0.10, 0.16)       ## color de un golpe con temple
@@ -358,6 +360,7 @@ static func _hazlo() -> MultiMeshInstance3D:
 		_pintura = ShaderMaterial.new()
 		_pintura.shader = load("res://sombreadores/choque.gdshader")
 		_pintura.render_priority = 4
+		_pintura.set_shader_parameter("cabe", CABE)
 	var m := MultiMeshInstance3D.new()
 	m.multimesh = MultiMesh.new()
 	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -413,7 +416,8 @@ func _ensena(p: Ataque, q: Ataque, gana: Ataque, punto: Vector3) -> void:
 		if _estrellas[sobra]["mio"] and not mio:
 			return
 		_estrellas.remove_at(sobra)
-	_estrellas.append({"donde": punto, "va": va, "a": fuerte.color(), "b": debil.color(), "edad": 0.0, "gana": gana != null, "talla": (1.15 + 0.06 * poder) if mio else (0.62 + 0.03 * poder), "azar": randf(), "mio": mio})
+	var talla := (1.15 + 0.06 * poder) if mio else (0.62 + 0.03 * poder)
+	_estrellas.append({"donde": punto + Vector3.UP * SUBE, "va": va, "a": fuerte.color(), "b": debil.color(), "edad": 0.0, "gana": gana != null, "talla": talla, "azar": randf(), "mio": mio})
 	_dibuja()
 	var j := (p.quien if p.quien == jugador or not q.quien is Jugador else q.quien) as Jugador
 	if j != null:
@@ -426,7 +430,9 @@ func _ensena(p: Ataque, q: Ataque, gana: Ataque, punto: Vector3) -> void:
 		var suyo := p if p.quien == jugador else q
 		var otro := q if suyo == p else p
 		var que: String = "¡EMPATE!" if gana == null else ("¡GANAS!" if gana == suyo else "¡TE ANULA!")
-		jugador.marcador.texto(punto + Vector3.UP * 0.55, "%s  %d – %d" % [que, suyo.poder, otro.poder], TINTA if gana == null else gana.color().darkened(0.1))
+		# por encima de la onda: mas abajo salen los numeros de dano
+		var lejos := (jugador as Jugador).camara.lente.global_position.distance_to(punto)
+		jugador.marcador.texto(punto + Vector3.UP * (SUBE + minf(talla, lejos * CABE) * 0.95), "%s  %d – %d" % [que, suyo.poder, otro.poder], TINTA if gana == null else gana.color().darkened(0.1))
 
 
 func _process(dt: float) -> void:

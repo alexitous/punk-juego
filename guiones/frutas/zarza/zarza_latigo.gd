@@ -202,7 +202,8 @@ func _tropieza(j: Jugador, hacia: Vector3, alcance: float) -> void:
 		return
 	_parado = true
 	var c := q.corta(a, b, 0.05)
-	liana.tope = maxf(0.4, a.distance_to(c["punto"]) - 0.5)
+	if is_instance_valid(liana):
+		liana.tope = maxf(0.4, a.distance_to(c["punto"]) - 0.5)
 	j.camara.sacude(0.03, 0.2)
 
 

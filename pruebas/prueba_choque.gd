@@ -50,6 +50,7 @@ func _corre() -> void:
 	await _reglas()
 	await _golpes()
 	await _tabla()
+	await _cruce()
 	await _coste()
 	await _fotos()
 
@@ -213,6 +214,63 @@ func _tabla() -> void:
 		_comprueba("%-10s tras perder no deja nada puesto y recarga %s" % [id, "" if salen[1].is_empty() else str(salen[1])], salen[1].is_empty())
 
 
+## Arpon contra Trazo, cada vez con otro desfase: si coinciden en el aire, chocan siempre; nunca se cambian de lado sin tocarse
+func _cruce() -> void:
+	await _limpio(6.0)
+	a.global_position = Vector3(0, 0, 95)
+	var b: Bot = juego._bot("tinta", Vector3(0.25, 0, -7))
+	b.humano = null
+	b.pelea = false
+	_base.append(b)
+	await _espera(40)
+	var juntos := 0
+	var chocan := 0
+	var pasan := 0
+	for desfase in range(-20, 33, 4):
+		await _limpio(6.0)
+		a.global_position = Vector3(0, 0, 95)
+		j.repertorio.come("panal")
+		j.repertorio.come("forja")
+		b.repertorio.come("panal")
+		b.repertorio.come("tinta")
+		b.vida = b.vida_maxima
+		b.empuje = Vector3.ZERO
+		b.preso = false
+		b._aturdido = 0.0
+		b.global_position = Vector3(0.25, 0, -7)
+		b.reset_physics_interpolation()
+		b.presa = j
+		b.camara.guinada = PI
+		b.seleccion.elegido = j
+		b.rumbo = 0.0
+		await _espera(20)
+		_choques.clear()
+		var antes := 0.0
+		var visto := false
+		for k in 120:
+			if k == maxi(0, -desfase):
+				b.repertorio.lanza(b.repertorio.fruta.filter(func(q: Tecnica) -> bool: return q.id == "trazo")[0], b)
+			if k == maxi(0, desfase):
+				j.repertorio.lanza(j.repertorio.fruta.filter(func(q: Tecnica) -> bool: return q.id == "arpon")[0], j)
+			await _espera(1)
+			var z := {}
+			for x in Choque._antes:
+				if x.vivo or x.corte != Vector3.ZERO:
+					z[x.id] = (x.a.y + x.b.y) * 0.5
+			if z.has("arpon") and z.has("trazo"):
+				visto = true
+				var dif: float = z["arpon"] - z["trazo"]
+				pasan += int(antes > 0.0 and dif < 0.0 and _choques.is_empty())
+				antes = dif
+		juntos += int(visto)
+		chocan += int(visto and not _choques.is_empty())
+	_comprueba("arpon contra trazo en 14 desfases: juntos en el aire %d, chocan %d, se atraviesan %d" % [juntos, chocan, pasan], juntos >= 5 and pasan == 0 and chocan == juntos)
+	_base.erase(b)
+	juego.bots.erase(b)
+	b.queue_free()
+	await _espera(5)
+
+
 func _coste() -> void:
 	await _limpio(6.0)
 	var l: Array[Choque.Ataque] = []
@@ -240,6 +298,81 @@ func _coste() -> void:
 	_comprueba("40 ataques en el aire: %.3f ms por paso, %.3f de ellos en buscar parejas (tope 0,3)" % [todo[200], solo[200]], todo[200] < 0.3)
 
 
+## Capturas con habilidades de verdad: el jugador contra un bot quieto que lanza lo que se le dice, y despues todos contra todos
 func _fotos() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	a.global_position = Vector3(0, 0, 95)
+	a.reset_physics_interpolation()
+	# fruta y habilidad del jugador, pasos que la mantiene, las del bot, metros, pasos que espera el bot (negativo: espera el jugador)
+	for f: Array in [
+			["1_ganas", "panal", "ariete", 30, "forja", "arpon", 30, 7.0, 0],
+			["2_empate", "tinta", "marea", 2, "pendulo", "campanada", 70, 7.5, -52],
+			["3_pierdes", "forja", "arpon", 2, "tinta", "trazo", 2, 7.0, 0],
+			["4_rayo", "nimbo", "chispazo", 2, "geoda", "grieta", 2, 7.5, -30],
+			["5_golpes", "geoda", "punos", 2, "zarza", "latigo", 2, 2.2, 0]]:
+		await _escena(f)
+	await _todos()
+
+
+func _escena(f: Array) -> void:
+	await _limpio(6.0)
+	a.global_position = Vector3(0, 0, 95)
+	a.reset_physics_interpolation()
+	var b: Bot = juego._bot(f[4], Vector3(0.25, 0, -float(f[7])))
+	b.humano = null
+	b.pelea = false
+	b.presa = j
+	b.camara.guinada = PI
+	b.seleccion.elegido = j
+	b.rumbo = 0.0
+	j.repertorio.come("zarza" if f[1] != "zarza" else "tinta")
+	j.repertorio.come(f[1])
+	await _espera(45)
+	var tj: Tecnica = j.repertorio.fruta.filter(func(q: Tecnica) -> bool: return q.id == f[2])[0]
+	var tb: Tecnica = b.repertorio.fruta.filter(func(q: Tecnica) -> bool: return q.id == f[5])[0]
+	_choques.clear()
+	var sale_j := maxi(0, -int(f[8]))
+	var sale_b := maxi(0, int(f[8]))
+	var k := 0
+	while _choques.is_empty() and k < 260:
+		if k == sale_j:
+			j.repertorio.lanza(tj, j)
+		if k == sale_j + int(f[3]):
+			tj.suelta(j)
+		if k == sale_b:
+			b.repertorio.lanza(tb, b)
+		if k == sale_b + int(f[6]):
+			tb.suelta(b)
+		await _espera(1)
+		k += 1
+	_comprueba("%s: %s choca con %s" % [f[0], f[2], f[5]], not _choques.is_empty())
+	for n: int in [2, 5, 7]:
+		await _espera(n)
+		await _foto("%s_%d" % [f[0], n])
+	tj.suelta(j)
+	tb.suelta(b)
+	await _espera(50)
+	juego.bots.erase(b)
+	b.queue_free()
+	await _espera(20)
+
+
+## Cuatro peleando de verdad
+func _todos() -> void:
+	await _limpio(6.0)
+	a.global_position = Vector3(0, 0, 95)
+	for i in 3:
+		var b: Bot = juego._bot(["pendulo", "nimbo", "zarza"][i], Vector3(-3.0 + 3.0 * i, 0, -6.0 - i))
+		b.pelea = true
+	var hechas := 0
+	for k in 1500:
+		await _espera(1)
+		j.vida = j.vida_maxima
+		if not juego.choque._estrellas.is_empty() and k > 60 * (hechas + 1) and hechas < 4:
+			hechas += 1
+			await _espera(3)
+			await _foto("6_todos_%d" % hechas)
+	juego.botonera._abierta = true
+	await _espera(2)
+	await _foto("7_lista")

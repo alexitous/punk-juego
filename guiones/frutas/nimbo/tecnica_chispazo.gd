@@ -110,12 +110,10 @@ func _baja(brazo: bool) -> void:
 		_j.postura(false)
 
 
-## Cambio de fruta con el brazo aun levantado: nadie va a llamar ya a `sigue`. Aqui no se puede llamar a funciones propias
-func _notification(que: int) -> void:
-	if que == NOTIFICATION_PREDELETE and _brazo and is_instance_valid(_j):
-		_j.postura(false)
-		if _j.apunta == _angulo:
-			_j.apunta = NAN
+## Cambio de fruta con el brazo aun levantado
+func deja() -> void:
+	if _brazo and is_instance_valid(_j):
+		_baja(true)
 
 
 func _suelta(j: Jugador) -> void:

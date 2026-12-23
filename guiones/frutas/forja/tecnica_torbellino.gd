@@ -105,8 +105,9 @@ func sigue(quien: Luchador, dt: float) -> void:
 			return
 	if not Choque.activo:
 		Cuchillas.parte_proyectiles(j, ALCANCE + 0.3)
-	_remolino.fuerza = smoothstep(BROTAN, BROTAN + 0.18, _t)   # hasta que los brazos no estan en cruz no hay estela
-	_remolino.calor = u
+	if is_instance_valid(_remolino):   # con el tiempo parado se deshace antes que el
+		_remolino.fuerza = smoothstep(BROTAN, BROTAN + 0.18, _t)   # hasta que los brazos no estan en cruz no hay estela
+		_remolino.calor = u
 
 
 func _hiere(j: Jugador) -> void:

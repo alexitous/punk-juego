@@ -16,6 +16,8 @@ var color_activa := Color(0.76, 0.86, 0.36)
 
 func come(id: String) -> void:
 	var d := Frutas.datos(id)
+	for t in fruta:
+		t.deja()
 	id_fruta = id
 	nombre_fruta = d["nombre"]
 	fruta.assign(d["tecnicas"])

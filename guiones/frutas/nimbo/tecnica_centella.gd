@@ -188,9 +188,10 @@ func _termina(j: Jugador) -> void:
 		pulsa(j)
 
 
-## Cambio de fruta mientras aun esta agachado: nadie va a llamar ya a `sigue`
-func _notification(que: int) -> void:
-	if que == NOTIFICATION_PREDELETE and _agacha > 0.0 and is_instance_valid(_j):
+## Cambio de fruta mientras aun esta agachado
+func deja() -> void:
+	if _agacha > 0.0 and is_instance_valid(_j):
+		_agacha = 0.0
 		_j.en_aire(false)
 
 
