@@ -284,8 +284,8 @@ func blanco(alcance: float, cono := 0.5) -> Luchador:
 
 ## Texto corto sobre su cabeza: por que no ha salido una habilidad. No se repite mientras dura el anterior
 func avisa(que: String) -> void:
-	if marcador and Time.get_ticks_msec() - _avisado > 700:
-		_avisado = Time.get_ticks_msec()
+	if marcador and Engine.get_physics_frames() - _avisado > 42:
+		_avisado = Engine.get_physics_frames()
 		marcador.texto(global_position + Vector3.UP * (alto + 0.2), que, Color(0.78, 0.27, 0.16))
 
 
