@@ -1,5 +1,5 @@
 extends Node3D
-## Monta la escena: plano vacio, luz, jugador, camara y controles en pantalla.
+## Monta la escena: la villa (o el plano vacio de las pruebas), luz, jugador, camara y controles en pantalla.
 
 var jugador := Jugador.new()
 var camara := CamaraTercera.new()
@@ -306,11 +306,11 @@ func _precalienta() -> void:
 	Efectos.chispas(caja, caja.global_position, Vector3.UP, Color.WHITE, 2)
 	Efectos.humo(caja, caja.global_position, Color.WHITE, 2)
 	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
-	Apunte.muestra(caja)
-	Seleccion.muestra(caja)
 	Choque.muestra(caja)
 	if escenario:
 		escenario.muestra(caja)
+	Apunte.muestra(caja)
+	Seleccion.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:

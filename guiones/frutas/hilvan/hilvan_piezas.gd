@@ -222,7 +222,7 @@ static func media_tijera(grande: bool) -> ArrayMesh:
 		var s := 1.0 if grande else -1.0
 		var espejo := Forjado.en(Vector3(0.0, 0.0, 0.055 * s), Vector3.ZERO, Vector3(s, 1.0, 1.0))
 		var f := Forjado.new()
-		f.placa("acero", _pf([0.10, -0.28, 0.10, 0.25, 0.055, HOJA - 0.03, 0.0, HOJA, -0.10, HOJA - 0.18, -0.30, 1.95, -0.43, 0.95, -0.45, 0.15, -0.34, -0.26]), 0.105, espejo, 0.075, 0.012, "filo")
+		f.placa("acero", _pf([0.10, -0.28, 0.10, 0.25, 0.055, HOJA - 0.03, 0.0, HOJA, -0.10, HOJA - 0.18, -0.30, 1.95, -0.43, 0.95, -0.45, 0.15, -0.34, -0.26]), 0.105, espejo, 0.035, 0.012, "filo")
 		# el brazo cruza al otro lado y acaba en su anilla
 		f.placa("granate", _pf([-0.30, -0.05, 0.02, 0.12, 0.17, -0.10, 0.36, -0.55, 0.50, -1.05, 0.22, -1.12, 0.05, -0.72, -0.18, -0.38]), 0.17, espejo, 0.035)
 		if grande:
