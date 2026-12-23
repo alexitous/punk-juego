@@ -9,10 +9,10 @@ const FILAS := 8
 const FRENA := 0.4
 const ABRE := 0.30             ## segundos en que se despliega el tablero
 const GOLPES := [
-	# pieza, segundo en que elige casilla, segundo en que cae, dano, radio, empuje, casillas desde las que viene, metros de alto
-	["alfil", 0.42, 0.78, 10.0, 1.15, 2.6, 4.0, 5.0],
-	["torre", 1.02, 1.38, 10.0, 1.25, 2.6, 4.5, 5.0],
-	["dama", 1.66, 2.20, 36.0, 2.1, 7.0, 0.0, 13.0],
+	# pieza, segundo en que elige casilla, segundo en que cae, dano, radio, empuje, casillas desde las que viene, metros de alto, talla, si es de marfil
+	["alfil", 0.42, 0.78, 10.0, 1.15, 2.6, 4.0, 5.0, 1.10, 0.0],
+	["torre", 1.02, 1.38, 10.0, 1.25, 2.6, 4.5, 5.0, 0.76, 1.0],
+	["dama", 1.66, 2.20, 36.0, 2.1, 7.0, 0.0, 13.0, 1.28, 0.0],
 ]
 const APARTA := 0.26           ## lo que tardan alfil y torre en echarse atras
 const DEJA := 2.1              ## casillas que se retiran
@@ -113,13 +113,13 @@ func _mueve(g: Dictionary) -> void:
 				return
 			var pasa: float = _t - q[2]
 			var bota := exp(-pasa * 13.0) * cos(pasa * 34.0) * 0.16
-			pieza.scale = Vector3(1.0 + bota * 0.7, 1.0 - bota, 1.0 + bota * 0.7)
+			pieza.scale = Vector3(1.0 + bota * 0.7, 1.0 - bota, 1.0 + bota * 0.7) * float(q[8])
 			# el alfil y la torre se retiran por su linea y se quedan amenazando
 			var p: Vector3 = g["meta"]
 			if q[6] > 0.0:
 				p += GambitoMano.llano(g["viene"]).normalized() * float(g["deja"]) * smoothstep(0.16, 0.16 + APARTA, pasa)
 			var baja := clampf((_t - FIN) / HUNDE, 0.0, 1.0)
-			pieza.position = p - Vector3.UP * (pieza.alto() + 0.1) * baja * baja
+			pieza.position = p - Vector3.UP * (pieza.alto() * float(q[8]) + 0.1) * baja * baja
 
 
 ## Elige la casilla donde esta el rival y enciende la linea por la que viene la pieza
@@ -142,7 +142,8 @@ func _elige(g: Dictionary) -> void:
 	var viene := (_columnas * va.x + _filas * va.y) * LADO
 	g["viene"] = viene * float(q[6]) + Vector3.UP * float(q[7])
 	g["deja"] = viene.length() * minf(DEJA, _cabe(c, va))
-	var pieza := GambitoPieza.crea(q[0], 0.0 if q[0] != "torre" else 1.0)
+	var pieza := GambitoPieza.crea(q[0], q[9])
+	pieza.scale = Vector3.ONE * float(q[8])
 	pieza.position = g["meta"] + g["viene"]
 	pieza.rotation.y = _giro + PI + (atan2(-viene.x, -viene.z) - _giro - PI if va != Vector2i.ZERO else 0.0)
 	get_parent().add_child(pieza)
@@ -206,7 +207,7 @@ func _da(g: Dictionary) -> void:
 		if d.length() > q[4] + e.radio * 0.5 or e.global_position.y > 2.6 or Barrera.detiene(get_tree(), meta + Vector3.UP, e.pecho(), 0.0, quien) != null:
 			continue
 		# sale de la casilla hacia el lado contrario al que vino la pieza
-		var fuera := d.normalized() if d.length() > 0.25 else (-viene.normalized() if viene.length() > 0.1 else -_filas)
+		var fuera := d.normalized() if d.length() > 0.25 else (-viene.normalized() if viene.length() > 0.1 else (_columnas - _filas * 0.4).normalized())
 		e.recibe(q[3], fuera, q[5])
 	var mundo: Node3D = get_parent()
 	var dama: bool = q[0] == "dama"

@@ -4,9 +4,10 @@ extends Tecnica
 
 const ESPERA := 8.0
 const ALCANCE := 12.0
-const LIBRE := 0.60            ## segundos tras soltar en que ya puede hacer otra cosa
+const LIBRE := 0.45            ## segundos tras soltar en que ya puede hacer otra cosa
 const TOQUE := 0.22            ## si se suelta antes, va derecho al blanco
-const DELANTE := 1.4
+const DELANTE := 0.9           ## la ele empieza por delante y al lado de su esquina: de frente, el caballo saldria tapado
+const AL_LADO := 1.25
 const ALEJA := 2.8
 const HOMBRO := 0.9            ## la camara se aparta para que su espalda no tape donde cae
 
@@ -17,6 +18,7 @@ var _soltado := false
 var _lado := 1.0
 var _meta := Vector3.ZERO
 var _j: Jugador
+var _mirada := GambitoMirada.new()
 
 
 func _init() -> void:
@@ -53,7 +55,7 @@ func suelta(quien: Luchador) -> void:
 	recarga = ESPERA
 	GambitoCaballo.lanza(j, _ele(j, _meta))
 	j.postura(false)
-	j.camara.aleja = ALEJA
+	_mirada.pon(j, -HOMBRO * _lado, ALEJA, GambitoCaballo.TARDA + 0.45)
 	j.gesto("tira")
 
 
@@ -61,7 +63,7 @@ func suelta(quien: Luchador) -> void:
 func _ele(j: Jugador, donde: Vector3) -> PackedVector3Array:
 	var d := GambitoMano.llano(donde - j.global_position)
 	d = d.normalized() if d.length() > 0.05 else j.global_basis.z
-	return GambitoCaballo.ele(j.global_position + d * DELANTE, donde, _lado)
+	return GambitoCaballo.ele(j.global_position + d * DELANTE - d.cross(Vector3.UP) * AL_LADO * _lado, donde, _lado)
 
 
 func _quita_guia() -> void:
@@ -75,9 +77,11 @@ func _quita_guia() -> void:
 
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
+	var j := quien as Jugador
+	if _soltado:
+		_mirada.sigue(j, dt, self)
 	if not activa:
 		return
-	var j := quien as Jugador
 	_t += dt
 	var d := (_meta if _soltado else _apunte.punto()) - j.global_position
 	if Vector2(d.x, d.z).length() > 0.2:
@@ -91,8 +95,6 @@ func sigue(quien: Luchador, dt: float) -> void:
 func _acaba(j: Jugador) -> void:
 	activa = false
 	j.apunta = NAN
-	j.camara.aleja = 0.0
-	j.camara.lado = 0.0
 	j.deja_gesto("tira")
 
 
@@ -102,9 +104,14 @@ func paso() -> float:
 
 func deja() -> void:
 	_quita_guia()
-	if activa and is_instance_valid(_j):
+	if not is_instance_valid(_j):
+		return
+	if activa:
 		_j.postura(false)
+		_j.camara.lado = 0.0
 		_acaba(_j)
+	if _soltado:
+		_mirada.quita(_j)
 
 
 func muestra(padre: Node3D) -> void:

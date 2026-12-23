@@ -15,6 +15,7 @@ const EMPUJE := 1.2
 const EMPUJE_VUELTA := 5.0
 const ANCHO := 0.78            ## a cuanto del camino alcanza, mas el cuerpo del rival
 const CUERPO := 0.55
+const ALEJA := 1.6
 const DIAGONAL := 1.45         ## medida de una casilla de punta a punta
 
 var _t := 0.0
@@ -68,7 +69,7 @@ func pulsa(quien: Luchador) -> void:
 	_pieza.rotation.y = j.rumbo
 	j.get_parent().add_child(_pieza)
 	Efectos.aro(j.get_parent(), j.global_position, 1.3, GambitoPieza.COLOR_GRANATE, 0.3, 0.2)
-	j.camara.aleja = 1.6
+	j.camara.aleja = ALEJA
 
 
 ## Hasta donde llega por ahi: lo cortan una pared y las barreras de otros

@@ -92,6 +92,9 @@ func _mira(a: Vector3, b: Vector3) -> bool:
 	if Barrera.detiene(get_tree(), a + alto, b + alto, RADIO * 0.8, quien, 1.0, _ficha) != null:
 		_rompe(-hacia * 1.6)
 		return false
+	if GambitoMano.libre(quien, a, hacia, a.distance_to(b), RADIO) < a.distance_to(b) - 0.001:   # una pared
+		_rompe(-hacia * 1.6)
+		return false
 	_ficha.tramo(a + alto, b + alto, RADIO)
 	for e in GambitoMano.rivales(quien):
 		if e.global_position.y > 1.3 or GambitoMano.lejos(e, a, b) > RADIO + e.radio:

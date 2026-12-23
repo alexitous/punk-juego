@@ -65,7 +65,7 @@ func _corre() -> void:
 	await _foto("6_se_hunde")
 	_comprueba("libre y en recarga (%.1f)" % t.recarga, j.repertorio.en_marcha() == null and is_nan(j.apunta) and t.recarga > 6.0)
 	await _espera(80)
-	_comprueba("no queda nada", _nada())
+	_comprueba("no queda nada, ni la camara apartada", _nada() and j.camara.aleja == 0.0 and j.camara.lado == 0.0)
 	# un muro en medio: lo salta
 	t.recarga = 0.0
 	a.vida = 80.0

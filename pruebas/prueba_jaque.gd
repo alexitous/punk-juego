@@ -62,11 +62,11 @@ func _corre() -> void:
 			cuando.append(snappedf(g._t, 0.01))
 			ultima = a.vida
 	_comprueba("caen tres: %s a los %s s" % [vidas, cuando], vidas == [10, 10, 36])
-	_comprueba("el queda libre mientras tanto (a los %.2f s)" % libre, libre > 0.0 and libre < 0.7 and is_nan(j.apunta) and j.camara.aleja == 0.0)
+	_comprueba("el queda libre mientras tanto (a los %.2f s)" % libre, libre > 0.0 and libre < 0.7 and is_nan(j.apunta))
 	_comprueba("fuera del tablero nada (%.0f)" % fuera.vida, is_equal_approx(fuera.vida, 80.0))
 	_comprueba("recarga 16 s (%.1f)" % t.recarga, t.recarga > 11.0 and t.recarga < 14.0)
 	await _espera(60)
-	_comprueba("no queda nada, ni freno", _nada() and a.freno() == 1.0)
+	_comprueba("no queda nada, ni freno, ni la camara apartada", _nada() and a.freno() == 1.0 and j.camara.aleja == 0.0 and j.camara.lado == 0.0)
 	# si anda, lo siguen: va de lado al 40 %
 	t.recarga = 0.0
 	a.vida = 200.0
@@ -80,7 +80,23 @@ func _corre() -> void:
 		if a._hace != Enemigo.Hace.AGUANTA:
 			a.global_position.x += 4.6 * a.freno() / 60.0
 	_comprueba("a uno que anda de lado tambien le dan las tres (%.0f)" % (200.0 - a.vida), is_equal_approx(a.vida, 144.0))
+	# con el tablero abierto se lanza otra: la camara queda para la otra y al acabar vuelve a su sitio
 	await _espera(80)
+	t.recarga = 0.0
+	a.global_position = p0 + Vector3(0.0, 0, -4.0)
+	_toca(1, boton, true)
+	await _espera(2)
+	_toca(1, boton, false)
+	await _espera(45)
+	_comprueba("mientras caen, la camara se aparta (%.2f)" % j.camara.lado, j.camara.lado > 0.5 and j.repertorio.en_marcha() == null)
+	_toca(1, juego.botonera.centro(1), true)
+	await _espera(2)
+	_toca(1, juego.botonera.centro(1), false)
+	await _espera(3)
+	_comprueba("y la suelta si lanza otra (%.2f, %.1f)" % [j.camara.lado, j.camara.aleja], j.camara.lado == 0.0 and j.camara.aleja == TecnicaAlfil.ALEJA)
+	await _espera(200)
+	j.global_position = p0
+	j.reset_physics_interpolation()
 	# barrera
 	t.recarga = 0.0
 	a.vida = 200.0

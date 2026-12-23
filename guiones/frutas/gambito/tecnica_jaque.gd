@@ -7,10 +7,13 @@ const ALCANCE := 13.0
 const SALE := 0.22             ## segundos de gesto antes de que se abra el tablero
 const LIBRE := 0.60
 const AL_FRENTE := 6.5         ## metros a los que lo abre si no hay nadie
+const ALEJA := 3.0
+const HOMBRO := 1.25           ## la camara se aparta para que su espalda no tape la casilla
 
 var _t := 0.0
 var _dado := false
 var _j: Jugador
+var _mirada := GambitoMirada.new()
 
 
 func _init() -> void:
@@ -26,7 +29,8 @@ func pulsa(quien: Luchador) -> void:
 	_dado = false
 	recarga = ESPERA
 	_mira(j)
-	j.postura(true, 2.6, "invoca")
+	j.postura(true, ALEJA, "invoca")
+	j.camara.lado = HOMBRO
 
 
 func _mira(j: Jugador) -> void:
@@ -36,9 +40,10 @@ func _mira(j: Jugador) -> void:
 
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
+	var j := quien as Jugador
+	_mirada.sigue(j, dt, self)
 	if not activa:
 		return
-	var j := quien as Jugador
 	_t += dt
 	if not _dado:
 		_mira(j)
@@ -55,11 +60,15 @@ func _acaba(j: Jugador) -> void:
 	activa = false
 	j.apunta = NAN
 	j.postura(false)
+	_mirada.pon(j, HOMBRO, ALEJA, GambitoJaque.FIN - LIBRE)
 
 
 func deja() -> void:
-	if activa and is_instance_valid(_j):
+	if not is_instance_valid(_j):
+		return
+	if activa:
 		_acaba(_j)
+	_mirada.quita(_j)
 
 
 func paso() -> float:
