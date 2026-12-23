@@ -122,7 +122,7 @@ func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	lienzo.draw_colored_polygon(p, col)
 	lienzo.draw_circle(luna, r * 0.56, col)
 	var hondo: Color = FrutaOrbita.FICHA[2] if activa else FrutaOrbita.FICHA[1]
-	for q: Array in [[-0.13, 0.05, 0.22], [0.28, -0.22, 0.10]]:   # con tres parecia una cara
+	for q: Array in [[-0.24, 0.13, 0.17], [0.15, -0.25, 0.13], [0.25, 0.20, 0.08]]:   # dos arriba y uno abajo parecia una cara; uno grande en medio, un ojo
 		lienzo.draw_circle(luna + Vector2(q[0], q[1]) * r, r * q[2], hondo)
 	# las que tiene a mano: un punto por luna, debajo
 	if _hay():

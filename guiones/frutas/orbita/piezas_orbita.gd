@@ -171,7 +171,9 @@ static func suelo(radio: float, ajustes := {}) -> MeshInstance3D:
 	if _plano == null:
 		_plano = PlaneMesh.new()
 		_plano.size = Vector2(2.12, 2.12)
-	return _tumbado(_plano, "orbita_suelo", radio, {"radio": radio}.merged(ajustes))
+	var m := _tumbado(_plano, "orbita_suelo", radio, {"radio": radio}.merged(ajustes))
+	m.material_override.render_priority = -1   # lo primero que se dibuja: si no, a ratos se pinta por encima de las cintas y las apaga
+	return m
 
 
 ## Disco que gira, de radio 1 por fuera antes de escalarlo

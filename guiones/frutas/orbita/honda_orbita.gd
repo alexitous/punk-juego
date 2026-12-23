@@ -282,7 +282,7 @@ func _process(_dt: float) -> void:
 	var n := _rastro.size()
 	var apaga := 1.0 - (clampf(_fin / FIN, 0.0, 1.0) if hace == ACABADO else 0.0)
 	if n > 5:
-		_cinta.rastro(0, _rastro, f if hace != ACABADO else 1.0, 0.72, 0.30 * apaga, 0.0, true, 0.34)
+		_cinta.rastro(0, _rastro, f if hace != ACABADO else 1.0, 0.72, 0.21 * apaga, 0.0, true, 0.34)
 	if hace in [VUELO, ACABADO] or not is_instance_valid(preso):
 		_cinta.apaga(1)
 		_cinta.apaga(2)
