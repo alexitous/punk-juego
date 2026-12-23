@@ -40,6 +40,7 @@ func pulsa(quien: Luchador) -> void:
 	_usado = 0.0
 	_v = Vector3(j.velocity.x, 0.0, j.velocity.z)
 	_pasa(Fase.HUNDE)
+	TintaVelo.quita(j)   # si aun iba oculto por el doble, desde aqui se encarga el buceo
 	j.oculto = true
 	j.intocable = true
 	j.en_aire(true, "agacha")
