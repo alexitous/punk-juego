@@ -42,7 +42,7 @@ static func cuelga(j: Luchador, donde: Vector3, mira: float) -> VerbenaPinata:
 	p.quien = j
 	p.bando = j.bando
 	p.marcador = j.marcador
-	p.position = Vector3(donde.x, 0.0, donde.z)
+	p.position = Vector3(donde.x, donde.y if j.is_on_floor() else 0.0, donde.z)
 	p.rotation.y = mira
 	j.get_parent().add_child(p)
 	return p

@@ -214,11 +214,11 @@ func _gobierna(k: int) -> bool:
 
 
 func _process_modification_with_delta(dt: float) -> void:
-	dt = minf(dt, 0.05)
+	dt = minf(dt, 0.05) * (_quien.tempo if is_instance_valid(_quien) else 1.0)   # con su tiempo parado, tambien se para la risa
 	var esq := get_skeleton()
 	_t += dt
 	_queda -= dt
-	if _queda <= 0.0 or (is_instance_valid(_quien) and not _quien.en_pie()):
+	if _queda <= 0.0 or (is_instance_valid(_quien) and (not _quien.en_pie() or _quien.preso)):
 		_meta = 0.0
 	_peso = move_toward(_peso, _meta, dt / (_entra if _meta > 0.5 else _sale))
 	if _peso <= 0.0 and _meta <= 0.0:

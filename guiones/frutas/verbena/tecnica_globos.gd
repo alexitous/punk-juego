@@ -29,6 +29,7 @@ var _vy := 0.0
 var _v := Vector3.ZERO
 var _sentado := false
 var _alto := 0.0                 ## lo mas alto que ha estado
+var _base := 0.0                 ## altura desde la que despego: puede ser un tejado
 var _quien: Jugador
 var _cuerpo: VerbenaCuerpo
 
@@ -45,7 +46,8 @@ func pulsa(quien: Luchador) -> void:
 	_arriba = 0.0
 	_solos = 0.0
 	_vy = 0.0
-	_alto = 0.0
+	_base = _quien.global_position.y
+	_alto = _base
 	_v = Vector3(_quien.velocity.x, 0.0, _quien.velocity.z)
 	_cuerpo = VerbenaCuerpo.de(_quien)
 	_cuerpo.pon(VerbenaCuerpo.CUELGA, INF, 0.14)
@@ -143,7 +145,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 
 
 func _aterriza(j: Jugador) -> void:
-	var debajo := _plancha(j) if _alto > 1.2 else false
+	var debajo := _plancha(j) if _alto - j.global_position.y > 1.2 else false
 	_pasa(Fase.CULO)
 	if _sentado:
 		_postura(VerbenaCuerpo.SENTADO, 0.05)
@@ -204,7 +206,7 @@ func mueve(quien: Luchador, v: Vector3, dt: float) -> Vector3:
 			_v = _v.move_toward(Vector3.ZERO, 9.0 * dt)
 			return Vector3(_v.x, v.y, _v.z)
 		Fase.SUBE:
-			var falta: float = ALTURAS[racimo.quedan if is_instance_valid(racimo) else 0] - j.global_position.y
+			var falta: float = ALTURAS[racimo.quedan if is_instance_valid(racimo) else 0] + _base - j.global_position.y
 			_vy = lerpf(_vy, clampf(falta * 2.4, -3.0, SUBE), 1.0 - exp(-3.6 * dt))
 			var e := j.entrada.vector if j.entrada and j.puede_actuar() else Vector2.ZERO
 			var d := Vector3(e.x, 0.0, e.y).limit_length(1.0).rotated(Vector3.UP, j.camara.guinada)
