@@ -1,7 +1,7 @@
 # Punk
 
-Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: un plano vacío, el personaje con
-animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara libre.
+Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: un plano vacío, joystick en pantalla,
+cámara libre, siete frutas con cinco habilidades cada una y tres bots que pelean contra todos.
 
 **Jugar en el navegador:** <https://alexitous.github.io/punk-juego/>
 
@@ -19,6 +19,14 @@ animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara li
 - Más adelante, **temple**: la energía de voluntad que refuerza los golpes.
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
+
+## Bots
+Tres rivales con una fruta al azar cada uno. Pelean entre ellos y contra el jugador, y al morir vuelven a los 3 s, en otro sitio y con otra fruta. Encima llevan su nombre.
+- `guiones/bots/bot.gd`: hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira.
+- `guiones/bots/tacticas.gd`: a qué distancia y cómo usa cada habilidad. Una habilidad nueva necesita ahí su línea.
+- En la web, `?bots=1` (de 0 a 6) cambia cuántos salen y `?entrena=1` pone los dos muñecos de entrenamiento, que son los que usan las pruebas.
+- Antes de que salgan se preparan las siete frutas, para que no haya tirones en plena pelea.
+- `pruebas/corre.sh bots`: las siete frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: lo mismo en un navegador.
 
 ## Fruta Forja
 Partes del cuerpo que se vuelven armas de metal al rojo. En el entrenamiento se cambia de fruta con el botón «Fruta: …» (tecla E) o con `?fruta=forja` en la web.
@@ -41,9 +49,11 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 
 ### Comprobar una fruta
 - `pruebas/corre.sh <habilidad>`: la juega con toques y saca capturas. `pruebas/corre.sh estados`: lo que comparten todas.
+- `pruebas/repaso.sh`: todas las pruebas sin pantalla, en unos dos minutos.
 - `node pruebas/tirones.mjs - tinta 1`: lanza las cinco en un navegador y falla si alguna no sale, da error o compila un sombreador en pleno combate. Si falla por eso, falta algo en su `muestra()`.
 
 ## Pendiente
+- **Choque de ataques:** el más poderoso anula al otro, según el ranking de cada fruta. La regla está en `docs/CHOQUE_DE_ATAQUES.md`.
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
 
 ## Archivos
