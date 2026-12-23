@@ -2,7 +2,7 @@ class_name GambitoCasillas
 extends MultiMeshInstance3D
 ## Casillas de tablero que se encienden en el suelo bajo cada movimiento, cada una a su hora, y luego se cierran. Un solo dibujo. Se borra sola.
 
-enum { EBANO, MARFIL, GRANATE }
+enum { EBANO, MARFIL, GRANATE, HUECA }
 
 const SALE := 0.17
 const CIERRA := 0.24
@@ -48,6 +48,25 @@ static func crea(mundo: Node3D, lista: Array) -> GambitoCasillas:
 	g.position = mundo.to_local(origen)
 	mundo.add_child(g)
 	return g
+
+
+## Casillas huecas que se recolocan mientras se apunta. caben: las que puede llegar a haber
+static func guia(mundo: Node3D, caben: int) -> GambitoCasillas:
+	var lista := []
+	for i in caben:
+		lista.append([Vector3.ZERO, 1.0, 0.0, HUECA, -9.0, 999.0])
+	var g := crea(mundo, lista)
+	g.multimesh.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
+	g.multimesh.visible_instance_count = 0
+	return g
+
+
+func recoloca(lista: Array) -> void:
+	var n := mini(lista.size(), multimesh.instance_count)
+	multimesh.visible_instance_count = n
+	for i in n:
+		var c: Array = lista[i]
+		multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, c[2]).scaled_local(Vector3(c[1], 1.0, c[1])), Vector3(c[0].x, ALTURA + 0.0006 * (i % 5), c[0].z) - position))
 
 
 ## Cambia el tipo y las horas de una casilla ya puesta

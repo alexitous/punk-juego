@@ -9,7 +9,7 @@ const BROTA := 0.17
 const SUBE := 0.33             ## segundos del lado largo de la ele
 const CAE := 0.24              ## y del corto
 const TARDA := BROTA + SUBE + CAE
-const ALTURA := 3.3
+const ALTURA := 1.9            ## con mas, la cabeza se sale de la pantalla
 const RADIO := 2.2
 const DANO := 24.0
 const EMPUJE := 6.5
@@ -66,7 +66,7 @@ static func lanza(quien_: Luchador, puntas: PackedVector3Array) -> GambitoCaball
 
 
 ## Las casillas de la ele, en orden; la ultima, granate
-static func casillas(puntas: PackedVector3Array, quietas := false) -> Array:
+static func casillas(puntas: PackedVector3Array) -> Array:
 	var u := puntas[1] - puntas[0]
 	var v := puntas[2] - puntas[1]
 	var parte := v.length()
@@ -77,8 +77,8 @@ static func casillas(puntas: PackedVector3Array, quietas := false) -> Array:
 	var n := m * 3
 	for i in n + 1:
 		var p := puntas[0] + u.normalized() * lado * i if i <= m * 2 else puntas[1] + v.normalized() * lado * (i - m * 2)
-		var sale := 0.0 if quietas or i == n else 0.02 + 0.40 * i / n
-		lista.append([p, lado * 0.97, giro, GambitoCasillas.GRANATE if i == n else i % 2, sale, 999.0 if quietas else TARDA + 0.30 + 0.03 * i])
+		var sale := 0.0 if i == n else 0.02 + 0.40 * i / n
+		lista.append([p, lado * 0.97, giro, GambitoCasillas.GRANATE if i == n else i % 2, sale, TARDA + 0.30 + 0.03 * i])
 	return lista
 
 

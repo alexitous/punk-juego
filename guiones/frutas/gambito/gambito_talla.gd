@@ -12,7 +12,7 @@ const OTRO := Color(0.0, 1.0, 0.0)
 const TINTES := {"cuerpo": CUERPO, "filo": FILO, "otro": OTRO}
 
 const ALTO := {"peon": 1.3, "alfil": 2.2, "caballo": 2.6, "torre": 3.5, "dama": 3.0}
-const PISO := 3.02             ## altura del suelo de la torre, donde se pone de pie quien la usa
+const PISO := 2.92             ## altura del suelo de la torre, donde se pone de pie quien la usa
 const PIE := {"peon": 0.45, "alfil": 0.60, "caballo": 0.80, "torre": 1.08, "dama": 0.74}   ## radio de la base
 
 ## Perfiles: radio, altura y, si no es la madera de la pieza, el material del tramo que empieza ahi
@@ -23,7 +23,7 @@ const CUELLO_ALFIL := [[0.185, 1.04], [0.21, 1.09, "filo"], [0.36, 1.12, "filo"]
 const MITRA := [[0.0, 1.31], [0.17, 1.32], [0.255, 1.40], [0.305, 1.50], [0.315, 1.60], [0.285, 1.72], [0.225, 1.84], [0.145, 1.95], [0.075, 2.02], [0.0, 2.05]]
 const BOLA_ALFIL := [[0.0, 2.01], [0.06, 2.02], [0.095, 2.07], [0.10, 2.12], [0.075, 2.17], [0.0, 2.20]]
 const TORRE := [[0.0, 0.0], [1.04, 0.0], [1.08, 0.06], [1.08, 0.30], [1.02, 0.38, "filo"], [0.90, 0.43], [0.86, 0.56], [0.74, 0.70], [0.665, 1.0], [0.63, 1.5], [0.64, 2.0], [0.68, 2.35],
-	[0.72, 2.44, "filo"], [0.86, 2.50, "filo"], [0.90, 2.58, "filo"], [0.90, 2.64], [0.93, 2.72], [0.94, 3.02], [0.66, 3.02], [0.64, 3.0], [0.0, 3.0]]
+	[0.72, 2.44, "filo"], [0.86, 2.50, "filo"], [0.90, 2.58, "filo"], [0.90, 2.64], [0.93, 2.72], [0.94, 2.94], [0.66, 2.94], [0.64, 2.90], [0.0, 2.90]]
 const ALMENAS := 6
 const DAMA := [[0.0, 0.0], [0.70, 0.0], [0.74, 0.05], [0.74, 0.20], [0.69, 0.26, "filo"], [0.59, 0.30], [0.56, 0.40], [0.40, 0.52], [0.29, 0.80], [0.235, 1.15], [0.215, 1.52], [0.23, 1.68],
 	[0.25, 1.73, "filo"], [0.44, 1.77, "filo"], [0.455, 1.825, "filo"], [0.31, 1.87], [0.23, 1.90], [0.30, 1.935, "otro"], [0.305, 1.975, "otro"], [0.225, 2.01],
@@ -67,8 +67,8 @@ static func _talla(cual: String) -> ArrayMesh:
 			var f := Forjado.new()
 			for i in ALMENAS:
 				var a := TAU * (i + 0.5) / ALMENAS
-				_gajo(f, "cuerpo", 0.67, 0.955, 2.98, 3.42, a, 0.35, 3)
-				_gajo(f, "filo", 0.655, 0.97, 3.42, 3.50, a, 0.365, 3)
+				_gajo(f, "cuerpo", 0.66, 0.965, 2.98, 3.42, a, 0.30, 3)
+				_gajo(f, "filo", 0.645, 0.98, 3.42, 3.50, a, 0.315, 3)
 			g.suma(f)
 		"dama":
 			g.torno(DAMA).torno(BOLA_DAMA, 12)

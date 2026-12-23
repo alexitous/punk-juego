@@ -4,11 +4,14 @@ extends Tecnica
 
 const ESPERA := 8.0
 const ALCANCE := 12.0
-const LIBRE := 0.45            ## segundos tras soltar en que ya puede hacer otra cosa
+const LIBRE := 0.60            ## segundos tras soltar en que ya puede hacer otra cosa
 const TOQUE := 0.22            ## si se suelta antes, va derecho al blanco
 const DELANTE := 1.4
+const ALEJA := 2.8
+const HOMBRO := 0.9            ## la camara se aparta para que su espalda no tape donde cae
 
 var _apunte: Apunte
+var _guia: GambitoCasillas      ## la ele en el suelo mientras apunta
 var _t := 0.0
 var _soltado := false
 var _lado := 1.0
@@ -29,7 +32,9 @@ func pulsa(quien: Luchador) -> void:
 	_t = 0.0
 	_lado = -_lado
 	_apunte = Apunte.crea(j, GambitoCaballo.RADIO, GambitoPieza.COLOR_GRANATE, ALCANCE)
-	j.postura(true, 2.0, "apunta")
+	_guia = GambitoCasillas.guia(j.get_parent(), 16)
+	j.postura(true, ALEJA, "apunta")
+	j.camara.lado = -HOMBRO * _lado
 
 
 func suelta(quien: Luchador) -> void:
@@ -42,16 +47,30 @@ func suelta(quien: Luchador) -> void:
 		_meta = GambitoMano.llano(e.global_position)
 	if e != null:   # se adelanta un poco a donde estara
 		_meta += GambitoMano.llano(e.velocity).limit_length(5.0) * GambitoCaballo.TARDA * 0.55
-	_apunte.queue_free()
-	_apunte = null
+	_quita_guia()
 	_soltado = true
 	_t = 0.0
 	recarga = ESPERA
-	var d := GambitoMano.llano(_meta - j.global_position)
-	d = d.normalized() if d.length() > 0.05 else j.global_basis.z
-	GambitoCaballo.lanza(j, GambitoCaballo.ele(j.global_position + d * DELANTE, _meta, _lado))
+	GambitoCaballo.lanza(j, _ele(j, _meta))
 	j.postura(false)
+	j.camara.aleja = ALEJA
 	j.gesto("tira")
+
+
+## La ele que acaba ahi, empezando un poco por delante de el
+func _ele(j: Jugador, donde: Vector3) -> PackedVector3Array:
+	var d := GambitoMano.llano(donde - j.global_position)
+	d = d.normalized() if d.length() > 0.05 else j.global_basis.z
+	return GambitoCaballo.ele(j.global_position + d * DELANTE, donde, _lado)
+
+
+func _quita_guia() -> void:
+	if is_instance_valid(_apunte):
+		_apunte.queue_free()
+	if is_instance_valid(_guia):
+		_guia.queue_free()
+	_apunte = null
+	_guia = null
 
 
 func sigue(quien: Luchador, dt: float) -> void:
@@ -63,10 +82,18 @@ func sigue(quien: Luchador, dt: float) -> void:
 	var d := (_meta if _soltado else _apunte.punto()) - j.global_position
 	if Vector2(d.x, d.z).length() > 0.2:
 		j.apunta = atan2(d.x, d.z)
-	if _soltado and _t >= LIBRE:
-		activa = false
-		j.apunta = NAN
-		j.deja_gesto("tira")
+	if not _soltado:
+		_guia.recoloca(GambitoCaballo.casillas(_ele(j, _apunte.punto())))
+	elif _t >= LIBRE:
+		_acaba(j)
+
+
+func _acaba(j: Jugador) -> void:
+	activa = false
+	j.apunta = NAN
+	j.camara.aleja = 0.0
+	j.camara.lado = 0.0
+	j.deja_gesto("tira")
 
 
 func paso() -> float:
@@ -74,12 +101,10 @@ func paso() -> float:
 
 
 func deja() -> void:
-	if is_instance_valid(_apunte):
-		_apunte.queue_free()
+	_quita_guia()
 	if activa and is_instance_valid(_j):
-		activa = false
-		_j.apunta = NAN
 		_j.postura(false)
+		_acaba(_j)
 
 
 func muestra(padre: Node3D) -> void:
