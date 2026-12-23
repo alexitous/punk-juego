@@ -17,7 +17,7 @@ wait; sleep 4; Z1=$(dato z); R2=$(dato rapidez); foto 3_suelta; echo "suelto: $(
 # camara: arrastra a la derecha
 G0=$(dato guinada); adb shell input swipe 900 250 600 250 2500; sleep 3; G1=$(dato guinada); foto 4_camara; mira "la camara gira ($G0 -> $G1)" "abs(float('$G1') - float('$G0')) > 0.4"
 adb logcat -d | grep -vE 'InputDispatcher|InputManager' > out/logcat.txt
-grep -E "FATAL EXCEPTION|SCRIPT ERROR|SHADER ERROR|signal 11|Fatal signal" out/logcat.txt | head -5 && F=1
+grep -E "FATAL EXCEPTION|SCRIPT ERROR|SHADER ERROR|linking failed|failed to compile|signal 11|Fatal signal" out/logcat.txt | head -5 && F=1
 adb shell pidof $P > /dev/null || { echo "FALLO el proceso ha muerto"; F=1; }
 grep -E "OpenGL API|godot.*fps" out/logcat.txt | head -3
 [ $F = 0 ] && echo "RESULTADO TODO BIEN" || echo "RESULTADO CON FALLOS"; exit $F
