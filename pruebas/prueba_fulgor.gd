@@ -98,7 +98,7 @@ func _corre() -> void:
 	await _toque()
 	await _espera(7)
 	await _foto("9_recta")
-	_comprueba("sin blanco sale recta %.1f m" % t.ultimo_fin.distance_to(EclipseComun.mano(j)), absf(t.ultimo_fin.distance_to(EclipseComun.mano(j)) - 14.0) < 0.6)
+	_comprueba("sin blanco sale recta %.1f m" % t.ultimo_fin.distance_to(t._boca(j)), absf(t.ultimo_fin.distance_to(t._boca(j)) - 14.0) < 0.6)
 	await _espera(190)
 	_comprueba("no queda ningun nodo %s" % [_restos()], _restos().is_empty() and _libre())
 	# cambiar de fruta con el brazo levantado

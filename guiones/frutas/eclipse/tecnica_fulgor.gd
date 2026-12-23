@@ -62,7 +62,7 @@ func _dispara(j: Jugador) -> void:
 	_ficha = Choque.nuevo(j, "fulgor", Callable(), Choque.RAYO)
 	_apunta(j)
 	j.postura(true, 0.0, "apunta")
-	var m := EclipseComun.mano(j)
+	var m := _boca(j)
 	_lumbre = EclipseRayos.de(j.get_parent()).rayo(m, m, 0.0, 0.0, 0.0, ANUNCIA + 0.22, 0.30 if gruesa() else 0.19)
 
 
@@ -70,6 +70,12 @@ func _apunta(j: Jugador) -> void:
 	var d := _blanco.global_position - j.global_position if is_instance_valid(_blanco) else EclipseComun.frente(j)
 	_angulo = atan2(d.x, d.z)
 	j.apunta = _angulo
+
+
+## Sale de un eclipse pequeno que flota sobre su hombro derecho: desde la mano, de espaldas a la camara, la taparia el propio cuerpo
+func _boca(j: Jugador) -> Vector3:
+	var va := Vector3(sin(_angulo), 0.0, cos(_angulo))
+	return j.global_position + va.cross(Vector3.UP) * 0.62 + va * 0.30 + Vector3.UP * (j.alto - 0.02)
 
 
 ## Punta de la lanza si nada la para. Va al pecho del rival y sigue de largo, sin meterse en el suelo
@@ -90,10 +96,10 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if activa:
 		_apunta(j)
 		if _t < ANUNCIA + 0.2:
-			var m := EclipseComun.mano(j)
+			var m := _boca(j)
 			EclipseRayos.de(j.get_parent()).ajusta(_lumbre, m, m)
 		if not _dado:   # con el brazo en alto ya cuenta contra golpes y otros rayos
-			var de := EclipseComun.mano(j)
+			var de := _boca(j)
 			_ficha.tramo(de, _punta(de), ALCANZA)
 		if not _dado and _t >= ANUNCIA:
 			_dado = true
@@ -101,7 +107,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		elif _dado and _t >= ANUNCIA + 0.12:
 			activa = false
 	if _hilo >= 0 and _t < ANUNCIA + 0.2:
-		EclipseRayos.de(j.get_parent()).ajusta(_hilo, EclipseComun.mano(j), ultimo_fin)
+		EclipseRayos.de(j.get_parent()).ajusta(_hilo, _boca(j), ultimo_fin)
 	if _pide and _t >= CADA:
 		_pide = false
 		if otra == null or otra == self:
@@ -127,7 +133,7 @@ func deja() -> void:
 
 func _suelta(j: Jugador) -> void:
 	var g := gruesa()
-	var a := EclipseComun.mano(j)
+	var a := _boca(j)
 	var rayos := EclipseRayos.de(j.get_parent())
 	var fin := EclipseComun.llega(j, a, _punta(a), 0.05, 1.4 if g else 1.0, _ficha)
 	_ficha.tramo(a, fin, ALCANZA)

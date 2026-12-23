@@ -15,6 +15,7 @@ const ATAQUES := {
 const PLAN := {
 	"fulgor": {"desde": 1.5, "hasta": 12.0, "como": Tacticas.SERIE, "toques": 3, "ritmo": 0.46, "peso": 1.4},
 	"menguante": {"desde": 1.5, "hasta": 10.0, "peso": 1.2},
+	"aureola": {"hasta": 12.0, "como": Tacticas.MANTEN, "dura": Vector2(1.2, 2.4), "hace": "defiende"},
 }
 
 
@@ -22,7 +23,7 @@ static func tecnicas() -> Array[Tecnica]:
 	return [
 		TecnicaFulgor.new(),
 		TecnicaMenguante.new(),
-		Tecnica.new("aureola", "Aureola", false),
+		TecnicaAureola.new(),
 		Tecnica.new("mediodia", "Mediodía", false),
 		Tecnica.new("totalidad", "Totalidad", false),
 	]
