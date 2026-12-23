@@ -7,17 +7,25 @@ const FICHA := ["Órbita", Color(0.12, 0.20, 0.46), Color(1.0, 0.60, 0.24)]   ##
 const PODER := 7
 
 ## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
-const ATAQUES := {}
+const ATAQUES := {
+	"satelite": [-1, 2, 5.0, 4.5, 0.9],
+	"anillo": [0, 40, 3.7, 3.2, 0.5],
+	"honda": [0, 2, 5.0, 2.5, 0.6],
+}
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
-const PLAN := {}
+const PLAN := {
+	"satelite": {"desde": 0.0, "hasta": 9.0, "como": Tacticas.SERIE, "toques": 4, "ritmo": 0.34, "peso": 1.5},
+	"anillo": {"hasta": 5.0, "como": Tacticas.MANTEN, "dura": Vector2(1.2, 2.4), "hace": "defiende"},
+	"honda": {"desde": 1.0, "hasta": 7.6, "atrapa": true, "mueve": "quieto"},
+}
 
 
 static func tecnicas() -> Array[Tecnica]:
 	return [
-		Tecnica.new("satelite", "Satélite", false),
-		Tecnica.new("anillo", "Anillo", false),
-		Tecnica.new("honda", "Honda", false),
+		TecnicaSatelite.new(),
+		TecnicaAnillo.new(),
+		TecnicaHonda.new(),
 		Tecnica.new("ingravidez", "Ingravidez", false),
 		Tecnica.new("colapso", "Colapso", false),
 	]

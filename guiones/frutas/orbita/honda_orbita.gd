@@ -1,0 +1,298 @@
+class_name HondaOrbita
+extends Node3D
+## La gravedad de uno agarra a un rival: lo arrastra en espiral, le hace dar una vuelta entera a su alrededor y lo suelta cuando la curva
+## apunta hacia donde mira la camara. Al otro lo suelta siempre, aunque este nodo desaparezca a medias.
+
+const AVISA := 0.12            ## las cintas llegan hasta el; hasta entonces no lo tiene
+const ORBITA := 2.15           ## metros a los que le hace dar la vuelta
+const SUBE := 0.75             ## lo que lo levanta del suelo
+const ACERCA := 7.0            ## con que ganas lo trae: metros por segundo por cada metro que falta
+const EMPIEZA := 3.5           ## radianes por segundo al agarrarlo...
+const ACABA := 14.5            ## ...y lanzado
+const ACELERA := 20.0
+const TOPE := 1.9              ## segundos como mucho dando vueltas
+const DANO := 16.0
+const DANO_CHOQUE := 8.0
+const LANZA := 15.5            ## metros por segundo con que sale: unos siete metros y medio
+const ALZA := 4.2
+const VUELA := 0.75            ## segundos en que todavia puede chocar con otro
+const ALCANZA := 0.95          ## metros entre los dos para que choquen
+const FIN := 0.35
+
+enum { AGARRA, GIRA, VUELO, ACABADO }
+
+var quien: Jugador
+var preso: Luchador
+var hace := AGARRA
+var ficha: Choque.Ataque
+var barrido := 0.0             ## radianes que lleva dados
+var _t := 0.0
+var _a := 0.0                  ## angulo en que esta, visto desde quien lo agarra
+var _r := 0.0
+var _y := 0.0
+var _w := 0.0
+var _s := 1.0                  ## sentido de la vuelta
+var _cogido := false
+var _hacia := Vector3.FORWARD
+var _golpeados := {}
+var _rastro := PackedVector3Array()
+var _ahora := Vector3.ZERO
+var _antes := Vector3.ZERO
+var _fin := 0.0
+var _suelo: MeshInstance3D
+var _q: ShaderMaterial
+var _cinta: CintaOrbita
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	process_physics_priority = 40   # despues de que se hayan movido todos: el sitio del preso lo dice este nodo
+	_suelo = PiezasOrbita.suelo(ORBITA + 0.75, {"tira": 1.0, "opaco": 0.30, "brazos": 4.0, "forma": 0.0})
+	_suelo.position.y = 0.015
+	_q = _suelo.material_override
+	add_child(_suelo)
+	_cinta = CintaOrbita.crea([PiezasOrbita.NARANJA, PiezasOrbita.COBALTO, PiezasOrbita.CREMA, PiezasOrbita.COBALTO])
+	add_child(_cinta)
+	if preso == null:
+		return
+	ficha = Choque.nuevo(quien, "honda", _anula)
+	var d := PiezasOrbita.llano(preso.global_position - quien.global_position)
+	_a = atan2(d.x, d.z)
+	_r = d.length()
+	_y = preso.global_position.y
+	_ahora = preso.global_position
+	_antes = _ahora
+	# por el lado en que, dada la vuelta, antes queda la curva hacia donde se quiere lanzar
+	_s = 1.0 if _falta(1.0) <= _falta(-1.0) + 0.05 else -1.0
+
+
+## Radianes que faltan para que, girando en ese sentido, la curva apunte hacia donde mira la camara
+func _falta(s: float) -> float:
+	var h := PiezasOrbita.frente(quien)
+	return fposmod(s * (atan2(h.x, h.z) - s * PI * 0.5 - _a), TAU)
+
+
+func _dir(a: float) -> Vector3:
+	return Vector3(sin(a), 0.0, cos(a))
+
+
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
+	_suelta()
+	Choque.recula(quien, punto)
+	_acaba()
+
+
+func _vale() -> bool:
+	return is_instance_valid(preso) and preso.en_pie()
+
+
+func _physics_process(dt: float) -> void:
+	_t += dt
+	match hace:
+		AGARRA:
+			if not _vale() or preso.preso or preso.intocable:
+				_acaba()
+				return
+			ficha.tramo(quien.pecho(), preso.pecho(), 0.25)
+			_antes = _ahora
+			_ahora = preso.global_position
+			if _t >= AVISA:
+				if Barrera.detiene(get_tree(), quien.pecho(), preso.pecho(), 0.0, quien, 1.0, ficha) != null or not ficha.ahora():
+					if ficha.vivo:
+						_acaba()
+					return
+				_coge()
+		GIRA:
+			if not is_instance_valid(preso) or not preso.preso or not quien.puede_actuar():
+				_suelta()   # se lo han quitado, ha caido, o a el le han cortado
+				_acaba()
+				return
+			_gira(dt)
+		VUELO:
+			_vuelo()
+		ACABADO:
+			_fin += dt
+			if _fin > FIN:
+				queue_free()
+
+
+func _coge() -> void:
+	hace = GIRA
+	_t = 0.0
+	_cogido = true
+	_w = EMPIEZA
+	var d := PiezasOrbita.llano(preso.global_position - quien.global_position)
+	_a = atan2(d.x, d.z)
+	_r = d.length()
+	preso.preso = true
+	Efectos.aro(get_parent(), preso.global_position, 1.3, PiezasOrbita.COBALTO, 0.35, 0.3)
+	Efectos.humo(get_parent(), preso.global_position + Vector3.UP * 0.1, Color(0.80, 0.76, 0.70), 6, 0.2, 1.8, 0.5)
+
+
+func _gira(dt: float) -> void:
+	_w = move_toward(_w, ACABA, ACELERA * dt)
+	var paso := _w * dt
+	_a = wrapf(_a + _s * paso, -PI, PI)
+	barrido += paso
+	_r = lerpf(_r, ORBITA, 1.0 - exp(-ACERCA * dt))
+	_y = lerpf(_y, quien.global_position.y + SUBE, 1.0 - exp(-6.0 * dt))
+	var c := quien.global_position
+	var meta := c + _dir(_a) * _r
+	# si hay una pared, la vuelta se estrecha
+	var cabe := PiezasOrbita.libre(quien, c, meta)
+	meta = Vector3(cabe.x, _y, cabe.z)
+	_antes = _ahora
+	_ahora = meta
+	preso.global_position = meta
+	_tumba(minf(1.0, barrido / 1.2))
+	ficha.tramo(_antes + Vector3.UP * 0.6, _ahora + Vector3.UP * 0.6, 0.45)
+	_apunta_rastro()
+	_da_a_otros(_tangente(), false)
+	# el que lo agarra gira con el
+	quien.apunta = _a
+	quien.rumbo = lerp_angle(quien.rumbo, _a, 1.0 - exp(-30.0 * dt))
+	# suelta en cuanto lleva una vuelta y la curva apunta hacia donde mira la camara
+	_hacia = PiezasOrbita.frente(quien)
+	var falta := _falta(_s)
+	if _t >= TOPE or (barrido >= TAU * 0.98 and (falta < paso or falta > TAU - paso)):
+		_lanza()
+
+
+func _tangente() -> Vector3:
+	return _dir(_a + _s * PI * 0.5)
+
+
+## Tumbado en el aire: los pies hacia fuera y la cabeza hacia el centro
+func _tumba(cuanto: float) -> void:
+	var arriba := Vector3.UP.slerp((-_dir(_a) + Vector3.UP * 0.35).normalized(), 0.85 * cuanto).normalized()
+	var z := _tangente()
+	var x := arriba.cross(z).normalized()
+	preso.global_basis = Basis(x, arriba, x.cross(arriba)).orthonormalized()
+
+
+func _suelta() -> void:
+	if not _cogido:
+		return
+	_cogido = false
+	if is_instance_valid(preso):
+		preso.preso = false
+		preso.global_rotation = Vector3(0.0, atan2(_tangente().x, _tangente().z), 0.0)
+		if preso is Jugador:
+			(preso as Jugador).rumbo = preso.global_rotation.y
+
+
+func _lanza() -> void:
+	if not ficha.ahora():
+		return
+	ficha.vivo = false
+	_suelta()
+	hace = VUELO
+	_t = 0.0
+	if not _vale():
+		_acaba()
+		return
+	preso.recibe(DANO, _hacia, LANZA)
+	preso.eleva(ALZA)
+	Efectos.chispas(get_parent(), preso.pecho(), _hacia, PiezasOrbita.NARANJA, 14)
+	Efectos.aro(get_parent(), quien.global_position, ORBITA + 1.0, PiezasOrbita.NARANJA, 0.38, 0.2)
+	quien.camara.sacude(0.06, 0.35)
+
+
+## Va por el aire: si encuentra a otro, o una pared, le duele mas; y al otro tambien
+func _vuelo() -> void:
+	if not is_instance_valid(preso) or _t > VUELA:
+		_acaba()
+		return
+	_antes = _ahora
+	_ahora = preso.global_position
+	_apunta_rastro()
+	if _da_a_otros(_hacia, true) or (_t > 0.06 and preso.is_on_wall()):
+		if preso.en_pie():
+			preso.recibe(DANO_CHOQUE, -_hacia, 2.0)
+			preso.empuje *= 0.25
+		quien.camara.sacude(0.05, 0.3)
+		_acaba()
+
+
+func _da_a_otros(va: Vector3, sueltos: bool) -> bool:
+	for e in PiezasOrbita.rivales(quien, _ahora, ALCANZA):
+		if e == preso or _golpeados.has(e) or absf(e.global_position.y - _ahora.y) > 1.6:
+			continue
+		_golpeados[e] = true
+		var d := PiezasOrbita.llano(e.global_position - _ahora).normalized()
+		e.recibe(DANO_CHOQUE, va + d * 0.6, 8.0)
+		Efectos.chispas(get_parent(), e.pecho() - va * 0.3, -va, PiezasOrbita.CREMA, 12)
+		if sueltos:
+			return true
+	return false
+
+
+func _acaba() -> void:
+	if hace != ACABADO:
+		_suelta()
+		if ficha != null:
+			ficha.vivo = false
+		hace = ACABADO
+		_fin = 0.0
+
+
+func corta() -> void:
+	if hace in [AGARRA, GIRA]:
+		_suelta()
+		_acaba()
+
+
+func _exit_tree() -> void:
+	_suelta()
+
+
+func _apunta_rastro() -> void:
+	_rastro.append(_ahora + Vector3.UP * 0.75)
+	if _rastro.size() > 24:
+		_rastro.remove_at(0)
+
+
+func _process(_dt: float) -> void:
+	if quien == null:
+		return
+	var f := Engine.get_physics_interpolation_fraction()
+	var c := quien.get_global_transform_interpolated().origin
+	_suelo.global_position = Vector3(c.x, maxf(0.0, c.y) + 0.015, c.z)
+	var abre := clampf(_t / 0.18, 0.0, 1.0) if hace == AGARRA else 1.0
+	_q.set_shader_parameter("forma", abre)
+	_q.set_shader_parameter("reloj", (_t if hace == AGARRA else barrido * 0.22 + 0.2))
+	_q.set_shader_parameter("rompe", clampf(_fin / FIN, 0.0, 1.0) if hace == ACABADO else (clampf(_t / 0.4, 0.0, 1.0) if hace == VUELO else 0.0))
+	var p := _antes.lerp(_ahora, f) + Vector3.UP * 0.75
+	# el rastro de lo que va dando vueltas
+	var n := _rastro.size()
+	var apaga := 1.0 - (clampf(_fin / FIN, 0.0, 1.0) if hace == ACABADO else 0.0)
+	if n > 5:
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1)
+			_cinta.pon(0, i, p if i == 0 and hace != ACABADO else _rastro[maxi(0, n - 1 - roundi(i * 1.5))], 0.26 * pow(1.0 - s, 0.8) * apaga)
+	# las lineas de gravedad: salen de sus manos y llegan al preso dobladas
+	var mano := c + Vector3.UP * 1.25
+	for k in 2:
+		if hace in [VUELO, ACABADO]:
+			_cinta.apaga(k + 1)
+			continue
+		var d := p - mano
+		var lado := Vector3.UP.cross(d).normalized() * _s
+		var llega := clampf(_t / AVISA, 0.05, 1.0) if hace == AGARRA else 1.0
+		var tuerce := (0.34 if k == 0 else 0.62) * d.length()
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1) * llega
+			var q := mano + d * s - lado * sin(s * PI) * tuerce + Vector3.UP * sin(s * PI) * (0.25 - 0.5 * k)
+			_cinta.pon(k + 1, i, q, 0.055 + 0.035 * sin(s * PI * 5.0 - _t * 26.0))
+	_cinta.sube()
+
+
+static func muestra(padre: Node3D) -> void:
+	var h := HondaOrbita.new()
+	padre.add_child(h)
+	h.set_process(false)
+	h.set_physics_process(false)
+	h._q.set_shader_parameter("forma", 1.0)
+	h._cinta.pon(0, 0, Vector3.ZERO, 0.01)
+	h._cinta.pon(0, 1, Vector3.UP * 0.01, 0.01)
+	h._cinta.sube()
