@@ -105,3 +105,12 @@ func _corre() -> void:
 	_comprueba("una barrera lo para", a.vida == 80.0 and a.global_position.distance_to(p0) < 0.05 and m.paradas > 0)
 	m.deshace()
 	await _espera(90)
+	# si se pierde el foco (una llamada), se suelta
+	t.recarga = 0.0
+	_toca(1, b.centro(1), true)
+	await _espera(10)
+	b.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _espera(2)
+	_comprueba("al perder el foco se suelta", not t.activa and t.viento == null and is_nan(j.apunta))
+	_toca(1, b.centro(1), false)
+	await _espera(70)

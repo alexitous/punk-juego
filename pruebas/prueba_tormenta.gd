@@ -120,3 +120,12 @@ func _corre() -> void:
 	m.deshace()
 	await _espera(150)
 	_comprueba("no queda ningun nodo", juego.find_children("*", "MultiMeshInstance3D", false, false).filter(func(n: Node) -> bool: return n is MarcasNimbo or n is AnilloNimbo).is_empty())
+	# si se pierde el foco (una llamada), remata y termina
+	t.recarga = 0.0
+	_toca(1, b.centro(4), true)
+	await _espera(40)
+	b.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _espera(70)
+	_comprueba("al perder el foco termina", not t.activa and t.anillo == null and j._postura_meta == 0.0)
+	_toca(1, b.centro(4), false)
+	await _espera(60)
