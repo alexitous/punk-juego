@@ -36,11 +36,20 @@ func _en_pantalla(e: Luchador, alto := 1.0) -> Vector2:
 	return get_viewport().get_camera_3d().unproject_position(e.global_position + Vector3.UP * alto)
 
 
+## Toque corto. El juego lo mide con el reloj de verdad: si el servidor se atasca a medias ya no es corto, y se repite
 func _toque(p: Vector2, dedo := 3) -> void:
-	_toca(dedo, p, true)
-	await _espera(2)
-	_toca(dedo, p, false)
-	await _espera(2)
+	for intento in 6:
+		_toca(dedo, p, true)
+		await get_tree().process_frame
+		var ms := Time.get_ticks_msec()
+		await get_tree().process_frame
+		_toca(dedo, p, false)
+		await get_tree().process_frame
+		ms = Time.get_ticks_msec() - ms
+		await get_tree().process_frame
+		if ms < 280:
+			return
+		print("ATASCO: un toque de %d ms, se repite" % ms)
 
 
 func _tecla(k: Key) -> void:
@@ -144,6 +153,14 @@ func _prueba_seleccion() -> void:
 		await _foto("02_elegido_%d" % juego.enemigos.find(e))
 		await _toque(p)
 		_comprueba("tocarlo otra vez lo suelta", s.elegido == null)
+	# un dedo que se queda puesto no es un toque, ni en la zona de la camara ni en la del joystick
+	for e: Enemigo in [peg, lan]:
+		_toca(3, _en_pantalla(e), true)
+		await _espera(2)
+		OS.delay_msec(400)
+		_toca(3, _en_pantalla(e), false)
+		await _espera(2)
+		_comprueba("dejar el dedo puesto sobre el enemigo %d no lo elige" % juego.enemigos.find(e), s.elegido == null)
 	# pasar de uno a otro sin soltar
 	await _toque(_en_pantalla(peg))
 	await _toque(_en_pantalla(lan))
