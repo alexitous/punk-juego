@@ -113,7 +113,15 @@ func _salen_los_bots() -> void:
 	aviso.queue_free()
 	var cuantos := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else BOTS
 	for i in cuantos:
-		_bot("", jugador.global_position + Vector3(-3.2 + 3.2 * i, 0.0, -8.0 - 1.5 * (i % 2))).pelea = _empezado
+		_bot("", _salida(i, cuantos)).pelea = _empezado
+
+
+## Repartidos por lo que abarca la pantalla, que en vertical es poco: que se vean todos desde el principio
+func _salida(i: int, cuantos: int) -> Vector3:
+	var lejos := 7.5 + 1.8 * (i % 3)
+	var ancho := minf(4.0, tan(camara.medio_ancho()) * (lejos + CamaraTercera.DISTANCIA) * 0.75)
+	var lado := 0.0 if cuantos == 1 else lerpf(-ancho, ancho, float(i) / (cuantos - 1))
+	return jugador.global_position + Basis(Vector3.UP, camara.guinada) * Vector3(lado, 0.0, -lejos)
 
 
 ## Rival con esa fruta, o con una al azar que no tenga otro bot. Cada uno va por su cuenta
