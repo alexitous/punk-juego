@@ -13,15 +13,15 @@
   "paso": 0.59,
   "fase_l": 0,
   "dur": 1.333,
-  "avance_ciclo": 1.021
+  "avance_ciclo": 1.022
  },
  "jog": {
   "n": 30,
-  "baja": -0.016,
+  "baja": -0.015,
   "paso": 1.057,
   "fase_l": 0,
   "dur": 0.933,
-  "avance_ciclo": 4.826
+  "avance_ciclo": 4.825
  },
  "sprint": {
   "n": 30,
@@ -29,6 +29,6 @@
   "paso": 0.976,
   "fase_l": 0,
   "dur": 0.667,
-  "avance_ciclo": 4.324
+  "avance_ciclo": 4.322
  }
 }

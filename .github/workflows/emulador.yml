@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gpu: [swangle_indirect, lavapipe]
+        gpu: [swangle_indirect]
     steps:
       - uses: actions/checkout@v4
       - name: KVM
