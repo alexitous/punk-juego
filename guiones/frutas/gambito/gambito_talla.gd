@@ -4,7 +4,7 @@ extends RefCounted
 ## Cada pieza es una sola malla con el contorno de tinta dentro (las mismas caras del reves): se dibuja de una vez.
 ## Miran hacia +Z y pisan en el origen. COLOR: r filo granate, g la madera contraria, a 0 en las caras del contorno. CUSTOM0: hacia donde crece el contorno.
 
-const LADOS := 18
+const LADOS := 16
 const SUAVE := 0.78            ## coseno: tramos que forman menos de unos 38 grados se ven como una curva
 const CUERPO := Color(0.0, 0.0, 0.0)
 const FILO := Color(1.0, 0.0, 0.0)
@@ -63,7 +63,7 @@ static func _talla(cual: String) -> ArrayMesh:
 			g.torno(TRONCO).torno(CUELLO_ALFIL).torno(BOLA_ALFIL, 10)
 			g._mitra()
 		"torre":
-			g.torno(TORRE, 20)
+			g.torno(TORRE, 18)
 			var f := Forjado.new()
 			for i in ALMENAS:
 				var a := TAU * (i + 0.5) / ALMENAS
@@ -76,8 +76,8 @@ static func _talla(cual: String) -> ArrayMesh:
 			for i in PUNTAS:
 				var a := TAU * (i + 0.5) / PUNTAS
 				var hacia := Basis(Vector3.UP, -a) * Basis(Vector3.BACK, -0.30)
-				f.torno("cuerpo", PackedVector2Array([Vector2(0.0, -0.06), Vector2(0.125, -0.02), Vector2(0.09, 0.14), Vector2(0.035, 0.27), Vector2(0.0, 0.31)]), Transform3D(hacia, Vector3(cos(a) * 0.385, 2.53, sin(a) * 0.385)), 6)
-				f.torno("filo", PackedVector2Array([Vector2(0.0, 0.25), Vector2(0.055, 0.29), Vector2(0.055, 0.345), Vector2(0.0, 0.385)]), Transform3D(hacia, Vector3(cos(a) * 0.385, 2.53, sin(a) * 0.385)), 6)
+				f.torno("cuerpo", PackedVector2Array([Vector2(0.125, -0.03), Vector2(0.09, 0.14), Vector2(0.03, 0.30)]), Transform3D(hacia, Vector3(cos(a) * 0.385, 2.53, sin(a) * 0.385)), 5)
+				f.torno("filo", PackedVector2Array([Vector2(0.0, 0.25), Vector2(0.055, 0.29), Vector2(0.055, 0.345), Vector2(0.0, 0.385)]), Transform3D(hacia, Vector3(cos(a) * 0.385, 2.53, sin(a) * 0.385)), 5)
 			g.suma(f)
 		"caballo":
 			g.torno(PEANA)
