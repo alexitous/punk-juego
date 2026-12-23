@@ -7,7 +7,9 @@ const FICHA := ["Verbena", Color(0.78, 0.16, 0.42), Color(1.0, 0.82, 0.25)]   ##
 const PODER := 1
 
 ## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
-const ATAQUES := {}
+const ATAQUES := {
+	"confeti": [2, 2, 3.6, 2.0, 0.6],
+}
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
 const PLAN := {}
@@ -16,7 +18,7 @@ const PLAN := {}
 static func tecnicas() -> Array[Tecnica]:
 	return [
 		TecnicaMatasuegras.new(),
-		Tecnica.new("confeti", "Confeti", false),
+		TecnicaConfeti.new(),
 		Tecnica.new("globos", "Globos", false),
 		Tecnica.new("pinata", "Piñata", false),
 		Tecnica.new("tarta", "Tarta", false),

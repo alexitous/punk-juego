@@ -25,7 +25,7 @@ static func pintura() -> ShaderMaterial:
 	return _pintura
 
 
-## La pieza de ese nombre (canon, ruedas, globo, hilo, pinata, pico, caramelo, tarta, gorro, piso, cuerda), construida una sola vez
+## La pieza de ese nombre (canon, ruedas, estallido, globo, hilo, pinata, pico, caramelo, tarta, gorro, piso, cuerda), construida una sola vez
 static func malla(cual: String) -> ArrayMesh:
 	if not _hechas.has(cual):
 		_hechas[cual] = junta(new().call("_" + cual), 1.0 if cual == "globo" else 0.0)
@@ -138,6 +138,12 @@ func _canon() -> Forjado:
 	f.torno("turquesa", PackedVector2Array([Vector2(0.29, 0.58), Vector2(0.36, 0.60), Vector2(0.43, 0.74), Vector2(0.43, 0.80), Vector2(0.33, 0.80)]), g, 16)
 	f.torno("hondo", PackedVector2Array([Vector2(0.33, 0.80), Vector2(0.27, 0.62), Vector2(0.24, 0.30), Vector2(0.0, 0.28)]), g, 16)
 	return f
+
+
+## Fogonazo de carton: dos estrellas, una dentro de otra, de cara a +Z
+func _estallido() -> Forjado:
+	return Forjado.new().placa("amarillo", estrella(11, 1.0, 0.56), 0.05, Transform3D(), 0.015) \
+		.placa("magenta", estrella(11, 0.62, 0.34, 1.3), 0.12, Transform3D(), 0.015).placa("crema", estrella(9, 0.33, 0.20), 0.18, Transform3D(), 0.015)
 
 
 ## Curena: dos ruedas de carton con radios en estrella y el eje
