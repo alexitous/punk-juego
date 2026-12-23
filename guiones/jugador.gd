@@ -48,6 +48,7 @@ var _sin_dano := 99.0
 var _encarar := NAN
 var _pinturas: Array[ShaderMaterial] = []
 var _destello := 0.0
+var _avisado := -9999
 
 
 func _ready() -> void:
@@ -279,6 +280,13 @@ func blanco(alcance: float, cono := 0.5) -> Luchador:
 			nota = d.length()
 			mejor = e
 	return mejor
+
+
+## Texto corto sobre su cabeza: por que no ha salido una habilidad. No se repite mientras dura el anterior
+func avisa(que: String) -> void:
+	if marcador and Time.get_ticks_msec() - _avisado > 700:
+		_avisado = Time.get_ticks_msec()
+		marcador.texto(global_position + Vector3.UP * (alto + 0.2), que, Color(0.78, 0.27, 0.16))
 
 
 ## Cambia de fruta (solo en el entrenamiento)

@@ -39,18 +39,12 @@ var _fuerzas: Array[float] = []
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if _malla == null:
-		_malla = Celdas.esfera(5, -HUNDE - 0.12)
+		_malla = Vidrio.cupula(6, -HUNDE - 0.05)
 		_plano = PlaneMesh.new()
 		_plano.size = Vector2.ONE * 8.0
 		_cuadro = QuadMesh.new()
 		_cuadro.size = Vector2.ONE * 2.0
-	# primero las caras del fondo y encima las de delante
-	for s in ["res://sombreadores/prensa_fondo.gdshader", "res://sombreadores/prensa.gdshader"]:
-		var q := ShaderMaterial.new()
-		q.shader = load(s)
-		q.render_priority = _frentes.size()
-		_frentes.append(q)
-	_frentes[0].next_pass = _frentes[1]
+	_frentes = Vidrio.pinta_cupula()
 	_cuerpo = _pieza(_malla, _frentes[0])
 	_piso = ShaderMaterial.new()
 	_piso.shader = load("res://sombreadores/prensa_suelo.gdshader")
@@ -241,21 +235,15 @@ func _pinta() -> void:
 	var aprieta := smoothstep(0.25, 0.90, _t / DURA)
 	var cierra := smoothstep(0.74, 0.985, _t / DURA)
 	var rompe := clampf(_fin / (ESTALLA if _aplastado else MUERE), 0.0, 1.0)
-	var g := PackedVector4Array()
-	var f := PackedFloat32Array()
-	for i in 4:
-		g.append(_golpes[i] if i < _golpes.size() else Vector4(0.0, 1.0, 0.0, 9.0))
-		f.append(_fuerzas[i] if i < _fuerzas.size() else 0.0)
 	for q in _frentes:
-		q.set_shader_parameter("forma", 1.0 if _muestra else clampf(_t / NACE, 0.0, 1.0))
+		q.set_shader_parameter("nace", 1.0 if _muestra else clampf(_t / NACE, 0.0, 1.0))
 		q.set_shader_parameter("aprieta", aprieta)
 		q.set_shader_parameter("cierra", cierra)
 		q.set_shader_parameter("rompe", rompe)
 		q.set_shader_parameter("vuelo", 3.8 if _aplastado else 0.42)
 		q.set_shader_parameter("caida", 3.2 if _aplastado else 0.25)
 		q.set_shader_parameter("trozo", 1.7 if _aplastado else 1.0)
-		q.set_shader_parameter("golpes", g)
-		q.set_shader_parameter("fuerzas", f)
+	Vidrio.impactos(_golpes, _fuerzas, _frentes)
 	_piso.set_shader_parameter("radio", _huella(s.x))
 	_piso.set_shader_parameter("edad", _t)
 	_piso.set_shader_parameter("aprieta", aprieta)

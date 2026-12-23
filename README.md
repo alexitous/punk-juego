@@ -14,7 +14,7 @@ animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara li
 
 ## Combate
 - El selector cambia entre ataques **físicos** y de **fruta** (solo si el personaje ha comido una fruta prohibida).
-- **Fruta Panal:** barreras de celdas de vidrio. Cinco habilidades: *Domo* y *Muro* (duran mientras se mantiene pulsado), *Muro lanzado* (se carga 2 s apuntando y sale disparado), *Domo aplastante* (encierra al enemigo elegido, encoge 3 s y lo aplasta) y *Sendero* (corre por el aire sobre baldosas y, al soltar, cae en picado).
+- **Fruta Panal:** barreras de vidrio liso. *Domo* y *Muro* (cuadrado) duran mientras se mantiene pulsado; *Muro lanzado* sale al instante de un toque; *Domo aplastante* encierra al enemigo elegido, encoge 3 s y lo aplasta; *Tenaza* cierra dos barreras cuadradas a los lados del enemigo elegido.
 - **Elegir enemigo:** tocándolo (o con F). Sin elegir, vale el que quede más centrado delante.
 - Más adelante, **temple**: la energía de voluntad que refuerza los golpes.
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.

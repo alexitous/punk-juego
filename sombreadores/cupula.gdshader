@@ -1,12 +1,12 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, blend_mix;
-#include "res://sombreadores/prensa.gdshaderinc"
+#include "res://sombreadores/cupula.gdshaderinc"
 
 void fragment() {
-	if (v_hay < 0.01) {
+	vec4 q = pinta(normalize(NORMAL), VIEW, UV, 1.0);
+	if (q.a < 0.004) {
 		discard;
 	}
-	vec4 q = pinta(normalize(NORMAL), VIEW, UV.x, UV.y, 1.0);
 	ALBEDO = q.rgb;
 	ALPHA = q.a;
 }

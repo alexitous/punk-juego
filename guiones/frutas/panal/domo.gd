@@ -1,10 +1,10 @@
 class_name Domo
 extends Barrera
-## Esfera de celdas hexagonales alrededor de su duenno. Aparta a los personajes, para los proyectiles y se mueve con el.
+## Cupula de vidrio liso alrededor de su duenno. Aparta a los personajes, para los proyectiles y se mueve con el.
 
 const RADIO := 2.05
 const CENTRO := 0.25           ## altura del centro de la esfera
-const NACE := 0.26             ## segundos que tarda en formarse
+const NACE := 0.18             ## segundos que tarda en formarse; protege desde el primero
 const MUERE := 0.42
 
 static var _malla: ArrayMesh
@@ -20,20 +20,13 @@ var _fuerzas: Array[float] = []
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if _malla == null:
-		_malla = Celdas.esfera(6, -CENTRO / RADIO - 0.12)
+		_malla = Vidrio.cupula(7, -CENTRO / RADIO - 0.05)
 	var m := MeshInstance3D.new()
 	m.mesh = _malla
 	m.scale = Vector3.ONE * RADIO
 	m.position.y = CENTRO
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# primero las caras del fondo y encima las de delante
-	for s in ["res://sombreadores/barrera_fondo.gdshader", "res://sombreadores/barrera.gdshader"]:
-		var q := ShaderMaterial.new()
-		q.shader = load(s)
-		_frentes.append(q)
-	_frentes[0].render_priority = 0
-	_frentes[1].render_priority = 1
-	_frentes[0].next_pass = _frentes[1]
+	_frentes = Vidrio.pinta_cupula()
 	m.material_override = _frentes[0]
 	add_child(m)
 	var aro := MeshInstance3D.new()
@@ -49,9 +42,6 @@ func _ready() -> void:
 	add_child(aro)
 	if duenno:
 		global_position = duenno.global_position
-		var f := duenno.global_basis.z
-		for q in _frentes:
-			q.set_shader_parameter("frente", f)
 	_pinta()
 
 
@@ -106,7 +96,7 @@ func impacto(punto: Vector3, fuerza := 1.0) -> void:
 func _onda(n: Vector3, fuerza: float) -> void:
 	_golpes.push_front(Vector4(n.x, n.y, n.z, 0.0))
 	_fuerzas.push_front(fuerza)
-	if _golpes.size() > 6:
+	if _golpes.size() > 4:
 		_golpes.pop_back()
 		_fuerzas.pop_back()
 
@@ -144,15 +134,9 @@ func _process(dt: float) -> void:
 func _pinta() -> void:
 	var forma := clampf(_edad / NACE, 0.0, 1.0)
 	var rompe := clampf(_fin / MUERE, 0.0, 1.0)
-	var g := PackedVector4Array()
-	var f := PackedFloat32Array()
-	for i in 6:
-		g.append(_golpes[i] if i < _golpes.size() else Vector4(0.0, 1.0, 0.0, 9.0))
-		f.append(_fuerzas[i] if i < _fuerzas.size() else 0.0)
 	for q in _frentes:
-		q.set_shader_parameter("forma", forma)
+		q.set_shader_parameter("nace", forma)
 		q.set_shader_parameter("rompe", rompe)
-		q.set_shader_parameter("golpes", g)
-		q.set_shader_parameter("fuerzas", f)
+	Vidrio.impactos(_golpes, _fuerzas, _frentes)
 	_piso.set_shader_parameter("edad", _edad)
 	_piso.set_shader_parameter("rompe", rompe)

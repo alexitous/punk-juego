@@ -286,6 +286,12 @@ func _al_recibir(_cantidad: float) -> void:
 		_toca("dano", 0.05)
 
 
+## Lo deja aplastado, con esa talla en sus propios ejes. Recupera la forma solo al cabo de `dura` segundos
+func chafa(talla: Vector3, dura: float) -> void:
+	_modelo.scale = talla
+	_chafado = dura
+
+
 func aturde(dura: float) -> void:
 	if preso or not en_pie() or (_hace == Hace.AGUANTA and 0.55 - _t >= dura):
 		return
