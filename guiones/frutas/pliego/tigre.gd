@@ -40,7 +40,6 @@ var _de := 0.0
 var _desde := Vector3.ZERO
 var _salto := 0.0
 var _heridos: Array[Luchador] = []
-var _rugido := false
 var _q: ShaderMaterial
 var _qs: ShaderMaterial
 var _cuerpo: MeshInstance3D
@@ -71,7 +70,7 @@ func _monta() -> void:
 	_cuerpo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # la postura cambia en cada fotograma; el sitio, en cada paso
 	add_child(_cuerpo)
 	_qs = PliegoPapel.pintura({"pliega": 0.0, "alza": 0.0, "grosor": 0.0076})
-	_hoja = PliegoPapel.pieza(_teñida(), _qs)
+	_hoja = PliegoPapel.pieza(_hoja_en_rojo(), _qs)
 	_hoja.position.y = 0.03
 	_hoja.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_hoja)
@@ -86,7 +85,7 @@ func _monta() -> void:
 static var _hoja_roja: ArrayMesh
 
 ## La misma hoja que el resto, en el color del tigre
-static func _teñida() -> ArrayMesh:
+static func _hoja_en_rojo() -> ArrayMesh:
 	if _hoja_roja == null:
 		var a := PliegoFiguras.pliego().surface_get_arrays(0)
 		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -145,7 +144,10 @@ func _physics_process(dt: float) -> void:
 				_pasa(Fase.EMBISTE)
 				_recortes(_desde - _dir * 1.2)
 		Fase.EMBISTE:
-			_embiste()
+			if is_instance_valid(quien):
+				_embiste()
+			else:
+				_para()
 		Fase.DESINFLA:
 			# derrapa hasta quedar de lado: de espaldas no se le veria desinflarse
 			_mira = _de + 1.45 * smoothstep(0.0, 1.0, _t / DERRAPA)
@@ -177,7 +179,6 @@ func _apunta() -> void:
 func _ruge() -> void:
 	if not is_instance_valid(quien):
 		return
-	_rugido = true
 	Onda.abre(get_parent(), global_position, ASUSTA)
 	Efectos.aro(get_parent(), global_position, ASUSTA, PliegoPapel.BERMELLON, 0.45, 0.16)
 	quien.camara.sacude(0.085, 0.6)

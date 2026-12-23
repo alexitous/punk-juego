@@ -87,6 +87,9 @@ func _arruga(u: Uno, va: Vector3) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if not is_instance_valid(quien):
+		queue_free()
+		return
 	for i in range(vivos.size() - 1, -1, -1):
 		if i < vivos.size():
 			_vuela(vivos[i], dt)

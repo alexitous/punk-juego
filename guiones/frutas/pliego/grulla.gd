@@ -106,6 +106,9 @@ func _physics_process(dt: float) -> void:
 
 
 func _vuela(dt: float) -> void:
+	if not is_instance_valid(quien):
+		_estrella(dir * 0.6)
+		return
 	var e := _rival()
 	var alto := 1.0
 	if e != null:
