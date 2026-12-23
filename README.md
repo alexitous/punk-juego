@@ -1,0 +1,23 @@
+# Punk
+
+Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: un plano vacío, el personaje con
+animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara libre.
+
+**Descarga:** [punk.apk](https://github.com/alexitous/punk-juego/releases/latest/download/punk.apk) (arm64)
+
+## Controles
+- **Mitad izquierda:** joystick. Un poco, anda; hasta el borde, trota; más allá del borde, corre.
+- **Resto de la pantalla:** arrastra para girar la cámara. Con dos dedos, acerca o aleja.
+- En ordenador: WASD y Mayúsculas para correr.
+
+## Archivos
+- `guiones/principal.gd`: monta la escena (suelo, luz, jugador, controles).
+- `guiones/jugador.gd`: movimiento y mezcla de animaciones.
+- `guiones/camara_tercera.gd`, `guiones/entrada_tactil.gd`: cámara y joystick.
+- `guiones/aspecto.gd` y `sombreadores/`: sombreado de dibujo y contorno de tinta.
+- `personaje/`: modelo, texturas y velocidad de cada animación. Cambiar el modelo es sustituir estos archivos.
+- `exporta.sh`: genera los APK. `pruebas/`: prueba automática en el servidor y en un emulador de Android.
+
+## Créditos
+- Animaciones: Universal Animation Library de Quaternius (CC0).
+- Malla base generada con TRELLIS.2 a partir del diseño de Alex; accesorios modelados en Blender.

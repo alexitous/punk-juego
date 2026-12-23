@@ -1,0 +1,114 @@
+extends Node3D
+## Monta la escena: plano vacio, luz, jugador, camara y controles en pantalla.
+
+var jugador := Jugador.new()
+var camara := CamaraTercera.new()
+var entrada := EntradaTactil.new()
+
+var _plano: MeshInstance3D
+var _fps := Label.new()
+var _ayuda := Label.new()
+var _cuenta := 0.0
+
+
+func _ready() -> void:
+	_mundo()
+	_suelo()
+	var capa := CanvasLayer.new()
+	add_child(capa)
+	capa.add_child(entrada)
+	_textos(capa)
+	jugador.entrada = entrada
+	jugador.camara = camara
+	camara.objetivo = jugador
+	add_child(jugador)
+	add_child(camara)
+	# empieza de frente a la camara para que se vea el personaje
+	jugador.rumbo = 0.35
+	jugador.rotation.y = 0.35
+	camara.coloca()
+	entrada.camara_arrastrada.connect(camara.arrastra)
+	entrada.pellizco.connect(camara.acerca)
+	if "--prueba" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/prueba.gd"):
+		var p: Node = load("res://pruebas/prueba.gd").new()
+		p.set("juego", self)
+		add_child(p)
+	if "--estudio" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/estudio.gd"):
+		var q: Node = load("res://pruebas/estudio.gd").new()
+		q.set("juego", self)
+		add_child(q)
+
+
+func _mundo() -> void:
+	var cielo := Sky.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://sombreadores/cielo.gdshader")
+	cielo.sky_material = mat
+	cielo.radiance_size = Sky.RADIANCE_SIZE_32
+	var e := Environment.new()
+	e.background_mode = Environment.BG_SKY
+	e.sky = cielo
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var m := WorldEnvironment.new()
+	m.environment = e
+	add_child(m)
+	var sol := DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(-58.0, -38.0, 0.0)
+	sol.light_energy = 1.0
+	sol.shadow_enabled = true
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sol.directional_shadow_max_distance = 14.0
+	sol.shadow_bias = 0.03
+	sol.shadow_blur = 0.6
+	add_child(sol)
+
+
+func _suelo() -> void:
+	var malla := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(400.0, 400.0)
+	plano.subdivide_width = 39
+	plano.subdivide_depth = 39
+	malla.mesh = plano
+	malla.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_plano = malla
+	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://sombreadores/suelo.gdshader")
+	malla.material_override = mat
+	add_child(malla)
+	var cuerpo := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = WorldBoundaryShape3D.new()
+	cuerpo.add_child(forma)
+	add_child(cuerpo)
+
+
+func _textos(capa: CanvasLayer) -> void:
+	_fps.position = Vector2(24.0, 14.0)
+	_fps.add_theme_font_size_override("font_size", 20)
+	_fps.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1, 0.55))
+	capa.add_child(_fps)
+	_ayuda.text = "Izquierda: joystick para moverte      Derecha: arrastra para girar la cámara"
+	_ayuda.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_ayuda.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_ayuda.offset_top = -56.0
+	_ayuda.offset_bottom = -20.0
+	_ayuda.add_theme_font_size_override("font_size", 24)
+	_ayuda.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1, 0.8))
+	capa.add_child(_ayuda)
+
+
+func _process(dt: float) -> void:
+	# el plano sigue al jugador a saltos de 10 m: la cuadricula va en coordenadas del mundo y no se nota
+	_plano.position = Vector3(snappedf(jugador.position.x, 10.0), 0.0, snappedf(jugador.position.z, 10.0))
+	_cuenta += dt
+	if _cuenta > 0.5:
+		_cuenta = 0.0
+		_fps.text = "%d fps" % Engine.get_frames_per_second()
+		if OS.is_debug_build():
+			print("ESTADO ", JSON.stringify(jugador.estado()))
+	if entrada.usado and _ayuda.modulate.a > 0.0:
+		_ayuda.modulate.a = move_toward(_ayuda.modulate.a, 0.0, dt * 0.6)

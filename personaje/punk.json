@@ -1,0 +1,34 @@
+{
+ "idle": {
+  "n": 75,
+  "baja": -0.014,
+  "paso": 0.006,
+  "fase_l": 39,
+  "dur": 2.5,
+  "avance_ciclo": -0.0
+ },
+ "walk": {
+  "n": 30,
+  "baja": -0.02,
+  "paso": 0.59,
+  "fase_l": 0,
+  "dur": 1.333,
+  "avance_ciclo": 1.021
+ },
+ "jog": {
+  "n": 30,
+  "baja": -0.016,
+  "paso": 1.057,
+  "fase_l": 0,
+  "dur": 0.933,
+  "avance_ciclo": 4.826
+ },
+ "sprint": {
+  "n": 30,
+  "baja": -0.013,
+  "paso": 0.976,
+  "fase_l": 0,
+  "dur": 0.667,
+  "avance_ciclo": 4.324
+ }
+}

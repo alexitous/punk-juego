@@ -1,0 +1,4 @@
+.godot/
+salida/
+*.log
+__pycache__/

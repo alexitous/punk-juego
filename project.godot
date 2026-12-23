@@ -1,0 +1,42 @@
+; Juego en tercera persona del personaje punk. Todo el contenido se crea por codigo desde guiones/.
+config_version=5
+
+[application]
+
+config/name="Punk"
+config/description="Prototipo en tercera persona: un plano vacio, joystick en pantalla y camara libre."
+config/version="0.1.0"
+run/main_scene="res://escenas/principal.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.93, 0.91, 0.86, 1)
+boot_splash/show_image=false
+config/icon="res://icono/icono.png"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=false
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=6
+common/physics_interpolation=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+environment/defaults/default_clear_color=Color(0.93, 0.91, 0.86, 1)
