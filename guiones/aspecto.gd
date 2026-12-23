@@ -14,7 +14,9 @@ const TABLA := {
 }
 
 
-static func aplica(raiz: Node) -> void:
+## Devuelve los materiales creados, para poder hacerlos destellar
+static func aplica(raiz: Node) -> Array[ShaderMaterial]:
+	var hechos: Array[ShaderMaterial] = []
 	var sombra: Shader = load("res://sombreadores/personaje.gdshader")
 	var contorno: Shader = load("res://sombreadores/tinta.gdshader")
 	for n in raiz.find_children("*", "MeshInstance3D", true, false):
@@ -40,3 +42,17 @@ static func aplica(raiz: Node) -> void:
 			m.set_shader_parameter("metal", t[1])
 			m.next_pass = tinta
 			malla.set_surface_override_material(i, m)
+			hechos.append(m)
+	return hechos
+
+
+## Material de un solo color con el mismo sombreado y contorno
+static func liso(color: Color, grosor: float) -> ShaderMaterial:
+	var tinta := ShaderMaterial.new()
+	tinta.shader = load("res://sombreadores/tinta.gdshader")
+	tinta.set_shader_parameter("grosor", grosor)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://sombreadores/personaje.gdshader")
+	m.set_shader_parameter("tinte", color)
+	m.next_pass = tinta
+	return m

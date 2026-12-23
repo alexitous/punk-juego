@@ -21,9 +21,14 @@ async function tactil(nombre, w, h) {
   await espera(1500); await x.foto('1_quieto'); const k = w > h ? h / 720 : w / 720, jx = w * .2, jy = h * .75, r = 100 * k
   await T('touchStart', [0, jx, jy]); for (let i = 1; i <= 5; i++) await T('touchMove', [0, jx, jy - r * i / 5])
   let e = await hasta(x, e => e.rapidez > 4 && e.z < -1.5); await x.foto('2_trota'); mira(`${nombre}: el joystick mueve al personaje (${e.rapidez} m/s, z=${e.z})`, e.rapidez > 4 && e.z < -1.5)
-  const g = e.guinada, cx = w * .8, cy = h * .4; await T('touchStart', [0, jx, jy - r], [1, cx, cy]); for (let i = 1; i <= 12; i++) { await T('touchMove', [0, jx, jy - r], [1, cx - w * .3 * i / 12, cy]); await espera(40) }
+  const g = e.guinada, cx = w * .72, cy = h * .22; await T('touchStart', [0, jx, jy - r], [1, cx, cy]); for (let i = 1; i <= 12; i++) { await T('touchMove', [0, jx, jy - r], [1, cx - w * .3 * i / 12, cy]); await espera(40) }
   e = await hasta(x, e => Math.abs(e.guinada - g) > .5); await x.foto('3_gira'); mira(`${nombre}: el otro pulgar gira la camara (${g} -> ${e.guinada})`, Math.abs(e.guinada - g) > .5)
-  await T('touchEnd'); e = await hasta(x, e => e.rapidez === 0); await x.foto('4_para'); mira(`${nombre}: al soltar se para`, e.rapidez === 0); mira(`${nombre}: sin errores en consola ${x.err.slice(0, 3).join(' | ')}`, !x.err.length); await x.c.close()
+  await T('touchEnd'); e = await hasta(x, e => e.rapidez === 0);
+  // domo: aparece al pulsar, sigue con el dedo puesto y se va al soltar
+  const bx = e.boton[0] * w, by = e.boton[1] * h; await T('touchStart', [2, bx, by]); e = await hasta(x, e => e.domo === 1); mira(`${nombre}: al mantener el boton aparece el domo`, e.domo === 1)
+  e = await hasta(x, e => e.paradas >= 2, 45000); await x.foto('5_domo'); const v = e.vida; mira(`${nombre}: el domo para ataques (${e.paradas}) y sigue puesto`, e.paradas >= 2 && e.domo === 1)
+  await T('touchEnd'); e = await hasta(x, e => e.domo === 0); mira(`${nombre}: al soltar se va el domo`, e.domo === 0)
+  const sx = e.selector[0] * w - e.selector[2] * w, sy = e.selector[1] * h; await T('touchStart', [3, sx, sy]); await T('touchEnd'); e = await hasta(x, e => e.modo === 0, 20000); mira(`${nombre}: el selector cambia a fisico`, e.modo === 0); await x.foto('4_para'); mira(`${nombre}: al soltar se para`, e.rapidez === 0); mira(`${nombre}: sin errores en consola ${x.err.slice(0, 3).join(' | ')}`, !x.err.length); await x.c.close()
 }
 const solo = process.env.SOLO   // horizontal, vertical u ordenador
 if (!solo || solo === 'horizontal') await tactil('horizontal', 844, 390)

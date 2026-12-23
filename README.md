@@ -12,6 +12,13 @@ animaciones de reposo, paseo, trote y carrera, joystick en pantalla y cámara li
 - **Resto de la pantalla:** arrastra para girar la cámara. Con dos dedos, acerca o aleja.
 - En ordenador: WASD y Mayúsculas para correr.
 
+## Combate
+- El selector cambia entre ataques **físicos** y de **fruta** (solo si el personaje ha comido una fruta prohibida).
+- **Fruta Panal:** barreras de celdas de vidrio. Hecho: *Domo*, que dura mientras se mantiene pulsado. Pendientes: muro, muro lanzado, domo aplastante y una quinta.
+- Más adelante, **temple**: la energía de voluntad que refuerza los golpes.
+- `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
+- El mundo, los nombres y los personajes son propios.
+
 ## Archivos
 - `guiones/principal.gd`: monta la escena (suelo, luz, jugador, controles).
 - `guiones/jugador.gd`: movimiento y mezcla de animaciones.

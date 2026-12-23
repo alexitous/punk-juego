@@ -5,6 +5,9 @@ var jugador := Jugador.new()
 var camara := CamaraTercera.new()
 var entrada := EntradaTactil.new()
 var calidad := Calidad.new()
+var botonera := Botonera.new()
+var marcador := Marcador.new()
+var enemigos: Array[Enemigo] = []
 
 var _plano: MeshInstance3D
 var _fps := Label.new()
@@ -20,9 +23,14 @@ func _ready() -> void:
 	_suelo()
 	var capa := CanvasLayer.new()
 	add_child(capa)
+	capa.add_child(marcador)
 	capa.add_child(entrada)
+	capa.add_child(botonera)   # la ultima: recibe los toques antes que el joystick y la camara
 	_textos(capa)
 	jugador.entrada = entrada
+	jugador.marcador = marcador
+	marcador.jugador = jugador
+	botonera.quien = jugador
 	jugador.camara = camara
 	camara.objetivo = jugador
 	add_child(jugador)
@@ -33,10 +41,18 @@ func _ready() -> void:
 	camara.coloca()
 	entrada.camara_arrastrada.connect(camara.arrastra)
 	entrada.pellizco.connect(camara.acerca)
+	botonera.arrastra_camara.connect(camara.arrastra)
+	_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
+	_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
+	_precalienta()
 	if "--prueba" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/prueba.gd"):
 		var p: Node = load("res://pruebas/prueba.gd").new()
 		p.set("juego", self)
 		add_child(p)
+	if "--domo" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/prueba_domo.gd"):
+		var r: Node = load("res://pruebas/prueba_domo.gd").new()
+		r.set("juego", self)
+		add_child(r)
 	if "--estudio" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://pruebas/estudio.gd"):
 		var q: Node = load("res://pruebas/estudio.gd").new()
 		q.set("juego", self)
@@ -48,9 +64,9 @@ func _encaja() -> void:
 	var v := get_window()
 	var ancho := v.size.x >= v.size.y
 	v.content_scale_size = Vector2i(1600, 720) if ancho else Vector2i(720, 1280)
-	var ayuda := ["Izquierda: joystick para moverte", "Derecha: arrastra para girar la cámara"]
+	var ayuda := ["Joystick para moverte", "Arrastra para girar la cámara", "Mantén pulsado Domo para protegerte"]
 	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
-		ayuda = ["WASD para moverte, Mayúsculas para correr", "Arrastra para girar la cámara"]
+		ayuda = ["WASD para moverte", "Q cambia entre físico y fruta", "Mantén el 1 para el domo"]
 	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
 
 
@@ -102,7 +118,7 @@ func _suelo() -> void:
 
 
 func _textos(capa: CanvasLayer) -> void:
-	_fps.position = Vector2(24.0, 14.0)
+	_fps.position = Vector2(26.0, 54.0)
 	_fps.add_theme_font_size_override("font_size", 20)
 	_fps.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1, 0.55))
 	capa.add_child(_fps)
@@ -118,8 +134,42 @@ func _textos(capa: CanvasLayer) -> void:
 	capa.add_child(_ayuda)
 
 
+func _enemigo(tipo: Enemigo.Tipo, donde: Vector3) -> void:
+	var e := Enemigo.new()
+	e.tipo = tipo
+	e.objetivo = jugador
+	e.marcador = marcador
+	add_child(e)
+	e.global_position = donde
+	e.reset_physics_interpolation()
+	enemigos.append(e)
+
+
+## Dibuja una vez, muy pequeno, todo lo que saldra despues: asi los sombreadores se compilan durante la carga y no en pleno combate
+func _precalienta() -> void:
+	var caja := Node3D.new()
+	caja.scale = Vector3.ONE * 0.002
+	camara.lente.add_child(caja)
+	caja.position = Vector3(0.0, 0.0, -1.0)
+	var domo := Domo.new()
+	caja.add_child(domo)
+	domo.remove_from_group(Barrera.GRUPO)
+	domo.set_process(false)
+	domo.set_physics_process(false)
+	var bola := Proyectil.new()
+	caja.add_child(bola)
+	bola.set_physics_process(false)
+	Efectos.chispas(caja, caja.global_position, Vector3.UP, Color.WHITE, 2)
+	for i in 4:
+		await get_tree().process_frame
+	caja.queue_free()
+
+
 func _estado() -> Dictionary:
 	var e := jugador.estado()
+	e["enemigos"] = enemigos.map(func(q: Enemigo) -> Array: return [snappedf(q.vida, 0.1), snappedf(q.global_position.distance_to(jugador.global_position), 0.01)])
+	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
+	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
 	e["fps"] = Engine.get_frames_per_second()
 	e["escala"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
 	e["triangulos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
@@ -130,6 +180,10 @@ func _estado() -> Dictionary:
 func _process(dt: float) -> void:
 	# el plano sigue al jugador a saltos de 10 m: la cuadricula va en coordenadas del mundo y no se nota
 	_plano.position = Vector3(snappedf(jugador.position.x, 10.0), 0.0, snappedf(jugador.position.z, 10.0))
+	# los enemigos esperan a que toques algo por primera vez
+	if not enemigos[0].despierto and (entrada.usado or not botonera._dedos.is_empty() or jugador.rapidez > 0.1):
+		for e in enemigos:
+			e.despierto = true
 	_cuenta += dt
 	if _cuenta > 0.5:
 		_cuenta = 0.0

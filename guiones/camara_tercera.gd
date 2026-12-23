@@ -17,6 +17,8 @@ var lente := Camera3D.new()
 var _sin_tocar := 99.0
 var _foco := Vector3.ZERO
 var _extra := 0.0
+var aleja := 0.0            ## metros de mas, para que quepa el domo
+var _aleja := 0.0
 
 
 func _ready() -> void:
@@ -65,10 +67,11 @@ func _actualiza(dt: float) -> void:
 		_foco.z = lerpf(_foco.z, meta.z, 1.0 - exp(-14.0 * dt))
 		_foco.y = lerpf(_foco.y, meta.y, 1.0 - exp(-9.0 * dt))
 	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -cabeceo)
-	var lejos := distancia + _extra * 0.5
+	_aleja = lerpf(_aleja, aleja, 1.0 - exp(-7.0 * dt))
+	var lejos := distancia + _extra * 0.5 + _aleja
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla.x < pantalla.y:
-		lejos *= 1.35   # en vertical se ve menos a los lados
+		lejos = lejos * 1.35 + _aleja * 0.8   # en vertical se ve menos a los lados
 	var pos := _foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
 	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(_foco + Vector3.UP * 0.05)

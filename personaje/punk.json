@@ -30,5 +30,37 @@
   "fase_l": 0,
   "dur": 0.667,
   "avance_ciclo": 4.323
+ },
+ "guardia": {
+  "n": 50,
+  "baja": -0.012,
+  "paso": 0.003,
+  "fase_l": 0,
+  "dur": 2.1,
+  "avance_ciclo": -0.0
+ },
+ "golpe1": {
+  "n": 27,
+  "baja": -0.034,
+  "paso": 0.005,
+  "fase_l": 9,
+  "dur": 0.867,
+  "avance_ciclo": -0.001
+ },
+ "golpe2": {
+  "n": 31,
+  "baja": -0.033,
+  "paso": 0.011,
+  "fase_l": 14,
+  "dur": 1.0,
+  "avance_ciclo": 0.0
+ },
+ "dano": {
+  "n": 11,
+  "baja": -0.024,
+  "paso": 0.005,
+  "fase_l": 0,
+  "dur": 0.333,
+  "avance_ciclo": 0.005
  }
 }
