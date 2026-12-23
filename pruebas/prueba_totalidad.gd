@@ -176,6 +176,30 @@ func _corre() -> void:
 	otro.queue_free()
 	await _espera(5)
 	await _come("eclipse")
+	# dos a la vez
+	var par: Bot = juego._bot("eclipse", j.global_position + Vector3(2, 0, -5))
+	par.pelea = false
+	par.vida_maxima = 500.0
+	par.vida = 500.0
+	j.vida = j.vida_maxima
+	await _espera(30)
+	await _toque(4)
+	await _espera(120)
+	par.repertorio.lanza(par.repertorio.fruta[4], par)
+	await _espera(100)
+	var noches := juego.get_children().filter(func(n: Node) -> bool: return n is EclipseNoche).size()
+	var los_dos := j.has_meta(EclipseComun.EN_TOTALIDAD) and par.has_meta(EclipseComun.EN_TOTALIDAD)
+	await _toque(4)
+	await _espera(100)
+	var sigue_de_noche := _de_noche() and not j.has_meta(EclipseComun.EN_TOTALIDAD) and par.has_meta(EclipseComun.EN_TOTALIDAD)
+	(par.repertorio.fruta[4] as TecnicaTotalidad).total.remata()
+	await _espera(110)
+	_comprueba("con dos a la vez hay una sola noche (%d) y dura hasta que acaba el ultimo" % noches, noches == 1 and los_dos and sigue_de_noche and not _de_noche() and _filos() + _tapadas() == 0)
+	juego.bots.erase(par)
+	par.queue_free()
+	j.repertorio.fruta[4].recarga = 0.0
+	j.vida = j.vida_maxima
+	await _espera(5)
 	# aunque borren los nodos a la fuerza
 	await _toque(4)
 	await _espera(100)
