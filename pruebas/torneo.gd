@@ -38,8 +38,9 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int) -> void:
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
 	juego.enemigos.clear()
-	if ResourceLoader.exists("res://guiones/combate/choque.gd"):
-		load("res://guiones/combate/choque.gd").set("activo", false)
+	Choque.activo = false
+	var chocan := [0]
+	juego.choque.chocan.connect(func(_p: Variant, _q: Variant, _g: Variant, _d: Variant) -> void: chocan[0] += 1)
 	juego.jugador.global_position = Vector3(0, 0, 400)
 	juego.jugador.oculto = true
 	for k in 2:
@@ -63,6 +64,8 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int) -> void:
 				f.store_line(JSON.stringify(d))
 				f.flush()
 	f.close()
+	if chocan[0] > 0:
+		printerr("SCRIPT ERROR: %d choques durante el torneo: el ranking se estaria alimentando a si mismo" % chocan[0])
 	quit()
 
 
