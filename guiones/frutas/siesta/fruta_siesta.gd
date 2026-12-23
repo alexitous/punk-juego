@@ -2,7 +2,7 @@ class_name FrutaSiesta
 extends RefCounted
 ## Fruta Siesta, nivel 2: sueno que se contagia. Cinco habilidades. El encargo esta en docs/FRUTAS_NUEVAS.md
 
-const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const LISTA := true       ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
 const FICHA := ["Siesta", Color(0.23, 0.25, 0.50), Color(0.80, 0.74, 0.98)]   ## nombre, color de los botones y color con la habilidad en marcha
 const PODER := 2
 

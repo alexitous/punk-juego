@@ -52,19 +52,24 @@ static func curva(p: Array, tramos := 4) -> PackedVector2Array:
 	return r
 
 
-## Borde de una nube: circulos de radio r alrededor de una elipse, vistos como una sola mancha
-static func nube(rx: float, ry: float, cuantos: int, r: float, giro := 0.0, muestras := 66) -> PackedVector2Array:
-	var centros := PackedVector2Array()
+## Borde de una nube: circulos de radio r alrededor de una elipse, vistos como una sola mancha. Con cinco puntos por circulo (`muestras`) ya es
+## redondo. mas: otros circulos sueltos, (x, y, radio), para un rabo
+static func nube(rx: float, ry: float, cuantos: int, r: float, giro := 0.0, muestras := 0, mas: Array = []) -> PackedVector2Array:
+	var centros := []
 	for i in cuantos:
 		var a := TAU * (i + giro) / cuantos
-		centros.append(Vector2(cos(a) * rx, sin(a) * ry))
+		centros.append(Vector3(cos(a) * rx, sin(a) * ry, r))
+	centros.append_array(mas)
+	if muestras <= 0:
+		muestras = cuantos * 5
 	var p := PackedVector2Array()
 	for i in muestras:
-		var d := Vector2.from_angle(TAU * i / muestras)
+		# los picos, entre dos circulos, caen justo en una muestra
+		var d := Vector2.from_angle(TAU * (i + (giro + 0.5) * muestras / cuantos) / muestras)
 		var lejos := 0.02
-		for c in centros:
-			var b := d.dot(c)
-			var h := r * r - c.length_squared() + b * b
+		for c: Vector3 in centros:
+			var b := d.dot(Vector2(c.x, c.y))
+			var h := c.z * c.z - c.x * c.x - c.y * c.y + b * b
 			if h > 0.0:
 				lejos = maxf(lejos, b + sqrt(h))
 		p.append(d * lejos)
@@ -140,6 +145,20 @@ func hinchado(silueta: PackedVector2Array, medio: float, donde := Transform3D(),
 ## Placa recortada con los cantos comidos (Forjado.placa)
 func placa(silueta: PackedVector2Array, grosor: float, donde := Transform3D(), bisel := 0.012, canto := -1.0) -> SiestaMalla:
 	return _forjado(Forjado.new().placa("x", silueta, grosor, Transform3D(), bisel, canto), donde)
+
+
+## Dibujo plano y sin contorno sobre otra pieza (un ojo, el nervio de una pluma), de cara a +Z de `donde`
+func calca(silueta: PackedVector2Array, donde := Transform3D()) -> SiestaMalla:
+	var s := silueta.duplicate()
+	if Geometry2D.is_polygon_clockwise(s):
+		s.reverse()
+	var t := Geometry2D.triangulate_polygon(s)
+	for i in range(0, t.size(), 3):
+		var q := [s[t[i]], s[t[i + 1]], s[t[i + 2]]]
+		var derecho: bool = (q[1] - q[0]).cross(q[2] - q[0]) > 0.0
+		for k: int in ([0, 2, 1] if derecho else [0, 1, 2]):
+			_punto(donde * _a3(q[k], 0.0), donde.basis.z + Vector3.UP * 0.4, Color(tinte.r, tinte.g, tinte.b, 1.0), q[k])
+	return self
 
 
 ## Perfil (radio, altura) que gira alrededor de Y (Forjado.torno)

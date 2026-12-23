@@ -8,8 +8,8 @@ const ALCANCE := 8.0
 const RADIO := 0.72            ## lo que toca, con talla 1
 const ALTO := 1.10             ## a la altura del pecho
 const DANO := 2.0
-const REGUERO := 9             ## oes pequenas que quedan por donde ha pasado
-const CADA := 0.62             ## metros entre una y otra
+const REGUERO := 7             ## oes pequenas que quedan por donde ha pasado
+const CADA := 0.70             ## metros entre una y otra
 const SECA := 0.95             ## segundos que tarda cada una en encogerse
 const GRUPO := "siesta_aros"
 

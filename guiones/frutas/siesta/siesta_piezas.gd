@@ -28,45 +28,42 @@ static func almohada() -> ArrayMesh:
 ## Pluma de 0,46 m, tumbada en XY y con el canon hacia -X
 static func pluma() -> ArrayMesh:
 	return _una("pluma", func() -> ArrayMesh:
-		var p := SiestaMalla.curva([Vector2(-0.16, 0.01), Vector2(-0.08, 0.075), Vector2(0.06, 0.10), Vector2(0.17, 0.075), Vector2(0.25, 0.0), Vector2(0.15, -0.055), Vector2(0.05, -0.085), Vector2(0.02, -0.045), Vector2(-0.03, -0.08), Vector2(-0.11, -0.05)], 3)
-		return SiestaMalla.new().pinta(SiestaMalla.CREMA).hinchado(p, 0.028, Transform3D(), 0.12, 2) \
-			.pinta(SiestaMalla.LAVANDA).placa(PackedVector2Array([Vector2(-0.25, 0.012), Vector2(-0.25, -0.012), Vector2(0.17, -0.004), Vector2(0.17, 0.004)]), 0.066, Transform3D(), 0.003).malla())
+		var p := SiestaMalla.curva([Vector2(-0.16, 0.01), Vector2(-0.08, 0.075), Vector2(0.06, 0.10), Vector2(0.17, 0.075), Vector2(0.25, 0.0), Vector2(0.15, -0.055), Vector2(0.05, -0.085), Vector2(0.02, -0.045), Vector2(-0.03, -0.08), Vector2(-0.11, -0.05)], 2)
+		var nervio := PackedVector2Array([Vector2(-0.15, 0.011), Vector2(-0.15, -0.011), Vector2(0.18, -0.003), Vector2(0.18, 0.003)])
+		return SiestaMalla.new().pinta(SiestaMalla.CREMA).placa(p, 0.05, Transform3D(), 0.02, 0.001) \
+			.pinta(SiestaMalla.LAVANDA).placa(PackedVector2Array([Vector2(-0.26, 0.014), Vector2(-0.26, -0.014), Vector2(-0.13, -0.012), Vector2(-0.13, 0.012)]), 0.03, Transform3D(), 0.004, 0.001) \
+			.calca(nervio, Transform3D(Basis(), Vector3(0, 0, 0.027))).calca(nervio, Transform3D(Basis(Vector3.UP, PI).scaled_local(Vector3(-1, 1, 1)), Vector3(0, 0, -0.027))).malla())
 
 
-## Oveja de perfil, 1,2 m de largo: lana de una pieza, cabeza y patas recortadas. Va dormida. Patas de delante con bisagra 1 y de atras con -1
+## Oveja de perfil, 1,2 m de largo: lana de una pieza (con el rabo), cabeza y patas recortadas. Va dormida. Patas de delante con bisagra 1 y de atras con -1
 static func oveja() -> ArrayMesh:
 	return _una("oveja", func() -> ArrayMesh:
 		var m := SiestaMalla.new()
 		# patas: las del lado de la camara y las del otro, un poco adelantadas
-		var pata := PackedVector2Array([Vector2(-0.055, 0.10), Vector2(0.055, 0.10), Vector2(0.036, -0.15), Vector2(0.066, -0.27), Vector2(-0.052, -0.27), Vector2(-0.034, -0.15)])
-		for z: float in [0.13, -0.13]:
+		var pata := PackedVector2Array([Vector2(-0.062, 0.10), Vector2(0.062, 0.10), Vector2(0.040, -0.15), Vector2(0.074, -0.27), Vector2(-0.056, -0.27), Vector2(-0.038, -0.15)])
+		for z: float in [0.14, -0.14]:
 			for x: float in [0.24, -0.26]:
 				var donde := Vector3(x + z * 0.35, 0.27, z)
-				m.bisagra(donde, signf(x)).pinta(OSCURA).placa(pata, 0.085, Transform3D(Basis(), donde), 0.014)
+				m.bisagra(donde, signf(x)).pinta(OSCURA).placa(pata, 0.10, Transform3D(Basis(), donde), 0.018, 0.001)
 		m.bisagra()
-		# lana
-		m.pinta(SiestaMalla.LANA, SiestaMalla.RIZOS).hinchado(SiestaMalla.nube(0.345, 0.20, 11, 0.150, 0.35), 0.31, Transform3D(Basis(), Vector3(0.0, 0.56, 0.0)), 0.16, 4, 0.75, Color(0, 0, 0, 0), 0.85)
-		# rabo
-		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.045, 0.035, 5, 0.052, 0.2, 30), 0.075, Transform3D(Basis(), Vector3(-0.52, 0.66, 0.0)), 0.0, 2, 0.6)
+		m.pinta(SiestaMalla.LANA, SiestaMalla.RIZOS).hinchado(SiestaMalla.nube(0.335, 0.195, 9, 0.165, 0.30, 0, [Vector3(-0.515, 0.10, 0.075)]), 0.32, Transform3D(Basis(), Vector3(0.0, 0.56, 0.0)), 0.16, 2, 0.7, Color(0, 0, 0, 0), 0.8)
 		# cabeza: hocico largo hacia delante y abajo
-		var cara := SiestaMalla.curva([Vector2(-0.09, 0.03), Vector2(-0.05, 0.13), Vector2(0.05, 0.165), Vector2(0.14, 0.12), Vector2(0.22, 0.02), Vector2(0.29, -0.09), Vector2(0.285, -0.165), Vector2(0.20, -0.19), Vector2(0.09, -0.14), Vector2(-0.03, -0.09)], 3)
+		var cara := SiestaMalla.curva([Vector2(-0.09, 0.03), Vector2(-0.03, 0.145), Vector2(0.08, 0.16), Vector2(0.17, 0.09), Vector2(0.29, -0.09), Vector2(0.285, -0.165), Vector2(0.19, -0.19), Vector2(0.02, -0.12)], 2)
 		var cuello := Vector3(0.47, 0.74, 0.0)
-		m.pinta(OSCURA).hinchado(cara, 0.125, Transform3D(Basis(), cuello), 0.06, 3, 0.0, Color(0, 0, 0, 0), 0.8)
-		# flequillo de lana
-		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.075, 0.05, 6, 0.062, 0.1, 36), 0.125, Transform3D(Basis(), cuello + Vector3(-0.01, 0.17, 0.0)), 0.03, 3, 0.6)
+		m.pinta(OSCURA).hinchado(cara, 0.125, Transform3D(Basis(), cuello), 0.06, 2, 0.0, Color(0, 0, 0, 0), 0.7)
+		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.080, 0.052, 5, 0.070, 0.1, 20), 0.13, Transform3D(Basis(), cuello + Vector3(-0.01, 0.17, 0.0)), 0.03, 2, 0.5)
+		# ojo cerrado: una sonrisa clara
 		var ojo := PackedVector2Array()
-		for i in 9:
-			var a := PI * (1.08 + 0.84 * i / 8.0)
-			ojo.append(Vector2(cos(a), sin(a)) * 0.055)
-		for i in 9:
-			var a := PI * (1.92 - 0.84 * i / 8.0)
-			ojo.append(Vector2(cos(a) * 0.055, sin(a) * 0.036 + 0.004))
+		for i in 6:
+			var a := PI * (1.06 + 0.88 * i / 5.0)
+			ojo.append(Vector2(cos(a), sin(a)) * 0.062)
+		for i in 6:
+			var a := PI * (1.94 - 0.88 * i / 5.0)
+			ojo.append(Vector2(cos(a) * 0.062, sin(a) * 0.036 + 0.006))
+		var oreja := PackedVector2Array([Vector2(0.03, 0.02), Vector2(-0.07, 0.06), Vector2(-0.19, 0.01), Vector2(-0.23, -0.075), Vector2(-0.11, -0.065), Vector2(-0.01, -0.045)])
 		for s: float in [1.0, -1.0]:
-			# ojo cerrado: una sonrisa clara
-			m.pinta(SiestaMalla.CREMA).placa(ojo, 0.02, Transform3D(Basis(), cuello + Vector3(0.085, 0.055, 0.112 * s)), 0.002)
-			# oreja caida hacia atras
-			var oreja := SiestaMalla.curva([Vector2(0.03, 0.02), Vector2(-0.06, 0.055), Vector2(-0.17, 0.02), Vector2(-0.21, -0.06), Vector2(-0.12, -0.065), Vector2(-0.02, -0.04)], 3)
-			m.pinta(OSCURA.lightened(0.12)).hinchado(oreja, 0.035, Transform3D(Basis(Vector3.UP, 0.45 * s), cuello + Vector3(-0.015, 0.06, 0.12 * s)), 0.05, 2)
+			m.pinta(SiestaMalla.CREMA).calca(ojo, Transform3D(Basis() if s > 0.0 else Basis.from_scale(Vector3(1, 1, -1)), cuello + Vector3(0.085, 0.055, 0.128 * s)))
+			m.pinta(OSCURA.lightened(0.14)).placa(oreja, 0.06, Transform3D(Basis(Vector3.UP, 0.45 * s), cuello + Vector3(-0.02, 0.06, 0.135 * s)), 0.02, 0.001)
 		return m.malla())
 
 
@@ -100,7 +97,7 @@ static func reloj() -> ArrayMesh:
 			m.bisagra(cadera, s)
 			m.pinta(SiestaMalla.NOCHE).placa(PackedVector2Array([Vector2(-0.045, 0.12), Vector2(0.045, 0.12), Vector2(0.04, -0.20), Vector2(-0.04, -0.20)]), 0.09, Transform3D(Basis(), cadera), 0.012)
 			m.pinta(SiestaMalla.CORAL).hinchado(zapato, 0.085, Transform3D(Basis(), cadera + Vector3(0.0, -0.12, 0.0)), 0.07, 3)
-			m.pinta(SiestaMalla.CREMA).hinchado(SiestaMalla.nube(0.018, 0.018, 5, 0.036, 0.0, 20), 0.05, Transform3D(Basis(), cadera + Vector3(0.10, -0.245, 0.0)), 0.0, 2)
+			m.pinta(SiestaMalla.CREMA).hinchado(SiestaMalla.nube(0.018, 0.018, 5, 0.036, 0.0, 15), 0.05, Transform3D(Basis(), cadera + Vector3(0.10, -0.245, 0.0)), 0.0, 2)
 		m.bisagra()
 		# caja
 		var tumba := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), centro)
@@ -163,7 +160,7 @@ static func gorro() -> ArrayMesh:
 		var m := SiestaMalla.new()
 		m.pinta(SiestaMalla.NOCHE).tubo(c, r, 12)
 		m.pinta(SiestaMalla.CREMA).torno(PackedVector2Array([Vector2(0.150, -0.05), Vector2(0.200, -0.045), Vector2(0.215, 0.0), Vector2(0.195, 0.045), Vector2(0.150, 0.05)]), Transform3D(), 14)
-		m.pinta(SiestaMalla.LAVANDA).hinchado(SiestaMalla.nube(0.045, 0.045, 7, 0.050, 0.0, 36), 0.09, Transform3D(Basis(), Vector3(0.405, 0.03, 0.0)), 0.0, 3, 0.6)
+		m.pinta(SiestaMalla.LAVANDA).hinchado(SiestaMalla.nube(0.050, 0.050, 6, 0.056, 0.0, 24), 0.10, Transform3D(Basis(), Vector3(0.405, 0.03, 0.0)), 0.0, 2, 0.5)
 		return m.malla())
 
 
@@ -177,7 +174,7 @@ static func zeta() -> ArrayMesh:
 ## La «O» de un bostezo, de un metro de radio, en el plano XY
 static func aro() -> ArrayMesh:
 	return _una("aro", func() -> ArrayMesh:
-		return SiestaMalla.new().pinta(SiestaMalla.LAVANDA).toro(0.62, 0.78, 0.22, Transform3D(), 26, 9).malla())
+		return SiestaMalla.new().pinta(SiestaMalla.LAVANDA).toro(0.62, 0.78, 0.22, Transform3D(), 24, 7).malla())
 
 
 ## La manta de cuadros. estado: 0 hasta la cabeza, 1 por el cuello, 2 por la cintura, 3 en el suelo. La cara mira hacia +Z

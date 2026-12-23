@@ -4,7 +4,7 @@ extends MultiMeshInstance3D
 ## cuando lleva un rato sin ninguna.
 
 const GRUPO := "siesta_plumas"
-const CABEN := 20
+const CABEN := 16
 const VIVE := 1.7
 const OCIOSO := 2.0
 

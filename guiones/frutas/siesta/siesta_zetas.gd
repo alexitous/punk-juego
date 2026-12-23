@@ -3,7 +3,7 @@ extends Node3D
 ## Zetas gordas que le salen de la cabeza a quien duerme: suben haciendo eses, crecen y se deshacen. Siempre de cara a la camara.
 ## Quien las crea las mueve (`donde`) y las apaga (`sale = false`); se borran solas cuando sube la ultima.
 
-const CADA := 0.42
+const CADA := 0.50
 const VIVE := 1.35
 const CABEN := 4
 
@@ -54,7 +54,7 @@ func _process(dt: float) -> void:
 		vivas = true
 		var ladea := sin(u * 7.0 + i * 1.7)
 		var k := talla * lerpf(0.17, 0.44, smoothstep(0.0, 0.75, u)) * (1.0 - smoothstep(0.80, 1.0, u)) * (1.0 + 0.35 * sin(minf(1.0, u * 7.0) * PI))
-		var p := _de[i] + Vector3.UP * (0.10 + 1.15 * u) + c.global_basis.x * (0.20 + 0.30 * u + 0.12 * ladea)
+		var p := _de[i] + Vector3.UP * (0.08 + 1.00 * u) + c.global_basis.x * (0.16 + 0.62 * u + 0.10 * ladea)
 		_grupo.multimesh.set_instance_transform(i, Transform3D(c.global_basis * Basis(Vector3.BACK, 0.26 * ladea) * Basis.from_scale(Vector3.ONE * maxf(k, 0.0001)), p))
 	if not vivas and not sale:
 		queue_free()
