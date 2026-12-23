@@ -118,4 +118,26 @@ func _corre() -> void:
 	c.queue_free()
 	await _espera(60)
 	_comprueba("si el enemigo desaparece, la aguja tambien", _hay(PenduloAgujas) == 0)
+	# lanzar y enseguida otra habilidad, o cambiar de fruta: no se queda mirando a un lado
+	await _pulsa(0)
+	await _pulsa(4, 40)
+	await _espera(50)
+	_comprueba("aguja y enseguida campanada: no se queda vuelto", is_nan(j.apunta))
+	await _pulsa(0)
+	await _espera(5)
+	await _come("geoda")
+	await _espera(40)
+	_comprueba("aguja y cambiar de fruta: tampoco", is_nan(j.apunta) and _hay(PenduloAgujas) <= 1)
+	await _espera(120)
+	await _come("pendulo")
+	# nunca mas de ocho
+	var muchas := PenduloAgujas.new()
+	muchas.quien = j
+	juego.add_child(muchas)
+	for k in 12:
+		muchas.lanza(j.pecho(), j.pecho() + Vector3(k - 6, -1.0, -9))
+	await _espera(2)
+	_comprueba("doce de golpe: quedan %d" % muchas.vivas.size(), muchas.vivas.size() <= PenduloAgujas.MAXIMO)
+	await _espera(170)
+	_comprueba("y se borran todas", _hay(PenduloAgujas) == 0)
 	_comprueba("al final no queda nada puesto", is_nan(j.apunta) and j.repertorio.en_marcha() == null)

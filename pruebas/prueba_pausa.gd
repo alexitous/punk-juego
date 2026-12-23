@@ -99,6 +99,17 @@ func _corre() -> void:
 	_comprueba("una barrera la para", e.tempo == 1.0 and m.paradas == 1 and _hay(PenduloPausa) == 0)
 	m.queue_free()
 	await _espera(20)
+	# el nodo desaparece antes de tiempo
+	t.recarga = 0.0
+	await _pulsa(3)
+	await _espera(12)
+	e.recibe(9.0, Vector3(0, 0, -1), 1.0)
+	for n in juego.get_children():
+		if n is PenduloPausa:
+			n.queue_free()
+	await _espera(2)
+	_comprueba("si borran el reloj, lo suelta igual", e.tempo == 1.0 and not e.retiene and e.retenido == 0.0 and not e.has_meta(PenduloTempo.META))
+	await _espera(20)
 	# el enemigo desaparece congelado
 	t.recarga = 0.0
 	await _pulsa(3)

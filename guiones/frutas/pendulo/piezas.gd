@@ -121,6 +121,21 @@ static func esfera(radio: float, ajustes := {}) -> MeshInstance3D:
 	return m
 
 
+## Vuelve al jugador hacia ese angulo aunque ande hacia otro lado. Si cambia de fruta antes de soltarlo, se suelta solo
+static func mira(j: Jugador, angulo: float) -> float:
+	j.apunta = angulo
+	if not j.has_meta(&"pendulo_mira"):
+		j.set_meta(&"pendulo_mira", true)
+		j.fruta_cambiada.connect(func() -> void: j.apunta = NAN)
+	return angulo
+
+
+## Deja de mirar hacia `angulo`, salvo que otra habilidad ya lo tenga vuelto hacia otro sitio
+static func deja_de_mirar(j: Jugador, angulo: float) -> void:
+	if is_equal_approx(j.apunta, angulo):
+		j.apunta = NAN
+
+
 ## Los rivales en pie de `quien` a menos de `radio` metros de `centro`, medidos en el suelo
 static func rivales(quien: Luchador, centro: Vector3, radio: float) -> Array[Luchador]:
 	var l: Array[Luchador] = []

@@ -9,6 +9,7 @@ const SUELTA := 0.28         ## a partir de aqui ya se puede lanzar otra cosa
 var _t := 0.0
 var _a_quien: Luchador
 var _hecho := false
+var _angulo := NAN
 
 
 func _init() -> void:
@@ -29,7 +30,7 @@ func pulsa(quien: Luchador) -> void:
 	_hecho = false
 	_a_quien = b
 	var d := b.global_position - j.global_position
-	j.apunta = atan2(d.x, d.z)
+	_angulo = PenduloPiezas.mira(j, atan2(d.x, d.z))
 	j.gesto("lanza")
 
 
@@ -45,7 +46,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if _t >= SUELTA:
 		activa = false
 		_a_quien = null
-		j.apunta = NAN
+		PenduloPiezas.deja_de_mirar(j, _angulo)
 
 
 func _congela(j: Jugador) -> void:

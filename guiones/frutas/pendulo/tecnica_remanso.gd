@@ -7,6 +7,7 @@ const PASO := 0.6            ## mientras apunta
 
 var apunte: Apunte
 var _mira := 0.0
+var _angulo := NAN
 
 
 func _init() -> void:
@@ -46,7 +47,7 @@ func suelta(quien: Luchador) -> void:
 
 func _encara(j: Jugador, donde: Vector3) -> void:
 	var d := donde - j.global_position
-	j.apunta = atan2(d.x, d.z)
+	_angulo = PenduloPiezas.mira(j, atan2(d.x, d.z))
 
 
 func sigue(quien: Luchador, dt: float) -> void:
@@ -56,8 +57,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_encara(j, apunte.global_position)
 	elif _mira > 0.0:
 		_mira -= dt
-		if _mira <= 0.0 and j.repertorio.en_marcha() == null:
-			j.apunta = NAN
+		if _mira <= 0.0:
+			PenduloPiezas.deja_de_mirar(j, _angulo)
 
 
 func paso() -> float:

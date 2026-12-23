@@ -9,6 +9,7 @@ const MIRA := 0.45           ## segundos que sigue vuelto hacia el blanco
 var agujas: PenduloAgujas
 var _t := -1.0
 var _mira := 0.0
+var _angulo := NAN
 var _otra := false
 
 
@@ -40,7 +41,7 @@ func _empieza(j: Jugador) -> void:
 func _encara(j: Jugador) -> void:
 	var b := j.blanco(PenduloAgujas.ALCANCE)
 	var d := b.global_position - j.global_position if b != null else Vector3(-sin(j.camara.guinada), 0.0, -cos(j.camara.guinada))
-	j.apunta = atan2(d.x, d.z)
+	_angulo = PenduloPiezas.mira(j, atan2(d.x, d.z))
 	_mira = MIRA
 
 
@@ -50,9 +51,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if _mira > 0.0:
 		_mira -= dt
 		if _mira <= 0.0:
-			var m := j.repertorio.en_marcha()
-			if m == null or m == self:
-				j.apunta = NAN
+			PenduloPiezas.deja_de_mirar(j, _angulo)
 	if _t >= 0.0:
 		_t += dt
 		if _t >= SALE:
