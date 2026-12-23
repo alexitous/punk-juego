@@ -41,4 +41,7 @@ func _acaba() -> void:
 	set_physics_process(false)
 	quien.oculto = false
 	Tintero.tizna(quien, 0.0)
+	if quien.repertorio.en_marcha() == null:   # por si perdio la fruta a medio deslizarse
+		quien.apunta = NAN
+		quien.en_aire(false)
 	queue_free()

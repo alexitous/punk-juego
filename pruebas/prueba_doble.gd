@@ -97,5 +97,14 @@ func _corre() -> void:
 	await _espera(75)
 	_comprueba("y al salir queda limpio", _limpio())
 	_copia().recibe(100.0, Vector3.BACK)
-	await _espera(200)
+	await _espera(20)
+	# le quitan la fruta a medio deslizarse
+	t.recarga = 0.0
+	await _tap(3)
+	j.repertorio.come("panal")
+	await _espera(80)
+	_comprueba("si pierde la fruta deslizandose, queda limpio", _limpio())
+	_copia().recibe(100.0, Vector3.BACK)
+	await _come("tinta")
+	await _espera(260)
 	_comprueba("todo limpio al final", _limpio() and _restos().is_empty() and j._pinturas[0].get_shader_parameter("tinte") == Color.WHITE)
