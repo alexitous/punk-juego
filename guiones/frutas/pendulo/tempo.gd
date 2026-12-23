@@ -36,7 +36,7 @@ static func _aplica(a: Node, d: Dictionary) -> void:
 		t = minf(t, v)
 	a.set("tempo", t)
 	if a is Luchador:
-		_tinne(a, 0.0 if t >= 1.0 else lerpf(0.92, 0.62, clampf(t * 4.0, 0.0, 1.0)))
+		_tinne(a, 0.0 if t >= 1.0 else lerpf(0.97, 0.80, clampf(t * 4.0, 0.0, 1.0)))
 	else:
 		_enfria(a, t < 1.0)
 

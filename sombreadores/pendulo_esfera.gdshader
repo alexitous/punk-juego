@@ -11,7 +11,8 @@ uniform vec3 lleno : source_color = vec3(0.62, 0.80, 0.96);
 uniform vec3 agujas : source_color = vec3(0.12, 0.18, 0.34);
 uniform float opaco = 0.45;       // del fondo
 uniform float opaco_lleno = 0.75;
-uniform float llena = 0.0;        // parte coloreada
+uniform float llena = 0.0;        // parte coloreada: de `desde` a `llena`
+uniform float desde = 0.0;
 uniform float hora = 0.0;         // angulo de la aguja corta
 uniform float minuto = 0.0;       // angulo de la larga
 uniform float con_agujas = 1.0;
@@ -73,7 +74,7 @@ void fragment() {
 	}
 	// fondo y sector lleno
 	float dentro = corta(r - 0.96);
-	float sector = llena >= 0.999 ? 1.0 : step(t, llena);
+	float sector = step(desde, t) * (llena >= 0.999 ? 1.0 : step(t, llena));
 	vec3 base = mix(fondo, lleno, sector);
 	float a = mix(dentro * mix(opaco, opaco_lleno, sector), 1.0, oscuro);
 	ALBEDO = mix(base, c, oscuro);

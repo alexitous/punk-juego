@@ -40,11 +40,17 @@ func _corre() -> void:
 		if k == 170:
 			j.recibe(40.0, Vector3.BACK, 0.0)
 	_comprueba("la marca ensena donde estaba", _marca() != null and _marca()._esfera.visible and _marca().global_position.distance_to(sitios[-180]) < 0.4)
-	await _foto("01_marca")
 	_toca(0, joy, false)
 	await _espera(2)
 	sitios.append_array([j.global_position, j.global_position])
 	vidas.append_array([j.vida, j.vida])
+	var g: float = juego.camara.guinada
+	juego.camara.guinada = g + 2.6   # hacia atras, para ver la marca
+	juego.camara.coloca()
+	await _foto("01_marca")
+	juego.camara.guinada = g
+	juego.camara.coloca()
+	sitios.append(j.global_position)
 	var salida := j.global_position
 	var v0 := j.vida
 	var ve := cerca.vida

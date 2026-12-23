@@ -59,8 +59,10 @@ func sigue(quien: Luchador, dt: float) -> void:
 			_t = -1.0
 			activa = false
 			_lanza(j)
-	elif _otra and recarga <= 0.0 and j.repertorio.en_marcha() == null:
-		_empieza(j)
+	elif _otra and recarga <= 0.0:
+		_otra = false
+		if j.repertorio.en_marcha() == null:   # si ya hay otra en marcha, el toque guardado se olvida
+			_empieza(j)
 
 
 func _lanza(j: Jugador) -> void:
