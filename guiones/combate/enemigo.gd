@@ -262,6 +262,8 @@ func _separa() -> void:
 		if e == self or not e.en_pie() or not en_pie():
 			continue
 		var d := global_position - e.global_position
+		if absf(d.y) > alto * 0.8:   # le pasa por encima
+			continue
 		d.y = 0.0
 		var tope := radio + e.radio
 		if d.length() < tope and d.length() > 0.001:

@@ -13,6 +13,11 @@ varying float v_onda;
 varying float v_hay;
 varying vec3 v_dir;
 
+// pow() con base negativa no esta definido: en algunos moviles sale basura
+float cuadrado(float x) {
+	return x * x;
+}
+
 void vertex() {
 	vec3 c = normalize(CUSTOM0.xyz);
 	float azar = CUSTOM0.w;
@@ -28,8 +33,8 @@ void vertex() {
 		float s = golpes[i].w;
 		if (s < 0.8) {
 			float ang = acos(clamp(dot(c, golpes[i].xyz), -1.0, 1.0));
-			float onda = exp(-pow((ang - s * 3.2) / 0.20, 2.0)) * (1.0 - s / 0.8);
-			float foco = exp(-pow(ang / 0.30, 2.0)) * exp(-s * 4.5);
+			float onda = exp(-cuadrado((ang - s * 3.2) / 0.20)) * (1.0 - s / 0.8);
+			float foco = exp(-cuadrado(ang / 0.30)) * exp(-s * 4.5);
 			luz += foco * 1.5 * fuerzas[i];
 			aro += onda * fuerzas[i];
 			hunde += (onda * 0.035 + foco * 0.06) * fuerzas[i];
@@ -45,7 +50,7 @@ void vertex() {
 
 vec4 pinta(vec3 n, vec3 v, float borde_uv, float azar, float cara) {
 	float canto_f = abs(dot(n, v));
-	float fres = pow(1.0 - canto_f, 2.4);
+	float fres = pow(max(0.0, 1.0 - canto_f), 2.4);
 	float w = fwidth(borde_uv);
 	float borde = smoothstep(0.885 - w, 0.885 + w, borde_uv);
 	vec3 col = mix(vidrio, vec3(0.92, 1.0, 0.97), 0.35 * fres);

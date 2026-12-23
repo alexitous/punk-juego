@@ -72,7 +72,7 @@ func _encaja() -> void:
 	var v := get_window()
 	var ancho := v.size.x >= v.size.y
 	v.content_scale_size = Vector2i(1600, 720) if ancho else Vector2i(720, 1280)
-	var ayuda := ["Joystick para moverte", "Arrastra para girar la cámara", "Arriba a la izquierda cambias de fruta"]
+	var ayuda := ["Joystick para moverte", "Arrastra para girar la cámara", "Toca a un enemigo para elegirlo"]
 	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
 		ayuda = ["WASD para moverte", "Q cambia entre físico y fruta", "Del 1 al 5, las habilidades", "E cambia de fruta"]
 	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
@@ -168,6 +168,7 @@ func _precalienta() -> void:
 	Efectos.humo(caja, caja.global_position, Color.WHITE, 2)
 	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
 	Apunte.muestra(caja)
+	Seleccion.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:
