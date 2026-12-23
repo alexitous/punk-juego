@@ -42,7 +42,9 @@ func _corre() -> void:
 	_comprueba("suelta cuatro plumas", plumas != null and plumas.vivas() == 4)
 	await _espera(3)
 	await _foto("3_plumas")
-	await _espera(32)
+	await _espera(18)
+	await _foto("3_al_hombro")
+	await _espera(14)
 	var suyo := a.global_position.distance_to(z)
 	_comprueba("empuja mas del doble que un punetazo (%.2f m y %.2f)" % [suyo, normal], suyo > normal * 2.0)
 	# segundo golpe: encadena, cae y chafa

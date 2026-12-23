@@ -67,7 +67,7 @@ func _process(dt: float) -> void:
 			return
 	else:
 		queda -= dt
-		if queda <= 0.0:
+		if queda <= 0.0 or quien._aturdido > 0.0:      # aturdido, o bostezando: que no le tape la O
 			guarda()
 	_coloca(dt)
 
@@ -80,7 +80,8 @@ func _pose() -> Array:
 	var a := deg_to_rad(lerpf(_g["de"], _g["a"], u))
 	if _g["cae"]:
 		return [Vector3(-0.10, sin(a), cos(a)), Vector3(0.0, -cos(a), sin(a))]
-	return [Vector3(sin(a), 0.34 - 0.44 * u, cos(a)), Vector3(cos(a), 0.0, -sin(a)) * signf(float(_g["a"]) - float(_g["de"]))]
+	# pasa por alto a mitad del barrido: a ras quedaria de canto justo al dar, tapado por quien lo lleva
+	return [Vector3(sin(a), 0.34 - 0.44 * u + 0.46 * sin(u * PI), cos(a)), Vector3(cos(a), 0.30 * sin(u * PI), -sin(a)) * signf(float(_g["a"]) - float(_g["de"]))]
 
 
 func _coloca(dt: float) -> void:
