@@ -20,6 +20,9 @@ const HOJA := 1.9              ## metros de lado de la hoja arrugada
 const LARGO := 8.0             ## metros de la embestida
 const ASUSTA := 5.0            ## a los que espanta el rugido
 const SUSTO := 11.0            ## m/s con que salen hacia atras
+const PASA := 2.4              ## metros por delante del tigre a los que manda, como poco, al que estaba entre los dos
+const ROCE := 16.0             ## m/s cada segundo que pierde un empujon (Luchador._frena_empuje)
+const HOCICO := 1.9            ## metros que asoma por delante cuando salta
 const ATURDE := 0.75
 const DANO := 18.0
 const EMPUJE := 8.0
@@ -183,8 +186,12 @@ func _ruge() -> void:
 		if d.length() > ASUSTA or e.intocable or e.preso or PliegoPapel.tapado(quien, global_position + Vector3.UP, e.pecho()):
 			continue
 		var fuera := d.normalized() if d.length() > 0.1 else _dir
-		# de los que tiene pegados a la espalda, hacia donde va a embestir: que no se queden detras
-		e.empuje = (fuera + _dir * 0.35).normalized() * SUSTO * e.aplomo
+		var va := (fuera + _dir * 0.35).normalized() * SUSTO
+		# al que estaba entre quien lo llama y el tigre lo manda por delante: si se queda detras, la embestida no lo pilla
+		var falta := PASA - d.dot(_dir)
+		if falta > 0.0 and PliegoPapel.llano(e.global_position - quien.global_position).dot(_dir) > 0.0:
+			va = _dir * maxf(SUSTO, sqrt(2.0 * ROCE * falta))
+		e.empuje = va * e.aplomo
 		e.eleva(2.6)
 		e.aturde(ATURDE)
 		if e.marcador:
@@ -195,13 +202,17 @@ func _embiste() -> void:
 	var u := clampf(_t / EMBISTE, 0.0, 1.0)
 	var antes := global_position
 	var meta := _desde + _dir * LARGO * _avance(u)
-	# una pared o una barrera lo paran en seco
 	var a := antes + Vector3.UP * 1.2
 	var b := meta + Vector3.UP * 1.2
-	var q := Barrera.detiene(get_tree(), a + _dir * 0.8, b + _dir * 1.2, 0.5, quien, 2.0, ficha) if ficha.vivo else null
-	if q != null or PliegoPapel.hasta_la_pared(quien, a, b + _dir * 1.9, 0.0).distance_to(b + _dir * 1.9) > 0.05:
+	# una barrera lo para en seco, y una pared tambien, pero a esta llega dando: el rival suele estar contra ella
+	if ficha.vivo and Barrera.detiene(get_tree(), a + _dir * 0.8, b + _dir * 1.2, 0.5, quien, 2.0, ficha) != null:
 		_para()
 		return
+	var tope := PliegoPapel.hasta_la_pared(quien, a, b + _dir * HOCICO, 0.0)
+	var choca := tope.distance_to(b + _dir * HOCICO) > 0.05
+	if choca:
+		b = a + _dir * maxf(0.0, a.distance_to(tope) - HOCICO)
+		meta = b + Vector3.DOWN * 1.2
 	global_position = meta
 	_salto = 0.85 * sin(PI * clampf(u * 1.12, 0.0, 1.0))
 	ficha.tramo(a + _dir * 0.9, b + _dir * 1.2, GRUESO)
@@ -223,7 +234,7 @@ func _embiste() -> void:
 		Efectos.chispas(get_parent(), e.pecho(), -_dir + Vector3.UP, PliegoPapel.BERMELLON, 14)
 		Efectos.chispas(get_parent(), e.pecho(), _dir + Vector3.UP, PliegoPapel.NOCHE, 8)
 		quien.camara.sacude(0.09, 0.4)
-	if u >= 1.0:
+	if u >= 1.0 or choca:
 		_para()
 
 

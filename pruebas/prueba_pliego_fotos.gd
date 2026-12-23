@@ -20,6 +20,8 @@ func _corre() -> void:
 		await _grulla()
 	if _quiere("tigre"):
 		await _tigre()
+	if _quiere("cerca"):
+		await _cerca()
 	_comprueba("fotos hechas y nada puesto", _limpio())
 
 
@@ -145,3 +147,23 @@ func _tigre() -> void:
 	await _espera(200)
 	_retira(e)
 	_retira(o)
+
+
+## El tigre con el rival pegado: el rugido se lo lleva por delante
+func _cerca() -> void:
+	_coloca()
+	var e := _blanco(0.2, 1.7)
+	await _listo(j.repertorio.fruta[4])
+	await _tap(4, 2)
+	await _espera(22)
+	await _foto("f1_se_levanta")
+	await _espera(18)
+	await _foto("f2_ruge")
+	await _espera(16)
+	await _foto("f3_vuela")
+	await _espera(18)
+	await _foto("f4_embiste")
+	await _espera(10)
+	await _foto("f5_da")
+	await _espera(260)
+	_retira(e)

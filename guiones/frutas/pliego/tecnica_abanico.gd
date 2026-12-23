@@ -99,6 +99,8 @@ func _barre(j: Jugador, antes: float, ahora: float) -> void:
 		var a := wrapf(atan2(d.x, d.z) - atan2(_dir.x, _dir.z), -PI, PI) if d.length() > 0.15 else 0.0
 		if absf(a) > PI * 0.5 + 0.25 or a > ahora + 0.12:
 			continue
+		if PliegoPapel.hasta_la_pared(j, j.pecho(), e.pecho(), 0.0).distance_to(e.pecho()) > 0.05:   # al otro lado de una casa
+			continue
 		if Barrera.detiene(j.get_tree(), j.pecho(), e.pecho(), 0.0, j, 1.0, _ficha) != null:
 			_dados.append(e)
 			continue

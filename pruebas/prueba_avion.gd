@@ -89,6 +89,13 @@ func _corre() -> void:
 	await _espera(60)
 	_comprueba("una barrera lo arruga (%d)" % m.paradas, m.paradas == 1 and e.vida == 80.0)
 	m.queue_free()
+	var casa := _pared(-4.0)
+	await _espera(5)
+	t.recarga = 0.0
+	await _tap(0, 2)
+	await _espera(60)
+	_comprueba("y la pared de una casa, tambien (%.0f)" % e.vida, e.vida == 80.0)
+	casa.queue_free()
 	# no se lanza otra a la vez: mientras sale el avion
 	await _espera(60)
 	_baja(0)

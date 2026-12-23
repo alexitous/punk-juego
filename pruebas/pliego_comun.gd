@@ -77,6 +77,19 @@ func _tapia(e: Luchador, z: float) -> Tapia:
 	return t
 
 
+## Pared de casa atravesada a esa z, en la capa 1 como las de la villa
+func _pared(z: float) -> StaticBody3D:
+	var c := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(14.0, 5.0, 0.4)
+	f.shape = caja
+	c.add_child(f)
+	c.position = Vector3(0.0, 2.5, z)
+	juego.add_child(c)
+	return c
+
+
 ## Enemigo delante, a esos metros
 func _blanco(x: float, z: float, despierto := false) -> Enemigo:
 	return _enemigo(Enemigo.Tipo.PEGADOR, j.global_position + Vector3(x, 0.0, -z), despierto)

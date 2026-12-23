@@ -117,6 +117,9 @@ func _vuela(u: Uno, dt: float) -> void:
 	if Barrera.detiene(get_tree(), a, b, 0.08, quien, 1.0, u.ficha) != null:
 		_arruga(u, -u.dir * 2.0)
 		return
+	if PliegoPapel.hasta_la_pared(quien, a, b, 0.0).distance_to(b) > 0.01:   # contra una casa
+		_arruga(u, -va.normalized() * 2.0)
+		return
 	u.ficha.tramo(a, b, GRUESO)
 	var tocado := _toca(a, b)
 	if tocado != null:

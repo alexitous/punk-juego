@@ -21,7 +21,7 @@ const PLAN := {
 	"abanico": {"hasta": 2.3, "peso": 1.4, "mueve": "persigue"},
 	"caja": {"hasta": 10.0, "como": Tacticas.MANTEN, "dura": Vector2(1.4, 3.0), "hace": "huye", "mueve": "rodea"},
 	"grulla": {"desde": 4.0, "hasta": 13.0, "como": Tacticas.MANTEN, "dura": Vector2(0.5, 1.1), "mueve": "persigue"},
-	"tigre": {"desde": 1.5, "hasta": 9.5, "peso": 1.2, "mueve": "quieto"},
+	"tigre": {"desde": 0.6, "hasta": 9.5, "peso": 1.2, "mueve": "quieto"},
 }
 
 

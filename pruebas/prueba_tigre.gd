@@ -81,6 +81,31 @@ func _corre() -> void:
 	_comprueba("una barrera lo para en seco (%d)" % m.paradas, m.paradas >= 1 and e.vida == 80.0)
 	m.queue_free()
 	await _espera(230)
+	# de cerca: el rugido lo manda por delante y la embestida lo alcanza
+	_retira(e)
+	for q: Vector2 in [Vector2(0.0, 0.9), Vector2(0.0, 1.6), Vector2(0.0, 2.3), Vector2(1.2, 1.3), Vector2(-1.2, 1.3), Vector2(0.5, 3.0)]:
+		_coloca()
+		await _listo(t)
+		e = _blanco(q.x, q.y)
+		await _espera(5)
+		await _tap(4, 2)
+		await _espera(125)
+		_comprueba("con el rival a %.1f m tambien da (%.0f)" % [q.length(), e.vida], e.vida == 62.0)
+		_retira(e)
+		await _espera(225)
+	# contra una casa: el rival da en la pared, el tigre le llega y se para
+	_coloca()
+	await _listo(t)
+	e = _blanco(0.0, 4.0)
+	var casa := _pared(-6.6)
+	await _espera(5)
+	await _tap(4, 2)
+	await _espera(118)
+	var ti := _hay(PliegoTigre) as PliegoTigre
+	_comprueba("contra una casa da (%.0f) y no la atraviesa: el, a %.1f m y el tigre, a %.1f" % [e.vida, -e.global_position.z, -ti.global_position.z], e.vida == 62.0 and e.global_position.z > -6.4 and ti.global_position.z > -6.4)
+	await _espera(230)
+	casa.queue_free()
+	_retira(e)
 	# pierde la fruta mientras lo llama
 	await _listo(t)
 	await _tap(4, 2)
