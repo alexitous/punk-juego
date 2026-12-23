@@ -52,7 +52,7 @@ class Molde:
 			v.append_array(capa[0])
 			n.append_array(capa[1])
 			k.append_array(capa[2])
-			var tono := (colores[metal] as Color).srgb_to_linear()
+			var tono: Color = colores[metal]
 			for i in (capa[0] as PackedVector3Array).size():
 				c.append(tono)
 				u.append(Vector2.ZERO)
@@ -63,7 +63,7 @@ class Molde:
 		return _tapa(p, Geometry2D.triangulate_polygon(p), color, donde, de)
 
 	func _tapa(p: PackedVector2Array, t: PackedInt32Array, color: Color, donde: Transform3D, de: Vector2) -> Molde:
-		var tono := color.srgb_to_linear()
+		var tono := color
 		var hacia := donde.basis.z.normalized()
 		for i in range(0, t.size() - 2, 3):
 			var a := p[t[i]]

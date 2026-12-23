@@ -54,7 +54,7 @@ func _ready() -> void:
 	_plato = AzarPiezas.copias(AzarPiezas.plato(), 1, 0.010)
 	_gajos = AzarPiezas.copias(AzarPiezas.gajo(), AzarPiezas.GAJOS, 0.010)
 	for i in AzarPiezas.GAJOS:
-		_gajos.multimesh.set_instance_color(i, AzarPiezas.color_gajo(i).srgb_to_linear())
+		_gajos.multimesh.set_instance_color(i, AzarPiezas.color_gajo(i))
 	_pieza = AzarPiezas.copias(AzarPiezas.bola(), 1, 0.009)
 	_rueda.add_child(_plato)
 	_rueda.add_child(_gajos)

@@ -63,6 +63,7 @@ func _corre() -> void:
 		t.recarga = 0.0
 		AzarSuerte.fija("ruleta", [v % 2])
 		await _pulsa(2, 6)
+		var antes := {}
 		for k in 170:
 			await _espera(1)
 			var r := _r()
@@ -71,13 +72,17 @@ func _corre() -> void:
 			if r._t < AzarRuleta.DURA:
 				e.global_position += Vector3(cos(v * 1.3), 0.0, sin(v * 1.3)) * 0.022
 			elif r._t < AzarRuleta.DURA + 0.02:
-				for x: Enemigo in [e, otro]:
-					var g := AzarRuleta.gajo_en(atan2(x.global_position.x - r.global_position.x, x.global_position.z - r.global_position.z), r._giro)
-					var dentro := Vector2(x.global_position.x - r.global_position.x, x.global_position.z - r.global_position.z).length() < AzarPiezas.FUERA
-					var toca: float = AzarRuleta.DANO[AzarPiezas.COLORES[g]] if dentro else 0.0
-					colores[AzarPiezas.COLORES[g]] = colores.get(AzarPiezas.COLORES[g], 0) + 1
-					mal += int(not is_equal_approx(x.vida_maxima - x.vida, toca))
+				for x: Enemigo in [e, otro]:   # para cuando se mira, el golpe ya lo ha movido unos centimetros: vale tambien donde estaba
+					var vale := false
+					for p: Vector3 in [antes[x], x.global_position]:
+						var d := p - r.global_position
+						var color: int = AzarPiezas.COLORES[AzarRuleta.gajo_en(atan2(d.x, d.z), r._giro)]
+						if not vale:
+							colores[color] = colores.get(color, 0) + 1
+						vale = vale or is_equal_approx(x.vida_maxima - x.vida, AzarRuleta.DANO[color] if Vector2(d.x, d.z).length() < AzarPiezas.FUERA + 0.15 else 0.0)
+					mal += int(not vale)
 				break
+			antes = {e: e.global_position, otro: otro.global_position}
 		await _espera(90)
 	_comprueba("a dos que se mueven, ocho veces: cada uno cobra lo que pisa (colores %s, %d mal)" % [colores, mal], mal == 0 and colores.size() >= 2)
 	# fuera de la rueda no pasa nada
