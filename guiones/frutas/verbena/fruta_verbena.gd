@@ -9,6 +9,7 @@ const PODER := 1
 ## Las que chocan con los ataques del enemigo: [ajuste del poder, de -1 a +2; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
 const ATAQUES := {
 	"confeti": [2, 2, 3.6, 2.0, 0.6],
+	"tarta": [2, 25, 5.0, 5.0, 0.7],
 }
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
@@ -21,5 +22,5 @@ static func tecnicas() -> Array[Tecnica]:
 		TecnicaConfeti.new(),
 		TecnicaGlobos.new(),
 		TecnicaPinata.new(),
-		Tecnica.new("tarta", "Tarta", false),
+		TecnicaTarta.new(),
 	]

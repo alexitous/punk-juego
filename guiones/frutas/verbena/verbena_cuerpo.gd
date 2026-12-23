@@ -7,7 +7,7 @@ extends SkeletonModifier3D
 
 signal colocado
 
-enum { NADA, SENTADO, RESBALA, CUELGA, FIESTA, SOPLA, SUSTO }
+enum { NADA, SENTADO, RESBALA, CUELGA, FIESTA, SOPLA, SUSTO, BANDEJA }
 ## que se guarda en cada muelle
 enum { CADERA, GIRO, MUSLO_L, MUSLO_R, GEMELO_L, GEMELO_R, PIE_L, PIE_R, BRAZO_L, BRAZO_R, ANTE_L, ANTE_R, CABEZA, TRONCO, CUANTOS }
 
@@ -182,6 +182,14 @@ func _pide() -> Array[Vector3]:
 			_par(p, BRAZO_L, Vector3(0.45, 0.15 + q, 0.85))
 			_par(p, ANTE_L, Vector3(-0.35, 0.90, 0.25 + q))
 			p[CABEZA] = Vector3(-0.15, 0.55, 0.0)
+		BANDEJA:   # la tarta en la palma, a la altura de la cabeza, y el otro brazo haciendo equilibrios
+			var q := sin(t * 5.0)
+			p[BRAZO_R] = Vector3(-0.80, 0.18 + 0.05 * q, 0.42)
+			p[ANTE_R] = Vector3(-0.16, 0.97, 0.12)
+			p[BRAZO_L] = Vector3(0.88, -0.20 - 0.22 * q, -0.12)
+			p[ANTE_L] = Vector3(0.85, 0.22 - 0.30 * q, 0.20)
+			p[TRONCO] = Vector3(-0.07, 0.0, 0.09 * q + 0.05)
+			p[CABEZA] = Vector3(-0.05, -0.18, 0.0)
 		SOPLA:
 			p[CABEZA] = Vector3(-0.14 * minf(sopla, 0.0) * -1.0 + 0.10 * maxf(sopla, 0.0), 0.0, 0.0)
 			p[TRONCO] = Vector3(0.34 * sopla - 0.02, 0.0, 0.0)
@@ -200,6 +208,8 @@ func _gobierna(k: int) -> bool:
 	match postura:
 		SOPLA:
 			return k in [BRAZO_L, ANTE_L, CABEZA, TRONCO]
+		BANDEJA:
+			return k in [BRAZO_L, BRAZO_R, ANTE_L, ANTE_R, CABEZA, TRONCO]
 		_:
 			return true
 
