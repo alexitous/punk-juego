@@ -19,6 +19,8 @@ var _foco := Vector3.ZERO
 var _extra := 0.0
 var aleja := 0.0            ## metros de mas, para que quepa el domo
 var _aleja := 0.0
+var lado := 0.0             ## metros que se aparta a la derecha, para apuntar por encima del hombro
+var _lado := 0.0
 var _sacude := 0.0
 var _sacude_dura := 0.3
 var _reloj := 0.0
@@ -82,9 +84,11 @@ func _actualiza(dt: float) -> void:
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla.x < pantalla.y:
 		lejos = lejos * 1.35 + _aleja * 0.8   # en vertical se ve menos a los lados
-	var pos := _foco + giro * Vector3(0.0, 0.0, lejos)
+	_lado = lerpf(_lado, lado, 1.0 - exp(-7.0 * dt))
+	var foco := _foco + giro.x * _lado
+	var pos := foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
-	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(_foco + Vector3.UP * 0.05)
+	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(foco + Vector3.UP * 0.05)
 	lente.fov = 52.0 + _extra * 5.0
 	_reloj += dt
 	_sacude *= exp(-dt * 4.0 / _sacude_dura)
