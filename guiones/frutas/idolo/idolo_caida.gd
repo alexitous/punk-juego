@@ -16,7 +16,8 @@ const DESHACE := 0.80
 const CANTO := 0.80            ## media anchura de canto: lo que queda del suelo a los ojos cuando esta tumbada
 const SALTA := 2.2             ## metros que pasa por encima de la recta
 const ALEJA := 4.6             ## para que quepa de pie
-const SUELTA := 0.55           ## segundos tras el golpe en que la camara vuelve
+const SUELTA := 0.90           ## segundos tras el golpe en que la camara vuelve
+const FOGONAZO := 0.45         ## con mas, la piedra parece oro
 const MARCA := 3.0             ## lo que tarda en borrarse la cara del suelo
 
 var quien: Jugador
@@ -27,7 +28,6 @@ var _desde := Transform3D()
 var _t := 0.0
 var _mascara: IdoloMascara
 var _sombra: IdoloHuella
-var _sujeta := true            ## todavia retira la camara
 var _ficha: Choque.Ataque
 
 
@@ -44,34 +44,15 @@ static func lanza(quien_: Jugador, donde: Vector3, hacia: Vector3, desde: Transf
 	g.add_child(g._mascara)
 	g._ficha = Choque.nuevo(quien_, "despertar", g._anula)
 	quien_.get_parent().add_child(g)
+	IdoloCamara.sujeta(quien_, ALEJA, SUBE + CAE + SUELTA)
 	g._sombra = IdoloHuella.sombra(g, g._tumbada(), IdoloMascara.malla())
 	IdoloCascotes.rajas(quien_.get_parent(), g.position, RADIO * 0.7, SUBE + CAE)
 	g._coloca()
 	return g
 
 
-## La camara se retira mientras la mascara esta en pie, y vuelve aunque esto se borre de golpe
-func _retira() -> void:
-	if not _sujeta or not is_instance_valid(quien):
-		return
-	if (caida and _t > SUELTA) or rota or quien.repertorio.id_fruta != "idolo":
-		_sujeta = false
-		if quien.repertorio.en_marcha() == null:
-			quien.camara.aleja = 0.0
-		return
-	quien.camara.aleja = maxf(quien.camara.aleja, ALEJA)
-
-
-func _exit_tree() -> void:
-	if _sujeta and is_instance_valid(quien):
-		_sujeta = false
-		if quien.repertorio.en_marcha() == null:
-			quien.camara.aleja = 0.0
-
-
 func _physics_process(dt: float) -> void:
 	_t += dt
-	_retira()
 	if caida or rota:
 		return
 	if not is_instance_valid(quien):
@@ -96,7 +77,7 @@ func _golpea() -> void:
 	caida = true
 	_t = 0.0
 	_sombra.queue_free()
-	_mascara.destello = 1.0
+	_mascara.destello = FOGONAZO
 	IdoloHuella.marca(quien, global_transform * _tumbada(), IdoloMascara.malla(), false, MARCA)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
@@ -137,7 +118,7 @@ func _coloca() -> void:
 		_mascara.suelta = clampf(_t / DESHACE, 0.0, 1.0)
 		return
 	if caida:
-		_mascara.destello = maxf(0.0, 1.0 - _t * 5.0)
+		_mascara.destello = FOGONAZO * maxf(0.0, 1.0 - _t * 5.0)
 		_mascara.transform = _vence(PI * 0.5, 0.30 * exp(-_t * 11.0) * absf(sin(_t * 22.0)))
 		_mascara.suelta = clampf((_t - APRIETA) / DESHACE, 0.0, 1.0)
 		return

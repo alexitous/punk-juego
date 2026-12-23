@@ -136,6 +136,8 @@ func _barre(j: Jugador, antes: float) -> void:
 			return
 		var hacia := (d.normalized() * 0.55 - lado * 0.85).normalized()   # los barre hacia el otro lado
 		e.recibe(PASOS[_paso][2], hacia, PASOS[_paso][3])
+		if is_instance_valid(golpe):
+			golpe.clava()
 		var donde := e.pecho() - hacia * e.radio
 		Efectos.chispas(j.get_parent(), donde, hacia + Vector3.UP * 0.4, IdoloCascotes.LAVA, 9)
 		IdoloCascotes.salta(j.get_parent(), e.global_position, 4, 0.35, 4.2, 0.20, 0.8)
@@ -187,6 +189,7 @@ func paso() -> float:
 func muestra(padre: Node3D) -> void:
 	for derecha: bool in [true, false]:
 		padre.add_child(IdoloMano.crea(derecha))
+	padre.add_child(IdoloManotazo.estela())
 	IdoloCascotes.lanza(padre, [[padre.global_position, Vector3.ZERO, 0.4]]).set_process(false)
 	var r := IdoloCascotes.rajas(padre, padre.global_position, 1.0, 9.0)
 	r.set_process(false)

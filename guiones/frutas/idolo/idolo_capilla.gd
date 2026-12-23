@@ -182,7 +182,7 @@ func _coloca() -> void:
 		var s := 1.0 if i == 0 else -1.0
 		var m := _manos[i]
 		var tiembla := derecha * s * _golpe * 0.10 * sin(_golpe * 40.0) if s == _lado else Vector3.ZERO
-		var inclina := lerpf(-0.95, 0.10, cuanto)
+		var inclina := lerpf(-0.95, 0.17, cuanto)
 		var dedos := Vector3.UP * cos(inclina) - derecha * s * sin(inclina)
 		m.transform = IdoloMano.en(derecha * s * (lerpf(3.3, 1.12, cuanto) + lejos) + Vector3.UP * lerpf(0.9, 1.04, cuanto) + tiembla, dedos, -derecha * s, TALLA)
 		m.pon(IdoloMano.ABIERTA)

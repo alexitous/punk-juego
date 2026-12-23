@@ -1,7 +1,7 @@
 class_name IdoloMirada
 extends Node3D
-## La mascara asoma por detras de quien la llama, pasa por encima de el, abre los ojos y echa dos chorros de lava que se abren a los
-## lados, se juntan en el suelo y lo barren hacia donde se mira. La mueve y la cierra TecnicaMirada; despues se deshace y se borra sola.
+## La mascara asoma por detras de quien la llama, pasa por encima de el, abre los ojos y echa dos chorros de lava que se
+## juntan en el suelo y lo barren hacia donde se mira. La mueve y la cierra TecnicaMirada; despues se deshace y se borra sola.
 
 const NACE := 0.34             ## segundos en subir y armarse
 const ABRE := 0.14             ## y en abrir los ojos, antes del chorro
@@ -18,7 +18,7 @@ const ALTURA := 3.72           ## de los ojos
 const NACE_EN := -1.5          ## metros por delante del personaje: nace detras...
 const DELANTE := 2.8           ## ...y se pone aqui, o mas cerca si apunta cerca
 const GRUESO := 0.23           ## medio ancho de cada chorro
-const ABRAZA := Vector2(1.75, 0.55)   ## lo que se aparta cada chorro de la recta, hacia su lado y hacia arriba
+const COMBA := Vector2(0.24, 0.20)    ## lo que se aparta cada chorro de la recta, hacia su lado y hacia arriba: es liquido
 const RASTRO := 26             ## manchas que quedan a la vez
 const VIVE := 1.5              ## segundos que arde cada una
 const DESHACE := 0.55
@@ -249,7 +249,7 @@ func _tapa(a: Vector3, b: Vector3) -> Barrera:
 ## Va dejando el suelo encendido por donde pasa
 func _mancha() -> void:
 	if _sitios.is_empty() or (_sitios[-1][0] as Vector3).distance_to(punto) > 0.55:
-		_sitios.append([punto, _luz, randf_range(0.62, 0.92), randf() * TAU])
+		_sitios.append([punto, _luz, randf_range(0.80, 1.10), randf() * TAU])
 		if _sitios.size() > RASTRO:
 			_sitios.pop_front()
 
@@ -298,15 +298,18 @@ func _coloca() -> void:
 	_corona.visible = chorrea
 	if chorrea:
 		var ancho := GRUESO * (1.0 - cierra) * minf(1.0, (_t - NACE - ABRE) / 0.10 + 0.2)
+		# salen de los ojos de la cara que se este viendo: la mascara tiene dos
+		var cam := get_viewport().get_camera_3d()
+		var cara := 1.0 if cam == null or (cam.global_position - _mascara.position).dot(_mascara.basis.z) > 0.0 else -1.0
 		for i in 2:
 			var s := 1.0 if i == 0 else -1.0
-			var ojo := _mascara.transform * Vector3(IdoloMascara.OJO.x * s, IdoloMascara.OJO.y, IdoloMascara.OJO.z)
+			var ojo := _mascara.transform * Vector3(IdoloMascara.OJO.x * s, IdoloMascara.OJO.y, IdoloMascara.OJO.z * cara)
 			var v := punto + Vector3.UP * 0.12 - ojo
-			var fuera := _mascara.basis.x.normalized() * s * ABRAZA.x + Vector3.UP * ABRAZA.y
+			var fuera := _mascara.basis.x.normalized() * s * COMBA.x + Vector3.UP * COMBA.y
 			_chorros.multimesh.set_instance_transform(i, Transform3D(Basis(fuera, v, Vector3.BACK), ojo))
-			_chorros.multimesh.set_instance_custom_data(i, Color(ancho, i * 0.43, v.length() + 1.5, 0.0))
+			_chorros.multimesh.set_instance_custom_data(i, Color(ancho, i * 0.43, v.length(), 0.0))
 		var late := 0.92 + 0.13 * sin(_luz * 31.0)
-		_corona.transform = Transform3D(Basis(Vector3.UP, floorf(_luz * 14.0) * 0.9).scaled(Vector3(1.05, 0.92 + 0.22 * sin(_luz * 43.0), 1.05) * late * (1.0 - cierra)), punto)
+		_corona.transform = Transform3D(Basis(Vector3.UP, floorf(_luz * 14.0) * 0.9).scaled(Vector3(1.25, 1.05 + 0.24 * sin(_luz * 43.0), 1.25) * late * (1.0 - cierra)), punto)
 	# el suelo encendido: nace deprisa y se seca encogiendo
 	var n := 0
 	for i in _sitios.size():

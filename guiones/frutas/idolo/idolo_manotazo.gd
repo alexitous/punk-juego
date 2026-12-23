@@ -12,6 +12,8 @@ const APRIETA := 0.24          ## lo que se quedan clavados
 const DESHACE := 0.42
 const LEJOS := 2.7             ## metros del personaje al centro de la palma
 const DELANTE := 2.9           ## donde caen los punos
+const CLAVA := 0.055           ## segundos que se frena la mano al dar en alguien: pesa
+const COLA := 0.13             ## segundos que llevan de retraso los trazos que deja
 
 var quien: Jugador
 var paso := 0                  ## 0 derecha, 1 izquierda, 2 las dos
@@ -20,6 +22,11 @@ var _t := 0.0
 var _manos: Array[IdoloMano] = []
 var _centro := Vector3.ZERO
 var _giro := 0.0
+var _clavada := 0.0
+var _atraso := 0.0             ## lo que ha perdido al clavarse: lo recupera despues
+var _estela: MeshInstance3D
+var _q: ShaderMaterial
+static var _trazos: ArrayMesh
 
 
 static func crea(quien_: Jugador, paso_: int) -> IdoloManotazo:
@@ -41,6 +48,34 @@ func _monta() -> void:
 		m.suelta = 1.0
 		_manos.append(m)
 		add_child(m)
+	if paso < 2:
+		_estela = estela()
+		_q = _estela.material_override
+		_q.set_shader_parameter("lado", 1.0 if paso == 0 else -1.0)
+		add_child(_estela)
+
+
+static func estela() -> MeshInstance3D:
+	if _trazos == null:
+		var s := SurfaceTool.new()
+		s.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# radio, altura, medio ancho, lava
+		for t: Array in [[1.75, 0.95, 0.085, 0.0], [2.30, 1.95, 0.055, 1.0], [2.75, 1.30, 0.130, 0.0], [3.15, 2.45, 0.075, 0.0], [3.45, 1.05, 0.060, 1.0], [3.80, 1.75, 0.095, 0.0]]:
+			s.set_color(Color(t[0] / 6.0, t[1] / 4.0, t[2] / 0.4, t[3]))
+			s.set_normal(Vector3.BACK)
+			for i in 14:
+				for p: Vector2 in [Vector2(0, -1), Vector2(1, -1), Vector2(1, 1), Vector2(0, -1), Vector2(1, 1), Vector2(0, 1)]:
+					s.set_uv(Vector2((i + p.x) / 14.0, p.y))
+					s.add_vertex(Vector3(0.0, p.y * 0.01, 0.01 * i))
+		_trazos = s.commit()
+	var m := MeshInstance3D.new()
+	m.mesh = _trazos
+	m.material_override = ShaderMaterial.new()
+	(m.material_override as ShaderMaterial).shader = load("res://sombreadores/idolo_estela.gdshader")
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	m.custom_aabb = AABB(Vector3(-6.0, -1.0, -6.0), Vector3(12.0, 8.0, 12.0))
+	return m
 
 
 static func _pies(j: Jugador) -> Vector3:
@@ -69,7 +104,20 @@ func para() -> void:
 			m.destello = 1.0
 
 
+## Acaba de dar en alguien
+func clava() -> void:
+	_clavada = CLAVA
+
+
 func _process(dt: float) -> void:
+	if _clavada > 0.0:
+		_clavada -= dt
+		_atraso += dt * 0.88
+		dt *= 0.12
+	elif _atraso > 0.0:
+		var gana := minf(_atraso, dt * 0.45)
+		_atraso -= gana
+		dt += gana
 	_t += dt
 	if _t > fin() + DESHACE:
 		queue_free()
@@ -109,6 +157,11 @@ func _barre(m: IdoloMano, frente: Vector3, lado: Vector3, t: float) -> void:
 	m.transform = IdoloMano.en(centro, dedos, va * 0.72 + frente * 0.80)
 	m.pon(IdoloMano.SUELTA)
 	m.pon(IdoloMano.ABIERTA, smoothstep(0.0, 0.5, u))
+	_estela.position = _centro
+	_estela.rotation.y = _giro
+	_q.set_shader_parameter("cabeza", deg_to_rad(angulo(_t - 0.02)))
+	_q.set_shader_parameter("cola", deg_to_rad(angulo(_t - 0.02 - COLA)))
+	_estela.visible = _t > SALE and _t < SALE + BARRE + COLA + 0.06 and parada < 0.0
 
 
 func _cae(frente: Vector3, derecha: Vector3, t: float) -> void:

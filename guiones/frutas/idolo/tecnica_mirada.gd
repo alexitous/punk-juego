@@ -7,8 +7,6 @@ const ESPERA := 12.0           ## recarga si se gasta entera; si no, en proporci
 const MINIMA := 3.0
 const PASO := 0.30
 const ALEJA := 5.0             ## para que quepa la mascara entera
-const LADEA := 1.0             ## metros que se aparta la camara, para que el cuerpo no tape al rival
-const LADEA_VERTICAL := 1.7    ## con la pantalla en vertical la camara solo aplica la tercera parte
 
 var mirada: IdoloMirada
 var _t := 0.0
@@ -24,8 +22,7 @@ func pulsa(quien: Luchador) -> void:
 	_t = 0.0
 	var j := quien as Jugador
 	j.postura(true, ALEJA, "cruz")
-	var v := quien.get_viewport().get_visible_rect().size
-	j.camara.lado = LADEA if v.x >= v.y else LADEA_VERTICAL
+	j.camara.lado = IdoloCamara.lado(j)
 	mirada = IdoloMirada.crea(j)
 	mirada.ficha = Choque.nuevo(quien, "mirada", _anula.bind(quien))
 

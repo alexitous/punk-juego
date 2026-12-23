@@ -14,6 +14,7 @@ const ATURDE := 0.75
 const APRIETA := 0.45
 const DESHACE := 0.55
 const CRUZA := 1.05            ## radianes que se cruza: de punta, desde detras solo se veria el munon
+const FOGONAZO := 0.45         ## con mas, la piedra parece oro
 const ASOMA := 0.18            ## segundos antes de dar en que ya choca con otros ataques
 
 var quien: Jugador
@@ -85,7 +86,7 @@ func _aplasta() -> void:
 	_t = 0.0
 	_alto = 0.0
 	_sombra.queue_free()
-	_mano.destello = 1.0
+	_mano.destello = FOGONAZO
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e.bando == quien.bando or not e.en_pie() or e.intocable:
@@ -128,7 +129,7 @@ func _coloca() -> void:
 		return
 	# se hunde un poco, clava los dedos y se rompe
 	var pasa := _t
-	_mano.destello = maxf(0.0, 1.0 - pasa * 7.0)
+	_mano.destello = FOGONAZO * maxf(0.0, 1.0 - pasa * 7.0)
 	_mano.transform = _sitio(0.50 + 0.22 * exp(-pasa * 14.0) * absf(sin(pasa * 26.0)), 0.0)
 	_mano.pon(IdoloMano.ABIERTA)
 	_mano.pon(IdoloMano.ZARPA, 0.30 * smoothstep(0.05, 0.30, pasa))

@@ -33,11 +33,14 @@ void vertex() {
 	float d = u * INSTANCE_CUSTOM.z;
 	float bulto = sin(d * 2.3 - reloj * 17.0 + INSTANCE_CUSTOM.y * 6.0);
 	float m = INSTANCE_CUSTOM.x * (0.62 + 0.38 * smoothstep(0.0, 0.25, u) + 0.35 * smoothstep(0.75, 1.0, u)) * (1.0 + 0.17 * bulto);
+	// sale por el ojo que se ve y pasa por delante de la cara: se acerca a la camara sin moverse en la pantalla
+	float lejos = length(p);
+	float hacia_aqui = min(2.3, lejos * 0.6) * (1.0 - smoothstep(0.45, 0.85, u));
 	v_medio = m;
 	v_d = d;
 	v_fase = INSTANCE_CUSTOM.y;
 	p += lado * VERTEX.x * 2.0 * (m + borde * step(0.002, INSTANCE_CUSTOM.x));
-	POSITION = PROJECTION_MATRIX * vec4(p, 1.0);
+	POSITION = PROJECTION_MATRIX * vec4(p * (1.0 - hacia_aqui / lejos), 1.0);
 }
 
 void fragment() {

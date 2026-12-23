@@ -16,9 +16,9 @@ const ALEJA := 3.6
 const DESHACE := 0.65
 
 const MANOS := 3               ## a cada lado
-const ABANICO := [1.12, 1.76, 2.42]   ## radianes desde lo alto: arriba queda libre la cara
+const ABANICO := [0.93, 2.05, 2.66]   ## radianes desde lo alto: una junto a la cara y dos abajo. En medio, un hueco para ver al rival
 const TALLA_MANO := 0.62
-const RUEDA := 1.60            ## metros del centro al medio de cada palma
+const RUEDA := [2.45, 2.10, 1.65]     ## metros del centro al medio de cada palma
 const TALLA_MASCARA := 0.64
 
 const AVISO := 0.36            ## segundos desde que el suelo se enciende hasta que sale el puno
@@ -130,6 +130,7 @@ func _flota(dt: float) -> void:
 	if otra == null and quien._aire_meta == 0.0:
 		quien.en_aire(true, "vuela")
 	quien.camara.aleja = maxf(quien.camara.aleja, ALEJA)
+	quien.camara.lado = IdoloCamara.lado(quien)
 	if quien.preso:
 		_alto = quien.global_position.y
 		return
@@ -222,22 +223,25 @@ func _acaba() -> void:
 	_devuelve()
 
 
-func _devuelve() -> void:
+func _devuelve(de_golpe := false) -> void:
 	if _antes.is_empty() or not is_instance_valid(quien):
 		return
 	quien.encaja = _antes["encaja"]
 	quien.aplomo = _antes["aplomo"]
 	_antes.clear()
-	# la que este en marcha devuelve ella la camara y la postura al acabar
 	var otra := quien.repertorio.en_marcha()
-	if otra == null or otra.id == "despertar":
-		quien.camara.aleja = 0.0
+	if de_golpe or otra == null or otra.id == "despertar":
+		if not IdoloCamara.ocupada(quien):
+			quien.camara.aleja = 0.0
+			quien.camara.lado = 0.0
+	else:
+		IdoloCamara.sujeta(quien, 0.0, 0.0)   # vuelve cuando acabe la que esta en marcha
 	if otra == null or otra.id != "plegaria":
 		quien.en_aire(false)
 
 
 func _exit_tree() -> void:
-	_devuelve()
+	_devuelve(true)
 
 
 # ---------------------------------------------------------------- lo que se ve
@@ -272,7 +276,7 @@ func _coloca() -> void:
 			var a: float = ABANICO[i] + 0.09 * sin(_t * 1.5 - i * 0.9)      # una ola que baja de mano en mano
 			var fuera := Vector3.UP * cos(a) + derecha * s * sin(a)
 			var nace := clampf((_t - 0.14 - 0.10 * i) / 0.22, 0.0, 1.0) if fase == Fase.DESPIERTO else 1.0
-			var r := RUEDA * (0.55 + 0.45 * smoothstep(0.0, 1.0, nace)) + 0.05 * sin(_t * 2.0 + i * 1.7) + 0.30 * aprieta + va * 0.5
+			var r: float = RUEDA[i] * (0.55 + 0.45 * smoothstep(0.0, 1.0, nace)) + 0.05 * sin(_t * 2.0 + i * 1.7) + 0.30 * aprieta + va * 0.5
 			_rueda[l].multimesh.set_instance_transform(i, IdoloMano.en(centro + fuera * r, fuera, frente + fuera * 0.12, TALLA_MANO))
 			_rueda[l].multimesh.set_instance_custom_data(i, Color(0.10 + 0.90 * aprieta, maxf(1.0 - nace, va), 0.0, 0.0))
 	# la mascara, por encima de su cabeza

@@ -14,7 +14,8 @@ func _cuantas(clase: String) -> int:
 
 
 func _sano(j: Jugador) -> bool:
-	return is_equal_approx(j.encaja, 1.0) and is_equal_approx(j.aplomo, 1.0) and j._aire_meta == 0.0 and (j is Bot or j.camara.aleja == 0.0 or _cuantas("IdoloCaida") > 0)
+	var camara := j is Bot or _cuantas("IdoloCaida") > 0 or (j.camara.aleja == 0.0 and j.camara.lado == 0.0)
+	return is_equal_approx(j.encaja, 1.0) and is_equal_approx(j.aplomo, 1.0) and j._aire_meta == 0.0 and camara
 
 
 func _corre() -> void:
@@ -114,6 +115,18 @@ func _corre() -> void:
 	await _pulsa_corto(4)
 	await _espera(3)
 	_comprueba("en recarga no sale", not t.puesto())
+	# se acaba en mitad de un manotazo: la camara tiene que volver igual
+	for e: Enemigo in [a, b, c]:
+		e.global_position = Vector3(0, 0, 60)
+	t.recarga = 0.0
+	await _pulsa_corto(4)
+	await _espera(60)
+	t.despierto.queda = 0.12
+	await _pulsa_corto(0)
+	await _espera(4)
+	var dando := j.repertorio.en_marcha() != null
+	await _espera(200)
+	_comprueba("si se acaba en mitad de un manotazo, la camara vuelve igual (%.1f y %.1f)" % [j.camara.aleja, j.camara.lado], dando and not t.puesto() and _sano(j) and _cuantas("IdoloCamara") == 0)
 	# una barrera protege de los punos
 	for e: Enemigo in [b, c]:
 		e.global_position = Vector3(0, 0, 60)

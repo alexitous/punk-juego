@@ -7,8 +7,7 @@ const ALCANCE := 14.0
 const LIBRE := 0.66            ## segundos tras soltar en que ya puede hacer otra cosa
 const TOQUE := 0.22            ## si se suelta antes, va derecha al blanco
 const ALEJA := 2.8
-const LADEA := 1.0             ## metros que se aparta la camara, para que el cuerpo no tape la mano
-const LADEA_VERTICAL := 1.7    ## con la pantalla en vertical la camara solo aplica la tercera parte
+const VUELVE := 0.95           ## segundos tras el golpe en que vuelve la camara
 
 var palma: IdoloPalma
 var _apunte: Apunte
@@ -28,8 +27,7 @@ func pulsa(quien: Luchador) -> void:
 	_t = 0.0
 	_apunte = Apunte.crea(j, IdoloPalma.RADIO, IdoloCascotes.LAVA, ALCANCE)
 	j.postura(true, ALEJA, "invoca")   # los dos brazos al cielo, a por ella
-	var v := quien.get_viewport().get_visible_rect().size
-	j.camara.lado = LADEA if v.x >= v.y else LADEA_VERTICAL
+	j.camara.lado = IdoloCamara.lado(j)
 
 
 func suelta(quien: Luchador) -> void:
@@ -48,7 +46,7 @@ func suelta(quien: Luchador) -> void:
 	recarga = ESPERA
 	palma = IdoloPalma.lanza(j, donde)
 	j.postura(false)
-	j.camara.aleja = ALEJA
+	IdoloCamara.sujeta(j, ALEJA, IdoloPalma.TARDA + VUELVE)
 	j.gesto("tira")
 
 
@@ -69,8 +67,6 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if _soltado and _t >= LIBRE:
 		activa = false
 		j.apunta = NAN
-		j.camara.aleja = 0.0
-		j.camara.lado = 0.0
 		j.deja_gesto("tira")
 
 
