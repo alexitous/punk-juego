@@ -70,8 +70,7 @@ func paso() -> float:
 
 
 func muestra(padre: Node3D) -> void:
-	var r := GeodaRaja.linea(padre, padre.global_position, Vector3.BACK, GeodaGrieta.LARGO, 1.0, 9.0)
-	r.set_process(false)
+	GeodaRaja.linea(padre, padre.global_position, Vector3.BACK, 1.0, 9.0).set_process(false)
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:

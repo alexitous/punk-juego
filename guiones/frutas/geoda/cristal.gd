@@ -97,7 +97,7 @@ func bloque(donde: Transform3D, tam: Vector3, semilla := 1, tinte := ROCA, tuerc
 		caras.append(PackedVector3Array([base[k], base[i], tapa[i], tapa[k]]))
 		cantos.append([false, true, true, true])
 		caras.append(PackedVector3Array([tapa[k], tapa[i], medio]))
-		cantos.append([true, i % 2 == 0, i % 2 == 1])
+		cantos.append([true, false, false])
 	return _anade(caras, cantos, donde, tinte, azar)
 
 

@@ -49,7 +49,7 @@ func _siembra() -> void:
 		_pua(lista, u + 0.2, -s * randf_range(0.55, 0.85), r, r * 0.55, randf_range(5.0, 40.0), lado * -s * 2.0, sale + 0.01, GeodaCristal.ROCA)
 		u += 0.56
 	_puas = GeodaPuas.crea(self, lista)
-	_raja = GeodaRaja.linea(self, global_position, hacia, LARGO, VELOCIDAD, LARGO / VELOCIDAD + AGUANTA)
+	_raja = GeodaRaja.linea(self, global_position, hacia, VELOCIDAD, LARGO / VELOCIDAD + AGUANTA)
 
 
 func _pua(lista: Array, u: float, x: float, alto: float, radio: float, grados: float, ladea: Vector3, sale: float, tinte: Color) -> void:

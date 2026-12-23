@@ -7,7 +7,7 @@ static func tecnicas() -> Array[Tecnica]:
 	return [
 		TecnicaPunos.new(),
 		TecnicaGrieta.new(),
-		Tecnica.new("coraza", "Coraza", false),
+		TecnicaCoraza.new(),
 		Tecnica.new("prisma", "Prisma", false),
 		Tecnica.new("menhir", "Menhir", false),
 	]
