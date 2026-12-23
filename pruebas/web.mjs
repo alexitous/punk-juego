@@ -11,7 +11,7 @@ const movil = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTM
 let fallos = 0; const mira = (que, ok) => { console.log((ok ? 'OK    ' : 'FALLO ') + que); if (!ok) fallos++ }, espera = ms => new Promise(o => setTimeout(o, ms))
 async function abre(nombre, op) {
   const c = await nav.newContext(op), p = await c.newPage(), err = []; p.on('console', m => { if (m.type() === 'error') err.push(m.text().slice(0, 200)) }); p.on('pageerror', e => err.push(String(e).slice(0, 200)))
-  const t = Date.now(); await p.goto(url, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 }); console.log(`-- ${nombre}: listo en ${((Date.now() - t) / 1000).toFixed(1)} s`)
+  const t = Date.now(); await p.goto(url + (url.includes('?') ? '&' : '?') + 'entrena=1', { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 }); console.log(`-- ${nombre}: listo en ${((Date.now() - t) / 1000).toFixed(1)} s`)
   return { c, p, err, est: () => p.evaluate('window.punk'), foto: n => p.screenshot({ path: `${dir}/${nombre}_${n}.png`, timeout: 120000 }) }
 }
 // espera a que el estado cumpla la condicion (con graficos por software van muy pocos cuadros por segundo)

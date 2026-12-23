@@ -16,7 +16,7 @@ await p.addInitScript(() => {
   mira('compileShader', 'compila', a => { const t = fuente.get(a[0]) || ''; que.push([...new Set(t.match(/\bm_[a-z_0-9]+/g) || ['(sin variables)'])].slice(0, 7).join(' ') + (/#define USE_INSTANCING/.test(t) ? ' +instancias' : '') + (/#define MODE_RENDER_DEPTH/.test(t) ? ' +sombra' : '')) }); mira('linkProgram', 'enlaza'); mira('texImage2D', 'texturas'); mira('texStorage2D', 'texturas'); mira('renderbufferStorage', 'lienzos'); mira('deleteProgram', 'borra')
   mira('bufferData', 'mallas', a => { const t = typeof a[1] === 'number' ? a[1] : (a[4] || a[1]?.byteLength || 0); n.kb += t / 1024 })
 })
-await p.goto(url + (url.includes('?') ? '&' : '?') + `fruta=${fruta}&escala=0.5`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
+await p.goto(url + (url.includes('?') ? '&' : '?') + `fruta=${fruta}&escala=0.5&entrena=1`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) }), espera = ms => new Promise(o => setTimeout(o, ms)), est = () => p.evaluate('window.punk'), cu = () => p.evaluate('({...window.cuenta})')
 const hasta = async (f, ms) => { const t = Date.now(); let e = await est(); while (!f(e) && Date.now() - t < ms) { await espera(200); e = await est() } return e }
 await espera(4000); const dif = (a, b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v - a[k])])); console.log('en la carga', JSON.stringify(await cu())); let q = await cu(); await espera(3000); console.log('3 s en reposo', JSON.stringify(dif(q, await cu())))

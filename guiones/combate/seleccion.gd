@@ -241,7 +241,8 @@ func _dibuja_flecha() -> void:
 		return
 	var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.62, 1.2)
 	var baila := (3.0 + 3.0 * sin(_reloj * 5.0)) * k if _firme else 0.0
-	var punta := cam.unproject_position(alto) - Vector2(0.0, 15.0 + baila + 26.0 * _salto * _salto)
+	var nombre := maxf(15.0, 21.0 * k) + 3.0 if _visto is Bot else 0.0   # los bots llevan escrita su fruta encima de la barra
+	var punta := cam.unproject_position(alto) - Vector2(0.0, 15.0 + nombre + baila + 26.0 * _salto * _salto)
 	var t := (Vector2(19.0, 22.0) if _firme else Vector2(15.0, 16.0)) * k
 	var f := PackedVector2Array([punta, punta + Vector2(-t.x, -t.y), punta + Vector2(0.0, -t.y * 0.66), punta + Vector2(t.x, -t.y)])
 	var a := (0.96 if _firme else 0.58) * (1.0 - 0.6 * _salto)
