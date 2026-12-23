@@ -53,8 +53,8 @@ func _corre() -> void:
 	await _espera(120)
 	_comprueba("libre y no queda nada", j.repertorio.en_marcha() == null and is_nan(j.apunta) and _nada())
 	# corona: nadie en el camino; uno cerca del final, otro fuera del radio
-	a.global_position = p0 + Vector3(1.5, 0, -9.7)
-	b.global_position = p0 + Vector3(-3.6, 0, -8.6)
+	a.global_position = p0 + Vector3(0.1, 0, -9.2)
+	b.global_position = p0 + Vector3(-4.3, 0, -8.6)
 	c.global_position = Vector3(0, 0, 60)
 	a.vida = 80.0
 	b.vida = 80.0

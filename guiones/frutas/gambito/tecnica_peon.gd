@@ -4,12 +4,15 @@ extends Tecnica
 
 const RITMO := 0.42            ## segundos entre uno y otro
 const SALE := 0.13             ## desde el toque hasta que brota
-const DELANTE := 1.2
+const DELANTE := 0.7           ## metros por delante y a un lado: si saliera de frente, lo taparia su espalda
+const AL_LADO := 0.95
+const ALCANCE := GambitoPeon.CASILLAS * GambitoPeon.LADO + 2.0
+const RAPIDEZ := GambitoPeon.LADO / GambitoPeon.PASO
 
 var _t := 0.0
 var _dado := false
 var _otro := false
-var _claro := 1.0
+var _claro := 1.0              ## el negro sale por la derecha y el blanco por la izquierda
 var _d := Vector3.FORWARD
 
 
@@ -39,8 +42,18 @@ func _empieza(j: Jugador) -> void:
 
 
 func _apunta(j: Jugador) -> void:
-	_d = GambitoMano.hacia(j, GambitoPeon.CASILLAS * GambitoPeon.LADO + 2.0, GambitoPeon.LADO / GambitoPeon.PASO)
+	_d = GambitoMano.hacia(j, ALCANCE, RAPIDEZ)
 	j.apunta = atan2(_d.x, _d.z)
+
+
+## De donde brota al blanco, en linea recta; sin blanco, al frente
+func _rumbo(j: Jugador, donde: Vector3) -> Vector3:
+	var e := j.blanco(ALCANCE)
+	if e == null:
+		return _d
+	var d := GambitoMano.llano(e.global_position - donde)
+	d += GambitoMano.llano(e.velocity) * clampf(d.length() / RAPIDEZ, 0.0, 0.6) * 0.8
+	return d.normalized() if d.length() > 0.3 else _d
 
 
 func sigue(quien: Luchador, dt: float) -> void:
@@ -53,7 +66,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_apunta(j)
 		if _t >= SALE:
 			_dado = true
-			GambitoPeon.lanza(j, j.global_position + _d * DELANTE, _d, _claro)
+			var donde := j.global_position + _d * DELANTE + _d.cross(Vector3.UP) * AL_LADO * (1.0 - 2.0 * _claro)
+			GambitoPeon.lanza(j, donde, _rumbo(j, donde), _claro)
 	if _t >= RITMO:
 		if _otro and j.puede_actuar():
 			_empieza(j)

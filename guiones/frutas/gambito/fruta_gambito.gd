@@ -12,6 +12,7 @@ const ATAQUES := {
 	"alfil": [0, 2, 3.5, 2.0, 0.6],
 	"caballo": [1, 2, 5.0, 5.0, 0.6],
 	"torre": [0, 30, 5.0, 3.0, 0.7],
+	"jaque": [2, 2, 5.0, 5.0, 0.6],
 }
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
@@ -20,6 +21,7 @@ const PLAN := {
 	"alfil": {"desde": 1.0, "hasta": 5.6, "mueve": "persigue"},
 	"caballo": {"desde": 2.5, "hasta": 11.5, "como": Tacticas.APUNTA, "dura": Vector2(0.4, 0.75)},
 	"torre": {"hasta": 9.5, "como": Tacticas.MANTEN, "dura": Vector2(1.0, 2.2), "hace": "defiende", "mueve": "quieto"},
+	"jaque": {"desde": 1.5, "hasta": 12.0, "peso": 1.3},
 }
 
 
@@ -29,5 +31,5 @@ static func tecnicas() -> Array[Tecnica]:
 		TecnicaAlfil.new(),
 		TecnicaCaballo.new(),
 		TecnicaTorre.new(),
-		Tecnica.new("jaque", "Jaque mate", false),
+		TecnicaJaque.new(),
 	]
