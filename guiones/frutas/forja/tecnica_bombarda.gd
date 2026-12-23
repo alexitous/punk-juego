@@ -139,6 +139,8 @@ func muestra(padre: Node3D) -> void:
 	padre.add_child(Obus.Aro.new())
 	var x := Explosion.new()
 	padre.add_child(x)
+	x.set_process(false)   # si corre el tiempo, el fogonazo se apaga antes de dibujarse
+	Explosion.Nube.crea(padre, Vector3.ZERO, 2, 5.5, 0.9, true).bocanada(Vector3.ZERO, Vector3.ZERO, 1.0, 1.0, 0.5)
 
 
 ## Bola con mecha encendida

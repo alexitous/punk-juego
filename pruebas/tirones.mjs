@@ -1,5 +1,6 @@
 // Busca tirones: cuenta lo que el navegador compila o reserva en cada lanzamiento de cada habilidad. Debe salir 0 en todos.
-// uso: node pruebas/tirones.mjs [url] [fruta] [veces]     Sin url sirve salida/web
+// uso: node pruebas/tirones.mjs [url] [fruta] [veces]     Sin url sirve salida/web. SOLO=1,2 prueba solo esos botones (desde 0)
+// Si algo se compila escribe sus variables, para saber que sombreador falta en muestra()
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' }
@@ -10,16 +11,18 @@ const c = await nav.newContext({ viewport: { width: 640, height: 296 }, isMobile
 await p.addInitScript(() => {
   const n = window.cuenta = { compila: 0, enlaza: 0, texturas: 0, lienzos: 0, mallas: 0, kb: 0, borra: 0 }, G = WebGL2RenderingContext.prototype
   const mira = (f, k, extra) => { const o = G[f]; G[f] = function (...a) { n[k]++; extra?.(a); return o.apply(this, a) } }
-  mira('compileShader', 'compila'); mira('linkProgram', 'enlaza'); mira('texImage2D', 'texturas'); mira('texStorage2D', 'texturas'); mira('renderbufferStorage', 'lienzos'); mira('deleteProgram', 'borra')
+  const que = window.que = [], fuente = new WeakMap(), pone = G.shaderSource; G.shaderSource = function (s, t) { fuente.set(s, t); return pone.call(this, s, t) }
+  mira('compileShader', 'compila', a => { const t = fuente.get(a[0]) || ''; que.push([...new Set(t.match(/\bm_[a-z_0-9]+/g) || ['(sin variables)'])].slice(0, 7).join(' ') + (/#define USE_INSTANCING/.test(t) ? ' +instancias' : '') + (/#define MODE_RENDER_DEPTH/.test(t) ? ' +sombra' : '')) }); mira('linkProgram', 'enlaza'); mira('texImage2D', 'texturas'); mira('texStorage2D', 'texturas'); mira('renderbufferStorage', 'lienzos'); mira('deleteProgram', 'borra')
   mira('bufferData', 'mallas', a => { const t = typeof a[1] === 'number' ? a[1] : (a[4] || a[1]?.byteLength || 0); n.kb += t / 1024 })
 })
 await p.goto(url + (url.includes('?') ? '&' : '?') + `fruta=${fruta}&escala=0.5`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) }), espera = ms => new Promise(o => setTimeout(o, ms)), est = () => p.evaluate('window.punk'), cu = () => p.evaluate('({...window.cuenta})')
 const hasta = async (f, ms) => { const t = Date.now(); let e = await est(); while (!f(e) && Date.now() - t < ms) { await espera(200); e = await est() } return e }
 await espera(4000); const dif = (a, b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v - a[k])])); console.log('en la carga', JSON.stringify(await cu())); let q = await cu(); await espera(3000); console.log('3 s en reposo', JSON.stringify(dif(q, await cu())))
-let mal = 0; let e = await est(); const w = 640, h = 296
+const solo = process.env.SOLO?.split(',').map(Number); let mal = 0; let e = await est(); const w = 640, h = 296
 for (let v = 1; v <= veces; v++) for (let i = 0; i < e.botones.length; i++) {
-  await hasta(e => e.tecnica === '' && e.recargas[i] === 0, 45000); q = await cu(); const n0 = (await est()).lanzadas; await T('touchStart', [1, e.botones[i][0] * w, e.botones[i][1] * h]); let d = await hasta(e => e.lanzadas > n0, 15000); const id = `${i} ${d.lanzadas > n0 ? d.tecnica || 'al instante' : 'NO SALE'}`; if (d.lanzadas === n0) mal++; await espera(2200); await T('touchEnd'); await hasta(e => e.tecnica === '', 20000); await espera(2500)
-  const r = dif(q, await cu()); if (r.compila + r.enlaza) mal++; console.log(`vuelta ${v} ${id}`, JSON.stringify(r))
+  if (solo && !solo.includes(i)) continue
+  await hasta(e => e.tecnica === '' && e.recargas[i] === 0, 45000); q = await cu(); await p.evaluate('window.que.length = 0'); const n0 = (await est()).lanzadas; await T('touchStart', [1, e.botones[i][0] * w, e.botones[i][1] * h]); let d = await hasta(e => e.lanzadas > n0, 15000); const id = `${i} ${d.lanzadas > n0 ? d.tecnica || 'al instante' : 'NO SALE'}`; if (d.lanzadas === n0) mal++; await espera(2200); await T('touchEnd'); await hasta(e => e.tecnica === '', 20000); await espera(2500)
+  const r = dif(q, await cu()); if (r.compila + r.enlaza) mal++; console.log(`vuelta ${v} ${id}`, JSON.stringify(r)); if (r.compila) for (const x of new Set(await p.evaluate('window.que'))) console.log('    compila:', x)
 }
 console.log(mal ? `RESULTADO ${mal} lanzamientos compilan o no salen` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(mal ? 1 : 0)

@@ -171,6 +171,10 @@ func _limpia(j: Jugador) -> void:
 
 
 func muestra(padre: Node3D) -> void:
+	var b := TintaBuzo.new()
+	padre.add_child(b)
+	b.set_process(false)
+	b.set_physics_process(false)
 	TintaColumna.muestra(padre)
 
 

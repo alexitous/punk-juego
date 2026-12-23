@@ -70,7 +70,9 @@ func paso() -> float:
 
 
 func muestra(padre: Node3D) -> void:
-	GeodaRaja.linea(padre, padre.global_position, Vector3.BACK, 1.0, 9.0).set_process(false)
+	var g := GeodaRaja.linea(padre, padre.global_position, Vector3.BACK, 1.0, 9.0)
+	g.set_process(false)
+	g.position = Vector3.ZERO   # la raja nace a ras de suelo, y ahi la camara no la ve
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
