@@ -17,7 +17,8 @@ const DANO := 8.0              ## al segundo, cuando lo atraviesa
 const JUNTA := 0.40            ## segundos que tarda en juntar a los dos...
 const JUNTOS := 1.5            ## ...hasta esta distancia
 const ATONTA := 0.35
-const DETRAS := 0.9            ## metros por detras de el a los que se clava la aguja
+const DETRAS := 1.1            ## metros de el a los que se clava la aguja...
+const APARTE := 1.05           ## ...y radianes que se desvia hacia un lado: justo detras la taparia su cuerpo
 const HUNDE := 0.42            ## lo que entra la aguja en el suelo
 const CLAVA := 0.13
 const ACABA := 0.55
@@ -45,7 +46,8 @@ var _hilo: HilvanHilo
 var _lazo_a: HilvanHilo
 var _lazo_b: HilvanHilo
 var _aguja: MeshInstance3D
-var _corro: HilvanSuelo
+var _corro: HilvanHilo         ## el limite: puntadas alrededor de la estaca, o de los dos
+var _zona: HilvanSuelo
 var _nace := 0.0
 var _fase_onda := 0.0
 var _roto := false
@@ -102,11 +104,13 @@ func _ready() -> void:
 
 
 func _pon_corro(radio: float, donde: Vector3) -> void:
-	if _corro != null:
-		_corro.queue_free()
-	_corro = HilvanSuelo.corro(radio)
-	_corro.position = donde + Vector3.UP * 0.017
-	add_child(_corro)
+	if _zona != null:
+		_zona.queue_free()
+	else:
+		_corro = HilvanHilo.nuevo(self, 0.040)
+	_zona = HilvanSuelo.redondel(radio)
+	_zona.position = donde + Vector3.UP * 0.017
+	add_child(_zona)
 
 
 ## Elige donde se clava: un poco detras de el, sin meterse en una pared
@@ -117,10 +121,13 @@ func _al_suelo() -> void:
 	var d := HilvanPiezas.llano(_dir)
 	var o := a.global_position
 	var medio := Vector3.UP * 0.5
-	clavo = o + d * DETRAS
+	clavo = o + d.rotated(Vector3.UP, -APARTE) * DETRAS
 	var p := HilvanPiezas.pared(a, o + medio, clavo + medio)
+	if not p.is_empty():      # por ese lado hay una pared: por el otro
+		clavo = o + d.rotated(Vector3.UP, APARTE) * DETRAS
+		p = HilvanPiezas.pared(a, o + medio, clavo + medio)
 	if not p.is_empty():
-		clavo = (p["position"] as Vector3) - medio - d * 0.3
+		clavo = o
 	var s := HilvanPiezas.pared(a, clavo + Vector3.UP * 0.8, clavo + Vector3.DOWN * 4.0)
 	clavo.y = (s["position"] as Vector3).y if not s.is_empty() else 0.0
 	_pon_corro(LARGO, clavo)
@@ -301,7 +308,7 @@ func _ojo() -> Vector3:
 
 
 func _a_dos() -> bool:
-	return _lazo_b != null and _corro != null and _corro.radio < LARGO
+	return _lazo_b != null and _zona != null and _zona.radio < LARGO
 
 
 func _process(dt: float) -> void:
@@ -372,7 +379,7 @@ func _pinta_hilo(fin: Vector3, acaba: float) -> void:
 	var comba := sqrt(0.375 * (LARGO + 0.15) * sobra) * (1.0 - _tensa)
 	if fase == Fase.PASA:
 		comba = 0.0
-	var vibra := sin(_ultimo * 110.0) * 0.09 * exp(-_ultimo * 8.0)
+	var vibra := sin(_ultimo * 110.0) * 0.03 * exp(-_ultimo * 8.0)
 	_hilo.tiende(ini, meta, comba + acaba * 0.8, vibra + 0.05 * (1.0 - _tensa) + acaba * 0.12, _fase_onda * 0.4, a.global_position.y if is_instance_valid(a) else 0.0)
 	_hilo.tension = _tensa * (1.0 - acaba)
 	_hilo.gasta = acaba
@@ -382,10 +389,15 @@ func _pinta_hilo(fin: Vector3, acaba: float) -> void:
 func _pinta_corro(fin: Vector3, acaba: float) -> void:
 	if _a_dos():
 		var m := _c_a.lerp(fin, 0.5)
-		_corro.global_position = Vector3(m.x, 0.017, m.z)
-	_corro.visible = fase != Fase.PASA
-	_corro.pon("nace", clampf(_t / 0.30, 0.0, 1.0) if fase == Fase.SUJETA else 1.0)
-	_corro.pon("borra", acaba)
-	_corro.pon("tira", _tensa * (1.0 - acaba))
-	var d := _c_a - _corro.global_position
-	_corro.pon("hacia", Vector2(d.x, d.z).normalized())
+		_zona.global_position = Vector3(m.x, 0.017, m.z)
+	_zona.visible = fase != Fase.PASA
+	var nace := clampf(_t / 0.30, 0.0, 1.0) if fase == Fase.SUJETA else 1.0
+	_zona.pon("nace", nace)
+	_zona.pon("borra", acaba)
+	_zona.pon("tira", _tensa * (1.0 - acaba))
+	var d := _c_a - _zona.global_position
+	_zona.pon("hacia", Vector2(d.x, d.z).normalized())
+	_corro.rodea(_zona.global_position + Vector3.UP * 0.01, _zona.radio, nace, _zona.global_position + HilvanPiezas.llano(d) * _zona.radio)
+	_corro.visible = _zona.visible
+	_corro.tension = _tensa * (1.0 - acaba)
+	_corro.gasta = acaba

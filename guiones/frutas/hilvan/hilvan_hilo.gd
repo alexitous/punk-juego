@@ -9,6 +9,7 @@ const GRUESO := 0.045
 const SUELO := 0.05
 
 static var _cinta: ArrayMesh
+static var _larga: ArrayMesh
 
 var pintura := ShaderMaterial.new()
 var puntos := PackedVector3Array()
@@ -35,22 +36,23 @@ func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)   # lo coloca el sombreador
 	if _cinta == null:
-		_cinta = _hazla()
+		_cinta = _hazla(TRAMOS)
+		_larga = _hazla(TRAMOS * 3)
 	mesh = _cinta
 	pintura.shader = load("res://sombreadores/hilvan_hilo.gdshader")
 	material_override = pintura
 	visible = false
 
 
-static func _hazla() -> ArrayMesh:
+static func _hazla(tramos: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var c := PackedInt32Array()
-	for i in TRAMOS + 1:
+	for i in tramos + 1:
 		for s: float in [-1.0, 1.0]:
-			v.append(Vector3(s, 0.0, float(i) / TRAMOS))
-			uv.append(Vector2(s, float(i) / TRAMOS))
-		if i < TRAMOS:
+			v.append(Vector3(s, 0.0, float(i) / tramos))
+			uv.append(Vector2(s, float(i) / tramos))
+		if i < tramos:
 			var k := i * 2
 			c.append_array([k, k + 1, k + 2, k + 2, k + 1, k + 3])
 	var a := []
@@ -106,6 +108,17 @@ func enrolla(centro: Vector3, radio: float, vueltas: float, sube: float, giro :=
 		var a := giro + TAU * vueltas * u
 		p.append(centro + (x * cos(a) + z * sin(a)) * radio + eje * sube * (u - 0.5))
 	pon(p)
+
+
+## Un redondel de puntadas que entran y salen del suelo. dadas: parte que ya se ve; tirante: junto a ese punto se abomban con el tiron
+func rodea(centro: Vector3, radio: float, dadas := 1.0, tirante := Vector3.ZERO) -> void:
+	mesh = _larga
+	pintura.set_shader_parameter("corro", Vector4(centro.x, centro.y, centro.z, radio))
+	pintura.set_shader_parameter("puntadas", roundf(TAU * radio / 0.60))
+	pintura.set_shader_parameter("largo", TAU * radio)
+	pintura.set_shader_parameter("dadas", dadas)
+	pintura.set_shader_parameter("tirante", tirante)
+	visible = true
 
 
 ## Un cabo suelto que va detras de `cabeza`: cada punto sigue al anterior y cae. Se llama en cada fotograma

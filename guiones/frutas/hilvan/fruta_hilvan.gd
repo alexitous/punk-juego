@@ -2,7 +2,7 @@ class_name FrutaHilvan
 extends RefCounted
 ## Fruta Hilvan, nivel 4: costura: aguja, hilo y tijera. Cinco habilidades. El encargo esta en docs/FRUTAS_NUEVAS.md
 
-const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const LISTA := true       ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
 const FICHA := ["Hilván", Color(0.72, 0.13, 0.20), Color(0.86, 0.89, 0.92)]   ## nombre, color de los botones y color con la habilidad en marcha
 const PODER := 4
 

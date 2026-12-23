@@ -5,7 +5,7 @@ extends RefCounted
 
 const ROJO := Color(0.82, 0.09, 0.15)
 const GRANATE := Color(0.50, 0.06, 0.13)
-const VAQUERO := Color(0.16, 0.30, 0.55)
+const VAQUERO := Color(0.22, 0.41, 0.70)
 const ACERO := Color(0.62, 0.67, 0.75)
 const ACERO_OSC := Color(0.32, 0.35, 0.43)
 const FILO := Color(0.88, 0.91, 0.95)

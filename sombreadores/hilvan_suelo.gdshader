@@ -1,11 +1,14 @@
 shader_type spatial;
-// Lo que la costura dibuja en el suelo, en metros. forma 0: un corro de puntadas que dice hasta donde llega el hilo. forma 1: la linea de
+// Lo que la costura dibuja en el suelo, en metros. forma 0: un redondel tenido, con el lado hacia el que tira el hilo mas fuerte (y, con
+// `trazos`, puntadas alrededor). forma 1: la linea de
 // corte de la tijera, que se abre en una raja y se cose despues con cruces rojas.
 render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never;
 
 uniform float forma = 0.0;
 uniform float medio = 2.8;        // metros del centro al borde de la malla
 uniform float radio = 2.5;        // del corro, o medio largo del corte
+uniform float trazos = 0.0;
+uniform float lleno = 0.10;       // lo que se tine el redondel
 uniform float nace = 1.0;         // 0..1: parte de las puntadas ya dadas
 uniform float borra = 0.0;
 uniform float tira = 0.0;         // 0..1: el hilo esta tenso...
@@ -36,12 +39,12 @@ void fragment() {
 		float junto = tira * smoothstep(0.80, 1.0, dot(p / max(r, 0.01), hacia));
 		float gordo = 0.062 * (1.0 + 0.55 * junto) * (1.0 - borra);
 		float d = palito(vec2(s, r - radio), largo * 0.29 * (1.0 - 0.6 * borra));
-		float hay = step((k + 0.5) / n, nace);
+		float hay = step((k + 0.5) / n, nace) * trazos;
 		float dentro = 1.0 - smoothstep(gordo - f, gordo, d);
 		float borde = 1.0 - smoothstep(gordo + 0.028, gordo + 0.028 + f, d);
 		float cabo = step(0.30, fract(s * 9.0 + (r - radio) * 7.0));
 		c = mix(tinta, mix(color, vec3(1.0, 0.20, 0.17), junto) * mix(0.66, 1.0, cabo), dentro);
-		float relleno = (1.0 - smoothstep(radio - f, radio, r)) * (0.10 + 0.16 * junto) * nace * (1.0 - borra);
+		float relleno = (1.0 - smoothstep(radio - f, radio, r)) * (lleno + 0.20 * junto) * nace * (1.0 - borra);
 		a = max(borde * hay, 0.0);
 		c = mix(color, c, step(0.02, a));
 		a = max(a, relleno);

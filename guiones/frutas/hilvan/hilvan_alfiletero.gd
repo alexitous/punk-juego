@@ -53,7 +53,7 @@ func _ready() -> void:
 	_bola = HilvanPiezas.pieza(HilvanPiezas.acerico(), 0.0075)
 	_pinchos = HilvanPiezas.copias(HilvanPiezas.alfiler(), ALFILERES + 9, 0.0045)
 	_hilo = HilvanHilo.nuevo(self, 0.05)
-	_sombra = HilvanSuelo.corro(1.05)
+	_sombra = HilvanSuelo.redondel(1.05, true, 0.30)
 	_sombra.position.y = 0.018
 	for n: Node3D in [_bola, _pinchos, _sombra]:
 		add_child(n)

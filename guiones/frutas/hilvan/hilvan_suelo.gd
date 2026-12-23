@@ -1,6 +1,6 @@
 class_name HilvanSuelo
 extends MeshInstance3D
-## Marca de costura en el suelo. corro(): puntadas en redondo que dicen hasta donde llega el hilo. corte(): la linea que va a cortar la tijera.
+## Marca de costura en el suelo. redondel(): zona tenida, con puntadas alrededor o sin ellas. corte(): la linea que va a cortar la tijera.
 
 static var _plano: PlaneMesh
 
@@ -8,8 +8,8 @@ var pintura := ShaderMaterial.new()
 var radio := 0.0
 
 
-static func corro(radio: float) -> HilvanSuelo:
-	return _nuevo(radio + 0.25, {"forma": 0.0, "radio": radio, "nace": 0.0})
+static func redondel(radio_: float, trazos := false, lleno := 0.10) -> HilvanSuelo:
+	return _nuevo(radio_ + 0.25, {"forma": 0.0, "radio": radio_, "nace": 0.0, "trazos": float(trazos), "lleno": lleno})
 
 
 static func corte(largo: float) -> HilvanSuelo:
@@ -39,6 +39,6 @@ func pon(que: String, v: Variant) -> void:
 
 
 static func muestra(padre: Node3D) -> void:
-	var m := corro(1.0)
+	var m := redondel(1.0, true)
 	m.pon("nace", 1.0)
 	padre.add_child(m)
