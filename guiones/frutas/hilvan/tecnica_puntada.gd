@@ -172,17 +172,18 @@ func _pega(j: Jugador, p: Array) -> void:
 	j.camara.sacude(p[6] if dio else p[6] * 0.4, 0.25 if ultimo else 0.18)
 
 
-## Por donde ha pasado la aguja: un hilvan que cruza el aire de lado a lado. Si acierta, se queda corto para no tapar la cruz
+## Por donde ha pasado la aguja: un hilvan a lo largo de su linea. Si ha dado a alguien, le sale por la espalda
 func _rastro(j: Jugador, frente: Vector3, tope: float, dio: bool) -> void:
-	var lado := frente.cross(Vector3.UP).normalized()
-	var o := j.global_position + Vector3.UP * 1.25
-	var de: Vector3 = [lado * 0.95 - Vector3.UP * 0.45, lado * 0.75 + Vector3.UP * 0.75, lado * 1.05 + Vector3.UP * 0.05][_paso]
-	var a: Vector3 = [lado * -0.55 + Vector3.UP * 0.50, lado * -0.55 - Vector3.UP * 0.40, lado * -0.75 + Vector3.UP * 0.05][_paso]
-	var largo := minf(tope, 1.25) if dio else tope
-	HilvanPuntadas.de(j.get_parent()).hilera(o + de + frente * 0.55, o + a * (0.25 if dio else 1.0) + frente * (largo + 0.3), 4 if _paso < 2 else 5, 0.016, 0.26)
+	var o := j.pecho() + frente * 0.5
+	var va := frente
+	if is_instance_valid(mano) and is_instance_valid(mano.brazo):
+		o = mano.en(0.0)
+		va = (mano.brazo.mira - o).normalized() if mano.brazo.mira.distance_to(o) > 0.3 else frente
+	var largo := 2.9 if dio else tope + 0.4
+	HilvanPuntadas.de(j.get_parent()).hilera(o + va * 0.55, o + va * largo, 6, 0.014, 0.34)
 
 
-## La cruz que le va quedando en el pecho: un aspa y, con la tercera, los dos lazos que la cierran. Sale cuando la aguja ya se retira
+## La cruz que le va quedando en el pecho: un aspa y, con la tercera, el travesano. Sale cuando la aguja ya se retira
 func _cose(mundo: Node3D, e: Luchador, hacia: Vector3) -> void:
 	var lado := hacia.cross(Vector3.UP).normalized()
 	var c := e.pecho() - hacia * (e.radio + 0.05) - Vector3.UP * 0.08
@@ -194,9 +195,7 @@ func _cose(mundo: Node3D, e: Luchador, hacia: Vector3) -> void:
 		1:
 			puntadas.pon(c + lado * 0.24 - u, c - lado * 0.24 + u, 0.09, 1.0, 0.9, e)
 		_:
-			for s: float in [-1.0, 1.0]:
-				puntadas.pon(c + lado * 0.36 * s - u * 1.2, c + lado * 0.36 * s + u * 1.2, 0.07, 0.6, 0.9, e)
-			puntadas.pon(c - lado * 0.42, c + lado * 0.42, 0.04, 0.6, 1.1, e)
+			puntadas.pon(c - lado * 0.44, c + lado * 0.44, 0.05, 0.7, 1.15, e)
 
 
 func deja() -> void:
