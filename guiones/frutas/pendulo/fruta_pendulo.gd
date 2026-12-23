@@ -5,7 +5,7 @@ extends RefCounted
 
 static func tecnicas() -> Array[Tecnica]:
 	return [
-		Tecnica.new("aguja", "Aguja", false),
+		TecnicaAguja.new(),
 		Tecnica.new("remanso", "Remanso", false),
 		Tecnica.new("rebobina", "Rebobina", false),
 		Tecnica.new("pausa", "Pausa", false),
