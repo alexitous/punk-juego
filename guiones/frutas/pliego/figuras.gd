@@ -304,8 +304,12 @@ static func _tigre_cuerpo(f: PliegoPapel) -> void:
 		f.marca(lomo[i], flanco[i], flanco[i + 1], [Vector3(0.0, 0.64, 0.36), Vector3(0.0, 0.40, 0.60), Vector3(0.62, 0.24, 0.14)], PliegoPapel.NOCHE)
 		f.marca(flanco[i], panza[i + 1], flanco[i + 1], [Vector3(0.62, 0.0, 0.38), Vector3(0.36, 0.0, 0.64), Vector3(0.24, 0.62, 0.14)], PliegoPapel.NOCHE)
 	f.dentro = Vector3(0.0, 1.5, 0.0)
-	f.cara([lomo[0], flanco[0], panza[0]], PliegoPapel.CREMA, Vector3(0.3, 0.0, -1.0))
+	f.cara([lomo[0], flanco[0], panza[0]], PliegoPapel.BERMELLON, Vector3(0.3, 0.0, -1.0))
 	f.cara([lomo[4], flanco[4], panza[4]], PliegoPapel.CREMA, Vector3(0.3, 0.0, 1.0))
+	f.espejo = false
+	f.cara([lomo[0], panza[0], f._al_otro_lado(panza[0])], PliegoPapel.CREMA, Vector3.FORWARD)
+	f.cara([lomo[4], panza[4], f._al_otro_lado(panza[4])], PliegoPapel.CREMA, Vector3.BACK)
+	f.espejo = true
 
 
 static func _tigre_patas(f: PliegoPapel) -> void:
@@ -393,14 +397,18 @@ static func _tigre_cabeza(f: PliegoPapel) -> void:
 	f.cara([sien, Vector3(0.90, 2.62, 1.06), carrillo], PliegoPapel.BERMELLON, Vector3(0.4, 0.0, 1.0))
 	f.cara([carrillo.lerp(sien, 0.25), Vector3(0.98, 2.12, 1.10), carrillo.lerp(papada, 0.55)], PliegoPapel.CREMA, Vector3(0.4, 0.0, 1.0))
 	f.cara([carrillo.lerp(papada, 0.45), Vector3(0.74, 1.66, 1.12), papada], PliegoPapel.BERMELLON, Vector3(0.4, 0.0, 1.0))
-	# orejas: dos dobleces cada una
-	f.cara([Vector3(0.16, 2.80, 1.26), Vector3(0.36, 3.20, 1.16), Vector3(0.36, 2.76, 1.36)], PliegoPapel.BERMELLON, Vector3(-0.3, 0.0, 1.0))
-	f.cara([Vector3(0.36, 2.76, 1.36), Vector3(0.36, 3.20, 1.16), Vector3(0.52, 2.62, 1.20)], PliegoPapel.CREMA, Vector3(0.5, 0.0, 1.0))
-	f.cara([Vector3(0.16, 2.80, 1.26), Vector3(0.52, 2.62, 1.20), Vector3(0.36, 3.20, 1.16)], PliegoPapel.NOCHE, Vector3(0.0, 0.2, -1.0))
+	# orejas: cortas y anchas, con el hueco oscuro delante
+	var o0 := Vector3(0.13, 2.80, 1.30)
+	var o1 := Vector3(0.60, 2.50, 1.26)
+	var o2 := Vector3(0.36, 2.76, 1.42)
+	var oreja := Vector3(0.50, 3.10, 1.12)
+	f.cara([o0, oreja, o2], PliegoPapel.BERMELLON, Vector3(-0.3, 0.0, 1.0))
+	f.cara([o2, oreja, o1], PliegoPapel.CREMA, Vector3(0.5, 0.0, 1.0))
+	f.cara([o0, o1, oreja], PliegoPapel.NOCHE, Vector3(0.0, 0.2, -1.0))
 	# ojos rasgados bajo el ceño, nariz y rayas de la cara
-	f.marca(ceja, ojo, hocico, [Vector3(0.46, 0.22, 0.32), Vector3(0.20, 0.76, 0.04), Vector3(0.12, 0.52, 0.36)], PliegoPapel.CREMA, 0.012, true)
-	f.marca(ceja, ojo, hocico, [Vector3(0.30, 0.42, 0.28), Vector3(0.24, 0.58, 0.18), Vector3(0.14, 0.54, 0.32)], PliegoPapel.NOCHE, 0.026)
-	f.marca(ceja, ojo, hocico, [Vector3(0.66, 0.10, 0.24), Vector3(0.44, 0.54, 0.02), Vector3(0.20, 0.79, 0.01)], PliegoPapel.NOCHE, 0.030)
+	f.marca(ceja, ojo, hocico, [Vector3(0.50, 0.12, 0.38), Vector3(0.10, 0.90, 0.0), Vector3(0.04, 0.48, 0.48)], PliegoPapel.AMBAR, 0.014, true)
+	f.marca(ceja, ojo, hocico, [Vector3(0.33, 0.38, 0.29), Vector3(0.22, 0.60, 0.18), Vector3(0.08, 0.52, 0.40)], PliegoPapel.NOCHE, 0.030)
+	f.marca(ceja, ojo, hocico, [Vector3(0.78, 0.04, 0.18), Vector3(0.52, 0.10, 0.38), Vector3(0.10, 0.92, -0.02)], PliegoPapel.NOCHE, 0.034)
 	f.marca(puente, hocico, nariz, [Vector3(0.40, 0.0, 0.60), Vector3(0.0, 0.62, 0.38), Vector3(0.0, 0.0, 1.0)], PliegoPapel.NOCHE, 0.014)
 	f.marca(nariz, hocico, belfo, [Vector3(1.0, 0.0, 0.0), Vector3(0.40, 0.60, 0.0), Vector3(0.60, 0.0, 0.40)], PliegoPapel.NOCHE, 0.014)
 	f.marca(corona, sien, ceja, [Vector3(0.80, 0.0, 0.20), Vector3(0.50, 0.0, 0.50), Vector3(0.42, 0.50, 0.08)], PliegoPapel.NOCHE)

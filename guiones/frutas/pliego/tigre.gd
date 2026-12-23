@@ -56,10 +56,12 @@ func _monta() -> void:
 	_q = PliegoPapel.pintura({"pliega": 0.0, "partes": 13, "ejes": PliegoFiguras.EJES_TIGRE, "giros": _giros({}), "grosor": 0.0076, "linea": 0.014})
 	_cuerpo = PliegoPapel.pieza(PliegoFiguras.tigre(), _q)
 	_cuerpo.scale = Vector3.ONE * TALLA
+	_cuerpo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # la postura cambia en cada fotograma; el sitio, en cada paso
 	add_child(_cuerpo)
 	_qs = PliegoPapel.pintura({"pliega": 0.0, "alza": 0.0, "grosor": 0.0076})
 	_hoja = PliegoPapel.pieza(_teñida(), _qs)
 	_hoja.position.y = 0.03
+	_hoja.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_hoja)
 
 

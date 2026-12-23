@@ -2,7 +2,7 @@ class_name FrutaPliego
 extends RefCounted
 ## Fruta Pliego, nivel 3: papel que se dobla solo. Cinco habilidades. El encargo esta en docs/FRUTAS_NUEVAS.md
 
-const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const LISTA := true      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
 const FICHA := ["Pliego", Color(0.80, 0.25, 0.18), Color(0.95, 0.84, 0.62)]   ## nombre, color de los botones y color con la habilidad en marcha
 const PODER := 3
 

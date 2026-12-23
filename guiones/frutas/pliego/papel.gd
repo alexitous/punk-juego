@@ -10,6 +10,7 @@ const AZUL := Color(0.22, 0.39, 0.67)
 const CREMA := Color(0.96, 0.89, 0.73)
 const NOCHE := Color(0.14, 0.14, 0.24)
 const BOCA := Color(0.42, 0.08, 0.10)
+const AMBAR := Color(1.0, 0.78, 0.22)
 const LEJOS := 9.0             ## metros a un lado que no lleva pliegue
 
 static var _sombreador: Shader

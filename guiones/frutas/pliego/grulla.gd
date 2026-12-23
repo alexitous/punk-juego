@@ -45,6 +45,7 @@ static func pliega(j: Jugador, dir_: Vector3) -> PliegoGrulla:
 func _monta() -> void:
 	_q = PliegoPapel.pintura({"pliega": 0.0, "usa_reves": 1.0, "partes": 6, "ejes": PliegoFiguras.EJES_GRULLA, "giros": _giros(0.0, 0.0, 0.0), "grosor": 0.0068})
 	_cuerpo = PliegoPapel.pieza(PliegoFiguras.grulla(), _q)
+	_cuerpo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # se ladea en cada fotograma
 	add_child(_cuerpo)
 
 
