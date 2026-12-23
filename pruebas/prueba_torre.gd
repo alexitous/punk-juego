@@ -116,6 +116,21 @@ func _corre() -> void:
 	_comprueba("aguanta %.1f s arriba como mucho y baja" % (dura / 60.0), dura > 290 and dura < 330 and _libre(j))
 	_toca(1, boton, false)
 	await _espera(10)
+	# le paran el tiempo arriba: se queda quieto y luego sigue
+	t.recarga = 0.0
+	_toca(1, boton, true)
+	await _espera(40)
+	var alto := j.global_position
+	j.tempo = 0.0
+	await _espera(30)
+	var quieto := j.global_position
+	j.tempo = 0.25
+	await _espera(30)
+	j.tempo = 1.0
+	_comprueba("con el tiempo parado se queda donde estaba (%.2f m)" % quieto.y, quieto.is_finite() and quieto.distance_to(alto) < 0.01 and j.global_position.distance_to(alto) < 0.05)
+	_toca(1, boton, false)
+	await _espera(120)
+	_comprueba("y luego baja y acaba", _libre(j))
 	# lo encierran arriba
 	t.recarga = 0.0
 	_toca(1, boton, true)

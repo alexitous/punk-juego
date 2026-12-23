@@ -114,6 +114,8 @@ func _donde(t: float) -> Vector3:
 
 
 func mueve(_quien: Luchador, v: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0:   # con su tiempo parado
+		return Vector3.ZERO
 	var p := (_donde(_t + dt) - _donde(_t)) / dt
 	return Vector3(p.x, minf(v.y, 0.0), p.z)
 

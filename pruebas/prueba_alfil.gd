@@ -106,6 +106,19 @@ func _corre() -> void:
 	_comprueba("sin rival va hacia el joystick (%.1f a la derecha)" % (j.global_position.x - p1.x), j.global_position.x - p1.x > 4.4)
 	_toca(0, joy + Vector2(98, 0), false)
 	await _espera(90)
+	# le paran el tiempo a medias: sigue por donde iba
+	t.recarga = 0.0
+	juego.camara.guinada = 0.0
+	var p2 := j.global_position
+	await _pulsa()
+	await _espera(12)
+	j.tempo = 0.0
+	await _espera(20)
+	var quieto := j.global_position
+	j.tempo = 1.0
+	await _espera(70)
+	_comprueba("con el tiempo parado se queda a medias y luego termina", quieto.is_finite() and quieto.distance_to(p2) > 0.3 and quieto.distance_to(p2) < 4.9 and _libre(j) and j.global_position.distance_to(p2) > 6.0)
+	await _espera(40)
 	# lo encierran a medias: se corta y no deja nada puesto
 	t.recarga = 0.0
 	await _pulsa()

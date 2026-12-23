@@ -54,7 +54,7 @@ static func lanza(quien_: Luchador, puntas: PackedVector3Array) -> GambitoCaball
 	g._corta = atan2(v.x, v.z)
 	g._larga = lerp_angle(atan2(u.x, u.z), g._corta, 0.55)   # algo de lado desde el principio: por detras no se sabria lo que es
 	g.position = g._o
-	g._pieza = GambitoPieza.crea("caballo", 0.0)
+	g._pieza = GambitoPieza.crea("caballo", 0.0, true)
 	g._pieza.position.y = -g._pieza.alto()
 	g._pieza.rotation.y = g._larga
 	g.add_child(g._pieza)
@@ -84,6 +84,7 @@ static func casillas(puntas: PackedVector3Array) -> Array:
 
 func _physics_process(dt: float) -> void:
 	_t += dt
+	_pieza.despeja(dt)
 	match fase:
 		Fase.BROTA:
 			var u := clampf(_t / BROTA, 0.0, 1.0)

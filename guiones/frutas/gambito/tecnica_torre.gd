@@ -62,6 +62,8 @@ func _quita_guia() -> void:
 
 
 func mueve(quien: Luchador, _v: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0:   # con su tiempo parado
+		return Vector3.ZERO
 	var p := quien.global_position
 	if _bajando:
 		_vy -= Luchador.GRAVEDAD * dt

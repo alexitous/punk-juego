@@ -116,6 +116,22 @@ func _corre() -> void:
 	await _espera(60)
 	_comprueba("con un toque corto y pegado, tambien da (%.0f)" % a.vida, is_equal_approx(a.vida, 56.0))
 	await _espera(90)
+	# si queda entre la camara y el personaje, se ve a traves
+	t.recarga = 0.0
+	a.vida = 80.0
+	a.global_position = j.global_position + Vector3(0.0, 0, -2.6)
+	await _espera(10)
+	_toca(1, boton, true)
+	await _espera(1)
+	_toca(1, boton, false)
+	await _espera(20)
+	juego.camara.guinada = PI
+	await _espera(36)
+	var gs := juego.find_children("*", "GambitoCaballo", true, false)
+	_comprueba("si tapa al personaje, se clarea (%.2f)" % (gs[0]._pieza._clarea if gs else -1.0), gs.size() == 1 and gs[0]._pieza._clarea > 0.6)
+	await _foto("7_se_clarea")
+	juego.camara.guinada = 0.0
+	await _espera(90)
 	# sin nadie, y perdiendo el foco
 	t.recarga = 0.0
 	a.global_position = Vector3(0, 0, 60)

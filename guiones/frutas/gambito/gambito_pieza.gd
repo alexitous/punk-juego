@@ -9,14 +9,16 @@ const COLOR_GRANATE := Color(0.72, 0.12, 0.19)
 var cual := "peon"
 var claro := 0.0                ## 0 ebano, 1 marfil
 var pintura := ShaderMaterial.new()
+var _clarea := 0.0
 
 
-static func crea(cual_: String, claro_ := 0.0) -> GambitoPieza:
+## despejable: la que cae cerca de alguien y puede tapar al que mira. Hay que llamar a `despeja` en cada paso
+static func crea(cual_: String, claro_ := 0.0, despejable := false) -> GambitoPieza:
 	var g := GambitoPieza.new()
 	g.cual = cual_
 	g.claro = claro_
 	g.mesh = GambitoTalla.malla(cual_)
-	g.pintura.shader = load("res://sombreadores/gambito_pieza.gdshader")
+	g.pintura.shader = load("res://sombreadores/gambito_pieza_clara.gdshader" if despejable else "res://sombreadores/gambito_pieza.gdshader")
 	g.pintura.set_shader_parameter("claro", claro_)
 	g.material_override = g.pintura
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -35,6 +37,20 @@ func destella(cuanto: float) -> void:
 func pinta(claro_: float) -> void:
 	claro = claro_
 	pintura.set_shader_parameter("claro", claro_)
+
+
+## Si se pone entre la camara de la pantalla y su personaje, se vuelve una reja de puntos
+func despeja(dt: float) -> void:
+	var lente := get_viewport().get_camera_3d()
+	var camara := lente.get_parent() as CamaraTercera if lente else null
+	var tapa := false
+	if camara != null and camara.objetivo != null:
+		var c := GambitoMano.llano(global_position)
+		var ojo := GambitoMano.llano(lente.global_position)
+		var p := GambitoMano.llano(camara.objetivo.global_position)
+		tapa = Geometry3D.get_closest_point_to_segment(c, ojo, p).distance_to(c) < GambitoTalla.PIE[cual] * global_basis.y.length() + 0.1
+	_clarea = move_toward(_clarea, 0.78 if tapa else 0.0, dt * 6.0)
+	pintura.set_shader_parameter("clarea", _clarea)
 
 
 ## Salta en pedazos de su madera a lo largo de toda su altura. hacia: velocidad comun que llevan

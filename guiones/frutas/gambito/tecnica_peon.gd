@@ -14,6 +14,7 @@ var _dado := false
 var _otro := false
 var _claro := 1.0              ## el negro sale por la derecha y el blanco por la izquierda
 var _d := Vector3.FORWARD
+var _j: Jugador
 
 
 func _init() -> void:
@@ -32,6 +33,7 @@ func pulsa(quien: Luchador) -> void:
 
 
 func _empieza(j: Jugador) -> void:
+	_j = j
 	activa = true
 	_t = 0.0
 	_dado = false
@@ -81,6 +83,8 @@ func paso() -> float:
 
 
 func deja() -> void:
+	if activa and is_instance_valid(_j):
+		_j.apunta = NAN
 	activa = false
 
 

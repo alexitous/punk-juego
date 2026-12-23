@@ -77,6 +77,8 @@ func _physics_process(dt: float) -> void:
 				e.frena(FRENA, 0.2)
 	for g in _golpes:
 		_mueve(g)
+		if is_instance_valid(g["pieza"]):
+			g["pieza"].despeja(dt)
 	if _t > FIN + HUNDE + 0.1:
 		for g in _golpes:
 			if is_instance_valid(g["pieza"]):
@@ -142,7 +144,7 @@ func _elige(g: Dictionary) -> void:
 	var viene := (_columnas * va.x + _filas * va.y) * LADO
 	g["viene"] = viene * float(q[6]) + Vector3.UP * float(q[7])
 	g["deja"] = viene.length() * minf(DEJA, _cabe(c, va))
-	var pieza := GambitoPieza.crea(q[0], q[9])
+	var pieza := GambitoPieza.crea(q[0], q[9], true)
 	pieza.scale = Vector3.ONE * float(q[8])
 	pieza.position = g["meta"] + g["viene"]
 	pieza.rotation.y = _giro + PI + (atan2(-viene.x, -viene.z) - _giro - PI if va != Vector2i.ZERO else 0.0)
