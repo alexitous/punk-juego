@@ -85,7 +85,7 @@ func _actualiza(dt: float) -> void:
 	if pantalla.x < pantalla.y:
 		lejos = lejos * 1.35 + _aleja * 0.8   # en vertical se ve menos a los lados
 	_lado = lerpf(_lado, lado, 1.0 - exp(-7.0 * dt))
-	var foco := _foco + giro.x * _lado
+	var foco := _foco + giro.x * _lado * (0.35 if pantalla.x < pantalla.y else 1.0)   # en vertical sacaria al blanco de la pantalla
 	var pos := foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
 	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(foco + Vector3.UP * 0.05)
