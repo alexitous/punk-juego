@@ -28,8 +28,8 @@ func _ready() -> void:
 		_media.radius = 1.0
 		_media.height = 1.0
 		_media.is_hemisphere = true
-		_media.radial_segments = 40
-		_media.rings = 10
+		_media.radial_segments = 48
+		_media.rings = 14
 	var c := MeshInstance3D.new()
 	c.mesh = _media
 	c.scale = Vector3.ONE * RADIO

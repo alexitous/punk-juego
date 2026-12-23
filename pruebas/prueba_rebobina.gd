@@ -45,7 +45,7 @@ func _corre() -> void:
 	sitios.append_array([j.global_position, j.global_position])
 	vidas.append_array([j.vida, j.vida])
 	var g: float = juego.camara.guinada
-	juego.camara.guinada = g + 2.6   # hacia atras, para ver la marca
+	juego.camara.guinada = g + PI - 0.12   # hacia atras, para ver la marca
 	juego.camara.coloca()
 	await _foto("01_marca")
 	juego.camara.guinada = g
@@ -69,8 +69,13 @@ func _corre() -> void:
 	await _espera(6)
 	await _foto("03_a_medias")
 	var cuantas := 0
+	var desvio := 0.0
 	for k in 16:
 		await _espera(1)
+		if juego.camara.lente.is_position_behind(j.pecho()):
+			desvio = 9.0
+		else:
+			desvio = maxf(desvio, absf(juego.camara.lente.unproject_position(j.pecho()).x / juego.botonera.size.x - 0.5))
 		for n in juego.get_children():
 			if n is PenduloSiluetas:
 				cuantas = maxi(cuantas, n._todas.size())
@@ -81,6 +86,7 @@ func _corre() -> void:
 	_comprueba("recupera la vida de entonces (%.0f -> %.0f)" % [v0, j.vida], j.vida >= 99.0 and v0 < 75.0)
 	_comprueba("el del camino pierde 14 (%.0f) y el de lejos nada (%.0f)" % [ve - cerca.vida, 80.0 - lejos.vida], is_equal_approx(ve - cerca.vida, 14.0) and is_equal_approx(lejos.vida, 80.0))
 	_comprueba("deja %d siluetas" % cuantas, cuantas >= 4 and cuantas <= 6)
+	_comprueba("no se sale de la pantalla (se aparta %.2f del centro)" % desvio, desvio < 0.42)
 	_comprueba("ya no es intocable y la camara lo sigue a el", not j.intocable and j.camara.objetivo == j and j.repertorio.en_marcha() == null)
 	await _foto("05_ha_llegado")
 	await _espera(50)

@@ -130,7 +130,9 @@ func _coloca() -> void:
 	if is_instance_valid(preso) and not _suelto:
 		_cuenta.visible = preso.retenido > 0.0
 		_cuenta.text = str(roundi(preso.retenido))
-		_cuenta.global_position = c + Vector3.UP.cross(d) * (RADIO + 0.30) + Vector3.UP * 0.45
+		# al lado que da al centro de la pantalla: en vertical, por el otro se saldria
+		var lado := -1.0 if camara.unproject_position(c).x > get_viewport().get_visible_rect().size.x * 0.55 else 1.0
+		_cuenta.global_position = c + Vector3.UP.cross(d) * (RADIO + 0.30) * lado + Vector3.UP * 0.45
 		_cuenta.scale = Vector3.ONE * (1.0 + 0.35 * _golpe)
 	else:
 		_cuenta.visible = false

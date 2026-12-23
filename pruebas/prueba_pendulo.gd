@@ -43,7 +43,7 @@ func _camara(guinada: float, cabeceo: float, distancia: float) -> void:
 
 
 ## Muro de prueba delante del enemigo, puesto por otro
-class Muro extends Barrera:
+class MuroPrueba extends Barrera:
 	var z := -4.0
 
 	func corta(a: Vector3, b: Vector3, radio_: float) -> Dictionary:
@@ -52,8 +52,8 @@ class Muro extends Barrera:
 		return {"punto": a.lerp(b, clampf((a.z - z - radio_) / (a.z - b.z), 0.0, 1.0)), "normal": Vector3.BACK}
 
 
-func _muro(z: float, de: Luchador) -> Muro:
-	var m := Muro.new()
+func _muro(z: float, de: Luchador) -> MuroPrueba:
+	var m := MuroPrueba.new()
 	m.z = z
 	m.duenno = de
 	juego.add_child(m)

@@ -12,6 +12,7 @@ const CADA_POSE := 36        ## pasos entre una silueta y la siguiente: 0,6 s
 const SEPARA := 0.55         ## metros entre siluetas: quieto no deja ninguna de mas
 const TENUE := 0.50          ## de la marca del suelo
 const ADELANTA := 0.06       ## la camara se retrasa esto al seguir a alguien; el guia va por delante
+const SUAVIZA := 45.0        ## pasos a cada lado que promedia el camino de la camara
 
 var _sitios := PackedVector3Array()    ## uno por paso, del mas viejo al mas nuevo
 var _rumbos := PackedFloat32Array()
@@ -22,7 +23,7 @@ var _t := 0.0
 var _heridos := {}
 var _siluetas: PenduloSiluetas
 var _ultima := Vector3.ZERO
-var _guia: Node3D                      ## lo que sigue la camara mientras tanto: en linea recta
+var _guia: Node3D                      ## lo que sigue la camara mientras tanto
 var _marca: PenduloMarca
 
 
@@ -93,9 +94,18 @@ func _vuelve(j: Jugador, dt: float) -> void:
 	j.rotation.y = j.rumbo
 	while not _poses.is_empty() and _poses[-1]["n"] - (_n - _sitios.size()) - 1 >= x:
 		_silueta(j, _poses.pop_back())
-	_guia.global_position = _sitios[ultimo].lerp(_sitios[0], smoothstep(0.0, 1.0, (_t + ADELANTA) / DURA))
+	_guia.global_position = _suave((1.0 - smoothstep(0.0, 1.0, (_t + ADELANTA) / DURA)) * ultimo)
 	if _t >= DURA:
 		_llega(j)
+
+
+## El camino sin sus quiebros: por aqui va la camara, para que no de bandazos
+func _suave(x: float) -> Vector3:
+	var ancho := minf(SUAVIZA, minf(x, _sitios.size() - 1 - x))
+	var s := Vector3.ZERO
+	for i in 5:
+		s += _sitios[clampi(roundi(x + ancho * (i - 2) * 0.5), 0, _sitios.size() - 1)]
+	return s / 5.0
 
 
 func _silueta(j: Jugador, p: Dictionary, primera := false) -> void:
