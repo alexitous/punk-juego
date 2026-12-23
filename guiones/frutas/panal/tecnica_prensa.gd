@@ -6,10 +6,10 @@ const ALCANCE := 16.0
 const RECARGA := 8.0           ## cuenta desde que aplasta
 const PASO := 0.6
 const ALEJA := 1.1             ## metros de mas de la camara (con el domo son 2,7)
+const LADEA := 0.9             ## metros que se aparta la camara, para que el cuerpo no tape el domo
+const LADEA_VERTICAL := 1.7    ## con la pantalla en vertical la camara solo aplica la tercera parte
 
 var prensa: Prensa
-
-var _aviso := 0.0
 
 
 func _init() -> void:
@@ -21,7 +21,7 @@ func pulsa(quien: Luchador) -> void:
 	var j := quien as Jugador
 	var e := j.seleccion.objetivo(ALCANCE)
 	if e == null:
-		_avisa(j, "DEMASIADO LEJOS" if j.seleccion.elegido else "SIN OBJETIVO")
+		j.avisa("DEMASIADO LEJOS" if j.seleccion.elegido else "SIN OBJETIVO")
 		return
 	activa = true
 	prensa = Prensa.new()
@@ -29,20 +29,13 @@ func pulsa(quien: Luchador) -> void:
 	prensa.cautivo = e
 	quien.get_parent().add_child(prensa)
 	j.postura(true, ALEJA)
+	var v := quien.get_viewport().get_visible_rect().size
+	j.camara.lado = LADEA if v.x >= v.y else LADEA_VERTICAL
 	j.gesto("lanza")
-
-
-func _avisa(j: Jugador, que: String) -> void:
-	if _aviso > 0.0:
-		return
-	_aviso = 0.7
-	if j.marcador:
-		j.marcador.texto(j.global_position + Vector3.UP * (j.alto + 0.2), que, Color(0.78, 0.27, 0.16))
 
 
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
-	_aviso = maxf(0.0, _aviso - dt)
 	if not activa:
 		return
 	var j := quien as Jugador
@@ -51,6 +44,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		recarga = espera
 		prensa = null
 		j.postura(false)
+		j.camara.lado = 0.0
 		return
 	# parado, da la cara al domo; con el joystick anda hacia donde quiera
 	if j.entrada == null or j.entrada.vector == Vector2.ZERO:

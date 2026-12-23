@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
-## Muro: se queda donde nace, dura lo que dura el dedo, no lo cruza nadie en ningun sentido salvo su duenno, y al soltar se rompe.
+## Muro: cuadrado, se queda donde nace, dura lo que dura el dedo, no lo cruza nadie en ningun sentido salvo su duenno, y al soltar se rompe.
 
-var _antes := {}          ## personaje o bola -> [hondo, angulo, altura] en el cuadro anterior
+var _antes := {}          ## personaje o bola -> [hondo, lado, altura] en el cuadro anterior
 var _cruces := 0
 var _bolas := 0           ## bolas que han cruzado
 var _cerca := 99.0        ## lo mas cerca que ha estado un enemigo de la superficie media
@@ -14,10 +14,10 @@ func _muro() -> Muro:
 	return null
 
 
-## Donde esta algo visto desde el muro: metros hacia fuera, angulo y altura. Cuentas propias, sin usar las del muro
+## Donde esta algo visto desde el muro: metros hacia fuera, hacia un lado y altura. Cuentas propias, sin usar las del muro
 func _visto(m: Muro, p: Vector3) -> Array:
 	var q := m.global_transform.affine_inverse() * p
-	return [Vector2(q.x, q.z + Muro.CURVA).length() - Muro.CURVA, atan2(q.x, q.z + Muro.CURVA), q.y]
+	return [q.z, q.x, q.y]
 
 
 ## Apunta cada cruce del muro por enemigos y bolas, y el peor caso de acercamiento
@@ -26,7 +26,7 @@ func _vigila(m: Muro) -> void:
 		if not (n is Enemigo or n is Proyectil):
 			continue
 		var v := _visto(m, n.global_position)
-		if absf(v[1]) < Muro.ABRE and v[2] < Muro.ALTO:
+		if absf(v[1]) < Muro.LADO * 0.5 and v[2] < Muro.LADO:
 			if n is Enemigo:
 				_cerca = minf(_cerca, absf(v[0]))
 			if _antes.has(n) and _antes[n][0] * v[0] < 0.0:
@@ -81,18 +81,23 @@ func _corre() -> void:
 		return
 	var frente := Vector3(sin(j.rumbo), 0.0, cos(j.rumbo))
 	var sitio := m.global_position
-	_comprueba("a %.2f m por delante, hacia donde mira" % sitio.distance_to(j.global_position), sitio.distance_to(j.global_position + frente * 1.7) < 0.12)
+	_comprueba("a %.2f m por delante, hacia donde mira" % sitio.distance_to(j.global_position), sitio.distance_to(j.global_position + frente * Muro.LEJOS) < 0.12)
 	var fuera: Array = _visto(m, peg.global_position)
 	_comprueba("en su primer paso saca al pegador que estaba a %.2f m: ahora a %.2f m por fuera" % [d0, fuera[0]], d0 < 1.6 and fuera[0] > Muro.GROSOR * 0.5 + peg.radio - 0.01)
-	await _espera(4)
+	await _espera(3)
 	await _foto("01_nace")
 	await _espera(22)
 	await _foto("02_formado")
+	# cuadrado: para lo que pasa justo por dentro de sus cuatro bordes y deja pasar lo que va justo por fuera
+	var para := []
+	for p: Vector2 in [Vector2(-1.6, 1.7), Vector2(1.6, 1.7), Vector2(0.0, 3.3), Vector2(1.6, 3.3), Vector2(-1.95, 1.7), Vector2(1.95, 1.7), Vector2(0.0, 3.65)]:
+		para.append(not m.corta(m.sitio * Vector3(p.x, p.y, 1.0), m.sitio * Vector3(p.x, p.y, -1.0), 0.05).is_empty())
+	_comprueba("es un cuadrado de %.1f x %.1f m: %s" % [Muro.LADO, Muro.LADO, para], para == [true, true, true, true, false, false, false])
 	# impacto en una zona que no tapa el personaje
-	_bola(lan, m.global_transform * Vector3(1.25, 1.75, 1.6), -m.global_basis.z * 11.0)
+	_bola(lan, m.global_transform * Vector3(1.05, 1.95, 1.6), -m.global_basis.z * 11.0)
 	for k in 30:
 		await get_tree().process_frame
-		if m._golpes.size() > 0 and absf(m._fuerzas[0]) > 0.9 and m._golpes[0].x > 0.9 and m._golpes[0].w > 0.045:
+		if m._golpes.size() > 0 and m._fuerzas[0] > 0.9 and m._golpes[0].x > 0.7 and m._golpes[0].w > 0.045:
 			break
 	await _foto("03_impacto")
 	# diez segundos con el dedo puesto
@@ -108,6 +113,10 @@ func _corre() -> void:
 	_comprueba("ataques parados: %d" % m.paradas, m.paradas >= 4)
 	_comprueba("detras no pierde vida (%.1f -> %.1f)" % [vida0, j.vida], j.vida >= vida0)
 	# lo peor: empujones que en un solo paso saltan mas que el grosor, desde fuera y desde dentro
+	m._vistos.erase(peg)
+	_antes.erase(peg)
+	peg.global_position = m.global_transform * Vector3(0.0, 0.0, 0.9)
+	await get_tree().process_frame
 	for k in 12:
 		peg.empuje = -m.global_basis.z.rotated(Vector3.UP, 0.05 * (k - 6)) * 48.0
 		for q in 6:
@@ -117,7 +126,7 @@ func _corre() -> void:
 	_comprueba("doce empujones de 48 m/s desde fuera: %d cruces" % _cruces, _cruces == 0 and f1[0] > 0.0)
 	m._vistos.erase(peg)
 	_antes.erase(peg)
-	peg.global_position = m.global_transform * Vector3(1.2, 0.0, -0.9)
+	peg.global_position = m.global_transform * Vector3(1.0, 0.0, -0.9)
 	await get_tree().process_frame
 	for k in 12:
 		peg.empuje = m.global_basis.z.rotated(Vector3.UP, 0.05 * (k - 6)) * 48.0
@@ -131,9 +140,9 @@ func _corre() -> void:
 	# bolas a tres velocidades, por los dos lados
 	var p0 := m.paradas
 	var echadas := 0
-	for v in [11.0, 40.0, 120.0]:
-		for lado in [1.0, -1.0]:
-			for x in [-1.6, 0.9, 1.9]:
+	for v: float in [11.0, 40.0, 120.0]:
+		for lado: float in [1.0, -1.0]:
+			for x: float in [-1.5, 0.9, 1.5]:
 				_bola(lan if lado > 0.0 else peg, m.global_transform * Vector3(x, 1.3, 1.6 * lado - 0.25), -m.global_basis.z * v * lado)
 				echadas += 1
 	for k in 30:
@@ -187,7 +196,7 @@ func _corre() -> void:
 	_comprueba("y el roto desaparece", get_tree().get_nodes_in_group(Barrera.GRUPO).is_empty())
 	# otro, con el pegador justo donde nace
 	frente = Vector3(sin(j.rumbo), 0.0, cos(j.rumbo))
-	peg.global_position = j.global_position + frente * 1.72
+	peg.global_position = j.global_position + frente * (Muro.LEJOS + 0.02)
 	_toca(1, boton, true)
 	await _espera(2)
 	m = _muro()

@@ -298,16 +298,17 @@ func _icono(id: String, c: Vector2, r: float, col: Color) -> void:
 			draw_arc(c + Vector2(0.0, r * 0.60), r * 1.02, PI, TAU, 36, col, g, true)
 			draw_line(c + Vector2(-r * 1.12, r * 0.62), c + Vector2(r * 1.12, r * 0.62), col, g, true)
 		"muro", "ariete":
-			var x0 := -0.55 if id == "muro" else -0.05
-			var q := Rect2(c + Vector2(r * x0, -r * 0.75), Vector2(r * (1.1 if id == "muro" else 0.75), r * 1.5))
-			draw_rect(q, col, false, g)
-			for i in [1, 2]:
-				draw_line(q.position + Vector2(0.0, q.size.y * i / 3.0), q.position + Vector2(q.size.x, q.size.y * i / 3.0), col, g * 0.7)
-			draw_line(q.position + Vector2(q.size.x * 0.5, 0.0), q.position + Vector2(q.size.x * 0.5, q.size.y / 3.0), col, g * 0.7)
-			draw_line(q.position + Vector2(q.size.x * 0.5, q.size.y * 2.0 / 3.0), q.position + Vector2(q.size.x * 0.5, q.size.y), col, g * 0.7)
+			var talla := r * (1.36 if id == "muro" else 1.10)
+			_losa(Rect2(c + Vector2(-talla * 0.5 if id == "muro" else -r * 0.24, -talla * 0.5), Vector2.ONE * talla), col, g)
 			if id == "ariete":
 				for i in 3:
-					draw_line(c + Vector2(-r * (0.95 - 0.12 * (i % 2)), r * (-0.42 + 0.42 * i)), c + Vector2(-r * 0.28, r * (-0.42 + 0.42 * i)), col, g, true)
+					draw_line(c + Vector2(-r * (0.98 - 0.14 * (i % 2)), r * (-0.36 + 0.36 * i)), c + Vector2(-r * 0.40, r * (-0.36 + 0.36 * i)), col, g, true)
+		"tenaza":
+			_persona(c + Vector2(0.0, r * 0.52), r * 0.92, col)
+			for i: float in [-1.0, 1.0]:
+				draw_rect(Rect2(c + Vector2(r * (0.86 * i - 0.10), -r * 0.62), Vector2(r * 0.20, r * 1.24)), col)
+				var p := c + Vector2(r * 0.34 * i, 0.0)
+				draw_colored_polygon(PackedVector2Array([p, p + Vector2(r * 0.30 * i, -r * 0.20), p + Vector2(r * 0.30 * i, r * 0.20)]), col)
 		"prensa":
 			_persona(c + Vector2(0.0, r * 0.38), r * 0.55, col)
 			draw_arc(c, r * 0.62, 0.0, TAU, 36, col, g * 0.8, true)
@@ -319,6 +320,13 @@ func _icono(id: String, c: Vector2, r: float, col: Color) -> void:
 			var letra := get_theme_default_font()
 			var w := letra.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(r * 1.7)).x
 			draw_string(letra, c + Vector2(-w * 0.5, r * 0.62), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(r * 1.7), col)
+
+
+## Cuadrado de vidrio con su reflejo
+func _losa(q: Rect2, col: Color, g: float) -> void:
+	draw_rect(q, col, false, g)
+	for i: float in [0.42, 0.62]:
+		draw_line(q.position + Vector2(q.size.x * 0.18, q.size.y * (i + 0.18)), q.position + Vector2(q.size.x * (i + 0.18), q.size.y * 0.18), col, g * 0.7, true)
 
 
 func _persona(pie: Vector2, h: float, col: Color) -> void:
