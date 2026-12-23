@@ -38,7 +38,8 @@ void vertex() {
 	vec3 p = a;
 	if (parte < 0.5) {
 		float s = UV.x;
-		float perfil = s < 0.07 ? sqrt(max(s, 0.0) / 0.07) : mix(1.0, 0.40, (s - 0.07) / 0.93);
+		// empieza estrecha y engorda hasta un tercio del camino: de espaldas, lo cercano se ve enorme y taparia al rival
+		float perfil = s < 0.07 ? 0.52 * sqrt(max(s, 0.0) / 0.07) : (s < 0.30 ? mix(0.52, 1.0, (s - 0.07) / 0.23) : mix(1.0, 0.55, (s - 0.30) / 0.70));
 		perfil *= 1.0 - smoothstep(0.90, 1.0, s) ;
 		vec3 q = a + ab * mix(cola * sale, sale, s);
 		float lejos = distance(CAMERA_POSITION_WORLD, q);
