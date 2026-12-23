@@ -26,6 +26,7 @@ var _lado := 0.0
 var _sacude := 0.0
 var _sacude_dura := 0.3
 var _reloj := 0.0
+var _tope := 99.0           ## metros que dejan las paredes de la villa
 
 
 func _ready() -> void:
@@ -96,9 +97,23 @@ func _actualiza(dt: float) -> void:
 	var foco := _foco + giro.x * _lado * (0.35 if pantalla.x < pantalla.y else 1.0)   # en vertical sacaria al blanco de la pantalla
 	var pos := foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
+	if Escenario.actual:
+		pos = _sin_paredes(foco, pos, dt)
 	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(foco + Vector3.UP * 0.05)
 	lente.fov = (CAMPO_ALTO if pantalla.x < pantalla.y else CAMPO) + _extra * 5.0
 	_reloj += dt
 	_sacude *= exp(-dt * 4.0 / _sacude_dura)
 	lente.h_offset = sin(_reloj * 83.0) * _sacude
 	lente.v_offset = sin(_reloj * 67.0 + 1.3) * _sacude
+
+
+## No atraviesa las paredes: se acerca en cuanto estorban y vuelve despacio
+func _sin_paredes(foco: Vector3, pos: Vector3, dt: float) -> Vector3:
+	var e := Escenario.actual
+	var pecho := objetivo.global_position + Vector3.UP * ALTURA
+	if e.tapa(pecho, foco, Escenario.OJO):   # al apartarse a un lado, o al ir muy deprisa, el foco se mete en la casa
+		var c := e.corta(pecho, foco, Escenario.OJO)
+		foco = c["punto"] + c["normal"] * (Escenario.OJO + 0.01)
+	var v := e.vista(foco, pos)
+	_tope = minf(v.x, lerpf(_tope, v.y, 1.0 - exp(-(14.0 if v.y < _tope else 3.5) * dt)) if dt > 0.0 else v.x)
+	return foco + (pos - foco).normalized() * _tope

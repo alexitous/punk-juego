@@ -16,6 +16,7 @@ const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
 
 var quien: Jugador
+var prepara := Callable()  ## (fruta) -> true si ya se puede comer; si no, quien la puso la prepara y se la da
 
 var _dedos := {}          ## dedo -> hueco
 var _antes := {}          ## dedo -> ultima posicion
@@ -143,10 +144,16 @@ func _otra_fruta() -> void:
 
 
 func _come(id: String) -> void:
-	if id != _rep().id_fruta and quien.come(id):
-		_salto = 1.0
-		_aviso = "Fruta %s" % _rep().nombre_fruta
-		_aviso_t = 1.6
+	if id == _rep().id_fruta or (prepara.is_valid() and not prepara.call(id)):
+		return
+	if quien.come(id):
+		avisa("Fruta %s" % _rep().nombre_fruta)
+
+
+func avisa(que: String) -> void:
+	_salto = 1.0
+	_aviso = que
+	_aviso_t = 1.6
 
 
 func _elige(m: Repertorio.Modo) -> void:

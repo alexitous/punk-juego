@@ -1,0 +1,53 @@
+extends "res://pruebas/base_prueba.gd"
+## Con muchas frutas no se preparan todas: solo las de la partida. Las demas se preparan cuando el jugador las elige.
+
+
+func _corre() -> void:
+	var j: Jugador = juego.jugador
+	var b: Botonera = juego.botonera
+	b.prepara = juego._se_puede_comer   # en las pruebas no la pone el juego
+	await _espera(10)
+	juego._salen_los_bots()
+	for k in 900:
+		if juego.bots.size() == 3:
+			break
+		await _espera(1)
+	_comprueba("salen tres bots con %d frutas preparadas: %s" % [juego._tibias.size(), juego._tibias.keys()], juego.bots.size() == 3 and juego._tibias.size() == juego.MESA)
+	var fuera := 0
+	for k in 300:
+		juego.bots[k % 3]._vuelve()
+		if juego.bots[k % 3].repertorio.id_fruta not in juego._tibias:
+			fuera += 1
+	_comprueba("300 vueltas de los bots, todas con frutas de la partida (%d fuera)" % fuera, fuera == 0)
+	for q: Bot in juego.bots:
+		q.global_position = Vector3(0, 0, 60)
+	var sin: Array = Frutas.TODAS.filter(func(f: String) -> bool: return f not in juego._tibias)
+	var con: String = juego._tibias.keys().filter(func(f: String) -> bool: return f != j.repertorio.id_fruta)[0]
+	b._come(con)
+	_comprueba("una preparada se come al momento (%s)" % con, j.repertorio.id_fruta == con)
+	b._come(sin[0])
+	_comprueba("una sin preparar avisa y deja jugar con la de antes", j.repertorio.id_fruta == con and b._aviso.begins_with("Preparando"))
+	var tarda := 0
+	while j.repertorio.id_fruta != sin[0] and tarda < 200:
+		tarda += 1
+		await _espera(1)
+	_comprueba("y se la come en %d cuadros (%s)" % [tarda, sin[0]], j.repertorio.id_fruta == sin[0] and tarda < 40)
+	b._come(sin[1])
+	await _espera(3)
+	b._come(sin[2])
+	for k in 200:
+		if j.repertorio.id_fruta == sin[2]:
+			break
+		await _espera(1)
+	await _espera(60)
+	_comprueba("si cambia de idea a medias, gana la ultima (%s)" % j.repertorio.id_fruta, j.repertorio.id_fruta == sin[2])
+	await _come("panal")
+	j.repertorio.cambia(Repertorio.Modo.FRUTA)
+	b._pulsa(0)
+	await _espera(5)
+	b._come(sin[3])
+	await _espera(60)
+	var espera := j.repertorio.id_fruta == "panal" and j.repertorio.en_marcha() != null
+	b._suelta(0)
+	await _espera(60)
+	_comprueba("en medio de una habilidad espera a que acabe (%s)" % j.repertorio.id_fruta, espera and j.repertorio.id_fruta == sin[3])

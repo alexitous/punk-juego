@@ -1,6 +1,6 @@
 # Punk
 
-Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: un plano vacío, joystick en pantalla,
+Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: una villa por la que pelear, joystick en pantalla,
 cámara libre, siete frutas con cinco habilidades cada una y tres bots que pelean contra todos.
 
 **Jugar en el navegador:** <https://alexitous.github.io/punk-juego/>
@@ -20,9 +20,21 @@ cámara libre, siete frutas con cinco habilidades cada una y tres bots que pelea
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
 
+## La villa
+Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es plano y está en y = 0.
+- **Plaza** empedrada en el origen (31 x 32 m), **calle** hacia -z (11 m de ancho y 35 de largo), **arboleda** hacia +z (unos 35 x 35 m) y dos **callejones** de 4 m: el oeste une el fondo de la calle con la plaza y el este, la plaza con la arboleda. No hay fondos de saco.
+- `guiones/escenario/escenario.gd`: monta la malla, el suelo, el cielo y las pompas, y responde por las paredes. Se pide con `Escenario.actual`, que es `null` en el plano vacío:
+  - `corta(a, b, radio)`: primer punto en que un ataque toca una pared, con el mismo formato que `Barrera.corta`. `tapa(a, b)`: si hay pared en medio.
+  - `libre(p, radio)`, `sitio_libre(p, radio)` y `camino(desde, hasta)`, que devuelve el punto hacia el que andar en línea recta (la siguiente esquina).
+  - Quien acaba dentro de una casa sale solo al sitio libre más cercano.
+- `escenario/`: malla, texturas y mapas de luz. `sombreadores/villa*.gdshader`: casas, suelo, cielo y pompas. `villa_datos.gd` (choques) y `villa_vistas.gd` (qué trozos se ven desde cada casilla) los escribe el generador: no se tocan a mano.
+- Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita la villa y deja los bots.
+- `pruebas/corre.sh villa`: paredes, cámara, caminos, 100 s de pelea y lo que cuesta dibujarla (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes). `pruebas/corre.sh villa_fotos`: cámaras fijas.
+
 ## Bots
 Tres rivales con una fruta al azar cada uno. Pelean entre ellos y contra el jugador, y al morir vuelven a los 3 s, en otro sitio y con otra fruta. Encima llevan su nombre.
 - `guiones/bots/bot.gd`: hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira.
+- Rodean las paredes, no atacan a través de ellas y aparecen siempre en sitio libre.
 - `guiones/bots/tacticas.gd`: a qué distancia y cómo usa cada habilidad. Una habilidad nueva necesita ahí su línea.
 - En la web, `?bots=1` (de 0 a 6) cambia cuántos salen y `?entrena=1` pone los dos muñecos de entrenamiento, que son los que usan las pruebas.
 - Antes de que salgan se preparan las siete frutas, para que no haya tirones en plena pelea.
@@ -57,7 +69,7 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
 
 ## Archivos
-- `guiones/principal.gd`: monta la escena (suelo, luz, jugador, controles).
+- `guiones/principal.gd`: monta la escena (villa o plano, luz, jugador, controles).
 - `guiones/jugador.gd`: movimiento y mezcla de animaciones.
 - `guiones/camara_tercera.gd`, `guiones/entrada_tactil.gd`: cámara y joystick.
 - `guiones/aspecto.gd` y `sombreadores/`: sombreado de dibujo y contorno de tinta.

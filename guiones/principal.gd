@@ -11,9 +11,13 @@ var seleccion := Seleccion.new()
 var choque := Choque.new()
 var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas y con ?entrena=1
 var bots: Array[Bot] = []
+var ambiente := Environment.new()
+var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var _empezado := false    ## el jugador ya ha tocado algo
 
 const BOTS := 3
+const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los bots.
+                           ## Con todas, la espera de la carga creceria con cada fruta nueva
 
 var _plano: MeshInstance3D
 var _fps := Label.new()
@@ -23,6 +27,8 @@ var _tibias := {}         ## frutas cuyos sombreadores ya estan compilados
 ## Materiales de todos los efectos. Hay que conservarlos: si nadie usa un sombreador, Godot lo suelta y la siguiente vez
 ## que se lanza la habilidad lo compila de nuevo, con un tiron cada vez
 var _guardados := {}
+var _en_camino := ""      ## fruta sin preparar que ha pedido el jugador y se esta preparando
+var _quiere := ""         ## la ultima que ha pedido
 
 
 func _ready() -> void:
@@ -31,6 +37,8 @@ func _ready() -> void:
 	add_child(calidad)
 	_mundo()
 	_suelo()
+	if not _entrena() and _pedido("plano") != "1":
+		pon_villa()
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	capa.add_child(marcador)
@@ -63,6 +71,8 @@ func _ready() -> void:
 	add_child(seleccion)
 	entrada.toque.connect(seleccion.toca)
 	var munecos := _entrena()
+	if not munecos:
+		botonera.prepara = _se_puede_comer
 	if munecos:
 		_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
 		_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
@@ -105,18 +115,64 @@ func _salen_los_bots() -> void:
 	aviso.add_theme_color_override("font_outline_color", Color(1.0, 1.0, 0.96))
 	aviso.add_theme_constant_override("outline_size", 10)
 	marcador.add_sibling(aviso)
+	var mesa := _mesa()
 	var hechas := 0
-	for id: String in Frutas.TODAS:
+	for id: String in mesa:
 		hechas += 1
-		aviso.text = "Preparando las frutas: %d de %d" % [hechas, Frutas.TODAS.size()]
+		aviso.text = "Preparando las frutas: %d de %d" % [hechas, mesa.size()]
 		await get_tree().process_frame
 		_calienta(id, Frutas.tecnicas(id))
 		for k in 6:
 			await get_tree().process_frame
 	aviso.queue_free()
+	Bot.mesa = mesa
 	var cuantos := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else BOTS
 	for i in cuantos:
 		_bot("", _salida(i, cuantos)).pelea = _empezado
+
+
+## La del jugador y, al azar, las que caben. En la web, ?frutas=idolo,azar pone esas
+func _mesa() -> Array:
+	var suya := jugador.repertorio.id_fruta
+	var pedidas := Array(_pedido("frutas").split(",", false)).filter(func(f: String) -> bool: return f in Frutas.TODAS and f != suya)
+	var otras := Frutas.TODAS.filter(func(f: String) -> bool: return f != suya)
+	otras.shuffle()
+	return [suya] + (pedidas if pedidas else otras.slice(0, MESA - 1))
+
+
+## El jugador ha elegido una fruta. true: ya se puede comer. Si no, la prepara habilidad por habilidad, con aviso, mientras sigue jugando
+## con la que tiene, y se la da al acabar
+func _se_puede_comer(id: String) -> bool:
+	if _en_camino == "" and id in _tibias:
+		return true
+	_quiere = id
+	if _en_camino == "":
+		_trae(id)
+	return false
+
+
+func _trae(id: String) -> void:
+	_en_camino = id
+	var nombre: String = Frutas.FICHAS[id][0]
+	var tecnicas := Frutas.tecnicas(id)
+	if id not in _tibias:
+		for i in tecnicas.size():
+			botonera.avisa("Preparando %s: %d de %d" % [nombre, i + 1, tecnicas.size()])
+			for k in 2:   # que se vea el aviso antes del paron
+				await get_tree().process_frame
+			tecnicas[i].muestra(_caja_tibia())
+		for k in 5:
+			await get_tree().process_frame
+		_tibias[id] = true
+	_en_camino = ""
+	if _quiere != id:
+		_trae(_quiere)
+		return
+	for k in 600:   # si esta en medio de una habilidad, en cuanto acabe
+		if jugador.come(id):
+			botonera.avisa("Fruta %s" % nombre)
+			return
+		await get_tree().process_frame
 
 
 ## Repartidos por lo que abarca la pantalla, que en vertical es poco: que se vean todos desde el principio
@@ -133,8 +189,8 @@ func _bot(fruta := "", donde := Vector3.ZERO) -> Bot:
 	b.humano = jugador
 	b.marcador = marcador
 	b.bando = 10 + bots.size()
-	var libres := Frutas.TODAS.filter(func(f: String) -> bool: return bots.all(func(q: Bot) -> bool: return q.repertorio.id_fruta != f))
-	b.primera = fruta if fruta != "" else (libres if libres else Frutas.TODAS).pick_random()
+	var libres := Bot.frutas().filter(func(f: String) -> bool: return bots.all(func(q: Bot) -> bool: return q.repertorio.id_fruta != f))
+	b.primera = fruta if fruta != "" else (libres if libres else Bot.frutas()).pick_random()
 	b.position = donde
 	add_child(b)
 	b.reset_physics_interpolation()
@@ -159,7 +215,7 @@ func _mundo() -> void:
 	mat.shader = load("res://sombreadores/cielo.gdshader")
 	cielo.sky_material = mat
 	cielo.radiance_size = Sky.RADIANCE_SIZE_32
-	var e := Environment.new()
+	var e := ambiente
 	e.background_mode = Environment.BG_SKY
 	e.sky = cielo
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
@@ -198,6 +254,14 @@ func _suelo() -> void:
 	forma.shape = WorldBoundaryShape3D.new()
 	cuerpo.add_child(forma)
 	add_child(cuerpo)
+
+
+## Cambia el plano vacio por la villa
+func pon_villa() -> void:
+	escenario = Escenario.new()
+	add_child(escenario)
+	ambiente.sky.sky_material = Escenario.cielo()
+	_plano.visible = false
 
 
 func _textos(capa: CanvasLayer) -> void:
@@ -245,6 +309,8 @@ func _precalienta() -> void:
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
 	Choque.muestra(caja)
+	if escenario:
+		escenario.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:
