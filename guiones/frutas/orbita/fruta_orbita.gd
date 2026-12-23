@@ -11,6 +11,8 @@ const ATAQUES := {
 	"satelite": [-1, 2, 5.0, 4.5, 0.9],
 	"anillo": [0, 40, 3.7, 3.2, 0.5],
 	"honda": [0, 2, 5.0, 2.5, 0.6],
+	"ingravidez": [1, 2, 5.0, 5.0, 0.6],
+	"colapso": [2, 80, 5.0, 5.0, 0.6],
 }
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
@@ -18,6 +20,8 @@ const PLAN := {
 	"satelite": {"desde": 0.0, "hasta": 9.0, "como": Tacticas.SERIE, "toques": 4, "ritmo": 0.34, "peso": 1.5},
 	"anillo": {"hasta": 5.0, "como": Tacticas.MANTEN, "dura": Vector2(1.2, 2.4), "hace": "defiende"},
 	"honda": {"desde": 1.0, "hasta": 7.6, "atrapa": true, "mueve": "quieto"},
+	"ingravidez": {"desde": 2.5, "hasta": 12.0, "como": Tacticas.APUNTA, "dura": Vector2(0.4, 0.7), "atrapa": true},
+	"colapso": {"desde": 3.0, "hasta": 11.5, "peso": 1.1},
 }
 
 
@@ -26,6 +30,6 @@ static func tecnicas() -> Array[Tecnica]:
 		TecnicaSatelite.new(),
 		TecnicaAnillo.new(),
 		TecnicaHonda.new(),
-		Tecnica.new("ingravidez", "Ingravidez", false),
-		Tecnica.new("colapso", "Colapso", false),
+		TecnicaIngravidez.new(),
+		TecnicaColapso.new(),
 	]
