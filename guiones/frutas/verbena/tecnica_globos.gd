@@ -63,6 +63,15 @@ func suelta(_q: Luchador) -> void:
 		_deja_los_globos(false)
 
 
+## Su postura. Un rival puede haberle puesto otra encima (el gorro y el baile del confeti) y esa se borra sola al acabar
+func _postura(cual: int, entra: float) -> void:
+	if not is_instance_valid(_cuerpo) or _cuerpo.is_queued_for_deletion():
+		_cuerpo = VerbenaCuerpo.de(_quien)
+		if is_instance_valid(racimo):
+			racimo.cuerpo = _cuerpo
+	_cuerpo.pon(cual, INF, entra)
+
+
 func _pasa(f: Fase) -> void:
 	_fase = f
 	_t = 0.0
@@ -91,10 +100,11 @@ func _deja_los_globos(sin: bool) -> void:
 		racimo.suelta()
 	racimo = null
 	if sin:
-		_cuerpo.pon(VerbenaCuerpo.SUSTO, INF, 0.05)
+		_postura(VerbenaCuerpo.SUSTO, 0.05)
 		_pasa(Fase.SUSPENSO)
 	else:
-		_cuerpo.quita(VerbenaCuerpo.CUELGA, 0.12)
+		if is_instance_valid(_cuerpo):
+			_cuerpo.quita(VerbenaCuerpo.CUELGA, 0.12)
 		_quien.en_aire(true, "agacha")
 		_pasa(Fase.CAE)
 
@@ -113,6 +123,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 				_vy = 3.4   # el primer tiron, de golpe
 		Fase.SUBE:
 			_arriba += dt
+			if not is_instance_valid(_cuerpo) or _cuerpo.postura != VerbenaCuerpo.CUELGA:
+				_postura(VerbenaCuerpo.CUELGA, 0.12)
 			if _arriba > MAXIMO:
 				_solos -= dt
 				if _solos <= 0.0:
@@ -121,7 +133,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		Fase.SUSPENSO:
 			if _t >= SUSPENSO or j.is_on_floor():
 				_pasa(Fase.CAE)
-				_cuerpo.pon(VerbenaCuerpo.SENTADO, INF, 0.08)
+				_postura(VerbenaCuerpo.SENTADO, 0.08)
 		Fase.CAE:
 			if (j.is_on_floor() and _t > 0.03) or _t > 2.5:
 				_aterriza(j)
@@ -134,7 +146,7 @@ func _aterriza(j: Jugador) -> void:
 	var debajo := _plancha(j) if _alto > 1.2 else false
 	_pasa(Fase.CULO)
 	if _sentado:
-		_cuerpo.pon(VerbenaCuerpo.SENTADO, INF, 0.05)
+		_postura(VerbenaCuerpo.SENTADO, 0.05)
 		_cuerpo._t = 0.0   # rebota
 		j.aturde((CULO * (0.4 if debajo else 1.0)) / j.aguante)
 		j.camara.sacude(0.07, 0.3)

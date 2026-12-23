@@ -71,5 +71,8 @@ void fragment() {
 	float d = dot(normalize(NORMAL), normalize(hacia_luz));
 	vec3 c = mix(base * color_sombra, base, smoothstep(0.02, 0.08, d));
 	c = mix(c, min(c * 1.12 + 0.06, vec3(1.0)), smoothstep(0.66, 0.71, d));
+	if (UV2.x > 0.5 && UV2.x < 1.5) {
+		c = base;   // el fleco es papel plano: sin sombra
+	}
 	ALBEDO = COLOR.a < 0.5 ? tinta : c;
 }

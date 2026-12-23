@@ -125,12 +125,13 @@ func _physics_process(dt: float) -> void:
 		if _fin >= SE_VA:
 			queue_free()
 		return
+	if _edad >= DURA or not is_instance_valid(quien):
+		se_la_llevan()
+		return
 	_mira -= dt
 	if _mira <= 0.0 and _edad > 0.2:
 		_mira = 0.25
 		_llama()
-	if _edad >= DURA or not is_instance_valid(quien):
-		se_la_llevan()
 
 
 func _estalla() -> void:

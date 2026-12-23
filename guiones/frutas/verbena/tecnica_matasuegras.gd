@@ -121,7 +121,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 			_guarda()
 		return
 	_t += dt
-	_cuerpo.sopla = -smoothstep(0.0, COGE, _t) if _t < COGE else 1.0 - smoothstep(COGE + SALE + AGUANTA, COGE + SALE + AGUANTA + VUELVE, _t)
+	if is_instance_valid(_cuerpo):
+		_cuerpo.sopla = -smoothstep(0.0, COGE, _t) if _t < COGE else 1.0 - smoothstep(COGE + SALE + AGUANTA, COGE + SALE + AGUANTA + VUELVE, _t)
 	if _t >= COGE and _t < COGE + SALE + AGUANTA:
 		_llega(j, _fuera(_t))
 	if _otro and _t >= ENCADENA:
@@ -177,7 +178,7 @@ func _coloca() -> void:
 		t.fuera = f
 		t.tiembla = 1.0 if saca > 0.9 else 0.3
 		var coge := clampf(-_cuerpo.sopla, 0.0, 1.0)
-		var b := Basis(Vector3.UP, _quien.get_global_transform_interpolated().basis.get_euler().y + (_angulo(i) if saca > 0.0 or i > 0 else 0.0)) * Basis(Vector3.RIGHT, 0.06 - 0.12 * coge)
+		var b := Basis(Vector3.UP, _quien.get_global_transform_interpolated().basis.get_euler().y + (_angulo(i) if saca > 0.0 or i > 0 else 0.0)) * Basis(Vector3.RIGHT, -0.08 - 0.10 * coge)
 		t.global_transform = Transform3D(b * Basis.from_scale(Vector3.ONE * maxf(0.01, crece * (1.0 + 0.10 * coge))), _cuerpo.boca + b.z * lerpf(0.17, 0.10, clampf(saca * 3.0, 0.0, 1.0)))
 
 

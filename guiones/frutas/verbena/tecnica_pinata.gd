@@ -80,8 +80,6 @@ func icono(l: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	for q in VerbenaPiezas.estrella(7, 0.88, 0.40, -PI / 2.0):
 		p.append(o + q * r)
 	l.draw_colored_polygon(p, col)
-	for i in 3:   # flecos de los picos de abajo
-		var a := PI / 2.0 + TAU / 7.0 * (i - 1.0) if i != 1 else PI / 2.0
-		var q := o + Vector2.from_angle(a + (0.0 if i != 1 else 0.0)) * r * (0.95 if i != 1 else 0.50)
-		l.draw_line(q, q + Vector2(0.0, r * 0.26), col, r * 0.08, true)
+	l.draw_circle(o, r * 0.20, Color(0.78, 0.16, 0.42) if col.get_luminance() > 0.5 else Color(1.0, 0.82, 0.25))
+	l.draw_circle(o, r * 0.10, col)
 	return true

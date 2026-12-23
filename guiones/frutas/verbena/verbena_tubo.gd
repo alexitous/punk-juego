@@ -74,13 +74,13 @@ static func malla() -> ArrayMesh:
 				l = Vector3(0.0, l.x, l.z)
 			var largo := 0.40 if i % 2 == 0 else 0.29
 			var tono: Color = VerbenaPiezas.TRES[(i + plano) % 3]
-			var fuera := [-l * 0.030, l * 0.030, d * largo * 0.86 + l * 0.075, d * largo, d * largo * 0.86 - l * 0.075]
+			var fuera := [-l * 0.030, l * 0.030, d * largo * 0.84 + l * 0.085, d * largo, d * largo * 0.84 - l * 0.085]
 			var medio := d * largo * 0.55
 			var fila := v.size()
 			for k in 10:
 				var q: Vector3 = fuera[k % 5]
 				if k >= 5:
-					q = medio + (q - medio) * 0.72
+					q = medio + (q - medio) * 0.80
 				v.append(q)
 				n.append(Vector3(0.0, 0.7, 0.7))
 				c.append(Color(tono, 1.0) if k >= 5 else Color(0.05, 0.04, 0.047, 1.0))
