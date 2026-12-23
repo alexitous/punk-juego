@@ -17,6 +17,7 @@ const QUEDA := 0.80          ## clavado en el suelo con la cara a la vista
 const HUNDE := 0.22
 const HINCADO := 0.42        ## altura del centro cuando esta clavado
 const ALTO := 2.85           ## a que altura se para: por encima de la barra de vida
+const LADEADO := Vector2(1.35, 1.85)   ## o, si ahi no cabe en la pantalla, cuanto hacia la izquierda y a que altura
 
 enum { RUEDA, SUBE, PARADO, BAJA, BOTA, CLAVADO }
 
@@ -32,6 +33,7 @@ var _desde := Vector3.ZERO   ## de donde sale cada salto
 var _giro := Quaternion.IDENTITY
 var _base := Basis()         ## como salio de la mano
 var _victima: Luchador
+var _parada := Vector2(0.0, ALTO)   ## donde se para: metros hacia la izquierda de la pantalla, y altura
 var _pieza: MultiMeshInstance3D
 
 
@@ -134,6 +136,7 @@ func _bota(e: Luchador, donde: Vector3) -> void:
 	_desde = position
 	_suelo = donde
 	_giro = transform.basis.get_rotation_quaternion()
+	_parada = _cabe()
 	Efectos.chispas(get_parent(), position + dir * 0.3, -dir + Vector3.UP, AzarPiezas.ORO, 7)
 	if e != null:
 		e.empuje += dir * 1.6 * e.aplomo
@@ -154,6 +157,24 @@ func _al_ojo(cuanto: float) -> Vector3:
 	return (d.normalized() + Vector3.UP * cuanto).normalized()
 
 
+## Se para sobre la barra de vida de la victima; si ahi se saldria por arriba (le cae a quien mira, que esta pegado a su camara), a un
+## lado y a la altura de su cabeza. Se decide una vez, al rebotar
+func _cabe() -> Vector2:
+	var c := get_viewport().get_camera_3d()
+	var p := _meta() + Vector3.UP * (ALTO + AzarPiezas.LADO_DADO * 0.75) + _al_ojo(0.0) * 0.35
+	if c == null or c.is_position_behind(p) or c.unproject_position(p).y > 0.0:
+		return Vector2(0.0, ALTO)
+	var lejos := Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length()
+	var v := get_viewport().get_visible_rect().size
+	return Vector2(clampf(tan(deg_to_rad(c.fov * 0.5)) * v.x / v.y * lejos - AzarPiezas.LADO_DADO * 0.7, 0.0, LADEADO.x), LADEADO.y)
+
+
+func _arriba(abajo: Vector3) -> Vector3:
+	var o := AzarPiezas.ojo(self) - abajo
+	o = Vector3(o.x, 0.0, o.z).normalized()
+	return abajo + Vector3.UP * _parada.y + o * 0.35 + o.cross(Vector3.UP) * _parada.x
+
+
 func _cara_a(hacia: Vector3) -> Basis:
 	var b := AzarPiezas.cara(salio)
 	return AzarPiezas.vuelve(b.z, b.y, hacia)
@@ -161,7 +182,7 @@ func _cara_a(hacia: Vector3) -> Basis:
 
 func _sube() -> void:
 	var k := minf(_t / SALTA, 1.0)
-	var arriba := _meta() + Vector3.UP * ALTO + _al_ojo(0.0) * 0.35
+	var arriba := _arriba(_meta())
 	var u := 1.0 - (1.0 - k) * (1.0 - k)
 	position = _desde.lerp(arriba, u)
 	# da dos vueltas de mas y llega derecho
@@ -174,7 +195,7 @@ func _sube() -> void:
 
 func _baja() -> void:
 	var abajo := _meta()
-	var arriba := abajo + Vector3.UP * ALTO + _al_ojo(0.0) * 0.35
+	var arriba := _arriba(abajo)
 	if _hace == PARADO:
 		var h := 1.0 + 0.22 * sin(minf(_t / ENSENA, 1.0) * PI)
 		transform = Transform3D(_cara_a(_al_ojo(0.12)).scaled(Vector3.ONE * h), arriba + Vector3.UP * 0.12 * sin(minf(_t / ENSENA, 1.0) * PI))

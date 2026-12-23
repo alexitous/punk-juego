@@ -99,6 +99,7 @@ func _las_lanza_otro() -> void:
 		t.recarga = 0.0
 		bot.repertorio.lanza(t, bot)
 		var leido := false
+		var fuera := 0.0
 		var vida := j.vida
 		for k in 300:
 			await _espera(1)
@@ -108,12 +109,20 @@ func _las_lanza_otro() -> void:
 				await _foto("bot_%s" % t.id)
 			var d := _uno(AzarDado) as AzarDado
 			if d != null and d._hace == AzarDado.PARADO:
+				if not leido:
+					await _foto("bot_dados_cara")
 				leido = leido or (d.global_basis.orthonormalized() * AzarPiezas.cara(d.salio).z).dot((AzarPiezas.ojo(d) - d.global_position).normalized()) > 0.9
+				var c: Camera3D = juego.camara.lente
+				for q: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
+					var p := c.unproject_position(d.global_position + c.global_basis * Vector3(q.x, q.y, 0.0))
+					fuera = maxf(fuera, maxf(maxf(-p.x, p.x - b.size.x), maxf(-p.y, p.y - b.size.y)))
 			var m := _uno(AzarBote) as AzarBote
 			if m != null and m._parados == 3:
 				leido = leido or m.global_basis.z.dot((AzarPiezas.ojo(m) - m.global_position).normalized()) > 0.9
 			if _restos().is_empty() and not t.activa and k > 60:
 				break
+		if caso[0] == 0:
+			_comprueba("dados de un bot: el dado cabe entero en la pantalla (%.0f fuera)" % fuera, fuera <= 0.0)
 		if caso[0] in [0, 4]:
 			_comprueba("%s de un bot: se lee desde la pantalla del jugador y le quita %.0f" % [t.id, vida - j.vida], leido and is_equal_approx(vida - j.vida, caso[4]))
 		elif caso[4] > 0.0:
