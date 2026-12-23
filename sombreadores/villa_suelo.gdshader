@@ -1,0 +1,36 @@
+shader_type spatial;
+// Suelo de la villa: empedrado y hierba con la sombra de las casas horneada y, encima, la de los personajes en tiempo real.
+render_mode ambient_light_disabled, specular_disabled, fog_disabled;
+
+uniform sampler2D adoquin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hierba : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D luz : filter_linear, repeat_disable;   // r sol, g oclusion, b hierba
+uniform vec4 zona = vec4(-36.0, -64.0, 64.0, 128.0);
+uniform vec3 sombra = vec3(0.76, 0.76, 0.92);
+uniform vec3 hueco = vec3(0.62, 0.62, 0.82);
+uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
+uniform vec3 aire_bosque = vec3(0.90, 0.98, 0.88);
+varying vec2 mundo;
+varying float sol;
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+
+void fragment() {
+	vec3 l = texture(luz, (mundo - zona.xy) / zona.zw).rgb;
+	float verde = smoothstep(0.42, 0.58, l.b);
+	vec3 c = mix(texture(adoquin, mundo / 12.0).rgb, texture(hierba, mundo / 8.0).rgb, verde);
+	c *= mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
+	sol = smoothstep(0.40, 0.60, l.r);
+	float d = length(VERTEX);
+	float n = clamp((d - 24.0) * 0.0062, 0.0, 0.72);
+	// la niebla va aqui: con sombras, el modo Compatibilidad dibuja el suelo en dos pasadas y la sumaria dos veces
+	ALBEDO = c * (1.0 - n);
+	EMISSION = mix(aire_calle, aire_bosque, smoothstep(-20.0, 40.0, mundo.y)) * n;
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	DIFFUSE_LIGHT += mix(sombra, vec3(1.0), min(sol, smoothstep(0.30, 0.70, ATTENUATION))) * LIGHT_COLOR / PI;
+}

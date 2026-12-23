@@ -46,6 +46,14 @@ var _lado := 1.0
 var _cambia_lado := 0.0
 var _memoria: Array[float] = []       ## vida que tenia en los ultimos tres segundos, cada medio
 var _memoria_t := 0.0
+var _a_la_vista := true               ## no hay una pared de la villa entre su presa y el
+var _tapado := 0.0                    ## segundos que lleva sin verla
+var _mira_en := 0.0
+var _esquina := Vector3.ZERO          ## hacia donde andar para rodear lo que la tapa
+var _parado := 0.0                    ## segundos empujando sin avanzar
+var _donde := Vector3.ZERO
+var _suelta_t := 0.0                  ## segundos que le quedan andando hacia `_salida` para soltarse de una esquina
+var _salida := Vector3.ZERO
 
 
 func _init() -> void:
@@ -209,10 +217,16 @@ func _sitio() -> Vector3:
 	var ancho := minf(1.1, humano.camara.medio_ancho() * 1.25) if humano else 1.1
 	var mejor := centro
 	var hueco := -1.0
-	for k in 12:
+	var villa := Escenario.actual
+	for k in (12 if villa == null else 40):
 		# primero, sitios que se ven; si estan ocupados, cualquiera
 		var a := frente + (randf_range(-ancho, ancho) if k < 9 else randf_range(-PI, PI))
 		var p := centro + Vector3(sin(a), 0.0, cos(a)) * randf_range(CERCA.x, CERCA.y)
+		if villa:   # ni dentro de una casa ni, si se puede evitar, al otro lado de una pared
+			if k >= 30:
+				p = villa.sitio_libre(p, radio + 0.3)
+			elif not villa.libre(p, radio + 0.3) or villa.tapa(centro + Vector3.UP, p + Vector3.UP, 0.2):
+				continue
 		var libre := INF
 		for n in get_tree().get_nodes_in_group(GRUPO):
 			if n != self:
@@ -222,6 +236,8 @@ func _sitio() -> Vector3:
 			mejor = p
 		if libre >= SEPARADO:
 			break
+	if villa:
+		mejor = villa.sitio_libre(mejor, radio + 0.1)
 	return Vector3(mejor.x, 0.0, mejor.z)
 
 
@@ -232,6 +248,8 @@ func _physics_process(dt: float) -> void:
 		_caido(dt)
 	elif pelea:
 		_piensa(dt * tempo)
+		if Escenario.actual:
+			_esquiva(dt * tempo)
 	else:
 		entrada.vector = Vector2.ZERO
 	super(dt)
@@ -279,6 +297,7 @@ func _piensa(dt: float) -> void:
 	var lejos := d.length()
 	camara.guinada = atan2(-d.x, -d.z)
 	seleccion.elegido = presa
+	_vigila(dt)
 	_cambia_lado -= dt
 	if _cambia_lado <= 0.0:
 		_cambia_lado = randf_range(0.7, 1.9)
@@ -291,7 +310,7 @@ func _piensa(dt: float) -> void:
 	if _idea == null or _plazo <= 0.0 or _idea.recarga > 0.0:
 		_ten_una_idea(lejos)
 	_anda(lejos)
-	if _pausa <= 0.0 and _idea != null and lejos >= _plan["desde"] and lejos <= _plan["hasta"]:
+	if _pausa <= 0.0 and _idea != null and lejos >= _plan["desde"] and lejos <= _plan["hasta"] and (_a_la_vista or _plan["hace"] != "ataca"):
 		_empieza(lejos)
 
 
@@ -313,6 +332,8 @@ func _elige_presa() -> void:
 			v -= 2.0
 		if e == humano:
 			v += PREFIERE_BOTS
+		if Escenario.actual and Escenario.actual.tapa(pecho(), e.pecho()):
+			v += 5.0
 		for b in get_tree().get_nodes_in_group(GRUPO):
 			if b is Bot and b != self and (b as Bot).presa == e:
 				v += 3.5
@@ -330,6 +351,80 @@ func distrae(senuelo: Luchador, de: Luchador) -> void:
 		_elige_en = 2.0
 
 
+## Mira cada poco si una pared le tapa a su presa y, si es asi, por donde se la rodea. A traves de ella no ataca
+func _vigila(dt: float) -> void:
+	var villa := Escenario.actual
+	if villa == null:
+		return
+	_mira_en -= dt
+	if _mira_en <= 0.0:
+		_mira_en = 0.12
+		_a_la_vista = not villa.tapa(global_position + Vector3.UP * 1.1, presa.global_position + Vector3.UP * 1.1, 0.12)
+		_esquina = villa.camino(global_position, presa.global_position)
+	_tapado = 0.0 if _a_la_vista else _tapado + dt
+	if _tapado > 0.3 and _pulsada and _plan["hace"] == "ataca":   # se le ha metido detras de una esquina: suelta
+		_suelta_boton()
+
+
+## Ultima palabra sobre el joystick: rodea las paredes y no se queda empujando una. El joystick es relativo a la guinada, que apunta
+## a la presa y no se toca: lo que gira es el vector
+func _esquiva(dt: float) -> void:
+	var v := entrada.vector
+	var fuerza := v.length()
+	var villa := Escenario.actual
+	_suelta_t -= dt
+	if _usa != null and _usa.activa and _usa.paso() < 0.1 or not puede_actuar():
+		_parado = 0.0
+		return
+	var hacia := Vector3(v.x, 0.0, v.y).rotated(Vector3.UP, camara.guinada)
+	if _suelta_t > 0.0:
+		hacia = _salida - global_position
+		fuerza = 1.0
+	elif presa != null and not _a_la_vista:
+		hacia = _esquina - global_position
+		fuerza = maxf(fuerza, 1.0)
+	elif presa != null and fuerza > 0.0 and hacia.dot(presa.global_position - global_position) > 0.0:
+		var directo := presa.global_position - global_position
+		if _esquina.distance_to(presa.global_position) > 0.5:   # la ve, pero de frente no cabe: un barril, una farola, una esquina
+			hacia = hacia.rotated(Vector3.UP, directo.signed_angle_to(_esquina - global_position, Vector3.UP))
+	hacia.y = 0.0
+	if fuerza <= 0.0 or hacia.length() < 0.05:
+		_parado = 0.0
+		return
+	hacia = hacia.normalized()
+	var pies := global_position + Vector3.UP * 0.5
+	var c := villa.corta(pies, pies + hacia * 0.9, radio + 0.06)
+	if not c.is_empty():   # resbala por la pared; si le viene de frente, prueba por el otro lado
+		var n: Vector3 = c["normal"]
+		var de_lado := Vector3(-n.z, 0.0, n.x)
+		var s := hacia.dot(de_lado)
+		if absf(s) < 0.35:
+			s = _lado
+		hacia = (de_lado * signf(s) + n * 0.15).normalized()
+		if villa.tapa(pies, pies + hacia * 0.7, radio + 0.04):   # rincon
+			_lado = -_lado
+			hacia = (n - de_lado * signf(s)).normalized()
+	# si aun asi no avanza, sale unos pasos hacia donde haya sitio
+	_parado = _parado + dt if global_position.distance_to(_donde) < 0.25 else 0.0
+	if _parado == 0.0:
+		_donde = global_position
+	elif _parado > 0.8:
+		_parado = 0.0
+		_lado = -_lado
+		var mejor := -1.0
+		for k in 10:
+			var a := randf_range(-PI, PI)
+			var p := global_position + Vector3(sin(a), 0.0, cos(a)) * 2.2
+			if villa.libre(p, radio + 0.15) and not villa.tapa(pies, p + Vector3.UP * 0.5, radio + 0.02):
+				var gusta := 1.0 - 0.02 * p.distance_to(_esquina if presa != null else p)
+				if gusta > mejor:
+					mejor = gusta
+					_salida = p
+		_suelta_t = 0.6 if mejor >= 0.0 else 0.0
+	hacia = hacia.rotated(Vector3.UP, -camara.guinada)
+	entrada.vector = Vector2(hacia.x, hacia.z) * fuerza
+
+
 func _vuelve_a_la_zona() -> void:
 	entrada.vector = Vector2.ZERO
 	if humano == null:
@@ -337,6 +432,8 @@ func _vuelve_a_la_zona() -> void:
 	var d := humano.global_position - global_position
 	d.y = 0.0
 	if d.length() > CERCA.x:
+		if Escenario.actual:
+			d = Escenario.actual.camino(global_position, humano.global_position) - global_position
 		camara.guinada = atan2(-d.x, -d.z)
 		entrada.vector = Vector2(0.0, -0.8)
 

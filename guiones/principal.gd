@@ -10,6 +10,8 @@ var marcador := Marcador.new()
 var seleccion := Seleccion.new()
 var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas y con ?entrena=1
 var bots: Array[Bot] = []
+var ambiente := Environment.new()
+var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var _empezado := false    ## el jugador ya ha tocado algo
 
 const BOTS := 3
@@ -30,6 +32,8 @@ func _ready() -> void:
 	add_child(calidad)
 	_mundo()
 	_suelo()
+	if not _entrena() and _pedido("plano") != "1":
+		pon_villa()
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	capa.add_child(marcador)
@@ -156,7 +160,7 @@ func _mundo() -> void:
 	mat.shader = load("res://sombreadores/cielo.gdshader")
 	cielo.sky_material = mat
 	cielo.radiance_size = Sky.RADIANCE_SIZE_32
-	var e := Environment.new()
+	var e := ambiente
 	e.background_mode = Environment.BG_SKY
 	e.sky = cielo
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
@@ -195,6 +199,14 @@ func _suelo() -> void:
 	forma.shape = WorldBoundaryShape3D.new()
 	cuerpo.add_child(forma)
 	add_child(cuerpo)
+
+
+## Cambia el plano vacio por la villa
+func pon_villa() -> void:
+	escenario = Escenario.new()
+	add_child(escenario)
+	ambiente.sky.sky_material = Escenario.cielo()
+	_plano.visible = false
 
 
 func _textos(capa: CanvasLayer) -> void:
