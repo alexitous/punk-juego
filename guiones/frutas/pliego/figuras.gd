@@ -414,7 +414,7 @@ static func _tigre_cabeza(f: PliegoPapel) -> void:
 	f.marca(corona, sien, ceja, [Vector3(0.80, 0.0, 0.20), Vector3(0.50, 0.0, 0.50), Vector3(0.42, 0.50, 0.08)], PliegoPapel.NOCHE)
 	f.marca(corona, sien, ceja, [Vector3(0.34, 0.0, 0.66), Vector3(0.10, 0.0, 0.90), Vector3(0.12, 0.48, 0.40)], PliegoPapel.NOCHE)
 	f.marca(sien, carrillo, ojo, [Vector3(0.62, 0.38, 0.0), Vector3(0.40, 0.60, 0.0), Vector3(0.20, 0.24, 0.56)], PliegoPapel.NOCHE)
-	f.marca(cogote, carrillo, sien, [Vector3(0.10, 0.30, 0.60), Vector3(0.10, 0.56, 0.34), Vector3(0.70, 0.12, 0.18)], PliegoPapel.NOCHE)
+	f.marca(corona, cogote, sien, [Vector3(0.96, 0.0, 0.04), Vector3(0.70, 0.0, 0.30), Vector3(0.10, 0.84, 0.06)], PliegoPapel.NOCHE)
 	# colmillos de arriba
 	f.cara([Vector3(0.13, 2.10, 2.24), Vector3(0.27, 2.08, 2.14), Vector3(0.20, 1.74, 2.20)], PliegoPapel.CREMA, Vector3(0.5, 0.0, 1.0))
 	f.cara([Vector3(0.27, 2.08, 2.14), Vector3(0.20, 2.09, 2.04), Vector3(0.20, 1.74, 2.20)], PliegoPapel.CREMA, Vector3(1.0, 0.0, -0.2))

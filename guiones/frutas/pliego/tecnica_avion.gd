@@ -4,6 +4,7 @@ extends Tecnica
 
 const CADA := 0.34
 const SALE := 0.09             ## del toque a que lo suelta la mano
+const ABRE := 0.075            ## radianes que sale desviado por cada metro que haya hasta el rival
 const MIRA := 0.42             ## segundos que sigue vuelto hacia el blanco
 
 var aviones: PliegoAviones
@@ -11,6 +12,7 @@ var _t := -1.0
 var _mira := 0.0
 var _otro := false
 var _n := 0
+var _lado := -1.0
 var _angulo := NAN
 var _j: Jugador
 
@@ -76,13 +78,14 @@ func _lanza(j: Jugador) -> void:
 		j.get_parent().add_child(aviones)
 	var b := j.blanco(PliegoAviones.ALCANCE)
 	var d := PliegoPapel.frente(j, PliegoAviones.ALCANCE)
-	# el gesto extiende el brazo izquierdo
-	var mano := j.global_position + Vector3.UP * 1.46 + d * 0.70 + Vector3.UP.cross(d) * 0.18
+	# uno por cada lado, abiertos segun lo lejos que este el rival
+	_lado = -_lado
+	var mano := j.global_position + Vector3.UP * 1.46 + d * 0.65 + Vector3.UP.cross(d) * (0.12 + 0.24 * _lado)
 	var meta := j.global_position + d * PliegoAviones.ALCANCE + Vector3.UP * 1.1
 	if b != null:
 		meta = b.pecho() + PliegoPapel.llano(b.velocity) * mano.distance_to(b.pecho()) / PliegoAviones.RAPIDEZ * 0.7
 	_n += 1
-	aviones.lanza(mano, meta, _n % 3 == 0)
+	aviones.lanza(mano, meta, _n % 3 == 0, _lado * (clampf(mano.distance_to(b.pecho()) * ABRE, 0.05, 0.60) if b != null else 0.10))
 
 
 func deja() -> void:

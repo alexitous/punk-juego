@@ -4,19 +4,20 @@ extends Node3D
 ## Al dar, o al acabarse el vuelo, se arrugan. Todos se dibujan en dos llamadas. El nodo se borra solo cuando no queda ninguno.
 
 const MAXIMO := 8
-const TALLA := 0.82            ## metros de largo
+const TALLA := 1.0             ## metros de largo: con 0,6 no se leia en un movil
 const RAPIDEZ := 14.0
 const ALCANCE := 15.0
 const DANO := 4.0
 const EMPUJE := 1.2
 const GRUESO := 0.20           ## radio con el que toca
 const PLIEGA := 0.16           ## segundos que tarda en ser avion
-const GIRA := 2.6              ## radianes por segundo que puede torcer hacia el rival
+const GIRA := 2.3              ## radianes por segundo que puede torcer hacia el rival
+const SUBE := 0.24             ## sale un poco hacia arriba y luego cae sobre el
 const RIZO := 0.62             ## segundos que dura el rizo
 const ALTO_RIZO := 0.95        ## su radio
 const CADA := 0.36             ## metros entre rayas de la linea de puntos
 const RAYAS := 90
-const SECA := 0.55             ## segundos que dura cada raya
+const SECA := 0.75             ## segundos que dura cada raya
 const COLORES := [PliegoPapel.BERMELLON, PliegoPapel.AZUL, PliegoPapel.ESTRAZA]
 
 
@@ -57,13 +58,14 @@ func _ready() -> void:
 	add_child(_piezas)
 
 
-func lanza(desde: Vector3, hacia: Vector3, rizo: bool) -> void:
+## curva: radianes que sale desviado a un lado; luego tuerce hacia el rival y se le ve ir en arco, sin que lo tape quien lo lanza
+func lanza(desde: Vector3, hacia: Vector3, rizo: bool, curva := 0.0) -> void:
 	if vivos.size() >= MAXIMO:
 		vivos.pop_front()
 	var u := Uno.new()
 	u.p = desde
 	u.antes = desde
-	u.dir = (hacia - desde).normalized()
+	u.dir = ((hacia - desde).normalized() + Vector3.UP * SUBE * minf(1.0, absf(curva) * 4.0)).normalized().rotated(Vector3.UP, curva)
 	u.rizo = 0.20 if rizo else -1.0
 	u.color = COLORES[_lanzados % 3]
 	_lanzados += 1
@@ -137,7 +139,7 @@ func _vuela(u: Uno, dt: float) -> void:
 	if u.raya > CADA and u.t > PLIEGA * 0.7:
 		u.raya = 0.0
 		if _rayas.size() < RAYAS and va.length() > 0.5:
-			_rayas.append([Transform3D(Basis.looking_at(-va.normalized(), Vector3.UP if absf(va.normalized().y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(0.034, 0.034, 0.20)), b - va.normalized() * 0.55), 0.0])
+			_rayas.append([Transform3D(Basis.looking_at(-va.normalized(), Vector3.UP if absf(va.normalized().y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(0.052, 0.052, 0.22)), b - va.normalized() * 0.55), 0.0])
 	if b.y < 0.10 or u.hecho > ALCANCE * 1.5 or u.t > 3.0:
 		u.p.y = maxf(u.p.y, 0.12)
 		_arruga(u, u.dir * 1.5)
@@ -161,7 +163,7 @@ func _busca(u: Uno, dt: float) -> void:
 	var quiere := (mejor.pecho() + Vector3.DOWN * 0.1 - u.p).normalized()
 	var angulo := u.dir.angle_to(quiere)
 	if angulo > 0.002:
-		u.ladea = lerpf(u.ladea, clampf(u.dir.cross(quiere).y * 3.0, -0.9, 0.9), 1.0 - exp(-10.0 * dt))
+		u.ladea = lerpf(u.ladea, clampf(-u.dir.cross(quiere).y * 5.0, -1.0, 1.0), 1.0 - exp(-10.0 * dt))
 		u.dir = u.dir.rotated(u.dir.cross(quiere).normalized(), minf(angulo, GIRA * dt))
 
 

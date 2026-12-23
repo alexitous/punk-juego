@@ -5,9 +5,9 @@ extends Node3D
 
 enum Fase { CAE, PUESTA, ABRE, APLASTADA }
 
-const PLIEGA := 0.17           ## segundos en hacerse caja, en el aire
+const PLIEGA := 0.27           ## segundos en hacerse caja, en el aire
 const CAE := 0.15              ## y en caer
-const DESDE := 2.35            ## metros sobre el suelo
+const DESDE := 1.95            ## metros sobre el suelo: justo encima de la cabeza
 const ABRE := 0.24
 const QUEDA := 0.75            ## segundos que el carton sigue en el suelo
 const ENCOGE := 0.22
@@ -39,6 +39,7 @@ func _monta() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_q = PliegoPapel.pintura({"pliega": 0.0, "alza": 0.06, "solapa": 0.25, "grosor": 0.0072})
 	_carton = PliegoPapel.pieza(PliegoFiguras.caja(), _q)
+	_carton.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(_carton)
 	for s: float in [1.0, -1.0]:
 		var o := PliegoPapel.pieza(PliegoFiguras.ojos(), PliegoPapel.pintura())
@@ -77,7 +78,7 @@ func aplasta() -> void:
 		fase = Fase.APLASTADA
 		_t = 0.0
 		_cierra_los_ojos()
-		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.3, Color(0.84, 0.74, 0.58), 9, 0.26, 3.2, 0.6)
+		Efectos.chispas(get_parent(), global_position + Vector3.UP * 0.5, Vector3.UP, PliegoPapel.ESTRAZA, 16)
 		PliegoRestos.revienta(get_parent(), global_position + Vector3.UP * 0.8, 4, 2.6, 0.13, [PliegoPapel.ESTRAZA, PliegoPapel.BERMELLON, PliegoPapel.ESTRAZA])
 
 
@@ -106,7 +107,7 @@ func _coloca() -> void:
 			global_position = quien.get_global_transform_interpolated().origin if is_instance_valid(quien) else global_position
 			var u := clampf((_t - PLIEGA) / CAE, 0.0, 1.0)
 			_carton.position.y = DESDE * (1.0 - u * u)
-			_q.set_shader_parameter("pliega", PliegoPapel.a_golpes(_t / PLIEGA, 2))
+			_q.set_shader_parameter("pliega", PliegoPapel.a_golpes(_t / PLIEGA, 3))
 		Fase.ABRE:
 			_q.set_shader_parameter("pliega", 1.0 - smoothstep(0.0, 1.0, _t / ABRE))
 			_carton.position.y = 0.0

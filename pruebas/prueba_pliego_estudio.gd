@@ -40,6 +40,11 @@ func _corre() -> void:
 			for k: int in [0, 25, 50, 75]:
 				q.set_shader_parameter("pliega", k / 100.0)
 				await _mira("%s_pliega%d" % [f[0], k], f[3], 50, 2.6, f[4])
+		if f[0] == "tigre":
+			q.set_shader_parameter("pliega", 1.0)
+			for k: int in [30, 60, 100]:
+				q.set_shader_parameter("desinfla", k / 100.0)
+				await _mira("%s_desinfla%d" % [f[0], k], f[3], 50, 2.6, f[4])
 		m.queue_free()
 
 

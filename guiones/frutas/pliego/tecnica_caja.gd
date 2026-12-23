@@ -8,6 +8,7 @@ const PASO := 0.42
 const RECARGA := Vector2(1.5, 5.0)      ## segun lo que la haya usado
 const RECARGA_ROTA := 6.0
 const AMORTIGUA := 0.5         ## parte del golpe que le llega a el
+const ALEJA := 1.4             ## metros que se retira la camara, para que se vea caer
 
 var caja: PliegoCaja
 var _t := 0.0
@@ -27,6 +28,7 @@ func pulsa(quien: Luchador) -> void:
 	_soltado = false
 	caja = PliegoCaja.pon(_j)
 	_j.en_aire(true, "agacha")
+	_j.camara.aleja = ALEJA
 
 
 func suelta(_quien: Luchador) -> void:
@@ -51,7 +53,7 @@ func _tapa() -> void:
 	_j.esconde(true)
 	_j.golpeado.connect(_al_golpe)
 	_j.camara.sacude(0.022, 0.2)
-	Efectos.humo(_j.get_parent(), _j.global_position + Vector3.UP * 0.08, Color(0.86, 0.79, 0.66), 8, 0.17, 2.6, 0.5, 0.3)
+	Efectos.aro(_j.get_parent(), _j.global_position, 1.25, PliegoPapel.ESTRAZA, 0.32, 0.20)
 
 
 func _al_golpe(cantidad: float, _direccion: Vector3) -> void:
@@ -78,6 +80,7 @@ func _limpia() -> void:
 	if not is_instance_valid(_j):
 		return
 	_j.en_aire(false)
+	_j.camara.aleja = 0.0
 	if _puesto:
 		_puesto = false
 		_j.oculto = false

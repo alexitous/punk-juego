@@ -14,6 +14,7 @@ const AMBAR := Color(1.0, 0.78, 0.22)
 const LEJOS := 9.0             ## metros a un lado que no lleva pliegue
 
 static var _sombreador: Shader
+static var _plano: PlaneMesh
 
 # como son las caras que se van poniendo
 var color := BERMELLON
@@ -175,6 +176,20 @@ static func pieza(malla_: Mesh, q: ShaderMaterial) -> MeshInstance3D:
 	m.mesh = malla_
 	m.material_override = q
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+## Mancha de sombra tendida en el suelo: medio ancho y medio largo, en metros
+static func sombra(talla: Vector2, fuerza := 0.30) -> MeshInstance3D:
+	if _plano == null:
+		_plano = PlaneMesh.new()
+		_plano.size = Vector2(2.0, 2.0)
+	var q := ShaderMaterial.new()
+	q.shader = load("res://sombreadores/pliego_sombra.gdshader")
+	q.set_shader_parameter("fuerza", fuerza)
+	var m := pieza(_plano, q)
+	m.scale = Vector3(talla.x, 1.0, talla.y)
+	m.position.y = 0.024
 	return m
 
 

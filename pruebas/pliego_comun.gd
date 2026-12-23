@@ -115,7 +115,7 @@ func _restos() -> Array:
 
 ## El personaje no conserva ningun estado de una habilidad
 func _limpio() -> bool:
-	return not j.oculto and not j.intocable and j.encaja == 1.0 and is_nan(j.apunta) and j._modelo.visible and j.repertorio.en_marcha() == null and j._postura_meta == 0.0 and j._aire_meta == 0.0 and juego.camara.aleja == 0.0
+	return not j.oculto and not j.intocable and j.encaja == 1.0 and is_nan(j.apunta) and j._modelo.visible and j.repertorio.en_marcha() == null and j._postura_meta == 0.0 and j._aire_meta == 0.0 and juego.camara.aleja == 0.0 and juego.camara.lado == 0.0
 
 
 func _listo(t: Tecnica) -> void:

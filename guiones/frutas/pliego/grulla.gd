@@ -10,7 +10,8 @@ const BUSCA := 16.0
 const DANO := 10.0
 const EMPUJE := 6.5
 const GRUESO := 0.75           ## radio con el que toca: el cuerpo y media ala
-const BAJO_LOS_PIES := 0.27    ## metros del centro de la grulla al lomo
+const TALLA := 1.12            ## la malla mide 3,1 m de punta a punta
+const BAJO_LOS_PIES := 0.30    ## metros del centro de la grulla al lomo
 
 var quien: Jugador
 var ficha: Choque.Ataque
@@ -19,14 +20,13 @@ var choco := false             ## ya ha chocado, o la han deshecho
 var dir := Vector3.BACK
 var ladea := 0.0
 var cabecea := 0.0
+var _mira_a := 0.0             ## hacia donde vuelve la cabeza
 var _t := 0.0
 var _hecho := 0.0
 var _q: ShaderMaterial
 var _cuerpo: MeshInstance3D
 var _antes := Vector3.ZERO
-var _marca: MeshInstance3D
-
-static var _plano: PlaneMesh
+var _sombra: MeshInstance3D    ## para cuando va sola: lejos no llega la del sol
 
 
 static func pliega(j: Jugador, dir_: Vector3) -> PliegoGrulla:
@@ -43,26 +43,34 @@ static func pliega(j: Jugador, dir_: Vector3) -> PliegoGrulla:
 
 
 func _monta() -> void:
-	_q = PliegoPapel.pintura({"pliega": 0.0, "usa_reves": 1.0, "partes": 6, "ejes": PliegoFiguras.EJES_GRULLA, "giros": _giros(0.0, 0.0, 0.0), "grosor": 0.0068})
+	_q = PliegoPapel.pintura({"pliega": 0.0, "usa_reves": 1.0, "partes": 6, "ejes": PliegoFiguras.EJES_GRULLA, "giros": _giros(0.0, 0.0, 0.0, 0.0), "grosor": 0.0068})
 	_cuerpo = PliegoPapel.pieza(PliegoFiguras.grulla(), _q)
+	_cuerpo.scale = Vector3.ONE * TALLA
+	_cuerpo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # su sombra dice a que altura va
 	_cuerpo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # se ladea en cada fotograma
 	add_child(_cuerpo)
+	_sombra = PliegoPapel.sombra(Vector2(1.25, 0.95))
+	_sombra.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_sombra.top_level = true
+	_sombra.visible = false
+	add_child(_sombra)
 
 
 static func muestra(padre: Node3D) -> void:
 	var g := PliegoGrulla.new()
 	g._monta()
 	g._q.set_shader_parameter("pliega", 1.0)
+	g._sombra.top_level = false
+	g._sombra.visible = true
 	padre.add_child(g)
 	g.set_process(false)
 	g.set_physics_process(false)
 
 
-## Alas arriba o abajo (en radianes) con las puntas un poco retrasadas, y el cuello
-static func _giros(alas: float, puntas: float, cuello: float) -> Array:
+## Alas arriba o abajo (en radianes) con las puntas un poco retrasadas; el cuello, arriba o abajo y a los lados
+static func _giros(alas: float, puntas: float, cuello: float, mira: float) -> Array:
 	var g := [Vector4(0, 0, 0, 1)]
-	for par: Array in [[Vector3.BACK, alas], [Vector3.BACK, -alas], [Vector3.BACK, puntas], [Vector3.BACK, -puntas], [Vector3.RIGHT, cuello]]:
-		var q := Quaternion(par[0], par[1])
+	for q: Quaternion in [Quaternion(Vector3.BACK, alas), Quaternion(Vector3.BACK, -alas), Quaternion(Vector3.BACK, puntas), Quaternion(Vector3.BACK, -puntas), Quaternion(Vector3.UP, mira) * Quaternion(Vector3.RIGHT, cuello)]:
 		g.append(Vector4(q.x, q.y, q.z, q.w))
 	return g
 
@@ -71,6 +79,7 @@ static func _giros(alas: float, puntas: float, cuello: float) -> Array:
 func suelta() -> void:
 	montada = false
 	_hecho = 0.0
+	_cuerpo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # desde aqui lleva la suya
 
 
 func _physics_process(dt: float) -> void:
@@ -186,11 +195,16 @@ func _process(dt: float) -> void:
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		global_position = Vector3(_antes.x, maxf(0.30, y), _antes.z) + PliegoPapel.llano(dir) * 1.6 * (1.0 - exp(-3.0 * _t))
 		_cuerpo.rotation.x += dt * 7.0 * exp(-3.0 * _t)
+		_sombra.visible = false
 		scale = Vector3.ONE * maxf(0.001, 1.0 - smoothstep(0.95, 1.25, _t))
 		if _t > 1.25:
 			queue_free()
 		return
 	_q.set_shader_parameter("pliega", PliegoPapel.a_golpes(_t / PLIEGA, 3))
 	var bate := sin(_t * (9.0 if montada else 15.0))
-	_q.set_shader_parameter("giros", _giros(0.10 + 0.34 * bate, 0.10 - 0.42 * cos(_t * (9.0 if montada else 15.0)), 0.06 * bate - cabecea))
+	# con el encima mira hacia el lado de la camara: si no, su cuerpo le tapa el cuello y el pico
+	_mira_a = lerpf(_mira_a, -0.62 - ladea * 0.5 + 0.12 * sin(_t * 3.1) if montada else 0.0, 1.0 - exp(-7.0 * dt))
+	_q.set_shader_parameter("giros", _giros(0.10 + 0.34 * bate, 0.10 - 0.42 * cos(_t * (9.0 if montada else 15.0)), 0.06 * bate - cabecea, _mira_a))
+	_sombra.visible = not montada
+	_sombra.global_transform = Transform3D(Basis(Vector3.UP, rotation.y).scaled_local(Vector3(1.25, 1.0, 0.95)), Vector3(global_position.x, 0.024, global_position.z))
 	_cuerpo.rotation = Vector3(cabecea, 0.0, ladea)

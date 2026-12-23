@@ -69,8 +69,8 @@ void vertex() {
 		// pierde el aire a bandazos: lo alto cae lo ultimo y las caras se abomban hacia fuera
 		float s = smoothstep(0.0, 1.0, desinfla);
 		float queda = mix(1.0, 0.05 + 0.07 * azar.y, smoothstep(0.0, 1.0, desinfla * 1.35 - 0.35 * clamp(p.y / 2.6, 0.0, 1.0)));
-		p.x += (0.45 * sign(p.x) * clamp(p.y, 0.0, 1.0) + (azar.x - 0.5) * 0.55) * s;
-		p.z += (azar.z - 0.5) * 0.55 * s;
+		p.x += (0.55 * sign(p.x) * clamp(p.y, 0.0, 1.0) + (azar.x - 0.5) * 0.30) * s;
+		p.z += (azar.z - 0.5) * 0.30 * s;
 		p.y *= queda;
 	}
 	v_tinta = 1.0 - step(0.5, COLOR.a);
@@ -98,7 +98,9 @@ void fragment() {
 		n *= dot(n, VIEW) < 0.0 ? -1.0 : 1.0;
 		float d = dot(n, normalize(hacia_luz)) + v_tono;
 		vec3 c = FRONT_FACING ? v_color : mix(v_color, reves, usa_reves);
-		vec3 cara = d > 0.80 ? mix(c, vec3(1.0, 0.97, 0.90), 0.24) : (d > 0.46 ? c : (d > 0.12 ? c * vec3(0.76, 0.70, 0.78) : c * vec3(0.55, 0.48, 0.60)));
+		// los colores oscuros casi no se aclaran: una raya negra tiene que seguir siendo negra
+		float viva = smoothstep(0.20, 0.62, max(c.r, max(c.g, c.b)));
+		vec3 cara = d > 0.80 ? mix(c, vec3(1.0, 0.97, 0.90), 0.05 + 0.19 * viva) : (d > 0.46 ? c : (d > 0.12 ? c * vec3(0.79, 0.71, 0.73) : c * vec3(0.60, 0.50, 0.55)));
 		float borde = min(v_canto.x, min(v_canto.y, v_canto.z));
 		float w = fwidth(borde) + 0.00001;
 		float g = clamp(linea, w * 0.6, w * 1.7);

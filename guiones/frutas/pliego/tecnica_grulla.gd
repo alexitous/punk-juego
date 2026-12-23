@@ -11,6 +11,7 @@ const ALTO := 1.55             ## metros del suelo a los pies: por encima de un 
 const GIRO := 2.6              ## radianes por segundo
 const BRINCO := 2.4            ## m/s hacia arriba al saltar de ella
 const ALEJA := 1.7
+const APARTA := 0.75           ## metros que la camara se echa a un lado: justo detras, el tapa el cuello y al rival
 
 var grulla: PliegoGrulla
 var _fase := Fase.QUIETO
@@ -39,8 +40,9 @@ func pulsa(quien: Luchador) -> void:
 	_j.apunta = atan2(_dir.x, _dir.z)
 	_j.en_aire(true, "agacha")
 	_j.camara.aleja = ALEJA
+	_j.camara.lado = APARTA
 	grulla = PliegoGrulla.pliega(_j, _dir)
-	Efectos.humo(_j.get_parent(), _j.global_position + Vector3.UP * 0.08, Color(0.80, 0.82, 0.88), 7, 0.18, 2.4, 0.5, 0.3)
+	Efectos.chispas(_j.get_parent(), _j.global_position + Vector3.UP * 0.1, Vector3.UP, PliegoPapel.AZUL, 9)
 
 
 func suelta(_quien: Luchador) -> void:
@@ -121,6 +123,7 @@ func _limpia() -> void:
 	_j.en_aire(false)
 	_j.deja_gesto("salto")
 	_j.camara.aleja = 0.0
+	_j.camara.lado = 0.0
 
 
 func deja() -> void:
@@ -133,12 +136,13 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(l: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	# grulla de papiroflexia de perfil: cuello, cola y las dos alas
-	var claro := Color(col, col.a * 0.60)
-	l.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.30, 0.18) * r, c + Vector2(0.28, 0.16) * r, c + Vector2(0.04, -1.0) * r]), col)
-	l.draw_colored_polygon(PackedVector2Array([c + Vector2(0.10, 0.10) * r, c + Vector2(0.36, 0.16) * r, c + Vector2(0.50, -0.82) * r, c + Vector2(0.14, -0.90) * r]), claro)
-	l.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.42, 0.22) * r, c + Vector2(0.42, 0.22) * r, c + Vector2(0.0, 0.86) * r]), claro)
-	l.draw_colored_polygon(PackedVector2Array([c + Vector2(0.10, 0.62) * r, c + Vector2(0.40, 0.20) * r, c + Vector2(0.90, -0.62) * r]), col)
-	l.draw_colored_polygon(PackedVector2Array([c + Vector2(0.90, -0.62) * r, c + Vector2(0.80, -0.44) * r, c + Vector2(1.16, -0.30) * r]), col)
-	l.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.10, 0.62) * r, c + Vector2(-0.40, 0.20) * r, c + Vector2(-1.06, -0.46) * r]), col)
+	# grulla de papiroflexia de perfil: cuello con pico a un lado, cola al otro y las dos alas arriba
+	var claro := Color(col, col.a * 0.58)
+	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * r
+	l.draw_colored_polygon(PackedVector2Array([p.call(-0.02, 0.20), p.call(0.46, 0.20), p.call(0.50, -1.02)]), claro)
+	l.draw_colored_polygon(PackedVector2Array([p.call(-0.46, 0.20), p.call(0.14, 0.20), p.call(-0.12, -1.06)]), col)
+	l.draw_colored_polygon(PackedVector2Array([p.call(-0.50, 0.26), p.call(0.50, 0.26), p.call(0.0, 0.84)]), claro)
+	l.draw_colored_polygon(PackedVector2Array([p.call(-0.56, 0.24), p.call(-0.18, 0.60), p.call(-1.02, -0.62)]), col)
+	l.draw_colored_polygon(PackedVector2Array([p.call(-1.04, -0.66), p.call(-0.86, -0.42), p.call(-1.24, -0.14)]), col)
+	l.draw_colored_polygon(PackedVector2Array([p.call(0.56, 0.24), p.call(0.18, 0.60), p.call(1.16, -0.56)]), col)
 	return true

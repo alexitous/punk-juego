@@ -9,7 +9,8 @@ const PLIEGA := 0.60           ## segundos en levantarse
 const RUGE := 0.50
 const SE_VUELVE := 0.17
 const EMBISTE := 0.62
-const FRENA := 0.16            ## segundos plantado antes de desinflarse
+const DERRAPA := 0.24          ## segundos en quedar de lado al parar
+const FRENA := 0.22            ## segundos plantado antes de desinflarse
 const DESINFLA := 0.55
 const LARGO := 8.0             ## metros de la embestida
 const ASUSTA := 5.0            ## a los que espanta el rugido
@@ -18,7 +19,8 @@ const ATURDE := 0.75
 const DANO := 18.0
 const EMPUJE := 8.0
 const GRUESO := 1.15           ## radio con el que toca: cabeza y zarpas
-const TALLA := 1.0
+const SOMBRA := Vector2(1.25, 2.35)
+const TALLA := 1.14            ## la malla mide 4 m del hocico a la grupa
 
 var quien: Jugador
 var fase := Fase.PLIEGA
@@ -35,7 +37,7 @@ var _q: ShaderMaterial
 var _qs: ShaderMaterial
 var _cuerpo: MeshInstance3D
 var _hoja: MeshInstance3D
-var _roto_en := 0.0
+var _sombra: MeshInstance3D
 
 
 static func pliega(j: Jugador, donde: Vector3, dir: Vector3, perfil: float) -> PliegoTigre:
@@ -63,6 +65,9 @@ func _monta() -> void:
 	_hoja.position.y = 0.03
 	_hoja.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_hoja)
+	_sombra = PliegoPapel.sombra(SOMBRA)
+	_sombra.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_sombra)
 
 
 static var _hoja_roja: ArrayMesh
@@ -124,10 +129,13 @@ func _physics_process(dt: float) -> void:
 			if _t >= SE_VUELVE:
 				_desde = global_position
 				_pasa(Fase.EMBISTE)
-				_polvo(_desde - _dir * 1.2)
+				_recortes(_desde - _dir * 1.2)
 		Fase.EMBISTE:
 			_embiste()
 		Fase.DESINFLA:
+			# derrapa hasta quedar de lado: de espaldas no se le veria desinflarse
+			_mira = _de + 1.45 * smoothstep(0.0, 1.0, _t / DERRAPA)
+			rotation.y = _mira
 			if _t >= FRENA + DESINFLA + 2.6:
 				queue_free()
 		Fase.ROTO:
@@ -156,10 +164,8 @@ func _ruge() -> void:
 	if not is_instance_valid(quien):
 		return
 	_rugido = true
-	var boca := global_position + Basis(Vector3.UP, _mira) * Vector3(0.0, 0.0, 1.6)
 	Onda.abre(get_parent(), global_position, ASUSTA)
 	Efectos.aro(get_parent(), global_position, ASUSTA, PliegoPapel.BERMELLON, 0.45, 0.16)
-	Efectos.humo(get_parent(), boca + Vector3.UP * 0.1, Color(0.86, 0.79, 0.70), 9, 0.26, 4.2, 0.6, 0.4)
 	quien.camara.sacude(0.085, 0.6)
 	for e in PliegoPapel.rivales(quien):
 		var d := PliegoPapel.llano(e.global_position - global_position)
@@ -217,12 +223,15 @@ static func _avance(u: float) -> float:
 func _para() -> void:
 	ficha.vivo = false
 	_salto = 0.0
-	_polvo(global_position + _dir * 1.0)
+	_de = _mira
+	_recortes(global_position + _dir * 1.0)
 	_pasa(Fase.DESINFLA)
 
 
-func _polvo(donde: Vector3) -> void:
-	Efectos.humo(get_parent(), donde + Vector3.UP * 0.1, Color(0.85, 0.78, 0.68), 9, 0.30, 3.6, 0.6, 0.4)
+## Recortes que saltan al arrancar y al frenar
+func _recortes(donde: Vector3) -> void:
+	Efectos.chispas(get_parent(), donde + Vector3.UP * 0.1, Vector3.UP - _dir * 0.6, PliegoPapel.ESTRAZA, 12)
+	Efectos.chispas(get_parent(), donde + Vector3.UP * 0.1, Vector3.UP - _dir * 0.6, PliegoPapel.BERMELLON, 8)
 
 
 ## Un ataque mas fuerte lo hace una bola alli mismo
@@ -288,7 +297,7 @@ func _dibuja(t: float) -> void:
 			_cuerpo.visible = u < 1.0
 			_hoja.visible = u >= 0.88
 			_qs.set_shader_parameter("pliega", 1.0)
-			_hoja.scale = Vector3.ONE * 1.9 * maxf(0.001, 1.0 - smoothstep(FRENA + DESINFLA + 2.2, FRENA + DESINFLA + 2.55, t))
+			_hoja.scale = Vector3.ONE * 2.5 * maxf(0.001, 1.0 - smoothstep(FRENA + DESINFLA + 2.2, FRENA + DESINFLA + 2.55, t))
 		Fase.ROTO:
 			_hoja.visible = false
 			_cuerpo.visible = true
@@ -297,6 +306,10 @@ func _dibuja(t: float) -> void:
 			_q.set_shader_parameter("arruga", clampf(t / 0.24, 0.0, 1.0))
 			_cuerpo.scale = Vector3.ONE * TALLA * maxf(0.001, 1.0 - smoothstep(1.2, 1.55, t))
 	_q.set_shader_parameter("giros", _giros(g))
+	# la sombra encoge cuando salta, y crece y se va con el
+	var hay := smoothstep(0.25, PLIEGA, t) if fase == Fase.PLIEGA else (1.0 - smoothstep(FRENA + DESINFLA * 0.5, FRENA + DESINFLA, t) if fase == Fase.DESINFLA else 1.0 - 0.28 * _salto)
+	_sombra.visible = hay > 0.02 and fase != Fase.ROTO
+	_sombra.scale = Vector3(SOMBRA.x * hay, 1.0, SOMBRA.y * hay)
 
 
 ## La onda del rugido: una tira plisada que se abre por el suelo

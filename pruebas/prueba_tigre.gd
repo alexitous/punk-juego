@@ -62,9 +62,9 @@ func _corre() -> void:
 	await _listo(t)
 	_coloca()
 	await _tap(4, 1)
-	await _espera(110)
+	await _espera(172)
 	_comprueba("sin nadie tambien sale y el queda libre", _limpio() and _hay(PliegoTigre) != null)
-	await _espera(220)
+	await _espera(170)
 	# una barrera lo para
 	_coloca()
 	await _listo(t)

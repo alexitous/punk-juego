@@ -11,6 +11,7 @@ const DANO := 7.0
 const EMPUJE := 11.3           ## m/s: el roce lo para a los cuatro metros
 const ALCANCE := PliegoFiguras.ABANICO + 0.15
 const BUSCA := 4.5
+const ALEJA := 1.0             ## metros que se retira la camara, para que quepa
 
 var _t := 0.0
 var _dir := Vector3.BACK
@@ -35,6 +36,7 @@ func pulsa(quien: Luchador) -> void:
 	_dir = _hacia(j)
 	j.apunta = atan2(_dir.x, _dir.z)
 	j.gesto("tajo1")
+	j.camara.aleja = ALEJA
 	_abanico = PliegoAbanico.saca(j, j.apunta)
 	_abanico.largo = 0.25
 	_ficha = Choque.nuevo(j, "abanico", _anula.bind(j), Choque.GOLPE)
@@ -150,11 +152,15 @@ func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
 
 func _acaba() -> void:
 	activa = false
-	if is_instance_valid(_abanico):
+	if is_instance_valid(_abanico):   # ya cerrado, lo hace una bola y lo tira
+		if is_instance_valid(_j):
+			var lado := Vector3.UP.cross(_dir)
+			PliegoRestos.lanza(_j.get_parent(), [[_j.global_position + Vector3.UP * PliegoAbanico.ALTURA + lado * 0.6, lado * 2.4 + Vector3.UP * 2.0 - _dir * 0.6, 0.17, PliegoPapel.BERMELLON]], 0.9)
 		_abanico.queue_free()
 	_abanico = null
 	if is_instance_valid(_j):
 		_j.apunta = NAN
+		_j.camara.aleja = 0.0
 		_j.deja_gesto("tajo1")
 
 
