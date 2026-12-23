@@ -57,8 +57,16 @@ func paso() -> float:
 
 
 func muestra(padre: Node3D) -> void:
-	var m := IdoloMascara.crea()
-	padre.add_child(m)
+	var g := IdoloDespierto.new()
+	g._monta()
+	padre.add_child(g)
+	g.set_process(false)
+	g.set_physics_process(false)
+	g._mascara.suelta = 0.0
+	for r in g._rueda:
+		r.multimesh.visible_instance_count = 1
+		r.multimesh.set_instance_transform(0, Transform3D())
+		r.multimesh.set_instance_custom_data(0, Color(0.0, 0.0, 0.0, 0.0))
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:

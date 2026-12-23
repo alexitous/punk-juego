@@ -61,6 +61,13 @@ func paso() -> float:
 	return 0.0
 
 
+func muestra(padre: Node3D) -> void:
+	for derecha: bool in [true, false]:
+		var m := IdoloMano.crea(derecha)
+		m.pon(IdoloMano.CUENCO)
+		padre.add_child(m)
+
+
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	# dos manos que se juntan por las puntas, con alguien dentro
 	for s: float in [-1.0, 1.0]:
