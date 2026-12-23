@@ -28,6 +28,9 @@ async function tactil(nombre, w, h) {
   const bx = e.boton[0] * w, by = e.boton[1] * h; await T('touchStart', [2, bx, by]); e = await hasta(x, e => e.domo === 1); mira(`${nombre}: al mantener el boton aparece el domo`, e.domo === 1)
   e = await hasta(x, e => e.paradas >= 2, 45000); await x.foto('5_domo'); const v = e.vida; mira(`${nombre}: el domo para ataques (${e.paradas}) y sigue puesto`, e.paradas >= 2 && e.domo === 1)
   await T('touchEnd'); e = await hasta(x, e => e.domo === 0); mira(`${nombre}: al soltar se va el domo`, e.domo === 0)
+  // las otras cuatro: cada boton pone en marcha la suya y al soltar (o al acabar) termina
+  const salen = []; for (let i = 1; i < e.botones.length; i++) { await T('touchStart', [4 + i, e.botones[i][0] * w, e.botones[i][1] * h]); e = await hasta(x, e => e.tecnica !== '', 30000); salen.push(e.tecnica || 'nada'); await espera(900); await x.foto(`6_${e.tecnica || i}`); await T('touchEnd'); e = await hasta(x, e => e.tecnica === '', 60000) }
+  mira(`${nombre}: las otras habilidades responden (${salen.join(', ')})`, !salen.includes('nada') && e.tecnica === '')
   const sx = e.selector[0] * w - e.selector[2] * w, sy = e.selector[1] * h; await T('touchStart', [3, sx, sy]); await T('touchEnd'); e = await hasta(x, e => e.modo === 0, 20000); mira(`${nombre}: el selector cambia a fisico`, e.modo === 0); await x.foto('4_para'); mira(`${nombre}: al soltar se para`, e.rapidez === 0); mira(`${nombre}: sin errores en consola ${x.err.slice(0, 3).join(' | ')}`, !x.err.length); await x.c.close()
 }
 const solo = process.env.SOLO   // horizontal, vertical u ordenador
