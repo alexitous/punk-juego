@@ -39,8 +39,8 @@ func pinta(claro_: float) -> void:
 	pintura.set_shader_parameter("claro", claro_)
 
 
-## Si se pone entre la camara de la pantalla y su personaje, se vuelve una reja de puntos
-func despeja(dt: float) -> void:
+## Si se pone entre la camara de la pantalla y su personaje, se vuelve una reja de puntos. encima: tambien si esta justo sobre el
+func despeja(dt: float, encima := true) -> void:
 	var lente := get_viewport().get_camera_3d()
 	var camara := lente.get_parent() as CamaraTercera if lente else null
 	var tapa := false
@@ -48,16 +48,14 @@ func despeja(dt: float) -> void:
 		var c := GambitoMano.llano(global_position)
 		var ojo := GambitoMano.llano(lente.global_position)
 		var p := GambitoMano.llano(camara.objetivo.global_position)
-		tapa = Geometry3D.get_closest_point_to_segment(c, ojo, p).distance_to(c) < GambitoTalla.PIE[cual] * global_basis.y.length() + 0.1
+		var q := Geometry3D.get_closest_point_to_segment(c, ojo, p)
+		tapa = q.distance_to(c) < GambitoTalla.PIE[cual] * global_basis.y.length() + 0.1 and (encima or q.distance_to(p) > 0.3)
 	_clarea = move_toward(_clarea, 0.78 if tapa else 0.0, dt * 6.0)
 	pintura.set_shader_parameter("clarea", _clarea)
 
 
 ## Salta en pedazos de su madera a lo largo de toda su altura. hacia: velocidad comun que llevan
 func astilla(cuantos: int, fuerza: float, hacia := Vector3.ZERO, gordos := 1.0) -> void:
-	var mundo := _mundo()
-	if mundo == null:
-		return
 	var talla := global_basis.y.length()
 	var lista := []
 	var pie: float = GambitoTalla.PIE[cual] * talla
@@ -68,11 +66,5 @@ func astilla(cuantos: int, fuerza: float, hacia := Vector3.ZERO, gordos := 1.0) 
 		var tam := pie * lerpf(0.62, 0.40, h) * randf_range(0.8, 1.2) * gordos
 		var donde := global_position + global_basis.y * alto() * h * 0.92 + d * pie * 0.45
 		lista.append([Vector3(donde.x, maxf(0.1, donde.y), donde.z), d * fuerza * randf_range(0.6, 1.1) + Vector3.UP * fuerza * randf_range(0.25, 0.75) + hacia, tam, claro, i % 4 == 1])
-	GambitoTrozos.lanza(mundo, lista)
+	GambitoTrozos.lanza(get_tree().current_scene, lista)
 
-
-func _mundo() -> Node3D:
-	var n := get_parent()
-	while n != null and not n.has_method("_estado"):
-		n = n.get_parent()
-	return n if n is Node3D else get_parent() as Node3D

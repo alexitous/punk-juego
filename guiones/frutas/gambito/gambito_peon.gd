@@ -52,6 +52,9 @@ static func lanza(quien_: Luchador, origen: Vector3, hacia_: Vector3, claro: flo
 
 
 func _physics_process(dt: float) -> void:
+	if not is_instance_valid(quien):
+		queue_free()
+		return
 	_t += dt
 	match fase:
 		Fase.BROTA:

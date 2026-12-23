@@ -53,6 +53,6 @@ static func libre(quien: Luchador, desde: Vector3, dir: Vector3, tope: float, hu
 	return tope if r.is_empty() else maxf(0.0, (llano(r["position"]) - llano(desde)).length() - hueco)
 
 
-## Los dos colores de la fruta para lo que se dibuja en los botones: [trazo, calado]
+## Color de lo que va calado en los iconos: el del fondo del boton, que cambia con la habilidad en marcha
 static func calado(activa: bool) -> Color:
 	return FrutaGambito.FICHA[2] if activa else FrutaGambito.FICHA[1]

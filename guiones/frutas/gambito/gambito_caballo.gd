@@ -83,6 +83,9 @@ static func casillas(puntas: PackedVector3Array) -> Array:
 
 
 func _physics_process(dt: float) -> void:
+	if not is_instance_valid(quien):
+		queue_free()
+		return
 	_t += dt
 	_pieza.despeja(dt)
 	match fase:

@@ -37,7 +37,7 @@ static func alza(quien: Luchador, mira: Vector3) -> GambitoTorre:
 	g.duenno = quien
 	g.position = GambitoMano.llano(quien.global_position)
 	g.rotation.y = atan2(mira.x, mira.z)
-	g._pieza = GambitoPieza.crea("torre", 0.0)
+	g._pieza = GambitoPieza.crea("torre", 0.0, true)
 	g._pieza.position.y = g._y
 	g.add_child(g._pieza)
 	quien.get_parent().add_child(g)
@@ -126,7 +126,11 @@ func fila(va: Vector3) -> Array:
 
 
 func _physics_process(dt: float) -> void:
+	if not is_instance_valid(duenno):
+		quita()
+		return
 	_t += dt
+	_pieza.despeja(dt, false)
 	match fase:
 		Fase.CRECE:
 			var u := clampf(_t / CRECE, 0.0, 1.0)

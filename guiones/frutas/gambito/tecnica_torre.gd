@@ -133,7 +133,7 @@ func paso() -> float:
 
 
 func muestra(padre: Node3D) -> void:
-	padre.add_child(GambitoPieza.crea("torre"))
+	padre.add_child(GambitoPieza.crea("torre", 0.0, true))
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:

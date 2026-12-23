@@ -71,6 +71,9 @@ func _dentro(e: Luchador) -> bool:
 
 func _physics_process(dt: float) -> void:
 	_t += dt
+	if _t > FIN + HUNDE + 0.1 or not is_instance_valid(quien):
+		_borra()
+		return
 	if _t > ABRE * 0.5 and _t < FIN:
 		for e in GambitoMano.rivales(quien):
 			if _dentro(e):
@@ -79,11 +82,15 @@ func _physics_process(dt: float) -> void:
 		_mueve(g)
 		if is_instance_valid(g["pieza"]):
 			g["pieza"].despeja(dt)
-	if _t > FIN + HUNDE + 0.1:
-		for g in _golpes:
-			if is_instance_valid(g["pieza"]):
-				g["pieza"].queue_free()
-		queue_free()
+
+
+func _borra() -> void:
+	for g in _golpes:
+		if is_instance_valid(g["pieza"]):
+			g["pieza"].queue_free()
+	if _t < FIN and is_instance_valid(_casillas):
+		_casillas.recoge()
+	queue_free()
 
 
 ## fase: 0 espera, 1 cae, 2 clavada, 3 rota
@@ -99,7 +106,6 @@ func _mueve(g: Dictionary) -> void:
 			var antes := pieza.position
 			var k := u * u
 			pieza.position = g["meta"] + g["viene"] * (1.0 - k)
-			pieza.visible = true
 			var ficha: Choque.Ataque = g["ficha"]
 			if Barrera.detiene(get_tree(), antes + Vector3.UP * 0.8, pieza.position + Vector3.UP * 0.5, 0.4, quien, 1.0, ficha) != null:
 				_pierde(pieza.position, null, g)
@@ -147,7 +153,7 @@ func _elige(g: Dictionary) -> void:
 	var pieza := GambitoPieza.crea(q[0], q[9], true)
 	pieza.scale = Vector3.ONE * float(q[8])
 	pieza.position = g["meta"] + g["viene"]
-	pieza.rotation.y = _giro + PI + (atan2(-viene.x, -viene.z) - _giro - PI if va != Vector2i.ZERO else 0.0)
+	pieza.rotation.y = atan2(-viene.x, -viene.z) if va != Vector2i.ZERO else _giro + PI
 	get_parent().add_child(pieza)
 	g["pieza"] = pieza
 	g["ficha"] = Choque.nuevo(quien, "jaque", func(p: Vector3, por: Choque.Ataque) -> void: _pierde(p, por, g))
