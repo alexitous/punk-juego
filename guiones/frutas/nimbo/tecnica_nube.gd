@@ -38,8 +38,9 @@ func pulsa(quien: Luchador) -> void:
 	nube = NubeNimbo.crea(j, a, _palma(j))
 
 
+## Encima de la mano y algo hacia fuera: justo delante del pecho, desde la camara no se veria nacer
 func _palma(j: Jugador) -> Vector3:
-	return TrazosNimbo.mano(j) + Vector3.UP * 0.16 + Vector3(sin(j.rumbo), 0.0, cos(j.rumbo)) * 0.12
+	return TrazosNimbo.mano(j) + Vector3.UP * 0.30 + Vector3(sin(j.rumbo), 0.0, cos(j.rumbo)) * 0.10 + Vector3(-cos(j.rumbo), 0.0, sin(j.rumbo)) * 0.24
 
 
 func sigue(quien: Luchador, dt: float) -> void:

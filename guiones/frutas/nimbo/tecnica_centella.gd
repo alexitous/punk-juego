@@ -64,6 +64,7 @@ func pulsa(quien: Luchador) -> void:
 	var rayos := RayosNimbo.de(j.get_parent())
 	rayos.rayo(p, p + Vector3.UP * 0.02, 0.0, 1.0, 0.85, 0.16, -0.034)
 	_cabeza = rayos.rayo(p, p + Vector3.UP * 0.02, 0.0, 0.0, 0.62, _total + 0.12, -0.034)
+	Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.5, Color(0.62, 0.68, 0.80), 7, 0.24, 2.4, 0.55)
 	j.camara.sacude(0.03, 0.25)
 
 
