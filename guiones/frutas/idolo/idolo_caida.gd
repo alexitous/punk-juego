@@ -1,7 +1,7 @@
 class_name IdoloCaida
 extends Node3D
 ## Final de Despertar: la mascara salta por encima de todos creciendo hasta los seis metros, se planta detras del rival, mirando hacia aqui,
-## y se vence de cara contra el suelo. Deja su cara marcada, se deshace y se borra sola.
+## y da un cabezazo contra el suelo. Se queda clavada por la frente, deja su cara marcada, se deshace y se borra sola.
 
 const SUBE := 0.52             ## segundos en saltar, crecer y echarse hacia atras
 const CAE := 0.32
@@ -17,8 +17,8 @@ const CANTO := 0.80            ## media anchura de canto: lo que queda del suelo
 const SALTA := 2.2             ## metros que pasa por encima de la recta
 const ALEJA := 4.6             ## para que quepa de pie
 const SUELTA := 0.90           ## segundos tras el golpe en que la camara vuelve
-const CLAVADA := 0.26          ## radianes que se pasa de tumbada: se clava por la frente y ensenna la otra cara, no el canto
-const LEVANTA := 0.85          ## metros que levanta entonces la barbilla
+const CLAVADA := 0.58          ## radianes que se pasa de tumbada: clavada por la frente se le ve la otra cara; plana, solo el canto
+const LEVANTA := 1.95          ## metros a los que queda entonces la barbilla
 const FOGONAZO := 0.45         ## con mas, la piedra parece oro
 const MARCA := 3.0             ## lo que tarda en borrarse la cara del suelo
 
@@ -121,8 +121,7 @@ func _coloca() -> void:
 		return
 	if caida:
 		_mascara.destello = FOGONAZO * maxf(0.0, 1.0 - _t * 5.0)
-		var k := smoothstep(0.0, 0.09, _t)
-		_mascara.transform = _vence(PI * 0.5 + CLAVADA * k, LEVANTA * k + 0.30 * exp(-_t * 11.0) * absf(sin(_t * 22.0)))
+		_mascara.transform = _vence(PI * 0.5 + CLAVADA, LEVANTA + 0.20 * exp(-_t * 11.0) * absf(sin(_t * 22.0)))
 		_mascara.suelta = clampf((_t - APRIETA) / DESHACE, 0.0, 1.0)
 		return
 	var u := clampf(_t / SUBE, 0.0, 1.0)
@@ -140,5 +139,5 @@ func _coloca() -> void:
 		_mascara.transform = Transform3D(Basis(arriba.cross(mira), arriba, mira).scaled(Vector3.ONE * talla), _desde.origin.lerp(pie.origin, k) + Vector3.UP * SALTA * sin(k * PI))
 		_mascara.boca = k
 	else:
-		_mascara.transform = _vence(lerpf(-0.24, PI * 0.5, c * c), 0.7 * (1.0 - c))
+		_mascara.transform = _vence(lerpf(-0.24, PI * 0.5 + CLAVADA, c * c), lerpf(0.7, LEVANTA, c))
 		_mascara.boca = 1.0 - c * 0.5

@@ -130,7 +130,7 @@ func _flota(dt: float) -> void:
 	if otra == null and quien._aire_meta == 0.0:
 		quien.en_aire(true, "vuela")
 	quien.camara.aleja = maxf(quien.camara.aleja, ALEJA)
-	quien.camara.lado = IdoloCamara.lado(quien)
+	quien.camara.lado = minf(IdoloCamara.lado(quien), IdoloCamara.LADEA)   # en vertical, menos: si no, se corta una mano
 	if quien.preso:
 		_alto = quien.global_position.y
 		return
