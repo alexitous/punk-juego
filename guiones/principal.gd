@@ -307,10 +307,10 @@ func _precalienta() -> void:
 	Efectos.humo(caja, caja.global_position, Color.WHITE, 2)
 	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
 	Choque.muestra(caja)
-	if escenario:
-		escenario.muestra(caja)
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
+	if escenario:
+		escenario.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:
