@@ -1,0 +1,207 @@
+class_name SiestaPiezas
+extends RefCounted
+## Las mallas de la fruta Siesta, una sola vez cada una: almohadon, pluma, oveja, valla, despertador, gorro de dormir, zeta, aro de bostezo y manta.
+## Las que tienen perfil (oveja, reloj) miran hacia +X; el suelo esta en y = 0
+
+const OSCURA := Color(0.21, 0.19, 0.36)      ## cara y patas de la oveja
+
+static var _hechas := {}
+
+
+static func _una(que: String, haz: Callable) -> ArrayMesh:
+	if not _hechas.has(que):
+		_hechas[que] = haz.call()
+	return _hechas[que]
+
+
+static func _gira(grados: Vector3, donde := Vector3.ZERO) -> Transform3D:
+	return Transform3D(Basis.from_euler(grados * PI / 180.0), donde)
+
+
+## Almohadon de 1,6 m. Se agarra por el origen y crece hacia +Y; las caras anchas miran a +Z y -Z
+static func almohada() -> ArrayMesh:
+	return _una("almohada", func() -> ArrayMesh:
+		return SiestaMalla.new().pinta(SiestaMalla.CREMA, SiestaMalla.RAYAS) \
+			.hinchado(SiestaMalla.cojin(0.80, 0.55, 0.13), 0.27, _gira(Vector3(0, 0, 90), Vector3(0, 0.72, 0)), 0.30, 5, 0.0, SiestaMalla.NOCHE, 0.8).malla())
+
+
+## Pluma de 0,46 m, tumbada en XY y con el canon hacia -X
+static func pluma() -> ArrayMesh:
+	return _una("pluma", func() -> ArrayMesh:
+		var p := SiestaMalla.curva([Vector2(-0.16, 0.01), Vector2(-0.08, 0.075), Vector2(0.06, 0.10), Vector2(0.17, 0.075), Vector2(0.25, 0.0), Vector2(0.15, -0.055), Vector2(0.05, -0.085), Vector2(0.02, -0.045), Vector2(-0.03, -0.08), Vector2(-0.11, -0.05)], 3)
+		return SiestaMalla.new().pinta(SiestaMalla.CREMA).hinchado(p, 0.028, Transform3D(), 0.12, 2) \
+			.pinta(SiestaMalla.LAVANDA).placa(PackedVector2Array([Vector2(-0.25, 0.012), Vector2(-0.25, -0.012), Vector2(0.17, -0.004), Vector2(0.17, 0.004)]), 0.066, Transform3D(), 0.003).malla())
+
+
+## Oveja de perfil, 1,2 m de largo: lana de una pieza, cabeza y patas recortadas. Va dormida. Patas de delante con bisagra 1 y de atras con -1
+static func oveja() -> ArrayMesh:
+	return _una("oveja", func() -> ArrayMesh:
+		var m := SiestaMalla.new()
+		# patas: las del lado de la camara y las del otro, un poco adelantadas
+		var pata := PackedVector2Array([Vector2(-0.055, 0.10), Vector2(0.055, 0.10), Vector2(0.036, -0.15), Vector2(0.066, -0.27), Vector2(-0.052, -0.27), Vector2(-0.034, -0.15)])
+		for z: float in [0.13, -0.13]:
+			for x: float in [0.24, -0.26]:
+				var donde := Vector3(x + z * 0.35, 0.27, z)
+				m.bisagra(donde, signf(x)).pinta(OSCURA).placa(pata, 0.085, Transform3D(Basis(), donde), 0.014)
+		m.bisagra()
+		# lana
+		m.pinta(SiestaMalla.LANA, SiestaMalla.RIZOS).hinchado(SiestaMalla.nube(0.345, 0.20, 11, 0.150, 0.35), 0.31, Transform3D(Basis(), Vector3(0.0, 0.56, 0.0)), 0.16, 4, 0.75, Color(0, 0, 0, 0), 0.85)
+		# rabo
+		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.045, 0.035, 5, 0.052, 0.2, 30), 0.075, Transform3D(Basis(), Vector3(-0.52, 0.66, 0.0)), 0.0, 2, 0.6)
+		# cabeza: hocico largo hacia delante y abajo
+		var cara := SiestaMalla.curva([Vector2(-0.09, 0.03), Vector2(-0.05, 0.13), Vector2(0.05, 0.165), Vector2(0.14, 0.12), Vector2(0.22, 0.02), Vector2(0.29, -0.09), Vector2(0.285, -0.165), Vector2(0.20, -0.19), Vector2(0.09, -0.14), Vector2(-0.03, -0.09)], 3)
+		var cuello := Vector3(0.47, 0.74, 0.0)
+		m.pinta(OSCURA).hinchado(cara, 0.125, Transform3D(Basis(), cuello), 0.06, 3, 0.0, Color(0, 0, 0, 0), 0.8)
+		# flequillo de lana
+		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.075, 0.05, 6, 0.062, 0.1, 36), 0.125, Transform3D(Basis(), cuello + Vector3(-0.01, 0.17, 0.0)), 0.03, 3, 0.6)
+		var ojo := PackedVector2Array()
+		for i in 9:
+			var a := PI * (1.08 + 0.84 * i / 8.0)
+			ojo.append(Vector2(cos(a), sin(a)) * 0.055)
+		for i in 9:
+			var a := PI * (1.92 - 0.84 * i / 8.0)
+			ojo.append(Vector2(cos(a) * 0.055, sin(a) * 0.036 + 0.004))
+		for s: float in [1.0, -1.0]:
+			# ojo cerrado: una sonrisa clara
+			m.pinta(SiestaMalla.CREMA).placa(ojo, 0.02, Transform3D(Basis(), cuello + Vector3(0.085, 0.055, 0.112 * s)), 0.002)
+			# oreja caida hacia atras
+			var oreja := SiestaMalla.curva([Vector2(0.03, 0.02), Vector2(-0.06, 0.055), Vector2(-0.17, 0.02), Vector2(-0.21, -0.06), Vector2(-0.12, -0.065), Vector2(-0.02, -0.04)], 3)
+			m.pinta(OSCURA.lightened(0.12)).hinchado(oreja, 0.035, Transform3D(Basis(Vector3.UP, 0.45 * s), cuello + Vector3(-0.015, 0.06, 0.12 * s)), 0.05, 2)
+		return m.malla())
+
+
+## Tramo de valla de 2,1 m a lo largo de Z, de cara a +X
+static func valla() -> ArrayMesh:
+	return _una("valla", func() -> ArrayMesh:
+		var m := SiestaMalla.new()
+		var tabla := func(largo: float, alto: float, tuerce: float) -> PackedVector2Array:
+			return PackedVector2Array([Vector2(-largo * 0.5, -alto * 0.5 + tuerce), Vector2(-largo * 0.17, -alto * 0.5), Vector2(largo * 0.21, -alto * 0.5 - tuerce), Vector2(largo * 0.5, -alto * 0.44), Vector2(largo * 0.5 + tuerce, alto * 0.42), Vector2(largo * 0.12, alto * 0.5), Vector2(-largo * 0.2, alto * 0.5 + tuerce), Vector2(-largo * 0.5 - tuerce, alto * 0.46)])
+		var cara := Basis(Vector3.UP, PI * 0.5)
+		m.pinta(SiestaMalla.MADERA, SiestaMalla.VETA)
+		m.placa(tabla.call(2.1, 0.135, 0.012), 0.06, Transform3D(cara * Basis(Vector3.BACK, 0.035), Vector3(0.0, 0.62, 0.0)))
+		m.placa(tabla.call(2.05, 0.135, -0.014), 0.06, Transform3D(cara * Basis(Vector3.BACK, -0.05), Vector3(0.0, 0.33, 0.0)))
+		var poste := PackedVector2Array([Vector2(-0.075, -0.05), Vector2(0.075, -0.05), Vector2(0.082, 0.80), Vector2(0.0, 0.93), Vector2(-0.082, 0.79)])
+		m.pinta(SiestaMalla.MADERA.darkened(0.16), SiestaMalla.VETA)
+		for z: float in [-0.78, 0.0, 0.78]:
+			m.placa(poste, 0.09, Transform3D(cara * Basis(Vector3.BACK, z * 0.06), Vector3(0.055, 0.0, z)))
+		return m.malla())
+
+
+## Despertador de 1,45 m con la esfera por las dos caras (+Z y -Z), dos campanas y zapatillas. Anda hacia +X: pierna de delante con bisagra 1 y la otra -1
+static func reloj() -> ArrayMesh:
+	return _una("reloj", func() -> ArrayMesh:
+		var m := SiestaMalla.new()
+		var centro := Vector3(0.0, 0.80, 0.0)
+		# piernas con zapatilla de andar por casa
+		var zapato := SiestaMalla.curva([Vector2(-0.12, -0.26), Vector2(-0.13, -0.17), Vector2(-0.03, -0.12), Vector2(0.10, -0.15), Vector2(0.21, -0.18), Vector2(0.24, -0.25), Vector2(0.10, -0.275)], 3)
+		for i in 2:
+			var s := 1.0 if i == 0 else -1.0
+			var cadera := Vector3(0.0, 0.40, 0.11 * s)
+			m.bisagra(cadera, s)
+			m.pinta(SiestaMalla.NOCHE).placa(PackedVector2Array([Vector2(-0.045, 0.12), Vector2(0.045, 0.12), Vector2(0.04, -0.20), Vector2(-0.04, -0.20)]), 0.09, Transform3D(Basis(), cadera), 0.012)
+			m.pinta(SiestaMalla.CORAL).hinchado(zapato, 0.085, Transform3D(Basis(), cadera + Vector3(0.0, -0.12, 0.0)), 0.07, 3)
+			m.pinta(SiestaMalla.CREMA).hinchado(SiestaMalla.nube(0.018, 0.018, 5, 0.036, 0.0, 20), 0.05, Transform3D(Basis(), cadera + Vector3(0.10, -0.245, 0.0)), 0.0, 2)
+		m.bisagra()
+		# caja
+		var tumba := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), centro)
+		m.pinta(SiestaMalla.LAVANDA).torno(PackedVector2Array([Vector2(0.0, -0.155), Vector2(0.385, -0.155), Vector2(0.40, -0.19), Vector2(0.455, -0.19), Vector2(0.485, -0.12), Vector2(0.485, 0.12), Vector2(0.455, 0.19), Vector2(0.40, 0.19), Vector2(0.385, 0.155), Vector2(0.0, 0.155)]), tumba, 28)
+		for s: float in [1.0, -1.0]:
+			_esfera(m, centro + Vector3(0, 0, 0.162 * s), 0.385, s)
+		# campanas, macillo y asa
+		for s: float in [1.0, -1.0]:
+			var eje := Basis(Vector3.BACK, -0.62 * s)
+			m.pinta(SiestaMalla.ORO).torno(PackedVector2Array([Vector2(0.0, 0.02), Vector2(0.19, 0.0), Vector2(0.215, 0.025), Vector2(0.20, 0.09), Vector2(0.145, 0.17), Vector2(0.06, 0.215), Vector2(0.045, 0.25), Vector2(0.0, 0.27)]), Transform3D(eje, centro + eje * Vector3(0, 0.50, 0)), 16)
+			m.pinta(SiestaMalla.NOCHE).torno(PackedVector2Array([Vector2(0.035, -0.07), Vector2(0.035, 0.03)]), Transform3D(eje, centro + eje * Vector3(0, 0.50, 0)), 8)
+		var asa := PackedVector3Array()
+		var gordo := PackedFloat32Array()
+		for i in 9:
+			var a := PI * (0.80 - 0.60 * i / 8.0)
+			asa.append(centro + Vector3(cos(a) * 0.34, 0.34 + sin(a) * 0.48, 0.0))
+			gordo.append(0.030)
+		m.pinta(SiestaMalla.NOCHE).tubo(asa, gordo, 7)
+		m.placa(PackedVector2Array([Vector2(-0.022, 0.0), Vector2(0.022, 0.0), Vector2(0.022, 0.15), Vector2(0.06, 0.17), Vector2(0.06, 0.24), Vector2(-0.06, 0.24), Vector2(-0.06, 0.17), Vector2(-0.022, 0.15)]), 0.07, Transform3D(Basis(), centro + Vector3(0, 0.46, 0)), 0.008)
+		return m.malla())
+
+
+## Disco con la esfera dibujada: UV de -1 a 1
+static func _esfera(m: SiestaMalla, donde: Vector3, r: float, s: float) -> void:
+	m.pinta(SiestaMalla.CREMA, SiestaMalla.ESFERA)
+	var n := 28
+	for i in n:
+		var a := TAU * i / n
+		var b := TAU * (i + 1) / n
+		var p := [Vector2.ZERO, Vector2(cos(a), sin(a)), Vector2(cos(b), sin(b))]
+		for k: int in ([0, 2, 1] if s > 0.0 else [0, 1, 2]):
+			m._punto(donde + Vector3(p[k].x * r, p[k].y * r, 0.0), Vector3(0, 0.25, s), SiestaMalla.CREMA, Vector2(p[k].x * s, p[k].y))
+
+
+## Campana suelta y muelle, para cuando revienta
+static func campana() -> ArrayMesh:
+	return _una("campana", func() -> ArrayMesh:
+		return SiestaMalla.new().pinta(SiestaMalla.ORO).torno(PackedVector2Array([Vector2(0.0, 0.02), Vector2(0.19, 0.0), Vector2(0.215, 0.025), Vector2(0.20, 0.09), Vector2(0.145, 0.17), Vector2(0.06, 0.215), Vector2(0.045, 0.25), Vector2(0.0, 0.27)]), Transform3D(Basis(), Vector3(0, -0.12, 0)), 14).malla())
+
+
+## Rayo de ruido: garabato gordo de un metro que apunta a +X
+static func rayo() -> ArrayMesh:
+	return _una("rayo", func() -> ArrayMesh:
+		var eje := [Vector2(-0.50, 0.02), Vector2(-0.26, 0.15), Vector2(-0.08, -0.11), Vector2(0.17, 0.12), Vector2(0.50, -0.03)]
+		var p := PackedVector2Array()
+		for i in 5:
+			p.append(eje[i] + Vector2(0.03, [0.03, 0.095, 0.095, 0.075, 0.0][i]))
+		for i in range(4, -1, -1):
+			p.append(eje[i] - Vector2(0.03, [0.03, 0.095, 0.095, 0.075, 0.012][i]))
+		return SiestaMalla.new().pinta(SiestaMalla.ORO).placa(p, 0.10, Transform3D(), 0.016).malla())
+
+
+## Gorro de dormir: se cala en el origen, sube y cae hacia +X, con borla
+static func gorro() -> ArrayMesh:
+	return _una("gorro", func() -> ArrayMesh:
+		var c := ZarzaMalla.curva([Vector3(0.0, 0.02, 0.0), Vector3(0.01, 0.16, 0.0), Vector3(0.09, 0.31, 0.0), Vector3(0.24, 0.34, 0.0), Vector3(0.36, 0.23, 0.0), Vector3(0.40, 0.08, 0.0)], 12)
+		var r := PackedFloat32Array()
+		for i in c.size():
+			r.append(lerpf(0.165, 0.030, pow(float(i) / (c.size() - 1), 0.85)))
+		var m := SiestaMalla.new()
+		m.pinta(SiestaMalla.NOCHE).tubo(c, r, 12)
+		m.pinta(SiestaMalla.CREMA).torno(PackedVector2Array([Vector2(0.150, -0.05), Vector2(0.200, -0.045), Vector2(0.215, 0.0), Vector2(0.195, 0.045), Vector2(0.150, 0.05)]), Transform3D(), 14)
+		m.pinta(SiestaMalla.LAVANDA).hinchado(SiestaMalla.nube(0.045, 0.045, 7, 0.050, 0.0, 36), 0.09, Transform3D(Basis(), Vector3(0.405, 0.03, 0.0)), 0.0, 3, 0.6)
+		return m.malla())
+
+
+## Una zeta gorda de un metro de alto
+static func zeta() -> ArrayMesh:
+	return _una("zeta", func() -> ArrayMesh:
+		var p := PackedVector2Array([Vector2(-0.40, 0.50), Vector2(0.43, 0.50), Vector2(0.43, 0.24), Vector2(-0.02, -0.22), Vector2(0.45, -0.22), Vector2(0.45, -0.50), Vector2(-0.45, -0.50), Vector2(-0.45, -0.26), Vector2(0.02, 0.22), Vector2(-0.40, 0.22)])
+		return SiestaMalla.new().pinta(SiestaMalla.LAVANDA).placa(p, 0.24, Transform3D(), 0.05).malla())
+
+
+## La «O» de un bostezo, de un metro de radio, en el plano XY
+static func aro() -> ArrayMesh:
+	return _una("aro", func() -> ArrayMesh:
+		return SiestaMalla.new().pinta(SiestaMalla.LAVANDA).toro(0.62, 0.78, 0.22, Transform3D(), 26, 9).malla())
+
+
+## La manta de cuadros. estado: 0 hasta la cabeza, 1 por el cuello, 2 por la cintura, 3 en el suelo. La cara mira hacia +Z
+static func manta(estado: int) -> ArrayMesh:
+	return _una("manta%d" % estado, func() -> ArrayMesh:
+		# de abajo arriba: altura, radio, cuanto se arruga y media abertura por delante
+		var perfil: Array = [
+			[[0.0, 0.74, 0.13, 0.0], [0.10, 0.68, 0.12, 0.0], [0.34, 0.60, 0.09, 0.0], [0.62, 0.50, 0.06, 0.03], [0.80, 0.40, 0.045, 0.30], [0.96, 0.33, 0.03, 0.62], [1.12, 0.285, 0.02, 0.70], [1.25, 0.21, 0.015, 0.50], [1.33, 0.10, 0.0, 0.25], [1.36, 0.012, 0.0, 0.0]],
+			[[0.0, 0.80, 0.14, 0.0], [0.09, 0.74, 0.13, 0.0], [0.30, 0.64, 0.10, 0.0], [0.52, 0.55, 0.08, 0.0], [0.70, 0.46, 0.07, 0.0], [0.82, 0.37, 0.07, 0.0], [0.90, 0.30, 0.08, 0.0], [0.955, 0.27, 0.09, 0.0], [0.93, 0.20, 0.05, 0.0]],
+			[[0.0, 0.88, 0.15, 0.0], [0.08, 0.82, 0.14, 0.0], [0.24, 0.70, 0.12, 0.0], [0.40, 0.60, 0.11, 0.0], [0.52, 0.52, 0.12, 0.0], [0.60, 0.46, 0.13, 0.0], [0.585, 0.37, 0.08, 0.0]],
+			[[0.0, 1.05, 0.16, 0.0], [0.07, 0.96, 0.15, 0.0], [0.15, 0.80, 0.18, 0.0], [0.19, 0.62, 0.22, 0.0], [0.13, 0.46, 0.20, 0.0], [0.10, 0.25, 0.10, 0.0], [0.12, 0.01, 0.0, 0.0]],
+		][estado]
+		var n := 40
+		var filas: Array[PackedVector3Array] = []
+		for q: Array in perfil:
+			var fila := PackedVector3Array()
+			for k in n:
+				var a := lerpf(float(q[3]) + 0.0001, TAU - float(q[3]) - 0.0001, float(k) / (n - 1))
+				var r := float(q[1]) * (1.0 + float(q[2]) * (0.62 * cos(a * 8.0 + 0.6) + 0.38 * cos(a * 5.0 + 2.1 + float(q[0]) * 2.0)))
+				# el angulo cero mira a +Z y avanza hacia +X: contra las agujas del reloj visto desde arriba
+				fila.append(Vector3(sin(a) * r, float(q[0]), cos(a) * r))
+			filas.append(fila)
+		var m := SiestaMalla.new().pinta(SiestaMalla.LAVANDA, SiestaMalla.CUADROS).tela(filas, Transform3D(), false, false, 0.022, 4.4)
+		# los cuadros, del mismo ancho en toda la vuelta
+		for i in m._uv.size():
+			m._uv[i].x *= 14.0
+		return m.malla())
