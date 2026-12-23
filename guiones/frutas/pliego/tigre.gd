@@ -1,7 +1,7 @@
 class_name PliegoTigre
 extends Node3D
 ## El tigre de papel. Una hoja enorme se desdobla en el suelo, se levanta plegandose de la cola a la cabeza, ruge de perfil, se vuelve y embiste.
-## Asusta mas que hiere. Al acabar se queda sin aire y solo deja una hoja arrugada.
+## Asusta mas que hiere: al acabar se le escapa el aire como a un globo, vuelve dando vueltas a donde se doblo el suelo y alli cae hecho una hoja arrugada.
 
 enum Fase { PLIEGA, RUGE, SE_VUELVE, EMBISTE, DESINFLA, ROTO }
 
@@ -10,8 +10,13 @@ const RUGE := 0.50
 const SE_VUELVE := 0.17
 const EMBISTE := 0.62
 const DERRAPA := 0.24          ## segundos en quedar de lado al parar
-const FRENA := 0.22            ## segundos plantado antes de desinflarse
-const DESINFLA := 0.55
+const FRENA := 0.36            ## segundos plantado, hinchandose, antes de soltar el aire
+const ESCAPA := 1.10           ## lo que vuela mientras lo pierde
+const VUELTA := 1.5            ## metros de radio de las dos vueltas que da
+const POSA := 0.45             ## lo que tarda la hoja en llegar al suelo
+const QUEDA := 1.6             ## lo que sigue alli
+const ENCOGE := 0.35
+const HOJA := 1.9              ## metros de lado de la hoja arrugada
 const LARGO := 8.0             ## metros de la embestida
 const ASUSTA := 5.0            ## a los que espanta el rugido
 const SUSTO := 11.0            ## m/s con que salen hacia atras
@@ -38,6 +43,8 @@ var _qs: ShaderMaterial
 var _cuerpo: MeshInstance3D
 var _hoja: MeshInstance3D
 var _sombra: MeshInstance3D
+var _rastro: PliegoRastro
+var _ultima := Vector3.INF     ## donde puso la ultima raya
 
 
 static func pliega(j: Jugador, donde: Vector3, dir: Vector3, perfil: float) -> PliegoTigre:
@@ -68,6 +75,9 @@ func _monta() -> void:
 	_sombra = PliegoPapel.sombra(SOMBRA)
 	_sombra.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_sombra)
+	_rastro = PliegoRastro.new()
+	_rastro.gruesa = 1.5
+	add_child(_rastro)
 
 
 static var _hoja_roja: ArrayMesh
@@ -90,6 +100,7 @@ static func muestra(padre: Node3D) -> void:
 	var g := PliegoTigre.new()
 	g._monta()
 	g._q.set_shader_parameter("pliega", 1.0)
+	g._rastro.muestra()
 	padre.add_child(g)
 	g.set_process(false)
 	g.set_physics_process(false)
@@ -136,7 +147,7 @@ func _physics_process(dt: float) -> void:
 			# derrapa hasta quedar de lado: de espaldas no se le veria desinflarse
 			_mira = _de + 1.45 * smoothstep(0.0, 1.0, _t / DERRAPA)
 			rotation.y = _mira
-			if _t >= FRENA + DESINFLA + 2.6:
+			if _t >= FRENA + ESCAPA + POSA + QUEDA + ENCOGE:
 				queue_free()
 		Fase.ROTO:
 			if _t >= 1.6:
@@ -287,17 +298,7 @@ func _dibuja(t: float) -> void:
 			g = {PliegoFiguras.Pata.CABEZA: -0.22 * vuela, PliegoFiguras.Pata.QUIJADA: 0.80 * vuela, PliegoFiguras.Pata.DEL_IZQ: -1.25 * vuela, PliegoFiguras.Pata.DEL_DER: -1.05 * vuela, PliegoFiguras.Pata.CANA_DEL_IZQ: 0.35 * vuela, PliegoFiguras.Pata.CANA_DEL_DER: 0.25 * vuela,
 				PliegoFiguras.Pata.TRAS_IZQ: 1.05 * vuela, PliegoFiguras.Pata.TRAS_DER: 0.85 * vuela, PliegoFiguras.Pata.CANA_TRAS_IZQ: 0.35 * vuela, PliegoFiguras.Pata.CANA_TRAS_DER: 0.25 * vuela, PliegoFiguras.Pata.COLA: -0.35 * vuela, PliegoFiguras.Pata.PUNTA_COLA: -0.45 * vuela}
 		Fase.DESINFLA:
-			var u := clampf((t - FRENA) / DESINFLA, 0.0, 1.0)
-			_q.set_shader_parameter("desinfla", u)
-			g = {PliegoFiguras.Pata.CABEZA: 0.5 * u, PliegoFiguras.Pata.QUIJADA: 0.3 * (1.0 - u)}
-			_cuerpo.rotation.z = sin(t * 26.0) * 0.05 * (1.0 - u)
-			# y al final, la hoja arrugada
-			var queda := smoothstep(0.75, 1.0, u)
-			_cuerpo.scale = Vector3.ONE * TALLA * maxf(0.001, lerpf(1.0, 0.30, queda))
-			_cuerpo.visible = u < 1.0
-			_hoja.visible = u >= 0.88
-			_qs.set_shader_parameter("pliega", 1.0)
-			_hoja.scale = Vector3.ONE * 2.5 * maxf(0.001, 1.0 - smoothstep(FRENA + DESINFLA + 2.2, FRENA + DESINFLA + 2.55, t))
+			g = _se_desinfla(t)
 		Fase.ROTO:
 			_hoja.visible = false
 			_cuerpo.visible = true
@@ -306,10 +307,64 @@ func _dibuja(t: float) -> void:
 			_q.set_shader_parameter("arruga", clampf(t / 0.24, 0.0, 1.0))
 			_cuerpo.scale = Vector3.ONE * TALLA * maxf(0.001, 1.0 - smoothstep(1.2, 1.55, t))
 	_q.set_shader_parameter("giros", _giros(g))
-	# la sombra encoge cuando salta, y crece y se va con el
-	var hay := smoothstep(0.25, PLIEGA, t) if fase == Fase.PLIEGA else (1.0 - smoothstep(FRENA + DESINFLA * 0.5, FRENA + DESINFLA, t) if fase == Fase.DESINFLA else 1.0 - 0.28 * _salto)
-	_sombra.visible = hay > 0.02 and fase != Fase.ROTO
-	_sombra.scale = Vector3(SOMBRA.x * hay, 1.0, SOMBRA.y * hay)
+	# la sombra crece con el y encoge cuando salta
+	if fase != Fase.DESINFLA:
+		var hay := smoothstep(0.25, PLIEGA, t) if fase == Fase.PLIEGA else 1.0 - 0.28 * _salto
+		_sombra.visible = hay > 0.02 and fase != Fase.ROTO
+		_sombra.scale = Vector3(SOMBRA.x * hay, 1.0, SOMBRA.y * hay)
+
+
+## Se planta, se hincha y suelta el aire por la boca: sale de espaldas dando dos vueltas y cae hecho una hoja. Devuelve la postura
+func _se_desinfla(t: float) -> Dictionary:
+	var g := {}
+	var s := clampf((t - FRENA) / ESCAPA, 0.0, 1.0)
+	if s <= 0.0:
+		var k := smoothstep(0.35, 1.0, t / FRENA)
+		_cuerpo.scale = Vector3(1.0 + 0.16 * k, 1.0 + 0.07 * k, 1.0 + 0.04 * k) * TALLA
+		_cuerpo.rotation.z = sin(t * 70.0) * 0.035 * k
+		_sombra.scale = Vector3(SOMBRA.x * (1.0 + 0.16 * k), 1.0, SOMBRA.y)
+		return {PliegoFiguras.Pata.QUIJADA: 0.10, PliegoFiguras.Pata.COLA: 0.3 * k}
+	var volando := s < 1.0
+	_cuerpo.visible = volando
+	_hoja.visible = not volando
+	if volando:
+		var p := _globo(s)
+		var va := (_globo(minf(s + 0.01, 1.0)) - _globo(maxf(s - 0.01, 0.0))).normalized()
+		var vuelve := Basis.looking_at(va, Vector3.UP if absf(va.y) < 0.97 else _dir) * Basis(Vector3.BACK, s * 13.0)
+		var talla := TALLA * lerpf(1.08, 0.36, smoothstep(0.0, 0.9, s))
+		_q.set_shader_parameter("desinfla", 0.60 * s)
+		_cuerpo.global_transform = Transform3D(vuelve.scaled_local(Vector3.ONE * talla), p) * Transform3D(Basis(), Vector3.DOWN * lerpf(1.5, 0.6, s))
+		for i: int in [PliegoFiguras.Pata.DEL_IZQ, PliegoFiguras.Pata.DEL_DER, PliegoFiguras.Pata.TRAS_IZQ, PliegoFiguras.Pata.TRAS_DER]:
+			g[i] = sin(t * 38.0 + i * 1.9) * 0.55
+		g[PliegoFiguras.Pata.QUIJADA] = 0.86
+		g[PliegoFiguras.Pata.CABEZA] = sin(t * 31.0) * 0.18
+		g[PliegoFiguras.Pata.COLA] = sin(t * 34.0) * 0.5
+		_sombra.global_transform = Transform3D(Basis(Vector3.UP, s * 9.0).scaled_local(Vector3(SOMBRA.x, 1.0, SOMBRA.y) * talla * 0.55), Vector3(p.x, 0.024, p.z))
+		if _ultima == Vector3.INF or p.distance_to(_ultima) > PliegoRastro.CADA * 1.4:
+			_rastro.raya(p, va)
+			_ultima = p
+		return g
+	# la hoja cae meciendose
+	var q := clampf((t - FRENA - ESCAPA) / POSA, 0.0, 1.0)
+	var derecha := _dir.cross(Vector3.UP)
+	var meces := sin(q * TAU) * (1.0 - q)
+	var donde := _globo(1.0) + derecha * meces * 0.45
+	donde.y = lerpf(donde.y, 0.03, smoothstep(0.0, 1.0, q))
+	var encoge := 1.0 - smoothstep(FRENA + ESCAPA + POSA + QUEDA, FRENA + ESCAPA + POSA + QUEDA + ENCOGE, t)
+	_qs.set_shader_parameter("pliega", 1.0)
+	_hoja.global_transform = Transform3D((Basis(_dir, meces * 0.7) * Basis(Vector3.UP, 0.5 + _mira)).scaled_local(Vector3.ONE * HOJA * lerpf(0.55, 1.0, minf(1.0, q * 3.0)) * maxf(0.001, encoge)), donde)
+	_sombra.visible = q < 1.0
+	_sombra.global_transform = Transform3D(Basis.from_scale(Vector3(0.8, 1.0, 0.8)), Vector3(donde.x, 0.024, donde.z))
+	return g
+
+
+## Por donde va el globo: del final de la embestida a donde se doblo el suelo, con dos vueltas por el camino
+func _globo(s: float) -> Vector3:
+	var a := global_position + Vector3.UP * 1.5
+	var b := _desde + Vector3.UP * 1.1
+	var abre := sin(PI * s)
+	var w := TAU * 2.0 * s
+	return a.lerp(b, smoothstep(0.0, 1.0, s)) + _dir.cross(Vector3.UP) * sin(w) * VUELTA * abre + Vector3.UP * ((1.0 - cos(w)) * VUELTA * 0.5 + 0.9) * abre
 
 
 ## La onda del rugido: una tira plisada que se abre por el suelo

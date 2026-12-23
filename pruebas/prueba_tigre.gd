@@ -1,5 +1,5 @@
 extends "res://pruebas/pliego_comun.gd"
-## Tigre de papel: se levanta, ruge y espanta a los de cinco metros sin herirlos; embiste ocho metros y quita 18; se desinfla y deja una hoja arrugada.
+## Tigre de papel: se levanta, ruge y espanta a los de cinco metros sin herirlos; embiste ocho metros y quita 18; se le escapa el aire, vuelve dando vueltas y deja una hoja arrugada.
 
 
 func _corre() -> void:
@@ -48,11 +48,17 @@ func _corre() -> void:
 			await _foto("07_da")
 	_comprueba("embiste %.1f m" % PliegoPapel.en_plano(g.global_position, de), absf(PliegoPapel.en_plano(g.global_position, de) - 8.0) < 0.2)
 	_comprueba("quita 18 (%.0f)" % e.vida, e.vida == 62.0)
+	await _espera(20)
+	await _foto("08_se_hincha")
+	await _espera(16)
+	await _foto("09_se_le_escapa")
 	await _espera(26)
-	await _foto("08_se_desinfla")
-	await _espera(26)
-	await _foto("09_hoja_arrugada")
-	_comprueba("queda una hoja en el suelo y el, libre", is_instance_valid(g) and g._hoja.visible and _limpio())
+	await _foto("10_da_vueltas")
+	await _espera(36)
+	await _foto("11_cae")
+	await _espera(24)
+	await _foto("12_hoja_arrugada")
+	_comprueba("queda una hoja en el suelo, donde se levanto (%.1f m), y el, libre" % g._hoja.global_position.distance_to(de), is_instance_valid(g) and g._hoja.visible and g._hoja.global_position.distance_to(de) < 0.8 and _limpio())
 	_comprueba("recarga de doce", t.espera == 12.0)
 	await _espera(170)
 	_comprueba("y luego nada", _restos().is_empty())
@@ -62,7 +68,7 @@ func _corre() -> void:
 	await _listo(t)
 	_coloca()
 	await _tap(4, 1)
-	await _espera(172)
+	await _espera(208)
 	_comprueba("sin nadie tambien sale y el queda libre", _limpio() and _hay(PliegoTigre) != null)
 	await _espera(170)
 	# una barrera lo para
@@ -74,7 +80,7 @@ func _corre() -> void:
 	await _espera(150)
 	_comprueba("una barrera lo para en seco (%d)" % m.paradas, m.paradas >= 1 and e.vida == 80.0)
 	m.queue_free()
-	await _espera(180)
+	await _espera(230)
 	# pierde la fruta mientras lo llama
 	await _listo(t)
 	await _tap(4, 2)

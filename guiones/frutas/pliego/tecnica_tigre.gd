@@ -10,7 +10,7 @@ const LIBRE := 1.12            ## segundos con los brazos en alto
 const ALCANCE := 14.0
 const ALEJA := 2.6
 const APARTA := 0.9            ## metros que la camara se echa a la derecha, para ver embestir por encima del hombro
-const SIGUE_VIENDO := 1.5      ## segundos que la camara se queda asi cuando el ya esta libre
+const SIGUE_VIENDO := 2.3      ## segundos que la camara se queda asi cuando el ya esta libre
 
 var tigre: PliegoTigre
 var _t := 0.0

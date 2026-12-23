@@ -18,9 +18,6 @@ const MORRO := 0.58            ## radianes que lleva el morro por encima de su r
 const LADEO := 0.34            ## Recto y visto por detras, con su linea de puntos debajo, parecia una sombrilla
 const RIZO := 0.62             ## segundos que dura el rizo
 const ALTO_RIZO := 0.95        ## su radio
-const CADA := 0.36             ## metros entre rayas de la linea de puntos
-const RAYAS := 90
-const SECA := 0.75             ## segundos que dura cada raya
 const COLORES := [PliegoPapel.BERMELLON, PliegoPapel.AZUL, PliegoPapel.ESTRAZA]
 
 
@@ -44,20 +41,17 @@ class Uno:
 var quien: Luchador
 var vivos: Array[Uno] = []
 var _lanzados := 0
-var _rayas: Array[Array] = []      ## [transform, edad]
 var _piezas: MultiMeshInstance3D
-var _linea: MultiMeshInstance3D
+var _linea: PliegoRastro
 static var _papel: ShaderMaterial
-static var _tinta: ShaderMaterial
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if _papel == null:
 		_papel = PliegoPapel.pintura({"usa_reves": 1.0, "grosor": 0.0066})
-		_tinta = PliegoPapel.pintura()
 	_piezas = PliegoPapel.copias(PliegoFiguras.avion(), MAXIMO, _papel)
-	_linea = PliegoPapel.copias(PliegoFiguras.raya(), RAYAS, _tinta)
+	_linea = PliegoRastro.new()
 	add_child(_linea)
 	add_child(_piezas)
 
@@ -96,11 +90,7 @@ func _physics_process(dt: float) -> void:
 	for i in range(vivos.size() - 1, -1, -1):
 		if i < vivos.size():
 			_vuela(vivos[i], dt)
-	for i in range(_rayas.size() - 1, -1, -1):
-		_rayas[i][1] += dt
-		if _rayas[i][1] > SECA:
-			_rayas.remove_at(i)
-	if vivos.is_empty() and _rayas.is_empty():
+	if vivos.is_empty() and _linea.vacio():
 		queue_free()
 
 
@@ -141,10 +131,9 @@ func _vuela(u: Uno, dt: float) -> void:
 	u.p = b
 	u.hecho += a.distance_to(b)
 	u.raya += a.distance_to(b)
-	if u.raya > CADA and u.t > PLIEGA * 0.7:
+	if u.raya > PliegoRastro.CADA and u.t > PLIEGA * 0.7:
 		u.raya = 0.0
-		if _rayas.size() < RAYAS and va.length() > 0.5:
-			_rayas.append([Transform3D(Basis.looking_at(-va.normalized(), Vector3.UP if absf(va.normalized().y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(0.052, 0.052, 0.22)), b - va.normalized() * 0.55), 0.0])
+		_linea.raya(b - va.normalized() * 0.55, va)
 	if b.y < 0.10 or u.hecho > ALCANCE * 1.4 + (TAU * ALTO_RIZO if u.rizo >= 0.0 else 0.0) or u.t > 3.0:
 		u.p.y = maxf(u.p.y, 0.12)
 		_arruga(u, u.dir * 1.5)
@@ -199,14 +188,6 @@ func _process(_dt: float) -> void:
 		mm.set_instance_transform(i, Transform3D((Basis(-lado, arriba, hacia) * Basis(Vector3.BACK, u.ladea + LADEO * u.lado * sale)).scaled_local(Vector3.ONE * talla), u.antes.lerp(u.p, f)))
 		mm.set_instance_color(i, u.color)
 		mm.set_instance_custom_data(i, Color(1.0 - PliegoPapel.a_golpes((u.t + f * paso) / PLIEGA, 2), 0.0, 0.0, 0.0))
-	var l := _linea.multimesh
-	l.visible_instance_count = _rayas.size()
-	for i in _rayas.size():
-		var q: Transform3D = _rayas[i][0]
-		var k := 1.0 - smoothstep(0.55, 1.0, _rayas[i][1] / SECA)
-		l.set_instance_transform(i, Transform3D(q.basis.scaled_local(Vector3.ONE * maxf(k, 0.001)), q.origin))
-		l.set_instance_color(i, PliegoPapel.NOCHE)
-		l.set_instance_custom_data(i, Color(0, 0, 0, 0))
 
 
 ## Copia quieta para compilar el sombreador
@@ -215,8 +196,9 @@ static func muestra(padre: Node3D) -> void:
 	padre.add_child(a)
 	a.set_process(false)
 	a.set_physics_process(false)
-	for n: MultiMeshInstance3D in [a._piezas, a._linea]:
-		n.multimesh.visible_instance_count = 1
-		n.multimesh.set_instance_transform(0, Transform3D())
-		n.multimesh.set_instance_color(0, Color.WHITE)
-		n.multimesh.set_instance_custom_data(0, Color(0.3, 0.0, 0.0, 0.0))
+	a._linea.muestra()
+	var mm := a._piezas.multimesh
+	mm.visible_instance_count = 1
+	mm.set_instance_transform(0, Transform3D())
+	mm.set_instance_color(0, Color.WHITE)
+	mm.set_instance_custom_data(0, Color(0.3, 0.0, 0.0, 0.0))
