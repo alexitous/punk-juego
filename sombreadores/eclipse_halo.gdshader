@@ -1,12 +1,10 @@
 shader_type spatial;
-// Capa que se pone encima de un cuerpo para que la noche de la Totalidad no lo oscurezca (marca su hueco en la plantilla de la imagen)
-// y, si `grueso` es mayor que cero, le dibuja por fuera un filo de luz. Se dibuja lo primero de las transparencias, antes que la noche.
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
-stencil_mode write, compare_always, 1;
+// Filo de luz alrededor de un luchador en la noche de la Totalidad: su silueta vuelta del reves e hinchada. Se afina con `hay`.
+render_mode unshaded, cull_front, shadows_disabled;
 
 uniform vec3 color : source_color = vec3(1.0, 0.72, 0.16);
-uniform float grueso = 0.0;
-uniform float llama = 0.0;           // cuanto se agita el filo
+uniform float grueso = 0.03;
+uniform float llama = 0.0;           // cuanto se agita
 uniform float hay = 1.0;
 
 void vertex() {
@@ -18,5 +16,4 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = color;
-	ALPHA = FRONT_FACING ? 0.0 : step(0.0005, grueso * hay);
 }

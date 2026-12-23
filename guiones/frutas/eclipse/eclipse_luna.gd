@@ -22,7 +22,6 @@ const GRUESO := 0.17
 
 static var _malla: ArrayMesh
 static var _pinturas: Array[ShaderMaterial] = []
-static var _hueco: ShaderMaterial
 
 var quien: Luchador
 var fase := Fase.NACE
@@ -61,15 +60,11 @@ func _monta() -> void:
 			borde.set_shader_parameter("grosor", c[2])
 			m.next_pass = borde
 			_pinturas.append(m)
-		_hueco = ShaderMaterial.new()
-		_hueco.shader = load("res://sombreadores/eclipse_halo.gdshader")
-		_hueco.render_priority = -128
 	_pieza = MeshInstance3D.new()
 	_pieza.mesh = _malla
 	_pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in _pinturas.size():
 		_pieza.set_surface_override_material(i, _pinturas[i])
-	_pieza.material_overlay = _hueco
 	add_child(_pieza)
 	_sombra = EclipseDisco.crea(RADIO * 0.82, 0.0, 3.0, true)
 	_sombra.pon("aro", 0.0)

@@ -7,6 +7,10 @@ func _filos() -> int:
 	return get_tree().root.find_children("FiloEclipse*", "MeshInstance3D", true, false).size()
 
 
+func _tapadas() -> int:
+	return juego.find_children("*", "GeometryInstance3D", true, false).filter(func(g: GeometryInstance3D) -> bool: return g.material_overlay != null).size()
+
+
 func _de_noche() -> bool:
 	return EclipseNoche.hay(juego) != null
 
@@ -40,7 +44,7 @@ func _corre() -> void:
 	await _foto("05_cae_la_noche")
 	await _espera(26)
 	await _foto("06_noche")
-	_comprueba("es de noche, con filo en los %d luchadores (%d)" % [get_tree().get_nodes_in_group(Luchador.GRUPO).size(), _filos()], _de_noche() and _filos() == get_tree().get_nodes_in_group(Luchador.GRUPO).size() and not t.activa)
+	_comprueba("es de noche: se oscurece el escenario (%d mallas) y llevan filo los %d luchadores (%d)" % [_tapadas(), get_tree().get_nodes_in_group(Luchador.GRUPO).size(), _filos()], _de_noche() and _tapadas() >= 1 and _filos() == get_tree().get_nodes_in_group(Luchador.GRUPO).size() and not t.activa)
 	# mas dano
 	j.seleccion.elegido = l[0]
 	await _toque(0)
@@ -97,7 +101,7 @@ func _corre() -> void:
 	await _espera(30)
 	print("PERDIDO ", _perdido(l))
 	_comprueba("54 en 10 m, nada mas lejos ni dentro de un domo: %s" % [_perdido(l)], _perdido(l) == [54.0, 54.0, 0.0, 0.0] and m.paradas >= 1)
-	_comprueba("se hace de dia y no queda nada puesto (%d filos)" % _filos(), not _de_noche() and _filos() == 0 and not j.has_meta(EclipseComun.EN_TOTALIDAD) and j.freno() == 1.0 and _libre())
+	_comprueba("se hace de dia y no queda nada puesto (%d filos)" % _filos(), not _de_noche() and _filos() + _tapadas() == 0 and not j.has_meta(EclipseComun.EN_TOTALIDAD) and j.freno() == 1.0 and _libre())
 	await _foto("13_de_dia")
 	_comprueba("recarga 25 s (%.1f)" % t.recarga, t.recarga > 12.0 and not t.puede())
 	m.deshace()
@@ -122,7 +126,7 @@ func _corre() -> void:
 	await _espera(60)
 	_comprueba("otro toque en plena noche adelanta el final (%s)" % [_perdido(l)], l[0].vida == 146.0)
 	await _espera(60)
-	_comprueba("y amanece", not _de_noche() and _filos() == 0)
+	_comprueba("y amanece", not _de_noche() and _filos() + _tapadas() == 0)
 	# cambio de fruta en plena noche
 	t.recarga = 0.0
 	_sana(l)
@@ -133,7 +137,7 @@ func _corre() -> void:
 	f = null
 	_comprueba("se cambia de fruta en plena noche", habia and j.come("panal"))
 	await _espera(50)
-	_comprueba("y amanece sin golpe ni nada puesto (%d filos, %s)" % [_filos(), _perdido(l)], not _de_noche() and _filos() == 0 and not j.has_meta(EclipseComun.EN_TOTALIDAD) and _perdido(l) == [0.0, 0.0, 0.0, 0.0] and j.freno() == 1.0 and _libre())
+	_comprueba("y amanece sin golpe ni nada puesto (%d filos, %s)" % [_filos(), _perdido(l)], not _de_noche() and _filos() + _tapadas() == 0 and not j.has_meta(EclipseComun.EN_TOTALIDAD) and _perdido(l) == [0.0, 0.0, 0.0, 0.0] and j.freno() == 1.0 and _libre())
 	# un bot que cae a mitad, y otro que se borra
 	for caso in ["cae", "se borra"]:
 		var bot: Bot = juego._bot("eclipse", j.global_position + Vector3(2, 0, -5))
@@ -149,7 +153,7 @@ func _corre() -> void:
 			juego.bots.erase(bot)
 			bot.queue_free()
 		await _espera(50)
-		_comprueba("si el bot %s, amanece (%d filos)" % [caso, _filos()], habia and not _de_noche() and _filos() == 0)
+		_comprueba("si el bot %s, amanece (%d filos)" % [caso, _filos()], habia and not _de_noche() and _filos() + _tapadas() == 0)
 		if caso == "cae":
 			juego.bots.erase(bot)
 			bot.queue_free()
@@ -163,6 +167,6 @@ func _corre() -> void:
 		if n is EclipseTotal or n is EclipseNoche:
 			n.queue_free()
 	await _espera(10)
-	_comprueba("si borran sus nodos tampoco deja nada", habia and not _de_noche() and _filos() == 0 and not j.has_meta(EclipseComun.EN_TOTALIDAD))
+	_comprueba("si borran sus nodos tampoco deja nada", habia and not _de_noche() and _filos() + _tapadas() == 0 and not j.has_meta(EclipseComun.EN_TOTALIDAD))
 	await _espera(200)
 	_comprueba("no queda ningun nodo %s" % [_restos()], _restos().is_empty() and _libre())

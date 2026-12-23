@@ -69,7 +69,7 @@ void vertex() {
 		if (gruesa > 1.5) {     // el diamante: cuatro puntas finas, derechas
 			float k = mod(i, 5.0);
 			ang = i / 20.0 * TAU;
-			punta = k < 0.5 ? (mod(i, 10.0) < 0.5 ? 1.0 : 0.78) : (k < 1.5 || k > 3.5 ? 0.22 : 0.17);
+			punta = k < 0.5 ? (mod(i, 10.0) < 0.5 ? 1.0 : 0.78) : (k < 1.5 || k > 3.5 ? 0.125 : 0.105);
 		}
 		float r = MODEL_MATRIX[1].z * punta * (0.55 + 0.45 * clamp(t / 0.06, 0.0, 1.0)) * (1.0 - smoothstep(0.40, 1.0, u)) * step(0.999, sale);
 		vec3 b = a + ab;

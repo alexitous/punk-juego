@@ -1,37 +1,31 @@
 shader_type spatial;
-// La noche de la Totalidad en una sola llamada: un velo que oscurece toda la imagen y, encima, una cupula con el cielo del eclipse.
-// No toca el cielo ni la luz de la escena. Lo que lleve puesto el halo (eclipse_halo) se salva del velo: esta marcado en la plantilla.
+// La noche de la Totalidad. El mismo sombreador hace dos cosas, segun `cupula`:
+// 0: una capa que se pone encima de las mallas del escenario y las oscurece. Los luchadores y todos los efectos se quedan a plena luz.
+// 1: una cupula alrededor de la camara con el cielo del eclipse, que tapa el de la escena sin tocarlo.
 // El paso del dia a la noche es el borde de una luna enorme que cruza la pantalla: `pasa` va de 0 (dia) a 1 (noche) y a 2 (dia otra vez).
-// UV2.x: 0 el velo, 1 la cupula. Los vertices los coloca el sombreador alrededor de la camara, sin mirar donde esta el nodo.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
-stencil_mode read, compare_not_equal, 1;
 
+uniform float cupula = 0.0;
 uniform float pasa = 0.0;
 uniform float reloj = 0.0;
 uniform vec3 hacia = vec3(0.0, 0.15, -0.99);     // donde esta el sol negro
 uniform float sale = 1.0;                         // 0..1: la corona se abre
 uniform float diamante = 0.0;                     // 0..1: el ultimo rayo de sol, al final
-uniform float oscuro = 0.72;
+uniform float lejos = 200.0;                      // radio de la cupula: que quepa en lo que ve la camara
+uniform float oscuro = 0.74;
 uniform vec3 noche : source_color = vec3(0.060, 0.040, 0.165);
 uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
 uniform vec3 carmesi : source_color = vec3(0.82, 0.12, 0.13);
 uniform vec3 oro : source_color = vec3(1.0, 0.70, 0.12);
 uniform vec3 claro : source_color = vec3(1.0, 0.96, 0.74);
 
-const float LEJOS = 200.0;
-const float TALLA = 0.118;                        // radio del sol negro: casi 7 grados
+const float TALLA = 0.110;                        // radio del sol negro: algo mas de 6 grados
 
-varying float v_cielo;
 varying vec3 v_dir;
 
 void vertex() {
-	v_cielo = UV2.x;
 	v_dir = VERTEX;
-	if (UV2.x < 0.5) {
-		POSITION = PROJECTION_MATRIX * vec4(VERTEX.xy, -0.12, 1.0);
-	} else {
-		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(CAMERA_POSITION_WORLD + VERTEX * LEJOS, 1.0);
-	}
+	VERTEX *= mix(1.0, lejos, step(0.5, cupula));
 }
 
 float punta(float a, float n, float fase) {
@@ -97,21 +91,24 @@ vec3 cielo(vec3 d) {
 	return c;
 }
 
-void fragment() {
-	vec2 asp = vec2(VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 1.0);
-	vec2 s = (SCREEN_UV * 2.0 - 1.0) * asp;
-	float D = length(asp);
+// La luna que cruza la pantalla: distancia a su borde, negativa por dentro. En `q` deja el sitio visto desde su centro
+float luna(vec2 s, float D, out vec2 q) {
 	float R = D * 1.25;
-	vec2 va = normalize(vec2(1.0, 0.32));
-	vec2 q = s - va * (1.0 - pasa) * (R + D + 0.30);
-	float px = 2.0 / VIEWPORT_SIZE.y;
-	float r = length(q) - R;                                   // por dentro de la luna, negativo
-	float dentro = 1.0 - smoothstep(-px, 0.0, r);
-	if (v_cielo > 0.5) {
-		ALBEDO = cielo(normalize(v_dir));
-		ALPHA = dentro;
+	q = s - normalize(vec2(1.0, 0.32)) * (1.0 - pasa) * (R + D + 0.30);
+	return length(q) - R;
+}
+
+void fragment() {
+	if (abs(pasa - 1.0) < 1e-4) {        // casi siempre: noche cerrada, sin borde que dibujar
+		ALBEDO = cupula > 0.5 ? cielo(normalize(v_dir)) : noche;
+		ALPHA = cupula > 0.5 ? 1.0 : oscuro;
 	} else {
-		// el velo, y en el borde de la luna su corona
+		vec2 asp = vec2(VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 1.0);
+		float px = 2.0 / VIEWPORT_SIZE.y;
+		vec2 q;
+		float r = luna((SCREEN_UV * 2.0 - 1.0) * asp, length(asp), q);
+		float dentro = 1.0 - smoothstep(-px, 0.0, r);
+		// en el borde de la luna, su corona
 		float a = atan(q.y, q.x) * 34.0 / TAU;
 		float p1 = 0.05 + 0.24 * (1.0 - abs(fract(a) * 2.0 - 1.0));
 		float p2 = 0.05 + 0.14 * (1.0 - abs(fract(a + 0.5) * 2.0 - 1.0));
@@ -119,7 +116,7 @@ void fragment() {
 		c = mix(c, oro, 1.0 - smoothstep(-px, 0.0, r - p2));
 		c = mix(c, claro, 1.0 - smoothstep(-px, 0.0, r - 0.03));
 		float filo = 1.0 - smoothstep(-px, 0.0, r - p1 - 0.018);
-		ALBEDO = mix(c, noche, dentro);
-		ALPHA = mix(filo, oscuro, dentro);
+		ALBEDO = mix(c, cupula > 0.5 ? cielo(normalize(v_dir)) : noche, dentro);
+		ALPHA = mix(filo, cupula > 0.5 ? 1.0 : oscuro, dentro);
 	}
 }

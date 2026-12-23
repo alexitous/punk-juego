@@ -147,7 +147,7 @@ func _anochece() -> void:
 	quien.set_meta(EclipseComun.EN_TOTALIDAD, true)
 	EclipseNoche.de(get_parent()).pide(quien)
 	_astro.pon("modo", 0.0)
-	EclipseRayos.de(get_parent()).destello(quien.global_position + Vector3.UP * ALTO, 1.9, 0.34)
+	EclipseRayos.de(get_parent()).diamante(quien.global_position + Vector3.UP * ALTO, 3.0, 0.45)
 	(quien as Jugador).camara.sacude(0.09, 0.5)
 
 
@@ -184,7 +184,7 @@ func _destella() -> void:
 	_cerco.pon("puntas", 28.0)
 	_cerco.pon("hay", 1.0)
 	_cerco.pon("velo", 0.75)
-	EclipseRayos.de(get_parent()).diamante(_centro + Vector3.UP * 1.25, 4.6, 0.55)
+	EclipseRayos.de(get_parent()).diamante(_centro + Vector3.UP * ALTO_ANILLO, 3.8, 0.42)
 	(quien as Jugador).camara.sacude(0.16, 0.6)
 
 

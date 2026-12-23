@@ -14,7 +14,7 @@ const ALCANCE := 16.0
 const DANO := 10.0
 const EMPUJE := 2.0
 const TARDA := 0.13            ## segundos entre el golpe y el rayo
-const CADA := 0.20             ## y entre dos rayos, como poco: hay ataques que golpean en cada paso
+const CADA := 0.40             ## y entre dos rayos al mismo rival, como poco: hay ataques que golpean en cada paso
 const DENTRO := 0.10           ## quien ataca desde mas atras que esto ya no esta delante
 
 var angulo := 0.0              ## hacia donde mira
@@ -26,7 +26,7 @@ var _fin := -1.0
 var _golpe := 0.0
 var _de_donde := Vector3.ZERO  ## de donde venia lo ultimo que ha parado
 var _vuelven: Array[Dictionary] = []
-var _ultimo := -9.0
+var _ultimos := {}             ## rival -> cuando se le devolvio el ultimo
 
 
 static func crea(quien: Jugador) -> EclipseEscudo:
@@ -103,9 +103,11 @@ func impacto(punto: Vector3, fuerza := 1.0) -> void:
 	Efectos.chispas(get_parent(), punto + mira() * 0.06, mira(), EclipseComun.ORO, 10)
 	if duenno.marcador:
 		duenno.marcador.texto(punto + mira() * 0.2 + Vector3.UP * 0.2, "BLOQUEADO", EclipseComun.CARMESI)
-	if _edad - _ultimo >= CADA:
-		_ultimo = _edad
-		_vuelven.append({"falta": TARDA, "a": _culpable(_de_donde)})
+	var e := _culpable(_de_donde)
+	var clave := e.get_instance_id() if e != null else 0
+	if _edad - float(_ultimos.get(clave, -9.0)) >= CADA:
+		_ultimos[clave] = _edad
+		_vuelven.append({"falta": TARDA, "a": e})
 
 
 ## De quien era lo que ha parado: del duenno del disparo que hay ahi o, si no, del que este en esa direccion
