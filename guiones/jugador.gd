@@ -242,7 +242,7 @@ func _physics_process(dt: float) -> void:
 		rapidez = 0.0
 		empuje = Vector3.ZERO
 		velocity = Vector3(0.0, clampf(velocity.y, -4.0, 0.0), 0.0)
-	elif marcha != null:
+	elif marcha != null and dt > 0.0:   # con su tiempo parado, muchas habilidades dividirian entre cero
 		velocity = marcha.mueve(self, velocity, dt)
 	var suya := velocity
 	velocity = suya * tempo

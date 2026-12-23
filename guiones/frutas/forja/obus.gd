@@ -80,7 +80,7 @@ func _physics_process(dt: float) -> void:
 	_sopla += dt
 	while _sopla > HUMO:
 		_sopla -= HUMO
-		_estela.bocanada(a.lerp(b, randf()), (b - a) / dt * 0.05 + Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3), randf_range(-0.3, 0.3)), randf_range(0.16, 0.26), randf_range(0.40, 0.68), 0.22)
+		_estela.bocanada(a.lerp(b, randf()), (b - a) / maxf(dt, 0.001) * 0.05 + Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3), randf_range(-0.3, 0.3)), randf_range(0.16, 0.26), randf_range(0.40, 0.68), 0.22)
 	if _t >= VUELO and ficha.ahora():
 		ficha.vivo = false
 		_explota(destino)

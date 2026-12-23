@@ -106,7 +106,7 @@ func _vuela(u: Uno, dt: float) -> void:
 	if u.rizo >= 0.0 and u.t > u.rizo and u.t < u.rizo + RIZO:
 		# el rizo: una vuelta entera en vertical, mientras avanza un poco
 		u.alza = TAU * smoothstep(0.0, 1.0, (u.t - u.rizo) / RIZO)
-		var gira := (u.alza - u.alza_antes) / dt
+		var gira := (u.alza - u.alza_antes) / maxf(dt, 0.001)
 		var lado := u.dir.cross(Vector3.UP).normalized()
 		va = u.dir.rotated(lado, u.alza) * gira * ALTO_RIZO + u.dir * 1.6
 	else:
