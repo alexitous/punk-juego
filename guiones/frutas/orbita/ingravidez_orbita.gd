@@ -70,7 +70,7 @@ func _physics_process(dt: float) -> void:
 	var cae := _t - NACE - FLOTA
 	if _t >= NACE and cae < -0.35:
 		_recoge()
-	_para_disparos(cae < 0.0)
+	_para_disparos(cae < -0.06)   # caen un poco antes: si no, chocarian con el golpe de su propia caida
 	for e: Variant in _dentro.keys():
 		_lleva(e, dt, cae)
 	if cae >= CAE - 0.17:

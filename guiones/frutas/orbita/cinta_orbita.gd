@@ -52,8 +52,9 @@ func pon(tira: int, i: int, donde: Vector3, medio: float) -> void:
 
 
 ## Cinta por el camino que se acaba de recorrer: `camino`, un punto por paso de fisica, el ultimo el de ahora. f: parte del paso que se ve.
-## salto: pasos entre punto y punto. empieza: pasos que se deja por detras de la cabeza. redondea: lima las esquinas de los giros bruscos
-func rastro(tira: int, camino: PackedVector3Array, f: float, salto: float, medio: float, empieza := 0.0, redondea := false) -> void:
+## salto: pasos entre punto y punto. empieza: pasos que se deja por detras de la cabeza. redondea: lima las esquinas de los giros bruscos.
+## punta: parte de la cinta en que se abre desde la cabeza; con 0 empieza a todo lo ancho, que solo vale si la tapa algo
+func rastro(tira: int, camino: PackedVector3Array, f: float, salto: float, medio: float, empieza := 0.0, redondea := false, punta := 0.0) -> void:
 	var n := camino.size()
 	var x := n - 2.0 + f - empieza
 	for i in PUNTOS:
@@ -61,7 +62,8 @@ func rastro(tira: int, camino: PackedVector3Array, f: float, salto: float, medio
 		if redondea and i > 0:
 			p = p * 0.5 + (_en(camino, minf(x + 1.7, n - 2.0 + f), n) + _en(camino, x - 1.7, n)) * 0.25
 		var s := float(i) / (PUNTOS - 1)
-		_p[tira * PUNTOS + i] = Vector4(p.x, p.y, p.z, medio * (1.0 - s * s * (3.0 - 2.0 * s) * 0.55 - s * 0.45))
+		var abre := 1.0 if punta <= 0.0 else sin(PI * 0.5 * minf(1.0, s / punta))
+		_p[tira * PUNTOS + i] = Vector4(p.x, p.y, p.z, medio * abre * (1.0 - s * s * (3.0 - 2.0 * s) * 0.55 - s * 0.45))
 		x -= salto
 
 

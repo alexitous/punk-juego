@@ -105,15 +105,25 @@ func muestra(padre: Node3D) -> void:
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	var g := maxf(3.0, r * 0.12)
-	lienzo.draw_circle(c, r * 0.36, col)
-	# la orbita, abierta por donde pasa la luna
+	# una luna con sus crateres y la cola doblada, como las que lanza. Un planeta con anillo seria el icono de Anillo
+	var luna := c + Vector2(r * 0.34, -r * 0.34)
+	var gira := c + Vector2(r * 0.30, r * 0.82)
+	var fin := c + Vector2(-r * 1.06, r * 0.18)
 	var p := PackedVector2Array()
-	for i in 33:
-		var a := TAU * (0.06 + 0.86 * i / 32.0)
-		p.append(c + Vector2(cos(a) * r * 1.02, sin(a) * r * 0.46).rotated(-0.45))
-	lienzo.draw_polyline(p, col, g, true)
-	var luna := c + Vector2(r * 1.02, 0.0).rotated(-0.45)
-	lienzo.draw_circle(luna, r * 0.24, col)
+	var w := PackedVector2Array()
+	for i in 15:
+		var s := i / 14.0
+		var q := luna.lerp(gira, s).lerp(gira.lerp(fin, s), s)
+		var n := (gira.lerp(fin, s) - luna.lerp(gira, s)).orthogonal().normalized() * (r * 0.34 * (1.0 - s) + 0.4)
+		p.append(q + n)
+		w.append(q - n)
+	w.reverse()
+	p.append_array(w)
+	lienzo.draw_colored_polygon(p, col)
+	lienzo.draw_circle(luna, r * 0.56, col)
+	var hondo: Color = FrutaOrbita.FICHA[2] if activa else FrutaOrbita.FICHA[1]
+	for q: Array in [[-0.13, 0.05, 0.22], [0.28, -0.22, 0.10]]:   # con tres parecia una cara
+		lienzo.draw_circle(luna + Vector2(q[0], q[1]) * r, r * q[2], hondo)
 	# las que tiene a mano: un punto por luna, debajo
 	if _hay():
 		for u in lunas.todas:

@@ -188,9 +188,7 @@ func _estalla() -> void:
 	ficha.vivo = false
 	Efectos.aro(mundo, global_position, RADIO + 0.6, PiezasOrbita.NARANJA, 0.45, 0.26)
 	Efectos.aro(mundo, global_position + Vector3.UP * 0.01, RADIO * 1.7, PiezasOrbita.COBALTO, 0.65, 0.12)
-	Efectos.humo(mundo, centro() - Vector3.UP * 0.4, PiezasOrbita.NARANJA, 9, 0.62, 9.0, 0.46, 1.0)
-	Efectos.humo(mundo, centro() - Vector3.UP * 0.4, PiezasOrbita.CREMA, 7, 0.40, 12.0, 0.42, 1.0)
-	_nova = true
+	_nova = true   # sin bolas de humo: tapaban a los que salen volando y parecian un bicho
 	Efectos.chispas(mundo, centro(), Vector3.UP, PiezasOrbita.CREMA, 20)
 	_suelta_piedras(9.0)
 	var cerca := quien.global_position.distance_to(global_position)
@@ -202,9 +200,11 @@ func _estalla() -> void:
 func _suelta_piedras(fuerza: float) -> void:
 	var l := []
 	for i in PIEDRAS:
-		var p := _sitio(i) if fuerza < 5.0 else centro() + Vector3(cos(i * 2.4), 0.15 * (i % 3), sin(i * 2.4)) * 0.4
+		# al estallar salen de un corro, cada una de costado: se ve una espiral que se abre y no un racimo
+		var p := _sitio(i) if fuerza < 5.0 else centro() + Vector3(cos(i * 2.4), 0.22 * (i % 3 - 1), sin(i * 2.4)) * lerpf(0.7, 1.9, float(i) / PIEDRAS)
 		var d := PiezasOrbita.llano(p - global_position).normalized()
-		l.append([p, d * fuerza * randf_range(0.6, 1.15) + Vector3.UP * fuerza * randf_range(0.15, 0.75), _piedra[i]["k"], PiezasOrbita.DE_ROCA[i % 6], 2.6])
+		d = (d + Vector3.UP.cross(d) * 0.75).normalized()
+		l.append([p, d * fuerza * randf_range(0.7, 1.2) + Vector3.UP * fuerza * randf_range(0.10, 0.50), _piedra[i]["k"] * (1.0 if fuerza < 5.0 else 0.8), PiezasOrbita.DE_ROCA[i % 6], 2.6])
 	TrozosOrbita.lanza(get_parent(), l, 1.25)
 	_rocas.visible = false
 

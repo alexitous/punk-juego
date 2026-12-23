@@ -8,7 +8,8 @@ const ALTURA := 1.05
 const INCLINA := 0.34          ## radianes que se levanta el plano por el lado de alla
 const SUYA := 0.20             ## y lo que se aparta de el la orbita de cada una
 const GIRA := 3.2              ## radianes por segundo: una vuelta cada dos segundos
-const TALLA: Array[float] = [0.25, 0.22, 0.28]
+const TALLA: Array[float] = [0.23, 0.20, 0.25]
+const ENCOGE := 0.32           ## parte de la talla que pierde al pasar entre la camara y el: si no, la perspectiva la hace enorme y tapa la pelea
 const COLOR: Array[Color] = [PiezasOrbita.CREMA, PiezasOrbita.NARANJA, PiezasOrbita.COBALTO]
 const PESO: Array[Color] = [PiezasOrbita.DE_CREMA, PiezasOrbita.DE_NARANJA, PiezasOrbita.DE_COBALTO]
 const TARDA := 1.4             ## desde que sale hasta que vuelve a su hueco
@@ -326,6 +327,7 @@ func _process(_dt: float) -> void:
 	var mm := _bolas.multimesh
 	var c := quien.get_global_transform_interpolated().origin + Vector3.UP * ALTURA
 	var plano := PiezasOrbita.plano(_cara, INCLINA)
+	var atras := Vector3(sin(_cara), 0.0, cos(_cara))
 	for u in todas:
 		# la que da vueltas va con el, y su cola tambien; la que esta fuera deja la cola por donde ha pasado
 		var gira := u.hace == GIRANDO and u.t > 0.5
@@ -336,15 +338,16 @@ func _process(_dt: float) -> void:
 			t = Transform3D((plano * Basis(Vector3(cos(u.fase), 0.0, sin(u.fase)), SUYA) * Basis(Vector3.UP, -a)) * (ORBITA * abre), c)
 			p = t * Vector3.RIGHT
 		var k := smoothstep(0.0, 1.0, u.crece)
-		var talla := TALLA[u.i] * maxf(0.001, k + 0.22 * sin(k * PI) + 0.25 * u.luz * u.luz)
+		var radio := TALLA[u.i] * (1.0 - ENCOGE * smoothstep(-0.1, 1.0, (p - c).dot(atras) / ORBITA))
+		var talla := radio * maxf(0.001, k + 0.22 * sin(k * PI) + 0.25 * u.luz * u.luz)
 		var g := u.giro + f * paso * 2.0
 		mm.set_instance_transform(u.i, Transform3D(Basis(u.eje, g).scaled_local(Vector3.ONE * talla), p))
 		mm.set_instance_custom_data(u.i, Color(u.luz * 0.55, 0.0, 0.0, 0.0))
 		if gira:
-			_cinta.sigue(u.i, t, _arco, _anchos, TALLA[u.i] * k)
+			_cinta.sigue(u.i, t, _arco, _anchos, radio * k)
 			continue
 		var n := u.rastro.size()
-		var ancho := TALLA[u.i] * (0.42 if u.hace == GIRANDO else 0.78) * k
+		var ancho := radio * (0.42 if u.hace == GIRANDO else 0.78) * k
 		if n < 6 or k < 0.05:
 			_cinta.apaga(u.i)
 			continue

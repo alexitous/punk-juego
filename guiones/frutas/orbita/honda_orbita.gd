@@ -18,6 +18,9 @@ const ALZA := 4.2
 const VUELA := 0.75            ## segundos en que todavia puede chocar con otro
 const ALCANZA := 0.95          ## metros entre los dos para que choquen
 const FIN := 0.35
+const TENSA := 6               ## puntos de cada cinta que van de la mano al cuerpo; los demas lo rodean
+const VUELTAS := 1.0           ## las que le da cada cinta al cuerpo: con mas vueltas, o mas anchas, se doblan en esquina
+const CINTURA := 0.38          ## metros del cuerpo a la cinta que lo rodea
 
 enum { AGARRA, GIRA, VUELO, ACABADO }
 
@@ -260,7 +263,7 @@ func _exit_tree() -> void:
 
 
 func _apunta_rastro() -> void:
-	_rastro.append(_ahora + Vector3.UP * 0.75)
+	_rastro.append(_ahora + preso.global_basis.y * 0.85)   # el centro del cuerpo, que va tumbado
 	if _rastro.size() > 24:
 		_rastro.remove_at(0)
 
@@ -275,29 +278,57 @@ func _process(_dt: float) -> void:
 	_q.set_shader_parameter("forma", abre)
 	_q.set_shader_parameter("reloj", (_t if hace == AGARRA else barrido * 0.22 + 0.2))
 	_q.set_shader_parameter("rompe", clampf(_fin / FIN, 0.0, 1.0) if hace == ACABADO else (clampf(_t / 0.4, 0.0, 1.0) if hace == VUELO else 0.0))
-	var p := _antes.lerp(_ahora, f) + Vector3.UP * 0.75
 	# el rastro de lo que va dando vueltas
 	var n := _rastro.size()
 	var apaga := 1.0 - (clampf(_fin / FIN, 0.0, 1.0) if hace == ACABADO else 0.0)
 	if n > 5:
-		_cinta.rastro(0, _rastro, f if hace != ACABADO else 1.0, 0.72, 0.27 * apaga, 1.2, true)
-	# lo que tira de el: dos cintas trenzadas que van de sus manos al preso
-	var mano := c + Vector3.UP * 1.32 + _dir(_a) * 0.45
+		_cinta.rastro(0, _rastro, f if hace != ACABADO else 1.0, 0.72, 0.30 * apaga, 0.0, true, 0.34)
+	if hace in [VUELO, ACABADO] or not is_instance_valid(preso):
+		_cinta.apaga(1)
+		_cinta.apaga(2)
+	else:
+		_ata(c + Vector3.UP * 1.32 + _dir(_a) * 0.45)
+	_cinta.sube()
+
+
+## Lo que tira de el: dos cintas trenzadas que salen de las manos, llegan al cuerpo y se le enroscan de los hombros a las rodillas
+func _ata(mano: Vector3) -> void:
+	var cuerpo := preso.get_global_transform_interpolated()
+	var eje := cuerpo.basis.y.normalized()
+	var x := _tangente()   # siempre de costado al cuerpo, vaya de pie o tumbado
+	x = (x - eje * x.dot(eje)).normalized()
+	var y := eje.cross(x)
+	var llega := clampf(_t / AVISA, 0.05, 1.0) if hace == AGARRA else 1.0
+	var l := PackedVector3Array()
+	l.resize(CintaOrbita.PUNTOS)
 	for k in 2:
-		if hace in [VUELO, ACABADO]:
-			_cinta.apaga(k + 1)
-			continue
-		var d := p - mano
+		var a := PI * k - _s * _t * 7.0
+		var borde := cuerpo.origin + eje * 1.50 + (x * cos(a) + y * sin(a)) * CINTURA
+		var d := borde - mano
 		var lado := Vector3.UP.cross(d).normalized()
 		var alto := d.cross(lado).normalized()
-		var llega := clampf(_t / AVISA, 0.05, 1.0) if hace == AGARRA else 1.0
-		var ancho := 0.10 + 0.05 * d.length()
+		var ancho := 0.06 + 0.05 * d.length()
 		for i in CintaOrbita.PUNTOS:
 			var s := float(i) / (CintaOrbita.PUNTOS - 1) * llega
-			var g := s * (4.0 + d.length() * 0.9) - _t * 15.0 + PI * k
-			var q := mano + d * s + (lado * cos(g) + alto * sin(g)) * ancho * sin(PI * minf(1.0, s * 0.9 + 0.08))
-			_cinta.pon(k + 1, i, q, 0.075)
-	_cinta.sube()
+			var u := s * (CintaOrbita.PUNTOS - 1) / (TENSA - 1)
+			var q: Vector3
+			if u <= 1.0:
+				var g := u * PI * 1.2 - _t * 12.0 + PI * k
+				q = mano + d * u + (lado * cos(g) + alto * sin(g)) * ancho * sin(PI * u)
+			else:
+				var v := (u - 1.0) * (TENSA - 1) / (CintaOrbita.PUNTOS - TENSA)
+				var g := a + _s * TAU * VUELTAS * v
+				q = cuerpo.origin + eje * lerpf(1.50, 0.35, v) + (x * cos(g) + y * sin(g)) * CINTURA * (1.0 - 0.15 * v)
+			l[i] = q
+		for pasada in 3:   # lima la esquina de donde deja de tirar y empieza a rodear
+			var antes := l[0]
+			for i in range(1, CintaOrbita.PUNTOS - 1):
+				var q := l[i]
+				l[i] = (antes + q * 2.0 + l[i + 1]) * 0.25
+				antes = q
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1)
+			_cinta.pon(k + 1, i, l[i], lerpf(0.085, 0.055, smoothstep(0.18, 0.40, s)) * minf(1.0, 0.25 + s * 7.0) * sqrt(minf(1.0, (1.0 - s) * 5.0)))
 
 
 static func muestra(padre: Node3D) -> void:
