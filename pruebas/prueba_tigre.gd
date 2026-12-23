@@ -1,0 +1,86 @@
+extends "res://pruebas/pliego_comun.gd"
+## Tigre de papel: se levanta, ruge y espanta a los de cinco metros sin herirlos; embiste ocho metros y quita 18; se desinfla y deja una hoja arrugada.
+
+
+func _corre() -> void:
+	await _empieza()
+	var t: TecnicaTigre = j.repertorio.fruta[4]
+	_comprueba("Tigre abierto", t.lista and t.puede())
+	var e := _blanco(0.4, 5.6, true)
+	var lejos := _blanco(-7.5, 5.0)
+	e.despierto = true
+	await _espera(5)
+	e._empieza("golpe")   # estaba haciendo algo
+	var hacia := e._hace
+	_baja(4)
+	await _espera(6)
+	await _foto("01_hoja")
+	_comprueba("mientras lo llama no sale otra", not j.repertorio.lanza(j.repertorio.fruta[0], j))
+	await _espera(10)
+	await _foto("02_se_pliega")
+	_sube(4)
+	await _espera(12)
+	await _foto("03_se_levanta")
+	var g := t.tigre
+	var antes := _lejos(e)
+	while g.fase == PliegoTigre.Fase.PLIEGA:
+		await _espera(1)
+	await _espera(2)
+	_comprueba("el rugido no hiere y corta lo que hacia", e.vida == 80.0 and hacia == Enemigo.Hace.ATACA and e._hace == Enemigo.Hace.AGUANTA)
+	await _espera(5)
+	await _foto("04_ruge")
+	await _espera(10)
+	await _foto("05_ruge_b")
+	while g.fase == PliegoTigre.Fase.RUGE:
+		await _espera(1)
+	_comprueba("lo manda hacia atras %.1f m" % (_lejos(e) - antes), _lejos(e) - antes > 2.0)
+	_comprueba("al que esta a mas de cinco metros, nada", lejos.vida == 80.0 and lejos.empuje.length() < 0.1)
+	var de := g.global_position
+	var dado := false
+	var k := 0
+	while g.fase != PliegoTigre.Fase.DESINFLA and k < 120:
+		await _espera(1)
+		k += 1
+		if k == 20:
+			await _foto("06_embiste")
+		if e.vida < 80.0 and not dado:
+			dado = true
+			await _foto("07_da")
+	_comprueba("embiste %.1f m" % PliegoPapel.en_plano(g.global_position, de), absf(PliegoPapel.en_plano(g.global_position, de) - 8.0) < 0.2)
+	_comprueba("quita 18 (%.0f)" % e.vida, e.vida == 62.0)
+	await _espera(26)
+	await _foto("08_se_desinfla")
+	await _espera(26)
+	await _foto("09_hoja_arrugada")
+	_comprueba("queda una hoja en el suelo y el, libre", is_instance_valid(g) and g._hoja.visible and _limpio())
+	_comprueba("recarga de doce", t.espera == 12.0)
+	await _espera(170)
+	_comprueba("y luego nada", _restos().is_empty())
+	# soltar nada mas pulsar, sin nadie delante
+	_retira(e)
+	_retira(lejos)
+	await _listo(t)
+	_coloca()
+	await _tap(4, 1)
+	await _espera(110)
+	_comprueba("sin nadie tambien sale y el queda libre", _limpio() and _hay(PliegoTigre) != null)
+	await _espera(220)
+	# una barrera lo para
+	_coloca()
+	await _listo(t)
+	e = _blanco(0.0, 8.5)
+	var m := _tapia(e, -6.5)
+	await _tap(4, 2)
+	await _espera(150)
+	_comprueba("una barrera lo para en seco (%d)" % m.paradas, m.paradas >= 1 and e.vida == 80.0)
+	m.queue_free()
+	await _espera(180)
+	# pierde la fruta mientras lo llama
+	await _listo(t)
+	await _tap(4, 2)
+	await _espera(20)
+	j.repertorio.come("panal")
+	await _espera(5)
+	_comprueba("si pierde la fruta llamandolo, baja los brazos", is_nan(j.apunta) and j._postura_meta == 0.0 and juego.camara.aleja == 0.0)
+	await _espera(330)
+	_comprueba("no queda nada al final", _restos().is_empty())
