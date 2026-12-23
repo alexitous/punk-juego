@@ -1,5 +1,5 @@
 extends Node3D
-## Monta la escena: plano vacio, luz, jugador, camara y controles en pantalla.
+## Monta la escena: la villa (o el plano vacio de las pruebas), luz, jugador, camara y controles en pantalla.
 
 var jugador := Jugador.new()
 var camara := CamaraTercera.new()
