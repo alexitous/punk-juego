@@ -55,7 +55,8 @@ func suelta(quien: Luchador) -> void:
 	fase = Fase.CARGA
 	_t = 0.0
 	_grande = Choque.nuevo(quien, "tormenta", _anula.bind(quien), Choque.GOLPE)
-	anillo.carga()
+	if is_instance_valid(anillo):
+		anillo.carga()
 	MarcasNimbo.de(quien.get_parent()).marca(quien.global_position, FINAL_ALCANZA, FINAL_AVISA, 1.0)
 
 
@@ -105,7 +106,8 @@ func _anula(_punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
 	fase = Fase.REMATE
 	_t = 0.0
 	_avisos.clear()
-	anillo.rompe()
+	if is_instance_valid(anillo):
+		anillo.rompe()
 	j.postura(false)
 
 
@@ -127,10 +129,12 @@ func _avisa(j: Jugador) -> void:
 
 func _cae(j: Jugador, p: Vector3, ficha: Choque.Ataque) -> void:
 	caidos += 1
-	var a := anillo.boca(p, randf_range(-0.25, 0.25))
+	var hay := is_instance_valid(anillo)   # al anillo lo puede haber borrado otro: a un bot, al volver, se le quita todo
+	var a := anillo.boca(p, randf_range(-0.25, 0.25)) if hay else p + Vector3.UP * ALTURA
 	var b := p + Vector3.UP * 0.05
 	var luces := RayosNimbo.de(j.get_parent())
-	anillo.relampago(a)
+	if hay:
+		anillo.relampago(a)
 	j.camara.sacude(0.022, 0.25)
 	var q := Barrera.detiene(j.get_tree(), a, b, 0.1, j, 1.0, ficha)
 	if q != null:
@@ -156,7 +160,8 @@ func _remata(j: Jugador) -> void:
 	for e in TrazosNimbo.cerca(j, p, FINAL_ALCANZA):
 		if Barrera.detiene(j.get_tree(), j.pecho(), e.pecho(), 0.0, j, 1.0, _grande) == null:
 			e.recibe(FINAL_DANO, TrazosNimbo.llano(e.global_position - p), FINAL_FUERZA)
-	anillo.rompe()
+	if is_instance_valid(anillo):
+		anillo.rompe()
 	j.postura(false)
 	j.en_aire(true, "agacha")
 
