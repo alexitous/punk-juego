@@ -2,7 +2,7 @@ shader_type spatial;
 // Sombreado de dibujo: dos tonos con la luz pegada a la camara, para que la sombra caiga siempre como en la hoja.
 render_mode unshaded, shadows_disabled;
 
-uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D textura : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 color_sombra : source_color = vec3(0.70, 0.63, 0.72);
 uniform float corte = 0.06;
 uniform float suave = 0.03;

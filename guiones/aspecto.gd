@@ -20,6 +20,11 @@ static func aplica(raiz: Node) -> void:
 	for n in raiz.find_children("*", "MeshInstance3D", true, false):
 		var malla := n as MeshInstance3D
 		malla.extra_cull_margin = 1.0
+		# la sombra la proyecta una copia muy sencilla del cuerpo
+		if malla.name.begins_with("Sombra"):
+			malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			continue
+		malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in malla.mesh.get_surface_count():
 			var nombre := malla.mesh.surface_get_material(i).resource_name
 			if not TABLA.has(nombre):

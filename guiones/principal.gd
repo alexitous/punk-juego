@@ -4,6 +4,7 @@ extends Node3D
 var jugador := Jugador.new()
 var camara := CamaraTercera.new()
 var entrada := EntradaTactil.new()
+var calidad := Calidad.new()
 
 var _plano: MeshInstance3D
 var _fps := Label.new()
@@ -14,6 +15,7 @@ var _cuenta := 0.0
 func _ready() -> void:
 	get_window().size_changed.connect(_encaja)
 	_encaja()
+	add_child(calidad)
 	_mundo()
 	_suelo()
 	var capa := CanvasLayer.new()
@@ -72,7 +74,7 @@ func _mundo() -> void:
 	sol.light_energy = 1.0
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sol.directional_shadow_max_distance = 14.0
+	sol.directional_shadow_max_distance = 9.0
 	sol.shadow_bias = 0.03
 	sol.shadow_blur = 0.6
 	add_child(sol)
@@ -116,16 +118,25 @@ func _textos(capa: CanvasLayer) -> void:
 	capa.add_child(_ayuda)
 
 
+func _estado() -> Dictionary:
+	var e := jugador.estado()
+	e["fps"] = Engine.get_frames_per_second()
+	e["escala"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
+	e["triangulos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	e["dibujos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	return e
+
+
 func _process(dt: float) -> void:
 	# el plano sigue al jugador a saltos de 10 m: la cuadricula va en coordenadas del mundo y no se nota
 	_plano.position = Vector3(snappedf(jugador.position.x, 10.0), 0.0, snappedf(jugador.position.z, 10.0))
 	_cuenta += dt
 	if _cuenta > 0.5:
 		_cuenta = 0.0
-		_fps.text = "%d fps" % Engine.get_frames_per_second()
+		_fps.text = "%d fps   %s" % [Engine.get_frames_per_second(), calidad.texto()]
 		if OS.is_debug_build():
-			print("ESTADO ", JSON.stringify(jugador.estado()))
+			print("ESTADO ", JSON.stringify(_estado()))
 		if OS.has_feature("web"):   # lo leen las pruebas en el navegador
-			JavaScriptBridge.eval("window.punk = %s" % JSON.stringify(jugador.estado()), true)
+			JavaScriptBridge.eval("window.punk = %s" % JSON.stringify(_estado()), true)
 	if entrada.usado and _ayuda.modulate.a > 0.0:
 		_ayuda.modulate.a = move_toward(_ayuda.modulate.a, 0.0, dt * 0.6)
