@@ -97,3 +97,28 @@ static func forja(raiz: Node) -> Array[ShaderMaterial]:
 			malla.set_surface_override_material(i, m)
 			hechos.append(m)
 	return hechos
+
+
+## Viste piezas hechas con Forjado con colores propios y el mismo dibujo que el personaje.
+## colores: nombre del material -> Color, o [Color, brillo 0..1, grosor del contorno]. "" vale para los que falten
+static func viste(raiz: Node, colores: Dictionary) -> Array[ShaderMaterial]:
+	var hechos: Array[ShaderMaterial] = []
+	var mallas := raiz.find_children("*", "MeshInstance3D", true, false)
+	if raiz is MeshInstance3D:
+		mallas.append(raiz)
+	for n in mallas:
+		var malla := n as MeshInstance3D
+		malla.extra_cull_margin = 0.5
+		for i in malla.mesh.get_surface_count():
+			var o := malla.mesh.surface_get_material(i)
+			var c: Variant = colores.get(o.resource_name if o else "", colores.get("", Color(0.6, 0.6, 0.62)))
+			var m := liso(c[0] if c is Array else c, 0.0)
+			if c is Array:
+				m.set_shader_parameter("metal", c[1])
+			var borde := ShaderMaterial.new()
+			borde.shader = load("res://sombreadores/forja_tinta.gdshader")
+			borde.set_shader_parameter("grosor", c[2] if c is Array and c.size() > 2 else 0.0024)
+			m.next_pass = borde
+			malla.set_surface_override_material(i, m)
+			hechos.append(m)
+	return hechos

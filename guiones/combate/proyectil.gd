@@ -2,15 +2,21 @@ class_name Proyectil
 extends Node3D
 ## Bola que lanza el enemigo de entrenamiento. La paran las barreras y hace dano al jugador.
 
+const GRUPO := "proyectiles"
 const RADIO := 0.15
 
 var de: Luchador
 var velocidad := Vector3.ZERO
 var dano := 9.0
+var tempo := 1.0            ## velocidad de su tiempo, como en Luchador
 
 var _edad := 0.0
 static var _malla: SphereMesh
 static var _pintura: ShaderMaterial
+
+
+func _enter_tree() -> void:
+	add_to_group(GRUPO)
 
 
 func _ready() -> void:
@@ -27,7 +33,24 @@ func _ready() -> void:
 	add_child(m)
 
 
+## Se deshace en el aire: cortado, tragado, parado
+func rompe() -> void:
+	Efectos.chispas(get_parent(), global_position, Vector3.UP, Color(0.98, 0.55, 0.25), 8)
+	queue_free()
+
+
+## Cambia de duenno y sale hacia ese lado: ahora hiere a los de quien lo lanzo
+func devuelve(nuevo: Luchador, hacia: Vector3) -> void:
+	de = nuevo
+	velocidad = hacia.normalized() * maxf(13.0, velocidad.length())
+	_edad = 0.0
+
+
 func _physics_process(dt: float) -> void:
+	if not is_instance_valid(de):
+		queue_free()
+		return
+	dt *= tempo
 	_edad += dt
 	velocidad.y -= 3.2 * dt
 	var a := global_position

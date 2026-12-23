@@ -54,7 +54,7 @@ func _draw() -> void:
 			continue
 		var p := cam.unproject_position(alto)
 		var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.45, 1.2)
-		_barra(p - Vector2(46.0 * k, 4.0), Vector2(92.0 * k, 9.0 * k), e, Color(0.88, 0.33, 0.26))
+		_barra(p - Vector2(46.0 * k, 4.0), Vector2(92.0 * k, 9.0 * k), e, Color(0.62, 0.80, 0.25) if e.bando == jugador.bando else Color(0.88, 0.33, 0.26))
 	for t in _textos:
 		if cam.is_position_behind(t["donde"]):
 			continue

@@ -31,6 +31,30 @@
   "dur": 0.667,
   "avance_ciclo": 4.323
  },
+ "empuja": {
+  "n": 40,
+  "baja": 0.013,
+  "paso": 0.518,
+  "fase_l": 36,
+  "dur": 2.667,
+  "avance_ciclo": 0.606
+ },
+ "invoca": {
+  "n": 10,
+  "baja": -0.01,
+  "paso": 0.0,
+  "fase_l": 0,
+  "dur": 2.5,
+  "avance_ciclo": 0.0
+ },
+ "alza": {
+  "n": 40,
+  "baja": -0.014,
+  "paso": 0.005,
+  "fase_l": 1,
+  "dur": 1.267,
+  "avance_ciclo": -0.0
+ },
  "apunta": {
   "n": 30,
   "baja": -0.014,
@@ -150,5 +174,45 @@
   "fase_l": 0,
   "dur": 0.633,
   "avance_ciclo": 0.0
+ },
+ "tira": {
+  "n": 41,
+  "baja": -0.041,
+  "paso": 0.134,
+  "fase_l": 6,
+  "dur": 1.333,
+  "avance_ciclo": -0.073
+ },
+ "gancho": {
+  "n": 15,
+  "baja": -0.048,
+  "paso": 0.308,
+  "fase_l": 6,
+  "dur": 0.467,
+  "avance_ciclo": 0.134
+ },
+ "planta": {
+  "n": 84,
+  "baja": -0.057,
+  "paso": 0.105,
+  "fase_l": 0,
+  "dur": 2.767,
+  "avance_ciclo": -0.004
+ },
+ "mazazo": {
+  "n": 47,
+  "baja": -0.057,
+  "paso": 0.588,
+  "fase_l": 8,
+  "dur": 1.533,
+  "avance_ciclo": 0.002
+ },
+ "rueda": {
+  "n": 45,
+  "baja": -0.121,
+  "paso": 1.216,
+  "fase_l": 23,
+  "dur": 1.467,
+  "avance_ciclo": 5.515
  }
 }

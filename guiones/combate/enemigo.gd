@@ -13,7 +13,8 @@ const ALTO_RODILLAS := 1.13
 const CENTRA := Vector3(-0.25, 0.0, 0.22)   ## de rodillas la cabeza queda a un lado: con esto cae bajo lo alto del domo
 
 var tipo := Tipo.PEGADOR
-var objetivo: Luchador
+var objetivo: Luchador      ## a quien ataca ahora; puede ser un senuelo mientras exista
+var rival: Luchador         ## a quien vuelve cuando el senuelo desaparece
 var despierto := false
 
 var _hace := Hace.ESPERA
@@ -24,6 +25,8 @@ var _tope := 0.0            ## segundos desde que una barrera le corto el paso
 var _susto := 0.0           ## preso: cuando toca el siguiente sobresalto
 var _mira := 0.0            ## preso: hacia donde busca salida
 var _chafado := 0.0         ## segundos que sigue plano despues de que lo aplasten
+var _vy := 0.0
+var _visto := Vector3.ZERO  ## ultimo sitio donde vio a su objetivo
 var _modelo: Node3D
 var _repro: AnimationPlayer
 var _pinturas: Array[ShaderMaterial] = []
@@ -34,6 +37,8 @@ func _ready() -> void:
 	vida_maxima = 80.0
 	vida = vida_maxima
 	bando = 1
+	if rival == null:
+		rival = objetivo
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
 	capsula.radius = radio
@@ -67,15 +72,20 @@ func _toca(n: String, mezcla := 0.15, ritmo := 1.0) -> void:
 		_repro.play(n, mezcla, ritmo)
 		if n not in ["idle", "walk", "jog"]:
 			_repro.seek(0.0)
-	_repro.speed_scale = 1.0
+	_repro.speed_scale = tempo
 
 
 func _physics_process(dt: float) -> void:
+	dt *= tempo
 	_t += dt
 	_tope += dt
 	_pausa = maxf(0.0, _pausa - dt)
 	_frena_empuje(dt)
-	var d := objetivo.global_position - global_position
+	if not is_instance_valid(objetivo) or not objetivo.en_pie():
+		objetivo = rival
+	if not objetivo.oculto:
+		_visto = objetivo.global_position
+	var d := _visto - global_position
 	d.y = 0.0
 	var lejos := d.length()
 	var dir := d / maxf(lejos, 0.01)
@@ -91,7 +101,9 @@ func _physics_process(dt: float) -> void:
 			_encara(dir, dt * 0.6)
 			_ataca(lejos, dir)
 		Hace.AGUANTA:
-			if _t > 0.55:
+			if not _repro.is_playing() and is_on_floor():
+				_toca("idle", 0.25)
+			if _t > 0.55 and is_on_floor():
 				_hace = Hace.ESPERA
 		Hace.CAIDO:
 			if _t > 3.2:
@@ -109,7 +121,10 @@ func _physics_process(dt: float) -> void:
 			_se_agobia(dt)
 	if not preso:
 		_recupera_forma(dt)
-	velocity = Vector3(va.x + empuje.x, 0.0 if is_on_floor() else velocity.y - GRAVEDAD * dt, va.z + empuje.z)
+	va *= freno()
+	_vy = 0.0 if is_on_floor() and _vy <= 0.0 else _vy - GRAVEDAD * dt
+	velocity = Vector3(va.x + empuje.x, _vy, va.z + empuje.z) * tempo
+	_repro.speed_scale = tempo
 	move_and_slide()
 	_separa()
 
@@ -126,6 +141,12 @@ func _encara(dir: Vector3, dt: float) -> void:
 
 
 func _decide(lejos: float, dir: Vector3) -> Vector3:
+	if objetivo.oculto:
+		if tipo == Tipo.PEGADOR and lejos > 1.2:
+			_toca("walk", 0.2, 1.75)
+			return dir * 1.9
+		_toca("idle")
+		return Vector3.ZERO
 	var cortado := _tope < 0.15
 	if tipo == Tipo.PEGADOR:
 		if lejos < 1.35 or cortado:
@@ -162,7 +183,7 @@ func _ataca(lejos: float, dir: Vector3) -> void:
 			_dado = true
 			var a := pecho()
 			# una barrera entre los dos se lleva el golpe; y no alcanza a quien tiene los pies por encima de su pecho
-			if Barrera.detiene(get_tree(), a, a + dir * minf(1.7, lejos), 0.12, self) == null and lejos < 1.75 and objetivo.global_position.y < a.y and objetivo.en_pie():
+			if Barrera.detiene(get_tree(), a, a + dir * minf(1.7, lejos), 0.12, self) == null and lejos < 1.75 and objetivo.global_position.y < a.y and objetivo.en_pie() and not objetivo.oculto and not objetivo.intocable:
 				objetivo.recibe(8.0, dir, 2.6)
 				Efectos.chispas(get_parent(), objetivo.pecho() - dir * 0.3, -dir, Color(1.0, 0.85, 0.6), 9)
 		if _t > 0.95:
@@ -176,7 +197,7 @@ func _ataca(lejos: float, dir: Vector3) -> void:
 			get_parent().add_child(b)
 			b.global_position = global_position + Vector3.UP * 1.62 + dir * 0.45
 			b.reset_physics_interpolation()
-			var hacia := objetivo.pecho() + objetivo.velocity * 0.25 - b.global_position
+			var hacia := (_visto + Vector3.UP * 1.2 if objetivo.oculto else objetivo.pecho() + objetivo.velocity * 0.25) - b.global_position
 			var v := 11.0
 			b.velocidad = hacia.normalized() * v + Vector3.UP * 1.6 * hacia.length() / v
 		if _t > 1.25:
@@ -251,7 +272,8 @@ func _al_recibir(_cantidad: float) -> void:
 	_destello = 1.0
 	if preso and en_pie():
 		return
-	_t = 0.0
+	# un golpe no acorta un aturdimiento largo
+	_t = minf(_t, 0.0) if _hace == Hace.AGUANTA and en_pie() else 0.0
 	if vida <= 0.0:
 		_hace = Hace.CAIDO
 		_toca("cae", 0.08)
@@ -260,6 +282,25 @@ func _al_recibir(_cantidad: float) -> void:
 	else:
 		_hace = Hace.AGUANTA
 		_toca("dano", 0.05)
+
+
+func aturde(dura: float) -> void:
+	if preso or not en_pie() or (_hace == Hace.AGUANTA and 0.55 - _t >= dura):
+		return
+	_hace = Hace.AGUANTA
+	_t = 0.55 - dura
+	_toca("dano", 0.08)
+
+
+func eleva(v: float) -> void:
+	if preso or aplomo <= 0.0:
+		return
+	_vy = v * aplomo
+	global_position.y += 0.03
+	if en_pie():
+		_hace = Hace.AGUANTA
+		_t = minf(_t, 0.0)
+		_toca("empujon", 0.08)
 
 
 func apartado(_barrera: Barrera, direccion: Vector3, de_golpe: bool) -> void:

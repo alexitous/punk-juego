@@ -62,6 +62,14 @@ func _comprueba(que: String, ok: bool) -> void:
 		_fallos += 1
 
 
+## Otro enemigo de entrenamiento, despierto o no
+func _enemigo(tipo: Enemigo.Tipo, donde: Vector3, despierto := true) -> Enemigo:
+	juego._enemigo(tipo, donde)
+	var e: Enemigo = juego.enemigos[-1]
+	e.despierto = despierto
+	return e
+
+
 ## Pone la fruta que se va a probar
 func _come(id: String) -> void:
 	juego.jugador.come(id)

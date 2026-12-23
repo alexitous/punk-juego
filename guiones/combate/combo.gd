@@ -61,7 +61,7 @@ func _pega(quien: Luchador, dano: float, fuerza: float) -> void:
 	var frente := quien.global_basis.z
 	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e == quien or not e.en_pie():
+		if e == quien or e.bando == quien.bando or not e.en_pie():
 			continue
 		var d := e.global_position - quien.global_position
 		d.y = 0.0

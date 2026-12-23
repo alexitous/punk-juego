@@ -2,6 +2,8 @@ class_name Jugador
 extends Luchador
 ## Personaje: se mueve segun el joystick, relativo a la camara, y mezcla reposo, paseo, trote y carrera sin patinar.
 
+signal fruta_cambiada
+
 const CAMINA := 1.45
 const TROTA := 4.6
 const CORRE := 6.6
@@ -22,8 +24,9 @@ var repertorio := Repertorio.new()
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 
-## animaciones que se lanzan una vez; "lanza" y "dano" solo mueven de cintura para arriba
-const GESTOS := ["golpe1", "golpe2", "tajo1", "tajo2", "tajo3", "lanza", "dispara", "salto", "aterriza", "dano"]
+## animaciones que se lanzan una vez; las de CINTURA solo mueven de cintura para arriba y dejan andar
+const GESTOS := ["golpe1", "golpe2", "tajo1", "tajo2", "tajo3", "lanza", "tira", "gancho", "planta", "mazazo", "rueda", "dispara", "salto", "aterriza", "dano"]
+const CINTURA := ["dano", "lanza", "dispara", "tira"]
 
 var vuelco := 0.0            ## inclinacion del modelo hacia delante, en radianes; la ponen las habilidades
 
@@ -133,7 +136,7 @@ func _prepara_animacion() -> void:
 		var u := AnimationNodeOneShot.new()
 		u.fadein_time = 0.06
 		u.fadeout_time = 0.18
-		if n in ["dano", "lanza", "dispara"]:
+		if n in CINTURA:
 			u.filter_enabled = true
 			for p in brazos:
 				u.set_filter_path(p, true)
@@ -183,6 +186,7 @@ func _physics_process(dt: float) -> void:
 	var marcha := repertorio.en_marcha()
 	if marcha != null:
 		meta = minf(meta, TROTA) * marcha.paso()
+	meta *= freno()
 	var giro := 0.0
 	if not is_nan(apunta):
 		if m > 0.0:
@@ -227,7 +231,8 @@ func _physics_process(dt: float) -> void:
 	_anima(dt)
 
 
-## Postura de levantar la barrera
+## Postura de brazos que se mantiene mientras las piernas andan: "guardia" (las dos manos al frente), "apunta" (brazo extendido),
+## "empuja" (manos por delante a la altura de la cabeza), "alza" (una mano delante, como con un farol), "invoca" (brazos al cielo) o "cruz"
 func postura(si: bool, aleja := 2.7, toma := "guardia") -> void:
 	if si:
 		_toma("guardia", toma)
@@ -249,7 +254,7 @@ func _toma(nodo: String, toma: String) -> void:
 	((_arbol.tree_root as AnimationNodeBlendTree).get_node(nodo) as AnimationNodeAnimation).animation = toma
 
 
-## Pose de cuerpo entero que se mantiene: "vuela", "agacha" o "cruz"
+## Pose de cuerpo entero que se mantiene: "vuela", "agacha", "invoca" o "cruz"
 func en_aire(si: bool, toma := "vuela") -> void:
 	if si:
 		_toma("vuela", toma)
@@ -281,7 +286,13 @@ func come(id: String) -> bool:
 	if repertorio.en_marcha() != null:
 		return false
 	repertorio.come(id)
+	fruta_cambiada.emit()
 	return true
+
+
+## Hace desaparecer el cuerpo y su sombra (bajo el suelo, convertido en otra cosa)
+func esconde(si: bool) -> void:
+	_modelo.visible = not si
 
 
 ## Se vuelve hacia el enemigo en pie mas cercano, si hay alguno a esa distancia
@@ -290,7 +301,7 @@ func encara(hasta: float) -> void:
 	_encarar = rumbo
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e == self or not e.en_pie():
+		if e == self or e.bando == bando or not e.en_pie():
 			continue
 		var d := e.global_position - global_position
 		d.y = 0.0

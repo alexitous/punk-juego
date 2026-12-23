@@ -27,6 +27,9 @@ Partes del cuerpo que se vuelven armas de metal al rojo. En el entrenamiento se 
 - `jugador.apunta`, `vuelta`, `blanco()`, `postura(si, aleja, toma)`, `en_aire(si, toma)`, `gesto()`; `camara.sacude()`.
 - `pruebas/corre.sh transforma`: comprueba todo lo anterior y saca capturas.
 
+## Frutas
+Panal, Forja, Tinta, Zarza, Péndulo, Nimbo y Geoda (`guiones/frutas/frutas.gd`). Se eligen con el botón «Fruta: …», con la tecla E o con `?fruta=tinta` en la web. Para hacer o cambiar habilidades: `docs/HACER_UNA_FRUTA.md`. `pruebas/corre.sh estados` comprueba lo que comparten todas.
+
 ## Pendiente
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
 

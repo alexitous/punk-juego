@@ -14,6 +14,7 @@ var _plano: MeshInstance3D
 var _fps := Label.new()
 var _ayuda := Label.new()
 var _cuenta := 0.0
+var _tibias := {}         ## frutas cuyos sombreadores ya estan compilados
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
 	_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
 	_precalienta()
+	jugador.fruta_cambiada.connect(_calienta_fruta)
 	# pruebas automaticas: -- --escenario <nombre> [carpeta]  carga pruebas/prueba_<nombre>.gd
 	var a := OS.get_cmdline_user_args()
 	for par in [["--prueba", "prueba"], ["--estudio", "estudio"], ["--escenario", ""]]:
@@ -70,9 +72,9 @@ func _encaja() -> void:
 	var v := get_window()
 	var ancho := v.size.x >= v.size.y
 	v.content_scale_size = Vector2i(1600, 720) if ancho else Vector2i(720, 1280)
-	var ayuda := ["Joystick para moverte", "Arrastra para girar la cámara", "Mantén pulsado Domo para protegerte"]
+	var ayuda := ["Joystick para moverte", "Arrastra para girar la cámara", "Arriba a la izquierda cambias de fruta"]
 	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
-		ayuda = ["WASD para moverte", "Q cambia entre físico y fruta", "Mantén el 1 para el domo"]
+		ayuda = ["WASD para moverte", "Q cambia entre físico y fruta", "Del 1 al 5, las habilidades", "E cambia de fruta"]
 	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
 
 
@@ -153,13 +155,8 @@ func _enemigo(tipo: Enemigo.Tipo, donde: Vector3) -> void:
 
 ## Dibuja una vez, muy pequeno, todo lo que saldra despues: asi los sombreadores se compilan durante la carga y no en pleno combate
 func _precalienta() -> void:
-	var caja := Node3D.new()
-	caja.scale = Vector3.ONE * 0.002
-	camara.lente.add_child(caja)
-	caja.position = Vector3(0.0, 0.0, -1.0)
-	for id: String in Frutas.TODAS:
-		for t: Tecnica in Frutas.datos(id)["tecnicas"]:
-			t.muestra(caja)
+	_calienta_fruta()
+	var caja := _caja_tibia()
 	var pieza := MeshInstance3D.new()
 	pieza.mesh = BoxMesh.new()
 	pieza.material_override = Aspecto.metal("acero")
@@ -168,9 +165,35 @@ func _precalienta() -> void:
 	caja.add_child(bola)
 	bola.set_physics_process(false)
 	Efectos.chispas(caja, caja.global_position, Vector3.UP, Color.WHITE, 2)
+	Efectos.humo(caja, caja.global_position, Color.WHITE, 2)
+	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
+	Apunte.muestra(caja)
+
+
+func _caja_tibia() -> Node3D:
+	var caja := Node3D.new()
+	caja.scale = Vector3.ONE * 0.002
+	camara.lente.add_child(caja)
+	caja.position = Vector3(0.0, 0.0, -1.0)
+	_enfria(caja)
+	return caja
+
+
+func _enfria(caja: Node3D) -> void:
 	for i in 4:
 		await get_tree().process_frame
 	caja.queue_free()
+
+
+## Los efectos de una fruta se preparan al comerla, no todos en la carga
+func _calienta_fruta() -> void:
+	var id := jugador.repertorio.id_fruta
+	if id in _tibias:
+		return
+	_tibias[id] = true
+	var caja := _caja_tibia()
+	for t in jugador.repertorio.fruta:
+		t.muestra(caja)
 
 
 func _estado() -> Dictionary:

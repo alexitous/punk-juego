@@ -1,0 +1,63 @@
+# Cómo se hace una fruta
+
+Guía para quien desarrolla las cinco habilidades de una fruta. Léela entera antes de escribir código.
+
+## Reglas
+- **Mundo propio.** Nada de nombres, frases ni diseños de series, cómics o juegos que ya existan, ni en el código ni en pantalla. Al personaje no se le pone nombre.
+- **Todo por código**, sin editor: GDScript, sombreadores y mallas construidas. Renderizador Compatibilidad (OpenGL ES 3).
+- **Español** en código, comentarios y textos. Los comentarios van sin tildes y los textos de pantalla, con ellas. Los números de cada habilidad son constantes al principio de su clase.
+- **Tus archivos:** `guiones/frutas/<fruta>/`, `sombreadores/<fruta>_*` y `pruebas/prueba_<habilidad>.gd`. Todo lo demás es común y otras personas trabajan a la vez: no lo toques. Si es imprescindible, que sea un cambio mínimo y dilo en el informe.
+- Las clases con `class_name` son globales: pon nombres que no choquen con otra fruta (`TintaOla`, no `Ola`).
+
+## Aspecto
+- Dibujo de sombras planas con **contorno de tinta** oscuro sobre fondo claro. Los blancos y los brillos aditivos no se ven: usa mezcla normal y tonos oscuros o saturados.
+- Que cada habilidad se reconozca por su **silueta** en un móvil: formas grandes y pocas, no nubes de partículas pequeñas.
+- Tres tiempos: anuncio (algo cambia antes del golpe), golpe (forma grande, `camara.sacude`, chispas) y final (se rompe, se seca o se hunde; nada desaparece de golpe).
+- Lo que está en el suelo lleva marca en el suelo, para que se vea dónde está.
+
+## Piezas que ya existen
+Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habilidad terminada) y en `pruebas/prueba_estados.gd` y `prueba_transforma.gd`.
+
+**Habilidad** (`Tecnica`): `pulsa(quien)`, `suelta(quien)`, `sigue(quien, dt)` en cada paso de física aunque no esté activa (llama a `super`), `puede()`, `paso()` (multiplica la velocidad), `mueve(quien, v, dt)` (última palabra sobre la velocidad mientras está activa), `muestra(padre)` (dibuja una vez, diminuto, todo lo que saldrá: así se compilan los sombreadores), `icono(lienzo, c, r, col)` (dibuja su icono, legible a 30 px de radio, y devuelve `true`).
+- `activa` impide lanzar cualquier otra. `espera` es la recarga total y `recarga` lo que falta.
+- `super("id", "Nombre")` deja el hueco abierto; con un `false` detrás sale con candado. Se listan en `fruta_<fruta>.gd`, en orden: el 0 es el botón grande.
+- La botonera llama a `suelta` si la aplicación pierde el foco: nada puede quedarse a medias.
+- Lo que deba seguir vivo cuando la habilidad ya no está activa (un charco, una torreta) es un nodo propio que se cuelga de `quien.get_parent()` y se borra solo.
+
+**Jugador**: `blanco(alcance)` (el enemigo elegido o el que esté delante; `null` si no hay), `encara(alcance)`, `rumbo`, `apunta` (ángulo al que mira aunque ande hacia otro lado; `NAN` para soltarlo), `camara.guinada`, `empuje`, `esconde(si)`, `vuelta` y `vuelco` (giros del modelo), `entrada.vector` (joystick).
+- Gestos de una vez, `gesto(...)` y `deja_gesto(...)`: `golpe1` (0,87 s), `golpe2` (1,0), `gancho` (0,47), `tajo1` (0,43), `tajo2` (0,53), `tajo3` (2,0), `mazazo` (1,53), `rueda` (1,47), `planta` (2,77), `salto` (1,33), `aterriza` (1,27); y solo de cintura para arriba: `lanza` (0,5), `tira` (1,33), `dispara` (0,63). Los largos se cortan con `deja_gesto`.
+- Posturas de brazos que dejan andar, `postura(si, aleja, toma)`: `guardia` (las dos palmas al frente), `apunta` (un brazo extendido), `empuja` (las dos manos por delante a la altura de la cabeza), `alza` (una mano delante del cuerpo, como con un farol), `invoca` (los brazos en V hacia el cielo), `cruz`. `aleja` son los metros que se retira la cámara. Compruébalas en una captura antes de elegir.
+- Poses de cuerpo entero, `en_aire(si, toma)`: `vuela`, `agacha`, `invoca`, `cruz`.
+- `transforma.pon(hueso, pieza, encoge)` cuelga una pieza de un hueso y `transforma.quita(hueso, pieza)` la retira. Origen en la articulación y +Y a lo largo del hueso, hacia la mano. **Ojo:** viste la pieza con los metales de Forja; si la tuya lleva otros colores, llama a `Aspecto.viste` después de `pon`. Huesos: `hand_r`, `lowerarm_r`, `upperarm_r`, `clavicle_r`, `foot_r`, `calf_r` (y `_l`), `spine_03`, `Head`.
+- `camara.sacude(fuerza, dura)`: 0,02 un golpe, 0,05 un remate, 0,12 una explosión cercana.
+
+**Personajes** (`Luchador`; grupo `Luchador.GRUPO`): `recibe(dano, direccion, fuerza)`, `cura(n)`, `frena(factor, dura)`, `aturde(dura)`, `eleva(v)`, `preso`, `tempo` (0,25 a cámara lenta, 0 congelado), `oculto`, `intocable`, `encaja`, `aplomo`, `retiene` y `retenido`, señal `golpeado`, `pecho()`, `en_pie()`, `radio`, `alto`, `bando`. Solo se hiere a los de otro bando. Todo estado que pongas lo quitas tú, también si el enemigo cae a medias.
+- Un señuelo es un `Luchador` de tu bando: pon `enemigo.objetivo = senuelo` y, cuando se borre, el enemigo vuelve solo al jugador.
+
+**Barreras** (`Barrera`): todo ataque pregunta antes `Barrera.detiene(arbol, a, b, radio, quien)`; si devuelve una barrera, el golpe se queda en ella. Un obstáculo nuevo hereda de `Barrera`.
+
+**Proyectiles** (grupo `Proyectil.GRUPO`): `rompe()`, `devuelve(nuevo_duenno, hacia)`, `tempo`.
+
+**Efectos**: `Efectos.chispas(...)`, `Efectos.aro(...)` (onda en el suelo), `Efectos.humo(...)` (bolas de dibujo) y `Apunte.crea(jugador, radio, color, alcance)` (aro de puntería para «mantén para apuntar, suelta para lanzar»). `marcador.texto(donde, que, color)` para textos cortos.
+
+**Mallas**: `Forjado.new().caja(...).torno(...).placa(...).suma(...).pieza()` construye piezas con cantos biselados y contorno limpio. `Aspecto.viste(pieza, {"nombre": color})` las pinta. Para algo translúcido o que se mueve, escribe tu sombreador.
+
+## Móvil
+- Objetivo: 60 fps en un teléfono corriente. Cada habilidad, como mucho unas 10 llamadas de dibujo y 8000 triángulos a la vez.
+- Mallas y curvas compartidas en variables `static`; lo repetido, en un `MultiMesh`. Nada de crear nodos en cada disparo si se dispara rápido.
+- Sombreadores cortos. Nada de leer la pantalla ni la profundidad.
+
+## Trampas conocidas
+- Un `class_name` nuevo no existe hasta `godot --headless --import --path .`; después busca `SCRIPT ERROR|Parse Error|Compile Error`.
+- Coloca los nodos **antes** de `add_child` (`position`), o llama a `reset_physics_interpolation()` después: si no, aparecen un instante en el origen del mundo.
+- Lo que se mueva en `_process` necesita `physics_interpolation_mode = OFF`; lo que se mueva en `_physics_process`, no.
+- `set_physics_process(false)` va después de `add_child`.
+- Las partículas de `CPUParticles3D` heredan la escala del padre.
+
+## Pruebas
+- Una por habilidad, `pruebas/prueba_<habilidad>.gd`, que hereda de `res://pruebas/base_prueba.gd`: `_toca`, `_mueve`, `_espera`, `_foto`, `_comprueba`, `_enemigo(tipo, donde)`. Empieza con `await _come("<fruta>")` y pulsa en `juego.botonera.centro(i)`.
+- `pruebas/corre.sh <habilidad> <carpeta> 1600x720`; al final también `780x1688`. Espera turno porque solo caben tres a la vez en el servidor: da al terminal 580 s de límite.
+- Comprueba lo que promete la habilidad (daño, distancia, duración, a quién alcanza y a quién no), que una barrera la para, que no se lanza otra a la vez, que soltar nada más pulsar no rompe nada y que al acabar no queda ningún nodo ni estado puesto.
+- **Mira las capturas a tamaño completo** (anuncio, golpe, final) y corrige lo que se vea mal. Un aviso `leaked` o `never freed` al cerrar no es un fallo.
+- Los fps de aquí no dicen nada: no hay tarjeta gráfica.
+- Usa `nice`, una sola prueba tuya a la vez, nada de Blender, y no mates procesos que no sean tuyos.

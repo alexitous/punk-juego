@@ -5,6 +5,9 @@ extends RefCounted
 static var _trozo: Mesh
 static var _pintura: StandardMaterial3D
 static var _mengua: Curve
+static var _plano: PlaneMesh
+static var _bola: SphereMesh
+static var _hincha: Curve
 
 
 static func chispas(padre: Node, punto: Vector3, normal: Vector3, color: Color, cuantas := 12) -> void:
@@ -43,6 +46,63 @@ static func chispas(padre: Node, punto: Vector3, normal: Vector3, color: Color, 
 	c.color = color
 	c.finished.connect(c.queue_free)
 	# colocadas antes de entrar en el arbol: despues, con la interpolacion de fisica, salen en el origen del mundo
+	c.position = (padre as Node3D).to_local(punto)
+	padre.add_child(c)
+	c.emitting = true
+
+
+## Onda que se abre en el suelo hasta `radio` metros: anillo de color con borde de tinta
+static func aro(padre: Node, punto: Vector3, radio: float, color: Color, dura := 0.45, grosor := 0.22) -> void:
+	if _plano == null:
+		_plano = PlaneMesh.new()
+		_plano.size = Vector2(2.0, 2.0)
+	var m := MeshInstance3D.new()
+	m.mesh = _plano
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var q := ShaderMaterial.new()
+	q.shader = load("res://sombreadores/aro.gdshader")
+	q.set_shader_parameter("color", color)
+	q.set_shader_parameter("grosor", grosor)
+	m.material_override = q
+	m.scale = Vector3(radio, 1.0, radio)
+	m.position = (padre as Node3D).to_local(Vector3(punto.x, maxf(punto.y, 0.02), punto.z))
+	padre.add_child(m)
+	var t := m.create_tween()
+	t.tween_method(func(v: float) -> void: q.set_shader_parameter("t", v), 0.0, 1.0, dura)
+	t.tween_callback(m.queue_free)
+
+
+## Bocanada de bolas de dibujo con borde de tinta: polvo, humo, vapor, gotas
+static func humo(padre: Node, punto: Vector3, color: Color, cuantas := 8, tam := 0.22, fuerza := 2.2, dura := 0.7, sube := 1.2) -> void:
+	if _bola == null:
+		_bola = SphereMesh.new()
+		_bola.radius = 1.0
+		_bola.height = 2.0
+		_bola.radial_segments = 12
+		_bola.rings = 6
+		_hincha = Curve.new()
+		_hincha.add_point(Vector2(0.0, 0.35))
+		_hincha.add_point(Vector2(0.22, 1.0))
+		_hincha.add_point(Vector2(1.0, 0.0))
+	var c := CPUParticles3D.new()
+	c.mesh = _bola
+	c.material_override = Aspecto.liso(color, 0.011 / tam)
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.amount = cuantas
+	c.one_shot = true
+	c.explosiveness = 0.92
+	c.lifetime = dura
+	c.direction = Vector3.UP
+	c.spread = 82.0
+	c.initial_velocity_min = fuerza * 0.4
+	c.initial_velocity_max = fuerza
+	c.damping_min = fuerza * 1.2
+	c.damping_max = fuerza * 1.8
+	c.gravity = Vector3(0.0, sube, 0.0)
+	c.scale_amount_min = tam * 0.55
+	c.scale_amount_max = tam * 1.25
+	c.scale_amount_curve = _hincha
+	c.finished.connect(c.queue_free)
 	c.position = (padre as Node3D).to_local(punto)
 	padre.add_child(c)
 	c.emitting = true

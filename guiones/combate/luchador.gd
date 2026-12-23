@@ -2,6 +2,8 @@ class_name Luchador
 extends CharacterBody3D
 ## Cualquier personaje que pelea: vida, dano recibido y empujones.
 
+signal golpeado(cantidad: float, direccion: Vector3)   ## acaba de recibir un golpe, ya con `encaja` aplicado
+
 const GRUPO := "luchadores"
 const GRAVEDAD := 18.0
 
@@ -19,6 +21,17 @@ var preso := false:            ## encerrado por una habilidad: ni anda, ni ataca
 			preso = v
 			_al_encerrar()
 
+# estados que ponen y quitan las habilidades
+var intocable := false         ## no recibe dano ni empujones: bajo el suelo, convertido en rayo...
+var encaja := 1.0              ## multiplica el dano que recibe: 0.3 con una coraza
+var aplomo := 1.0              ## multiplica los empujones que recibe: 0 no lo mueve nada
+var oculto := false            ## los enemigos no lo ven: van a donde lo vieron por ultima vez y se quedan mirando
+var tempo := 1.0               ## velocidad de su tiempo: 0.25 a camara lenta, 0 congelado
+var retiene := false           ## guarda el dano en `retenido` en vez de perder vida
+var retenido := 0.0
+var _freno := 1.0
+var _freno_t := 0.0
+
 
 func _enter_tree() -> void:
 	add_to_group(GRUPO)
@@ -33,17 +46,55 @@ func en_pie() -> bool:
 
 
 func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
-	if not en_pie():
+	if not en_pie() or intocable:
+		return
+	cantidad *= encaja
+	golpeado.emit(cantidad, direccion)
+	if retiene:
+		retenido += cantidad
+		if marcador:
+			marcador.texto(global_position + Vector3.UP * (alto + 0.15), "+%d" % roundi(retenido), Color(0.80, 0.52, 0.08))
 		return
 	vida = maxf(0.0, vida - cantidad)
 	direccion.y = 0.0
-	empuje += direccion.normalized() * fuerza
+	empuje += direccion.normalized() * fuerza * aplomo
 	if marcador:
 		marcador.texto(global_position + Vector3.UP * (alto + 0.15), "-%d" % roundi(cantidad), Color(0.93, 0.27, 0.2))
 	_al_recibir(cantidad)
 
 
 func _al_recibir(_cantidad: float) -> void:
+	pass
+
+
+## Recupera vida sin pasar del maximo
+func cura(cantidad: float) -> void:
+	if not en_pie():
+		return
+	var antes := vida
+	vida = minf(vida_maxima, vida + cantidad)
+	if marcador and vida - antes >= 0.5:
+		marcador.texto(global_position + Vector3.UP * (alto + 0.15), "+%d" % roundi(vida - antes), Color(0.22, 0.52, 0.14))
+
+
+## Anda mas despacio (0.4: al 40 %) durante `dura` segundos. Manda el freno mas fuerte; para que siga hay que renovarlo
+func frena(factor: float, dura := 0.25) -> void:
+	if _freno_t <= 0.0 or factor <= _freno:
+		_freno = factor
+		_freno_t = dura
+
+
+func freno() -> float:
+	return _freno if _freno_t > 0.0 else 1.0
+
+
+## Lo deja sin moverse ni atacar esos segundos
+func aturde(_dura: float) -> void:
+	pass
+
+
+## Sale despedido hacia arriba a esa velocidad (6 m/s: un metro de alto)
+func eleva(_v: float) -> void:
 	pass
 
 
@@ -59,3 +110,4 @@ func apartado(_barrera: Barrera, _direccion: Vector3, _de_golpe: bool) -> void:
 
 func _frena_empuje(dt: float) -> void:
 	empuje = empuje.move_toward(Vector3.ZERO, 16.0 * dt)
+	_freno_t = maxf(0.0, _freno_t - dt)

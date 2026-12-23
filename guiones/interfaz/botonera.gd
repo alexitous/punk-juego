@@ -8,6 +8,7 @@ signal arrastra_camara(delta: Vector2)
 const NADA := -2
 const SELECTOR := -1
 const CAMBIA_FRUTA := -3
+const OPCION := -10       ## -10, -11...: cada fruta de la lista desplegada
 const GRANDE := 66.0
 const CHICO := 47.0
 const ARCO := 200.0
@@ -21,6 +22,7 @@ var _antes := {}          ## dedo -> ultima posicion
 var _aviso := ""
 var _aviso_t := 0.0
 var _salto := 0.0         ## animacion al cambiar de modo
+var _abierta := false     ## lista de frutas desplegada
 
 
 func _ready() -> void:
@@ -55,7 +57,17 @@ func caja_fruta() -> Rect2:
 	return Rect2(24.0, 88.0, 214.0, 46.0)
 
 
+## Lugar de cada fruta en la lista, en dos columnas debajo del boton
+func caja_opcion(i: int) -> Rect2:
+	var q := caja_fruta()
+	return Rect2(q.position + Vector2((i % 2) * 226.0, 58.0 + floorf(i / 2.0) * 56.0), q.size)
+
+
 func _que_hay(p: Vector2) -> int:
+	if _abierta:
+		for i in Frutas.TODAS.size():
+			if caja_opcion(i).grow(4.0).has_point(p):
+				return OPCION - i
 	if _rep().tiene_fruta() and caja_fruta().grow(8.0).has_point(p):
 		return CAMBIA_FRUTA
 	if _rep().tiene_fruta() and caja_selector().grow(8.0).has_point(p):
@@ -71,13 +83,17 @@ func _input(e: InputEvent) -> void:
 		var p: Vector2 = make_input_local(e).position
 		if e.pressed and not e.canceled:
 			var h := _que_hay(p)
+			if h != CAMBIA_FRUTA:
+				_abierta = false
 			if h == NADA:
 				return
 			get_viewport().set_input_as_handled()
 			_dedos[e.index] = h
 			_antes[e.index] = p
-			if h == CAMBIA_FRUTA:
-				_otra_fruta()
+			if h <= OPCION:
+				_come(Frutas.TODAS[OPCION - h])
+			elif h == CAMBIA_FRUTA:
+				_abierta = not _abierta and _rep().en_marcha() == null
 			elif h == SELECTOR:
 				_elige(Repertorio.Modo.FRUTA if p.x > caja_selector().get_center().x else Repertorio.Modo.FISICO)
 			else:
@@ -121,8 +137,11 @@ func _notification(que: int) -> void:
 
 
 func _otra_fruta() -> void:
-	var i := Frutas.TODAS.find(_rep().id_fruta)
-	if quien.come(Frutas.TODAS[(i + 1) % Frutas.TODAS.size()]):
+	_come(Frutas.TODAS[(Frutas.TODAS.find(_rep().id_fruta) + 1) % Frutas.TODAS.size()])
+
+
+func _come(id: String) -> void:
+	if id != _rep().id_fruta and quien.come(id):
 		_salto = 1.0
 		_aviso = "Fruta %s" % _rep().nombre_fruta
 		_aviso_t = 1.6
@@ -220,6 +239,24 @@ func _dibuja_selector(letra: Font, fruta: bool, quieto: bool) -> void:
 
 
 func _dibuja_fruta(letra: Font, quieto: bool) -> void:
+	if _abierta:
+		var fondo := StyleBoxFlat.new()
+		fondo.set_corner_radius_all(30)
+		fondo.bg_color = Color(CREMA, 0.88)
+		fondo.border_color = Color(TINTA, 0.9)
+		fondo.set_border_width_all(4)
+		draw_style_box(fondo, caja_opcion(0).merge(caja_opcion(Frutas.TODAS.size() - 1)).merge(caja_opcion(1)).grow(12.0))
+		for i in Frutas.TODAS.size():
+			var f: Array = Frutas.FICHAS[Frutas.TODAS[i]]
+			var o := caja_opcion(i)
+			var p := StyleBoxFlat.new()
+			p.set_corner_radius_all(23)
+			p.bg_color = f[1]
+			p.border_color = f[2] if Frutas.TODAS[i] == _rep().id_fruta else TINTA
+			p.set_border_width_all(6 if Frutas.TODAS[i] == _rep().id_fruta else 4)
+			draw_style_box(p, o)
+			var w := letra.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			draw_string(letra, o.get_center() + Vector2(-w * 0.5, 8.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
 	var q := caja_fruta()
 	var a := 0.45 if quieto else 0.95
 	var s := StyleBoxFlat.new()
