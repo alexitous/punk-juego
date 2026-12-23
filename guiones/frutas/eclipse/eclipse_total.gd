@@ -17,6 +17,8 @@ const BARRIDO := 0.30          ## lo que tarda el destello en llegar al borde
 const ASOMA := 0.15            ## un poco antes ya choca con otros ataques
 const ALTO := 2.95             ## a que altura esta el sol que tapa
 const TALLA := 0.74
+const ANILLO := 0.42           ## el que lleva sobre la cabeza al final, con el diamante
+const ALTO_ANILLO := 2.40
 
 var quien: Luchador
 var fase := Fase.TAPA
@@ -28,6 +30,7 @@ var _astro: EclipseDisco
 var _aro: EclipseDisco         ## a sus pies: cuenta lo que queda
 var _cerco: EclipseDisco       ## hasta donde llega el final
 var _puesto := false
+var _brillo := -1              ## numero de la estrella del diamante
 
 
 static func crea(quien_: Jugador) -> EclipseTotal:
@@ -144,7 +147,6 @@ func _anochece() -> void:
 	quien.set_meta(EclipseComun.EN_TOTALIDAD, true)
 	EclipseNoche.de(get_parent()).pide(quien)
 	_astro.pon("modo", 0.0)
-	Efectos.aro(get_parent(), quien.global_position, 5.0, EclipseComun.ORO, 0.6, 0.14)
 	EclipseRayos.de(get_parent()).destello(quien.global_position + Vector3.UP * ALTO, 1.9, 0.34)
 	(quien as Jugador).camara.sacude(0.09, 0.5)
 
@@ -153,9 +155,17 @@ func _avisa() -> void:
 	fase = Fase.AVISA
 	_t = 0.0
 	_ficha = Choque.nuevo(quien, "totalidad", _anula, Choque.GOLPE)
-	var j := quien as Jugador
-	if j.repertorio.en_marcha() == null:
-		j.gesto("tira")
+	_astro.pon("radio", ANILLO)
+	_astro.pon("corona", 0.0)
+	_astro.pon("aro", 0.075)
+	_brillo = EclipseRayos.de(get_parent()).diamante(_del_diamante(), 0.62, AVISO * 2.2)
+
+
+## Arriba a la derecha del anillo, visto desde la camara
+func _del_diamante() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	var lado := cam.global_basis.x if cam else Vector3.RIGHT
+	return global_position + Vector3.UP * (ALTO_ANILLO + ANILLO * 0.70) + lado * ANILLO * 0.78
 
 
 func _destella() -> void:
@@ -167,15 +177,14 @@ func _destella() -> void:
 	_ficha = null
 	_quita()
 	_ficha = vive
-	var mundo: Node3D = get_parent()
-	var rayos := EclipseRayos.de(mundo)
-	rayos.destello(_centro + Vector3.UP * 1.3, 3.0, 0.42)
-	for i in 12:
-		var a := TAU * i / 12.0 + 0.13
-		var d := Vector3(cos(a), 0.0, sin(a))
-		rayos.rayo(_centro + d * 0.8 + Vector3.UP * 1.0, _centro + d * RADIO + Vector3.UP * 0.7, 0.62, 0.0, 0.0, 0.44)
-	Efectos.aro(mundo, _centro, RADIO + 0.8, EclipseComun.CLARO, 0.50, 0.12)
-	Efectos.aro(mundo, _centro + Vector3.UP * 0.01, RADIO * 0.8, EclipseComun.CARMESI, 0.60, 0.10)
+	# el cerco del aviso pasa a ser el destello: un sol de luz que crece por el suelo hasta el borde
+	_cerco.pon("negro", EclipseComun.CLARO)
+	_cerco.pon("aro", 0.45)
+	_cerco.pon("corona", 1.3)
+	_cerco.pon("puntas", 28.0)
+	_cerco.pon("hay", 1.0)
+	_cerco.pon("velo", 0.75)
+	EclipseRayos.de(get_parent()).diamante(_centro + Vector3.UP * 1.25, 4.6, 0.55)
 	(quien as Jugador).camara.sacude(0.16, 0.6)
 
 
@@ -227,15 +236,25 @@ func _process(_dt: float) -> void:
 			_cerco.visible = true
 			_cerco.pon("hay", clampf(u * 2.2, 0.02, 1.0))
 			_astro.visible = true
-			_astro.position.y = ALTO
-			_astro.pon("hay", clampf(u * 2.0, 0.02, 1.0))
-			_astro.pon("golpe", maxf(0.0, u * 1.6 - 0.6))
+			_astro.position.y = ALTO_ANILLO
+			_astro.pon("golpe", 0.0)
+			_astro.pon("hay", clampf(u * 2.6, 0.02, 1.0))
+			var d := _del_diamante()
+			EclipseRayos.de(get_parent()).ajusta(_brillo, d, d)
 			var n := EclipseNoche.hay(get_parent())
 			if n != null:
 				n.diamante(u * u)
-		_:
-			var v := 1.0 - clampf(_t / 0.22, 0.0, 1.0)
-			for d in [_astro, _aro, _cerco]:
+		Fase.BARRE:
+			var u := clampf(_t / BARRIDO, 0.0, 1.0)
+			global_position = _centro
+			_astro.visible = false
+			_cerco.pon("radio", maxf(0.3, RADIO * (1.0 - (1.0 - u) * (1.0 - u))))
+			_cerco.pon("velo", 0.75 * (1.0 - u))
+		Fase.ACABA:
+			var v := 1.0 - clampf(_t / 0.30, 0.0, 1.0)
+			_cerco.pon("alfa", v)
+			_cerco.pon("aro", 0.45 * v)
+			for d in [_astro, _aro]:
 				if d.visible:
 					d.pon("hay", v)
 

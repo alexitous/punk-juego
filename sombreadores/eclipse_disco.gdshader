@@ -11,6 +11,7 @@ uniform float aro = 0.09;            // grosor del aro claro
 uniform float modo = 0.0;            // 0 eclipse, 1 sol, 2 suelo ardiendo, 3 sombra lisa
 uniform float velo = 0.55;           // opacidad del centro negro
 uniform float hay = 1.0;             // 0..1: primero el disco, despues la corona
+uniform float alfa = 1.0;            // se desvanece entero
 uniform float seca = 0.0;            // 0..1: el suelo se apaga desde fuera
 uniform float queda = 1.0;           // parte del aro que se dibuja: cuenta atras
 uniform float mira = 0.0;            // 1: de cara a la camara
@@ -48,23 +49,25 @@ void fragment() {
 	p.y = -p.y;
 	float r = length(p);
 	float a = atan(p.y, p.x);
-	float px = max(length(dFdx(p)), 1e-5);                 // metros que mide un punto de la pantalla
 	float t = reloj;
 	float nace = clamp(hay * 1.6, 0.0, 1.0);
 	float abre = smoothstep(0.35, 1.0, hay);
 	float R = radio * (1.0 - pow(1.0 - nace, 3.0)) * (1.0 + 0.05 * golpe);
 	float C = corona * abre * (1.0 + 0.55 * golpe);
 	float late = 1.0 + 0.10 * sin(t * 5.0);
-	// dos coronas de puntas, la de fuera carmesi y la de dentro dorada, que giran al reves
+	// dos coronas de puntas, la de fuera carmesi y la de dentro dorada
 	float v1 = r - R - aro - C * late * punta(a, puntas, t * gira);
 	float v2 = r - R - aro - C * 0.62 * punta(a, puntas, t * gira + 0.5 / puntas);
-	float d1 = v1 / max(length(vec2(dFdx(v1), dFdy(v1))) / px, 0.35);   // distancia al filo, en metros
-	float d2 = v2 / max(length(vec2(dFdx(v2), dFdy(v2))) / px, 0.35);
+	// lo que cambia cada una de un punto de la pantalla al siguiente, para suavizar el borde aunque el suelo se vea muy tumbado
+	float w1 = length(vec2(dFdx(v1), dFdy(v1))) + 1e-5;
+	float w2 = length(vec2(dFdx(v2), dFdy(v2))) + 1e-5;
+	float px = length(vec2(dFdx(r), dFdy(r))) + 1e-5;
+	// y la pendiente de los lados de una punta: con ella la tinta mide lo mismo en todas partes
+	float s1 = length(vec2(1.0, C * 0.8 * puntas / PI / max(r, 0.05)));
 	float g = borde * clamp(v_lejos / 3.6, 0.7, 3.2) * nace;
-	float fuera = 1.0 - smoothstep(g - px, g, d1);
-	vec3 c = mix(tinta, carmesi, 1.0 - smoothstep(-px, 0.0, d1));
-	c = mix(c, oro, 1.0 - smoothstep(-px, 0.0, d2));
-	float op = fuera;
+	float op = 1.0 - smoothstep(g * s1 - w1 * 0.5, g * s1 + w1 * 0.5, v1);
+	vec3 c = mix(tinta, carmesi, 1.0 - smoothstep(-w1 * 0.5, w1 * 0.5, v1));
+	c = mix(c, oro, 1.0 - smoothstep(-w2 * 0.5, w2 * 0.5, v2));
 	float dentro = 1.0 - smoothstep(R - px, R, r);
 	float enaro = 1.0 - smoothstep(R + aro - px, R + aro, r);
 	if (modo < 0.5) {
@@ -104,5 +107,5 @@ void fragment() {
 		op *= step(u, queda);
 	}
 	ALBEDO = c;
-	ALPHA = op * step(0.004, hay);
+	ALPHA = op * alfa * step(0.004, hay);
 }

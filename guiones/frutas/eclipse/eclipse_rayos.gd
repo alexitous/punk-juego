@@ -56,8 +56,8 @@ static func muestra(padre: Node3D) -> void:
 	r.rayo(Vector3.ZERO, Vector3(0.3, 0.3, 0.0), 0.1, 0.0, 0.1, 999.0, 0.0, -0.05)
 
 
-## gruesa: 1 = centro negro. sol: radio del estallido del final. disco: el de la mano. Devuelve su numero, para `ajusta`
-func rayo(a: Vector3, b: Vector3, ancho := 0.34, gruesa := 0.0, sol := 0.45, dura := DURA, disco := 0.0, tarda := 0.0) -> int:
+## gruesa: 1 = centro negro; 2 = el sol es una estrella de cuatro puntas. sol: radio del estallido del final. disco: el de la mano. Devuelve su numero, para `ajusta`
+func rayo(a: Vector3, b: Vector3, ancho := 0.34, gruesa := 0.0, sol := 0.45, dura := DURA, disco := 0.0, tarda := 0.0, anillos := 1.0) -> int:
 	# el primer hueco libre, para que solo se dibujen los que hay; si no queda ninguno, el que antes acabe
 	var i := 0
 	for k in CABEN:
@@ -68,7 +68,7 @@ func rayo(a: Vector3, b: Vector3, ancho := 0.34, gruesa := 0.0, sol := 0.45, dur
 			i = k
 	_muere[i] = _reloj + tarda + dura
 	multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, i + 1)
-	multimesh.set_instance_transform(i, Transform3D(Basis(b - a, Vector3(ancho, gruesa, sol), Vector3(disco, 0.0, 0.0)), a))
+	multimesh.set_instance_transform(i, Transform3D(Basis(b - a, Vector3(ancho, gruesa, sol), Vector3(disco, anillos, 0.0)), a))
 	multimesh.set_instance_custom_data(i, Color(_reloj + tarda, dura, randf(), 0.0))
 	_hasta = maxf(_hasta, _reloj + tarda + dura)
 	visible = true
@@ -78,6 +78,11 @@ func rayo(a: Vector3, b: Vector3, ancho := 0.34, gruesa := 0.0, sol := 0.45, dur
 ## Solo el sol de un impacto
 func destello(donde: Vector3, radio: float, dura := 0.26) -> void:
 	rayo(donde, donde, 0.0, 0.0, radio, dura)
+
+
+## El diamante: una estrella de cuatro puntas
+func diamante(donde: Vector3, radio: float, dura := 0.4) -> int:
+	return rayo(donde, donde, 0.0, 2.0, radio, dura)
 
 
 ## Mueve los extremos de uno que sigue vivo: la mano no se esta quieta

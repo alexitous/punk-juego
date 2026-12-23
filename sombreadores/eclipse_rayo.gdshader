@@ -1,7 +1,8 @@
 shader_type spatial;
 // Lanza de luz de Eclipse: huso recto de borde duro con anillos que se abren a su paso, un disco negro en la mano y un sol donde da.
 // Los anillos se ven enteros aunque la lanza se aleje recta de la camara. Todo se calcula aqui.
-// MODEL_MATRIX: [0] del principio al final; [1] ancho, gruesa (0 o 1) y radio del sol; [2] radio del disco de la mano; [3] principio.
+// MODEL_MATRIX: [0] del principio al final; [1] ancho, gruesa (0 o 1; 2: el sol es una estrella de cuatro puntas) y radio del sol;
+// [2] radio del disco de la mano y cuanto se ven los anillos; [3] principio.
 // INSTANCE_CUSTOM: cuando nace, cuanto dura y semilla. UV: punto y lado. UV2: capa (tinta, carmesi, oro, centro) y parte (huso, 1-3 anillos, 4 sol, 5 disco).
 // Va con las transparencias, sin escribir la profundidad: cada capa tapa a la anterior y brilla tambien en la Totalidad.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, world_vertex_coords;
@@ -44,7 +45,7 @@ void vertex() {
 		vec3 lado = normalize(cross(eje, CAMERA_POSITION_WORLD - q) + vec3(1e-6));
 		float w = ancho * 0.5 * perfil * (1.0 + 0.55 * exp(-t * 32.0)) * (1.0 - 0.80 * smoothstep(0.30, 1.0, u));
 		float g = 0.020 * clamp(lejos / 3.6, 0.6, 3.6) * cabe;
-		w = capa < 0.5 ? w + g : w * (capa < 1.5 ? 1.0 : (capa < 2.5 ? 0.74 : mix(0.36, 0.44, gruesa)));
+		w = capa < 0.5 ? w + g : w * (capa < 1.5 ? 1.0 : (capa < 2.5 ? 0.74 : mix(0.36, 0.44, min(gruesa, 1.0))));
 		p = q + lado * UV.y * w * step(0.001, largo);
 		p += capa < 0.5 ? eje * g * (s > 0.5 ? 2.0 : -1.0) * step(0.001, largo) : vec3(0.0);
 	} else if (parte < 3.5) {
@@ -53,7 +54,7 @@ void vertex() {
 		float tt = clamp((t - 0.05 * donde) / (INSTANCE_CUSTOM.y * 0.92), 0.0, 1.0);
 		float abre = 1.0 - pow(1.0 - tt, 2.4);
 		float r = ancho * mix(0.7, 2.5 + 0.7 * gruesa, abre) * (parte < 1.5 ? 0.8 : 1.0);
-		float w = min(ancho, 0.46) * 0.17 * (1.0 - tt) * step(0.001, t - 0.05 * donde);
+		float w = min(ancho, 0.46) * 0.17 * (1.0 - tt) * step(0.001, t - 0.05 * donde) * MODEL_MATRIX[2].y;
 		float lejos = distance(CAMERA_POSITION_WORLD, a + ab * donde);
 		float g = 0.016 * clamp(lejos / 3.6, 0.6, 3.6) * cabe * step(0.0005, w);
 		vec3 e1 = normalize(cross(eje, vec3(0.0, 1.0, 0.0)) + vec3(1e-6));
@@ -65,6 +66,11 @@ void vertex() {
 		float i = floor(UV.x + 0.5);
 		float ang = i / 20.0 * TAU + INSTANCE_CUSTOM.z * TAU + t * 2.5;
 		float punta = mod(i, 2.0) < 0.5 ? 0.50 : (mod(i, 4.0) < 1.5 ? 1.0 : 0.76);
+		if (gruesa > 1.5) {     // el diamante: cuatro puntas finas, derechas
+			float k = mod(i, 5.0);
+			ang = i / 20.0 * TAU;
+			punta = k < 0.5 ? (mod(i, 10.0) < 0.5 ? 1.0 : 0.78) : (k < 1.5 || k > 3.5 ? 0.22 : 0.17);
+		}
 		float r = MODEL_MATRIX[1].z * punta * (0.55 + 0.45 * clamp(t / 0.06, 0.0, 1.0)) * (1.0 - smoothstep(0.40, 1.0, u)) * step(0.999, sale);
 		vec3 b = a + ab;
 		float lejos = distance(CAMERA_POSITION_WORLD, b);
@@ -80,7 +86,7 @@ void vertex() {
 		p += normalize(CAMERA_POSITION_WORLD - a) * 0.12 * step(0.001, MODEL_MATRIX[2].x);
 	}
 	VERTEX = viva > 0.5 ? p : a;
-	vec3 centro = parte > 4.5 ? negro : (parte > 3.5 ? claro : mix(claro, negro, gruesa));
+	vec3 centro = parte > 4.5 ? negro : (parte > 3.5 ? claro : mix(claro, negro, min(gruesa, 1.0)));
 	v_color = capa < 0.5 ? tinta : (capa < 1.5 ? carmesi : (capa < 2.5 ? oro : centro));
 }
 

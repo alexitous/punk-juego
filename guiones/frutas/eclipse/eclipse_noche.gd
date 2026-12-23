@@ -17,6 +17,7 @@ static var _pintura: ShaderMaterial
 static var _halo: ShaderMaterial         ## el dorado
 static var _halo_otros: ShaderMaterial   ## el carmesi
 static var _hueco: ShaderMaterial        ## solo evita que se oscurezca
+static var _sirven := {}                 ## sombreador -> si se le puede poner el hueco
 
 var duennos: Array[Luchador] = []
 var _pasa := 0.0
@@ -24,7 +25,7 @@ var _t := 0.0
 var _repasa := 0.0
 var _diamante := 0.0
 var _capas := {}               ## luchador -> [copias de su malla con el filo]
-var _tocadas: Array[MeshInstance3D] = []   ## piezas ajenas a las que se les ha puesto el hueco
+var _tocadas: Array = []       ## piezas ajenas a las que se les ha puesto el hueco
 
 
 static func de(mundo: Node) -> EclipseNoche:
@@ -158,11 +159,61 @@ func _repasa_a_todos() -> void:
 		var e := n as Luchador
 		if not _capas.has(e):
 			_pon_capa(e)
-		# armas y corazas que se pongan encima
-		for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
-			if m.material_overlay == null and m.skin == null and m not in _capas[e]:
-				m.material_overlay = _hueco
-				_tocadas.append(m)
+		_salva(e)            # armas y corazas que se pongan encima
+	# los efectos de todas las frutas, los disparos y las chispas. El escenario no lleva guiones de estas carpetas
+	for n in get_parent().get_children():
+		var g: Script = n.get_script()
+		if (g == null and n is CPUParticles3D) or (g != null and not n is Luchador and n != self and (g.resource_path.contains("/frutas/") or g.resource_path.contains("/combate/"))):
+			_salva(n)
+
+
+## Les pone el hueco a las mallas opacas de ese nodo para que no se oscurezcan. Las transparentes ya brillan: se dibujan despues que la noche
+func _salva(raiz: Node) -> void:
+	var l := raiz.find_children("*", "GeometryInstance3D", true, false)
+	if raiz is GeometryInstance3D:
+		l.append(raiz)
+	for g: GeometryInstance3D in l:
+		if g.material_overlay == null and not g.name.begins_with("FiloEclipse") and _se_deja(g):
+			g.material_overlay = _hueco
+			_tocadas.append(g)
+
+
+## El hueco copia la forma de la malla: no vale si su sombreador mueve los vertices, ni si es transparente (dejaria un cuadro claro)
+static func _se_deja(g: GeometryInstance3D) -> bool:
+	if g.material_override != null:
+		return _sirve(g.material_override)
+	var m: Mesh = null
+	if g is MeshInstance3D:
+		m = (g as MeshInstance3D).mesh
+		if (g as MeshInstance3D).skin != null:   # el cuerpo de un luchador ya lleva su filo
+			return false
+	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+		m = (g as MultiMeshInstance3D).multimesh.mesh
+	elif g is CPUParticles3D:
+		m = (g as CPUParticles3D).mesh
+	if m == null or m.get_surface_count() == 0:
+		return false
+	for i in m.get_surface_count():
+		var q := (g as MeshInstance3D).get_active_material(i) if g is MeshInstance3D else m.surface_get_material(i)
+		if not _sirve(q):
+			return false
+	return true
+
+
+static func _sirve(m: Material) -> bool:
+	if m is BaseMaterial3D:
+		return (m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and (m as BaseMaterial3D).billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED
+	var s := (m as ShaderMaterial).shader if m is ShaderMaterial else null
+	if s == null:
+		return false
+	if not _sirven.has(s):
+		var mueve := RegEx.create_from_string("\\b(VERTEX|POSITION|MODELVIEW_MATRIX|ALPHA)\\b(\\.\\w+)?\\s*[-+*/]?=[^=]|\\bdiscard\\b|world_vertex_coords|skip_vertex_transform|blend_|\\b(?!vec[234]\\b|length\\b|normalize\\b|dot\\b)\\w+\\(\\s*VERTEX\\b")
+		var codigo := s.code
+		for q in RegEx.create_from_string("#include\\s+\"([^\"]+)\"").search_all(s.code):
+			var trozo := load(q.get_string(1)) as ShaderInclude
+			codigo += trozo.code if trozo != null else " discard "
+		_sirven[s] = mueve.search(codigo) == null
+	return _sirven[s]
 
 
 ## Copia de su malla sencilla (la que en el jugador solo proyecta la sombra) con el filo de luz
@@ -191,12 +242,12 @@ func _quita_capa(e: Luchador) -> void:
 	_capas.erase(e)
 
 
+## Entre repaso y repaso salen disparos nuevos: van deprisa y no pueden esperar
 func _a_los_disparos() -> void:
 	for n in get_tree().get_nodes_in_group(Proyectil.GRUPO):
-		for m in n.get_children():
-			if m is MeshInstance3D and (m as MeshInstance3D).material_overlay == null:
-				(m as MeshInstance3D).material_overlay = _hueco
-				_tocadas.append(m)
+		if not n.has_meta(&"eclipse_visto"):
+			n.set_meta(&"eclipse_visto", true)
+			_salva(n)
 
 
 ## Pase lo que pase, al irse no deja nada puesto en nadie
@@ -206,8 +257,8 @@ func _exit_tree() -> void:
 			_quita_capa(e)
 	_capas.clear()
 	for m: Variant in _tocadas:
-		if is_instance_valid(m) and (m as MeshInstance3D).material_overlay == _hueco:
-			(m as MeshInstance3D).material_overlay = null
+		if is_instance_valid(m) and (m as GeometryInstance3D).material_overlay == _hueco:
+			(m as GeometryInstance3D).material_overlay = null
 	_tocadas.clear()
 
 

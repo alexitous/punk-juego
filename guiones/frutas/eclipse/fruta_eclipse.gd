@@ -2,7 +2,7 @@ class_name FrutaEclipse
 extends RefCounted
 ## Fruta Eclipse, nivel 9: el sol y la luna. Cinco habilidades. El encargo esta en docs/FRUTAS_NUEVAS.md
 
-const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const LISTA := true       ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
 const FICHA := ["Eclipse", Color(0.10, 0.08, 0.16), Color(1.0, 0.76, 0.26)]   ## nombre, color de los botones y color con la habilidad en marcha
 const PODER := 9
 

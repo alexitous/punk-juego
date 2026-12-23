@@ -112,7 +112,7 @@ func _posa() -> void:
 	for i in 8:
 		var a := TAU * (i + 0.5) / 8.0
 		var d := Vector3(cos(a), 0.0, sin(a))
-		rayos.rayo(global_position + d * 0.9 + Vector3.UP * 0.7, global_position + d * (RADIO + 0.6) + Vector3.UP * 0.35, 0.46, 0.0, 0.0, 0.30)
+		rayos.rayo(global_position + d * 0.9 + Vector3.UP * 0.7, global_position + d * (RADIO + 0.6) + Vector3.UP * 0.35, 0.50, 0.0, 0.0, 0.32, 0.0, 0.0, 0.0)
 	var j := quien as Jugador
 	j.camara.sacude(clampf(0.15 - j.global_position.distance_to(global_position) * 0.006, 0.05, 0.13), 0.5)
 
