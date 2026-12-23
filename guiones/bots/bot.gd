@@ -7,7 +7,7 @@ const VIDA := 100.0
 const TARDA := 3.0                    ## segundos desde que cae hasta que vuelve
 const SE_VA := 1.5                    ## segundos que el cuerpo sigue en el suelo antes de deshacerse en humo
 const CERCA := Vector2(7.0, 12.0)     ## metros del jugador a los que aparece
-const SEPARADO := 4.5                 ## metros libres que busca a su alrededor al aparecer
+const SEPARADO := 3.2                 ## metros libres que busca a su alrededor al aparecer
 const LEJANO := 26.0                  ## mas lejos del jugador que esto, y sin pelea, vuelve hacia el
 const CAMBIA := Vector2(2.5, 4.5)     ## segundos entre replantearse a quien ataca
 const RESPIRO := Vector2(0.45, 1.30)  ## segundos entre una habilidad y la siguiente
@@ -206,10 +206,12 @@ func _limpia() -> void:
 func _sitio() -> Vector3:
 	var centro := humano.global_position if humano else global_position
 	var frente := humano.camara.guinada + PI if humano else 0.0
+	var ancho := minf(1.1, humano.camara.medio_ancho() * 1.25) if humano else 1.1
 	var mejor := centro
 	var hueco := -1.0
 	for k in 12:
-		var a := frente + (randf_range(-1.1, 1.1) if randf() < 0.75 else randf_range(-PI, PI))
+		# primero, sitios que se ven; si estan ocupados, cualquiera
+		var a := frente + (randf_range(-ancho, ancho) if k < 9 else randf_range(-PI, PI))
 		var p := centro + Vector3(sin(a), 0.0, cos(a)) * randf_range(CERCA.x, CERCA.y)
 		var libre := INF
 		for n in get_tree().get_nodes_in_group(GRUPO):

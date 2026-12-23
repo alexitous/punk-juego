@@ -4,6 +4,8 @@ extends Node3D
 
 const DISTANCIA := 3.6
 const ALTURA := 1.22
+const CAMPO := 52.0            ## grados que abarca de arriba abajo
+const CAMPO_ALTO := 66.0       ## y con la pantalla en vertical: con 52, a los lados solo se verian 12 grados
 const SENSIBILIDAD := 0.0052   ## radianes por unidad de pantalla
 const CABECEO_MIN := -0.16
 const CABECEO_MAX := 1.05
@@ -28,11 +30,17 @@ var _reloj := 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	lente.fov = 52.0
+	lente.fov = CAMPO
 	lente.near = 0.08
 	lente.far = 260.0
 	add_child(lente)
 	lente.current = true
+
+
+## Radianes que se ven a cada lado del centro de la pantalla
+func medio_ancho() -> float:
+	var v := get_viewport().get_visible_rect().size
+	return atan(tan(deg_to_rad(lente.fov * 0.5)) * v.x / maxf(1.0, v.y))
 
 
 func coloca() -> void:
@@ -83,13 +91,13 @@ func _actualiza(dt: float) -> void:
 	var lejos := distancia + _extra * 0.5 + _aleja
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla.x < pantalla.y:
-		lejos = lejos * 1.35 + _aleja * 0.8   # en vertical se ve menos a los lados
+		lejos = lejos * 1.25 + _aleja * 0.8   # en vertical se ve menos a los lados
 	_lado = lerpf(_lado, lado, 1.0 - exp(-7.0 * dt))
 	var foco := _foco + giro.x * _lado * (0.35 if pantalla.x < pantalla.y else 1.0)   # en vertical sacaria al blanco de la pantalla
 	var pos := foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
 	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(foco + Vector3.UP * 0.05)
-	lente.fov = 52.0 + _extra * 5.0
+	lente.fov = (CAMPO_ALTO if pantalla.x < pantalla.y else CAMPO) + _extra * 5.0
 	_reloj += dt
 	_sacude *= exp(-dt * 4.0 / _sacude_dura)
 	lente.h_offset = sin(_reloj * 83.0) * _sacude

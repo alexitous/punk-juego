@@ -210,7 +210,8 @@ func _physics_process(dt: float) -> void:
 	var giro := 0.0
 	if not is_nan(apunta):
 		if m > 0.0:
-			_sentido = _sentido.slerp(Vector3(v.x, 0.0, v.y).normalized().rotated(Vector3.UP, camara.guinada), 1.0 - exp(-12.0 * dt)).normalized()
+			var va := lerp_angle(atan2(_sentido.x, _sentido.z), atan2(v.x, v.y) + camara.guinada, 1.0 - exp(-12.0 * dt))
+			_sentido = Vector3(sin(va), 0.0, cos(va))
 		rumbo = lerp_angle(rumbo, apunta, 1.0 - exp(-14.0 * dt))
 		_atras = _sentido.dot(Vector3(sin(rumbo), 0.0, cos(rumbo))) < -0.25
 	elif not is_nan(_encarar):
