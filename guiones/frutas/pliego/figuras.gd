@@ -391,6 +391,10 @@ static func _tigre_cabeza(f: PliegoPapel) -> void:
 	f.cara([cogote, carrillo, sien])
 	f.cara([cogote, nuca, carrillo])
 	f.cara([carrillo, nuca, papada])
+	f.espejo = false   # el centro de la nuca y el cuello por debajo: sin ellos se ve el fondo cuando ruge
+	f.cara([cogote, nuca, f._al_otro_lado(nuca)], PliegoPapel.BERMELLON, Vector3.FORWARD)
+	f.cara([nuca, papada, f._al_otro_lado(papada), f._al_otro_lado(nuca)], PliegoPapel.CREMA, Vector3.DOWN)
+	f.espejo = true
 	# el cielo de la boca
 	f.cara([labio, belfo, comisura, Vector3(0.0, 2.12, 1.60)], PliegoPapel.BOCA, Vector3.DOWN)
 	# la melena de los carrillos: tres picos por lado

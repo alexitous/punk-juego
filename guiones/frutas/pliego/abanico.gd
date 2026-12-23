@@ -2,7 +2,9 @@ class_name PliegoAbanico
 extends MeshInstance3D
 ## El abanico gigante: sale cerrado a la derecha de quien lo lleva, se abre de golpe por delante hasta la izquierda y se cierra alli. Lo mueve la tecnica.
 
-const ALTURA := 0.98
+const ALTURA := 1.20
+const SESGO := 0.40            ## radianes: cruza de abajo a la derecha a arriba a la izquierda. Tendido, visto por detras parecia un par de alas
+const CAIDA := 0.20            ## y se inclina hacia delante, para que se le vea la cara
 
 static var _pintura: ShaderMaterial
 
@@ -54,7 +56,8 @@ func _coloca() -> void:
 	if is_instance_valid(quien):
 		var t := quien.get_global_transform_interpolated().origin
 		var k := maxf(largo, 0.02)
-		global_transform = Transform3D(Basis(Vector3.UP, rumbo).scaled_local(Vector3(k, 1.0, k)), t + Vector3.UP * ALTURA)
+		var vuelta := Basis(Vector3.UP, rumbo) * Basis(Vector3.BACK, SESGO) * Basis(Vector3.RIGHT, CAIDA)
+		global_transform = Transform3D(vuelta.scaled_local(Vector3(k, 1.0, k)), t + Vector3.UP * ALTURA)
 
 
 func _process(dt: float) -> void:

@@ -14,6 +14,8 @@ const PLIEGA := 0.16           ## segundos que tarda en ser avion
 const GIRA := 2.3              ## radianes por segundo que puede torcer hacia el rival
 const SUBE := 0.24             ## sale un poco hacia arriba y luego cae sobre el
 const VE := 0.60               ## coseno del angulo hasta el que busca: unos 53 grados a cada lado
+const MORRO := 0.58            ## radianes que lleva el morro por encima de su rumbo, y lo que va ladeado: asi se le ve el lomo.
+const LADEO := 0.34            ## Recto y visto por detras, con su linea de puntos debajo, parecia una sombrilla
 const RIZO := 0.62             ## segundos que dura el rizo
 const ALTO_RIZO := 0.95        ## su radio
 const CADA := 0.36             ## metros entre rayas de la linea de puntos
@@ -32,6 +34,7 @@ class Uno:
 	var alza := 0.0                ## angulo del rizo ahora
 	var alza_antes := 0.0
 	var ladea := 0.0
+	var lado := 1.0                ## hacia que lado va ladeado
 	var color := Color.WHITE
 	var ficha: Choque.Ataque
 	var raya := 0.0
@@ -68,6 +71,7 @@ func lanza(desde: Vector3, hacia: Vector3, rizo: bool, curva := 0.0) -> void:
 	u.antes = desde
 	u.dir = ((hacia - desde).normalized() + Vector3.UP * SUBE * minf(1.0, absf(curva) * 4.0)).normalized().rotated(Vector3.UP, curva)
 	u.rizo = 0.20 if rizo else -1.0
+	u.lado = -1.0 if curva < 0.0 else 1.0
 	u.color = COLORES[_lanzados % 3]
 	_lanzados += 1
 	u.numero = _lanzados
@@ -188,10 +192,11 @@ func _process(_dt: float) -> void:
 	for i in vivos.size():
 		var u := vivos[i]
 		var lado := u.dir.cross(Vector3.UP).normalized()
-		var hacia := u.dir.rotated(lado, lerpf(u.alza_antes, u.alza, f))
+		var sale := clampf(u.t / PLIEGA, 0.0, 1.0)
+		var hacia := u.dir.rotated(lado, lerpf(u.alza_antes, u.alza, f) + MORRO * sale)
 		var arriba := lado.cross(hacia)
-		var talla := TALLA * lerpf(0.75, 1.0, clampf(u.t / PLIEGA, 0.0, 1.0))
-		mm.set_instance_transform(i, Transform3D((Basis(-lado, arriba, hacia) * Basis(Vector3.BACK, u.ladea)).scaled_local(Vector3.ONE * talla), u.antes.lerp(u.p, f)))
+		var talla := TALLA * lerpf(0.75, 1.0, sale)
+		mm.set_instance_transform(i, Transform3D((Basis(-lado, arriba, hacia) * Basis(Vector3.BACK, u.ladea + LADEO * u.lado * sale)).scaled_local(Vector3.ONE * talla), u.antes.lerp(u.p, f)))
 		mm.set_instance_color(i, u.color)
 		mm.set_instance_custom_data(i, Color(1.0 - PliegoPapel.a_golpes((u.t + f * paso) / PLIEGA, 2), 0.0, 0.0, 0.0))
 	var l := _linea.multimesh
