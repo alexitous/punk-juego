@@ -5,7 +5,7 @@ extends Node3D
 
 const TAPA := 0.26           ## lo que tardan en taparlos
 const VUELTA := 0.36         ## en dar la vuelta
-const QUEDA := [0.05, 0.50]  ## boca arriba detras de cada uno; la de el, menos: queda entre los dos y no deja ver al rival
+const QUEDA := [-0.10, 0.50] ## boca arriba detras de cada uno; la de el se vence antes de acabar la vuelta: queda entre los dos y tapa al rival
 const SE_VA := 0.24
 const TALLA := 3.9           ## agranda el naipe de 0,7 m: 2,7 de alto
 const LEJOS := 0.62          ## de la carta al que tapa

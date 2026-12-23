@@ -206,7 +206,7 @@ func _necesita(c: CamaraTercera) -> float:
 
 ## Se encuadra para quien la lanza, para quien la recibe y para quien la tiene encima; nunca si queda a su espalda
 func _le_toca(c: CamaraTercera) -> bool:
-	if c.objetivo == blanco:
+	if is_instance_valid(blanco) and c.objetivo == blanco:
 		return true
 	var d := global_position - c.objetivo.global_position
 	return d.dot(Vector3(-sin(c.guinada), 0.0, -cos(c.guinada))) > 0.5 and (c.objetivo == quien or d.length() < CERCA)

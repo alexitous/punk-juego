@@ -21,7 +21,7 @@ float azar(float x) {
 
 void vertex() {
 	float a = UV.x * 6.2831853;
-	float abre = 1.0 - pow(1.0 - t, 2.4);
+	float abre = 1.0 - pow(max(1.0 - t, 0.0), 2.4);
 	float r = radio * (mix(0.42, 1.0, abre) + (0.10 + 0.34 * t) * UV.y * UV.y);
 	float sube = sin(3.14159 * pow(t, 0.62));
 	v_r = r;
@@ -39,7 +39,7 @@ void fragment() {
 	x += 0.42 * v * (1.0 - x * x) * sin(cual * 2.4 + semilla * 20.0);
 	float ancho = 3.14159 * v_r / dedos;                    // medio dedo, en metros
 	float punta = 0.44 + 0.38 * azar(cual);
-	float cs = 0.5 + 0.5 * cos(3.14159 * x);
+	float cs = clamp(0.5 + 0.5 * cos(3.14159 * x), 0.0001, 1.0);   // pow no admite negativos en algunos moviles
 	float perfil = valle + (punta - valle) * pow(cs, 1.35);
 	float pende = (punta - valle) * 1.35 * pow(cs, 0.35) * 1.5708 * sin(3.14159 * x) * alto / max(ancho, 0.05);
 	float m = (perfil - v) * alto / sqrt(1.0 + pende * pende);   // metros que faltan hasta la cresta
