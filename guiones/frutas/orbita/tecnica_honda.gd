@@ -82,17 +82,17 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	var g := maxf(3.0, r * 0.13)
-	# una vuelta casi entera que acaba saliendo de lado, con flecha
-	lienzo.draw_circle(c, r * 0.22, col)
+	var g := maxf(3.0, r * 0.15)
+	# el que tira, en medio; alrededor, una vuelta que se abre y acaba saliendo por arriba con el otro en la punta
+	lienzo.draw_circle(c + Vector2(-r * 0.10, r * 0.10), r * 0.27, col)
 	var p := PackedVector2Array()
+	var o := c + Vector2(-r * 0.10, r * 0.10)
 	for i in 25:
-		var a := -2.6 + 4.4 * i / 24.0
-		p.append(c + Vector2.from_angle(a) * r * (0.66 + 0.012 * i))
-	p.append(c + Vector2(-r * 0.62, r * 0.92))
+		var a := -2.2 - 4.1 * i / 24.0
+		p.append(o + Vector2.from_angle(a) * r * (0.60 + 0.013 * i))
+	p.append(c + Vector2(r * 0.86, -r * 0.52))
 	lienzo.draw_polyline(p, col, g, true)
-	var fin := p[p.size() - 1]
-	var d := (fin - p[p.size() - 2]).normalized()
-	lienzo.draw_colored_polygon(PackedVector2Array([fin + d * r * 0.42, fin + d.orthogonal() * r * 0.30, fin - d.orthogonal() * r * 0.30]), col)
-	lienzo.draw_circle(p[0], r * 0.20, col)
+	var fin := c + Vector2(r * 0.90, -r * 0.80)
+	lienzo.draw_circle(fin + Vector2(r * 0.06, -r * 0.12), r * 0.19, col)
+	lienzo.draw_line(fin + Vector2(r * 0.02, r * 0.02), fin + Vector2(-r * 0.06, r * 0.42), col, r * 0.26, true)
 	return true

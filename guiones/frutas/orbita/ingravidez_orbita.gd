@@ -27,6 +27,8 @@ var _piedra: Array[Dictionary] = []
 var _suelo: MeshInstance3D
 var _q: ShaderMaterial
 var _cinta: CintaOrbita
+static var _helice := PackedVector3Array()     ## una cinta del borde, de un metro de alto
+static var _anchos := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -38,6 +40,12 @@ func _ready() -> void:
 	add_child(_suelo)
 	_cinta = CintaOrbita.crea([PiezasOrbita.COBALTO, PiezasOrbita.NARANJA, PiezasOrbita.COBALTO, PiezasOrbita.CREMA])
 	add_child(_cinta)
+	if _helice.is_empty():
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1)
+			var r := RADIO - 0.15 - 0.5 * (1.0 - s)
+			_helice.append(Vector3(cos(-1.9 * s) * r, 1.0 - s, sin(-1.9 * s) * r))
+			_anchos.append(0.13 * sin(PI * minf(1.0, 0.04 + s * 0.98)) + 0.01)
 	_rocas = PiezasOrbita.copias(false, PIEDRAS)
 	add_child(_rocas)
 	for i in PIEDRAS:
@@ -239,11 +247,8 @@ func _pinta() -> void:
 		if _fin >= 0.0 or alto < 0.05:
 			_cinta.apaga(k)
 			continue
-		for i in CintaOrbita.PUNTOS:
-			var s := float(i) / (CintaOrbita.PUNTOS - 1)
-			var a := TAU * k / CintaOrbita.TIRAS + _t * 1.1 - s * 1.9
-			var p := global_position + Vector3(cos(a), 0.0, sin(a)) * (RADIO - 0.15 - 0.5 * (1.0 - s)) + Vector3.UP * (0.04 + alto * (1.0 - s))
-			_cinta.pon(k, i, p, 0.13 * sin(PI * minf(1.0, 0.04 + s * 0.98)) + 0.01)
+		var b := Basis(Vector3.UP, -(TAU * k / CintaOrbita.TIRAS + _t * 1.1)) * Basis.from_scale(Vector3(1.0, alto, 1.0))
+		_cinta.sigue(k, Transform3D(b, global_position + Vector3.UP * 0.04), _helice, _anchos)
 	_cinta.sube()
 
 

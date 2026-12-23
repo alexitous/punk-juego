@@ -65,6 +65,14 @@ func rastro(tira: int, camino: PackedVector3Array, f: float, salto: float, medio
 		x -= salto
 
 
+## Cinta de forma fija: `forma`, sus puntos vistos desde `donde`; `anchos`, su medio ancho en cada uno. Es lo mas barato: vale para lo que solo gira
+func sigue(tira: int, donde: Transform3D, forma: PackedVector3Array, anchos: PackedFloat32Array, k := 1.0) -> void:
+	var j := tira * PUNTOS
+	for i in PUNTOS:
+		var p := donde * forma[i]
+		_p[j + i] = Vector4(p.x, p.y, p.z, anchos[i] * k)
+
+
 static func _en(camino: PackedVector3Array, x: float, n: int) -> Vector3:
 	if x <= 0.0:
 		return camino[0]

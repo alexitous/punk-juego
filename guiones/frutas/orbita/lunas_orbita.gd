@@ -20,6 +20,7 @@ const CADA_ROCE := 54          ## pasos entre un roce y el siguiente al mismo ri
 const REHACE := 1.5            ## segundos que tarda en rehacerse una luna rota
 const CRECE := 0.30
 const RASTRO := 32             ## pasos de camino que se recuerdan
+const COLA := 1.35             ## radianes de orbita que ocupa la cola de las que dan vueltas
 
 enum { GIRANDO, VA, VIENE, ROTA }
 
@@ -59,6 +60,8 @@ var _yendose := -1.0
 var _roces := {}
 var _bolas: MultiMeshInstance3D
 var _cinta: CintaOrbita
+static var _arco := PackedVector3Array()       ## la cola de una luna que da vueltas, de radio 1 y desde el angulo 0 hacia atras
+static var _anchos := PackedFloat32Array()
 
 
 static func pon(quien_: Jugador) -> LunasOrbita:
@@ -76,6 +79,11 @@ func _ready() -> void:
 	_cinta = CintaOrbita.crea(COLOR)
 	add_child(_cinta)
 	add_child(_bolas)
+	if _arco.is_empty():
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1)
+			_arco.append(Vector3(cos(COLA * s), 0.0, -sin(COLA * s)))
+			_anchos.append(0.42 * (1.0 - s * s * (3.0 - 2.0 * s) * 0.55 - s * 0.45))
 	for i in TALLA.size():
 		var u := Una.new()
 		u.i = i
@@ -280,7 +288,8 @@ func _choca(u: Una) -> bool:
 		u.luz = 1.0
 		var va := (b - a).normalized()
 		e.recibe(DANO, va, EMPUJE)
-		Efectos.chispas(quien.get_parent(), par[0] - va * 0.15, -va + Vector3.UP * 0.4, COLOR[u.i], 9)
+		Efectos.chispas(quien.get_parent(), par[0] - va * 0.15, -va + Vector3.UP * 0.4, COLOR[u.i], 7)
+		TrozosOrbita.revienta(quien.get_parent(), par[0] - va * 0.2, 4, 2.6, 0.085, PESO[u.i], -va * 1.2, 0.6)
 		quien.camara.sacude(0.022, 0.18)
 	return false
 
@@ -313,16 +322,27 @@ func _process(_dt: float) -> void:
 	if quien == null:
 		return
 	var f := Engine.get_physics_interpolation_fraction()
-	var paso := get_physics_process_delta_time()
+	var paso := get_physics_process_delta_time() * quien.tempo
 	var mm := _bolas.multimesh
+	var c := quien.get_global_transform_interpolated().origin + Vector3.UP * ALTURA
+	var plano := PiezasOrbita.plano(_cara, INCLINA)
 	for u in todas:
+		# la que da vueltas va con el, y su cola tambien; la que esta fuera deja la cola por donde ha pasado
+		var gira := u.hace == GIRANDO and u.t > 0.5
 		var p := u.antes.lerp(u.sitio, f)
+		var t := Transform3D()
+		if gira:
+			var a := _giro + u.fase - (1.0 - f) * GIRA * paso
+			t = Transform3D((plano * Basis(Vector3(cos(u.fase), 0.0, sin(u.fase)), SUYA) * Basis(Vector3.UP, -a)) * (ORBITA * abre), c)
+			p = t * Vector3.RIGHT
 		var k := smoothstep(0.0, 1.0, u.crece)
 		var talla := TALLA[u.i] * maxf(0.001, k + 0.22 * sin(k * PI) + 0.25 * u.luz * u.luz)
 		var g := u.giro + f * paso * 2.0
 		mm.set_instance_transform(u.i, Transform3D(Basis(u.eje, g).scaled_local(Vector3.ONE * talla), p))
 		mm.set_instance_custom_data(u.i, Color(u.luz * 0.55, 0.0, 0.0, 0.0))
-		# la cola sale por detras de la luna y se afila
+		if gira:
+			_cinta.sigue(u.i, t, _arco, _anchos, TALLA[u.i] * k)
+			continue
 		var n := u.rastro.size()
 		var ancho := TALLA[u.i] * (0.42 if u.hace == GIRANDO else 0.78) * k
 		if n < 6 or k < 0.05:

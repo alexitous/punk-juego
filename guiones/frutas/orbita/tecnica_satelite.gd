@@ -104,8 +104,8 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	var g := maxf(3.0, r * 0.11)
-	lienzo.draw_circle(c, r * 0.34, col)
+	var g := maxf(3.0, r * 0.12)
+	lienzo.draw_circle(c, r * 0.36, col)
 	# la orbita, abierta por donde pasa la luna
 	var p := PackedVector2Array()
 	for i in 33:
@@ -113,5 +113,13 @@ func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 		p.append(c + Vector2(cos(a) * r * 1.02, sin(a) * r * 0.46).rotated(-0.45))
 	lienzo.draw_polyline(p, col, g, true)
 	var luna := c + Vector2(r * 1.02, 0.0).rotated(-0.45)
-	lienzo.draw_circle(luna, r * 0.22, col)
+	lienzo.draw_circle(luna, r * 0.24, col)
+	# las que tiene a mano: un punto por luna, debajo
+	if _hay():
+		for u in lunas.todas:
+			var q := c + Vector2(r * 0.42 * (u.i - 1), r * 1.02)
+			if u.hace == LunasOrbita.GIRANDO and u.crece > 0.85:
+				lienzo.draw_circle(q, r * 0.11, col)
+			else:
+				lienzo.draw_arc(q, r * 0.09, 0.0, TAU, 14, Color(col, col.a * 0.55), g * 0.4, true)
 	return true

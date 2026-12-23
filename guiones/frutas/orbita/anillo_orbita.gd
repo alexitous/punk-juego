@@ -205,9 +205,12 @@ func _plano(abre: float) -> Basis:
 ## Donde esta la roca, desde los pies de su duenno. Al salir se abre girando: ninguna va recta
 func _sitio(i: int) -> Vector3:
 	var abre := _frente() / RADIO
+	return _en(i, abre, _plano(abre))
+
+
+func _en(i: int, abre: float, plano: Basis) -> Vector3:
 	var a := _a[i] - (abre - 1.0) * 0.95
 	var nace := smoothstep(0.0, 1.0, clampf(_t / NACE - 0.35 * i / ROCAS, 0.0, 0.65) / 0.65) if hace == GIRANDO else 1.0
-	var plano := _plano(abre)
 	return Vector3.UP * CENTRO / sqrt(abre) + plano * Vector3(cos(a) * _r[i], _y[i], sin(a) * _r[i]) * abre * lerpf(0.35, 1.0, nace)
 
 
@@ -224,14 +227,15 @@ func _process(dt: float) -> void:
 func _pinta() -> void:
 	var nace := clampf(_t / NACE, 0.0, 1.0) if hace == GIRANDO else 1.0
 	var abre := _frente() / RADIO
+	var plano := _plano(abre)
 	var mm := _rocas.multimesh
 	for i in ROCAS:
 		var k := (smoothstep(0.0, 1.0, nace) + 0.25 * sin(nace * PI)) if _viva[i] else 0.0
 		var b := Basis(_eje[i], _a[i] * 2.0 + i).scaled_local(_talla[i] * maxf(k, 0.001))
-		mm.set_instance_transform(i, Transform3D(b, _sitio(i)))
+		mm.set_instance_transform(i, Transform3D(b, _en(i, abre, plano)))
 		mm.set_instance_custom_data(i, Color(_luz * 0.35, 0.0, 0.0, 0.0))
 	var r := FUERA * abre * lerpf(0.5, 1.0, 1.0 - pow(1.0 - nace, 3.0))
-	_banda.transform = Transform3D(_plano(abre) * Basis.from_scale(Vector3(r, 1.0, r)), Vector3.UP * (CENTRO / sqrt(abre)))
+	_banda.transform = Transform3D(plano * Basis.from_scale(Vector3(r, 1.0, r)), Vector3.UP * (CENTRO / sqrt(abre)))
 	_q.set_shader_parameter("reloj", _t * GIRA / TAU)
 	_q.set_shader_parameter("forma", nace)
 	_q.set_shader_parameter("roto", clampf(gastado / AGUANTA, 0.0, 1.0) * 0.9 if hace == GIRANDO else clampf(_t / SALE, 0.0, 1.0))

@@ -64,13 +64,20 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	var g := maxf(3.0, r * 0.11)
-	# el planeta y su anillo de rocas, que pasa por delante y por detras
-	lienzo.draw_circle(c, r * 0.44, col)
-	for i in 14:
-		var a := TAU * i / 14.0
-		var p := c + Vector2(cos(a) * r * 1.08, sin(a) * r * 0.40).rotated(-0.32)
-		if sin(a) < 0.0 and absf(cos(a)) < 0.45:   # detras del planeta
-			continue
-		lienzo.draw_circle(p, g * (1.25 if i % 3 == 0 else 0.85), col)
+	var g := maxf(3.0, r * 0.13)
+	# el planeta y su anillo, que pasa por delante y por detras, con unas rocas encima
+	lienzo.draw_circle(c, r * 0.56, col)
+	var en := func(a: float, k := 1.0) -> Vector2: return c + Vector2(cos(a) * r * 1.18 * k, sin(a) * r * 0.42 * k).rotated(-0.36)
+	var delante := PackedVector2Array()
+	var detras := PackedVector2Array()
+	for i in 21:
+		delante.append(en.call(-0.30 + (PI + 0.60) * i / 20.0))
+		detras.append(en.call(PI + 0.30 + (PI - 0.60) * i / 20.0))
+	lienzo.draw_polyline(detras.slice(0, 7), col, g, true)
+	lienzo.draw_polyline(detras.slice(14), col, g, true)
+	# un filo del color del boton lo separa del planeta
+	lienzo.draw_polyline(delante, FrutaOrbita.FICHA[2] if activa else FrutaOrbita.FICHA[1], g * 2.6, true)
+	lienzo.draw_polyline(delante, col, g * 1.25, true)
+	for q: Array in [[0.25, 0.17], [1.35, 0.13], [2.55, 0.18], [3.45, 0.12]]:
+		lienzo.draw_circle(en.call(q[0]), r * q[1], col)
 	return true

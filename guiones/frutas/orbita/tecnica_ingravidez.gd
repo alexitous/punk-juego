@@ -91,23 +91,18 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	var g := maxf(3.0, r * 0.12)
-	# uno tumbado en el aire, encima de un aro en el suelo, y dos cintas que suben
-	var a := -0.62
-	var d := Vector2.from_angle(a)
-	var medio := c + Vector2(0.0, -r * 0.26)
-	lienzo.draw_circle(medio + d * r * 0.52, r * 0.20, col)
-	lienzo.draw_line(medio + d * r * 0.26, medio - d * r * 0.30, col, r * 0.26, true)
-	lienzo.draw_line(medio - d * r * 0.30, medio - d * r * 0.72 + d.orthogonal() * r * 0.16, col, g * 1.2, true)
-	lienzo.draw_line(medio - d * r * 0.30, medio - d * r * 0.72 - d.orthogonal() * r * 0.16, col, g * 1.2, true)
+	var g := maxf(3.0, r * 0.15)
+	# uno tumbado en el aire, con los brazos y las piernas sueltos, encima de un aro en el suelo
+	var d := Vector2.from_angle(-0.35)
+	var n := d.orthogonal()
+	var medio := c + Vector2(0.0, -r * 0.42)
+	lienzo.draw_circle(medio + d * r * 0.66, r * 0.25, col)
+	lienzo.draw_line(medio + d * r * 0.34, medio - d * r * 0.28, col, r * 0.36, true)
+	for s: float in [-1.0, 1.0]:
+		lienzo.draw_line(medio - d * r * 0.22 + n * r * 0.08 * s, medio - d * r * 0.98 + n * r * (0.30 * s - 0.05), col, g * 1.2, true)
+		lienzo.draw_line(medio + d * r * 0.28 + n * r * 0.10 * s, medio + d * r * (0.12 - 0.10 * s) + n * r * 0.62 * s, col, g, true)
 	var p := PackedVector2Array()
 	for i in 33:
-		p.append(c + Vector2(cos(TAU * i / 32.0) * r * 0.98, r * 0.70 + sin(TAU * i / 32.0) * r * 0.26))
+		p.append(c + Vector2(cos(TAU * i / 32.0) * r * 1.08, r * 0.82 + sin(TAU * i / 32.0) * r * 0.27))
 	lienzo.draw_polyline(p, col, g, true)
-	for s: float in [-1.0, 1.0]:
-		var q := PackedVector2Array()
-		for i in 9:
-			var u := i / 8.0
-			q.append(c + Vector2(s * r * (0.98 - 0.16 * sin(u * PI)), r * (0.50 - 1.05 * u)))
-		lienzo.draw_polyline(q, col, g * 0.85, true)
 	return true

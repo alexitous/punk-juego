@@ -39,6 +39,8 @@ var _qs: ShaderMaterial
 var _rocas: MultiMeshInstance3D
 var _piedra: Array[Dictionary] = []
 var _cinta: CintaOrbita
+static var _brazo := PackedVector3Array()      ## un brazo del remolino, desde el pie del agujero
+static var _anchos := PackedFloat32Array()
 static var _esfera: SphereMesh
 static var _negro: ShaderMaterial
 
@@ -72,6 +74,13 @@ func _ready() -> void:
 	add_child(_onda)
 	_cinta = CintaOrbita.crea([PiezasOrbita.NARANJA, PiezasOrbita.COBALTO, PiezasOrbita.CREMA, PiezasOrbita.COBALTO])
 	add_child(_cinta)
+	if _brazo.is_empty():
+		for i in CintaOrbita.PUNTOS:
+			var s := float(i) / (CintaOrbita.PUNTOS - 1)
+			var r := BOLA * 0.6 + 6.2 * pow(s, 1.35)
+			var a := -2.5 * sqrt(s)
+			_brazo.append(Vector3(cos(a) * r, lerpf(ALTURA, 0.12, pow(s, 0.7)), sin(a) * r))
+			_anchos.append((0.05 + 0.26 * sin(PI * pow(s, 0.8))) * (1.0 - s * 0.35))
 	_rocas = PiezasOrbita.copias(false, PIEDRAS)
 	add_child(_rocas)
 	for i in PIEDRAS:
@@ -286,13 +295,9 @@ func _pinta(dt: float) -> void:
 		if _fin >= 0.0 or nace < 0.1:
 			_cinta.apaga(k)
 			continue
-		var largo := 6.2 * nace * (1.0 - cierra)
-		for i in CintaOrbita.PUNTOS:
-			var s := float(i) / (CintaOrbita.PUNTOS - 1)
-			var r := BOLA * 0.6 + largo * pow(s, 1.35)
-			var a := TAU * k / CintaOrbita.TIRAS + _t * 4.2 - 2.5 * sqrt(s)
-			var y := lerpf(ALTURA, 0.12, pow(s, 0.7))
-			_cinta.pon(k, i, global_position + Vector3(cos(a) * r, y, sin(a) * r), (0.05 + 0.26 * sin(PI * pow(s, 0.8))) * (1.0 - s * 0.35))
+		var largo := maxf(0.02, nace * (1.0 - cierra))
+		var b := Basis(Vector3.UP, -(TAU * k / CintaOrbita.TIRAS + _t * 4.2)) * Basis.from_scale(Vector3(largo, 1.0, largo))
+		_cinta.sigue(k, Transform3D(b, global_position), _brazo, _anchos, 0.4 + 0.6 * largo)
 	_cinta.sube()
 
 
