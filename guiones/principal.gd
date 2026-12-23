@@ -251,10 +251,10 @@ func _precalienta() -> void:
 	Efectos.chispas(caja, caja.global_position, Vector3.UP, Color.WHITE, 2)
 	Efectos.humo(caja, caja.global_position, Color.WHITE, 2)
 	Efectos.aro(caja, caja.global_position, 1.0, Color.WHITE)
-	if escenario:
-		escenario.muestra(caja)
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
+	if escenario:
+		escenario.muestra(caja)
 
 
 func _caja_tibia() -> Node3D:
