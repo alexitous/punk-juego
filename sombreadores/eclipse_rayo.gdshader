@@ -55,7 +55,7 @@ void vertex() {
 		float abre = 1.0 - pow(1.0 - tt, 2.4);
 		float r = ancho * mix(0.7, 2.5 - 0.6 * gruesa, abre) * (parte < 1.5 ? 0.8 : 1.0);
 		float w = min(ancho, 0.46) * 0.14 * (1.0 - tt) * step(0.001, t - 0.05 * donde) * MODEL_MATRIX[2].y;
-		w *= gruesa > 0.5 || abs(parte - 2.0) < 0.5 ? 1.0 : 0.0;      // la fina, con uno solo: que se vea la lanza
+		w *= abs(parte - 2.0) < 0.5 ? step(gruesa, 0.5) : step(0.5, gruesa);      // la fina, con uno; la gruesa, con dos: que se vea la lanza
 		float lejos = distance(CAMERA_POSITION_WORLD, a + ab * donde);
 		float g = 0.016 * clamp(lejos / 3.6, 0.6, 3.6) * cabe * step(0.0005, w);
 		vec3 e1 = normalize(cross(eje, vec3(0.0, 1.0, 0.0)) + vec3(1e-6));

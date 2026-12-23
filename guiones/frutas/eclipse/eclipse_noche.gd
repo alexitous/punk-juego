@@ -260,7 +260,8 @@ func _exit_tree() -> void:
 ## Con `pasa` a cero no pinta nada, pero se dibuja: asi se compila durante la carga
 static func muestra(padre: Node3D) -> void:
 	var n := _hazla()
-	_cielo.set_shader_parameter("pasa", 0.0)
+	for m: ShaderMaterial in [_cielo, _capa]:
+		m.set_shader_parameter("pasa", 0.0)
 	padre.add_child(n)
 	n.set_process(false)
 	n._exit_tree()                    # la muestra no toca el escenario
@@ -268,4 +269,5 @@ static func muestra(padre: Node3D) -> void:
 	var b := MeshInstance3D.new()
 	b.mesh = BoxMesh.new()
 	b.material_override = _halo
+	b.material_overlay = _capa
 	padre.add_child(b)

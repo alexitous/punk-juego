@@ -21,6 +21,8 @@ const ALTO := 2.95             ## a que altura esta el sol que tapa
 const TALLA := 0.74
 const ANILLO := 0.42           ## el que lleva sobre la cabeza al final, con el diamante
 const ALTO_ANILLO := 2.40
+const ENFRIA := 1.5            ## lo que tarda en borrarse la marca quemada del destello
+const CENIZA := Color(0.20, 0.12, 0.14)
 
 var quien: Luchador
 var fase := Fase.TAPA
@@ -33,6 +35,7 @@ var _aro: EclipseDisco         ## a sus pies: cuenta lo que queda
 var _cerco: EclipseDisco       ## hasta donde llega el final
 var _puesto := false
 var _cubierto := false
+var _quemado := false          ## el destello ha llegado al borde y deja marca
 var _brillo := -1              ## numero de la estrella del diamante
 
 
@@ -146,9 +149,10 @@ func _physics_process(dt: float) -> void:
 		Fase.BARRE:
 			_barre(clampf(_t / BARRIDO, 0.0, 1.0))
 			if fase == Fase.BARRE and _t >= BARRIDO:
+				_quemado = true
 				corta()
 		Fase.ACABA:
-			if _t >= 0.4:
+			if _t >= (ENFRIA if _quemado else 0.4):
 				queue_free()
 
 
@@ -263,6 +267,8 @@ func _process(_dt: float) -> void:
 			_astro.visible = false
 			_cerco.pon("radio", maxf(0.3, RADIO * (1.0 - (1.0 - u) * (1.0 - u))))
 			_cerco.pon("velo", 0.75 * (1.0 - u))
+		Fase.ACABA when _quemado:
+			_enfria(clampf(_t / ENFRIA, 0.0, 1.0))
 		Fase.ACABA:
 			var v := 1.0 - clampf(_t / 0.30, 0.0, 1.0)
 			_cerco.pon("alfa", v)
@@ -270,6 +276,24 @@ func _process(_dt: float) -> void:
 			for d in [_astro, _aro]:
 				if d.visible:
 					d.pon("hay", v)
+
+
+## El anillo del destello se queda marcado en el suelo, se vuelve ceniza y se borra; y otro pequeno donde estaba el
+func _enfria(u: float) -> void:
+	var f := smoothstep(0.0, 0.45, u)
+	for d in [_cerco, _aro]:
+		d.visible = true
+		d.pon("claro", EclipseComun.CLARO.lerp(CENIZA, f))
+		d.pon("oro", EclipseComun.ORO.lerp(CENIZA, f))
+		d.pon("carmesi", EclipseComun.CARMESI.lerp(CENIZA, f))
+		d.pon("alfa", 1.0 - smoothstep(0.60, 1.0, u))
+		d.pon("hay", 1.0)
+	_aro.pon("queda", 1.0)
+	_aro.pon("corona", 0.55)
+	_cerco.pon("radio", RADIO)
+	_cerco.pon("velo", 0.0)
+	_cerco.pon("aro", lerpf(0.45, 0.16, f))
+	_cerco.pon("corona", lerpf(1.3, 0.8, f))
 
 
 static func muestra(padre: Node3D) -> void:
