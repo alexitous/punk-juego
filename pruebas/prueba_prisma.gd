@@ -66,6 +66,7 @@ func _corre() -> void:
 	var c := _enemigo(Enemigo.Tipo.PEGADOR, p0 + Vector3(3.2, 0, -9.0), false)
 	var d := _enemigo(Enemigo.Tipo.LANZADOR, p0 + Vector3(0.6, 0, -10.8), false)
 	var e := _enemigo(Enemigo.Tipo.PEGADOR, p0 + Vector3(0.0, 0, -13.5), false)
+	juego.seleccion.elige(a)
 	await _espera(20)
 	_toca(1, boton, true)
 	await _espera(36)

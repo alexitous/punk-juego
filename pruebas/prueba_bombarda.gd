@@ -74,6 +74,7 @@ func _corre() -> void:
 	_pon(malos[0], Vector3(-1.0, 0.0, -10.0))
 	_pon(malos[1], Vector3(1.0, 0.0, -10.0))
 	_pon(malos[2], Vector3(-1.0, 0.0, -13.6))
+	juego.seleccion.elige(malos[0])
 	await _espera(40)
 	_comprueba("el hueco de Bombarda sale desbloqueado", t.lista and t.puede())
 

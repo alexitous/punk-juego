@@ -19,6 +19,7 @@ var quien: Jugador
 
 var _dedos := {}          ## dedo -> hueco
 var _antes := {}          ## dedo -> ultima posicion
+var lanzadas := 0         ## habilidades lanzadas, para las pruebas
 var _aviso := ""
 var _aviso_t := 0.0
 var _salto := 0.0         ## animacion al cambiar de modo
@@ -161,6 +162,7 @@ func _pulsa(i: int) -> void:
 	var otra := _rep().en_marcha()
 	if (otra != null and otra != t) or not t.puede():
 		return
+	lanzadas += 1
 	t.pulsa(quien)
 
 

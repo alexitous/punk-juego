@@ -228,6 +228,8 @@ func _calienta_fruta() -> void:
 func _estado() -> Dictionary:
 	var e := jugador.estado()
 	e["enemigos"] = enemigos.map(func(q: Enemigo) -> Array: return [snappedf(q.vida, 0.1), snappedf(q.global_position.distance_to(jugador.global_position), 0.01)])
+	e["lanzadas"] = botonera.lanzadas
+	e["recargas"] = jugador.repertorio.actuales().map(func(t: Tecnica) -> float: return snappedf(t.recarga, 0.01))
 	e["elegido"] = enemigos.find(seleccion.elegido)
 	e["botones"] = range(jugador.repertorio.actuales().size()).map(func(i: int) -> Array: return [botonera.centro(i).x / botonera.size.x, botonera.centro(i).y / botonera.size.y])
 	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
