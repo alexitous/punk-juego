@@ -91,6 +91,18 @@ func _corre() -> void:
 	_toca(1, b.centro(0), false)
 	await _espera(45)
 	_comprueba("soltar al instante no lo rompe (%.0f)" % tras.vida, is_equal_approx(tras.vida, 70.0) and not t.activa)
+	# tres toques muy seguidos valen por los tres golpes
+	await _espera(60)
+	tras.vida = tras.vida_maxima
+	tras.global_position = _sitio(2.6)
+	for k in 3:
+		_toca(1, b.centro(0), true)
+		await _espera(3)
+		_toca(1, b.centro(0), false)
+		await _espera(2)
+	await _espera(100)
+	_comprueba("tres toques muy seguidos dan los tres golpes (%.0f)" % tras.vida, is_equal_approx(tras.vida, 42.0))
+	await _espera(80)
 	# cambiar de fruta con la liana fuera
 	await _pulsa(0)
 	await _espera(30)

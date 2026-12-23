@@ -79,20 +79,20 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(l: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	# boca abierta de perfil: dos valvas con dientes y el tallo
+	# boca abierta de perfil: dos valvas en V con los dientes hacia dentro, y el tallo
 	for s: float in [-1.0, 1.0]:
-		var p := PackedVector2Array()
+		var o := Vector2(s * 0.05, 0.46)
+		var largo := Vector2(s * 0.66, -0.75) * 1.42
+		var fuera := Vector2(s * 0.75, 0.66)
+		var p := PackedVector2Array([c + r * o])
 		for i in 9:
-			var a := lerpf(0.10, 1.0, i / 8.0) * PI * 0.52
-			p.append(c + r * Vector2(s * (0.12 + 0.98 * sin(a)), 0.42 - 1.02 * (1.0 - cos(a)) - 0.10))
-		var q := PackedVector2Array()
-		for i in 9:
-			var a := lerpf(1.0, 0.10, i / 8.0) * PI * 0.52
-			q.append(c + r * Vector2(s * (0.08 + 0.68 * sin(a)), 0.28 - 1.02 * (1.0 - cos(a)) - 0.12))
-		l.draw_colored_polygon(p + q, col)
-		for i in 4:
-			var o: Vector2 = q[i * 2]
-			var n := (c + r * Vector2(0.0, -0.55) - o).normalized()
-			l.draw_colored_polygon(PackedVector2Array([o + n.orthogonal() * r * 0.11, o + n * r * 0.30, o - n.orthogonal() * r * 0.11]), col)
-	l.draw_line(c + r * Vector2(0.0, 0.30), c + r * Vector2(0.0, 1.05), col, r * 0.26, true)
+			var u := i / 8.0
+			p.append(c + r * (o + largo * (1.0 - u) + fuera * 0.44 * sin(PI * (0.10 + 0.80 * u))))
+		p.insert(1, c + r * (o + largo))
+		l.draw_colored_polygon(p, col)
+		for i in 3:
+			var q := o + largo * (0.40 + 0.25 * i)
+			var d := largo.normalized() * 0.12
+			l.draw_colored_polygon(PackedVector2Array([c + r * (q - d), c + r * (q - fuera * 0.36 + d * 0.8), c + r * (q + d)]), col)
+	l.draw_line(c + r * Vector2(0.0, 0.40), c + r * Vector2(0.0, 1.08), col, r * 0.26, true)
 	return true
