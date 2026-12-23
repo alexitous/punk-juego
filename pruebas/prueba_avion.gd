@@ -55,8 +55,18 @@ func _corre() -> void:
 	await _joystick(Vector2.ZERO)
 	_comprueba("andando lanza seis y hacen %.0f" % (80.0 - e.vida), 80.0 - e.vida >= 16.0 and 80.0 - e.vida <= 24.0 and juego.botonera.lanzadas > lanzados)
 	_comprueba("y no ha dejado de andar (%.1f m)" % absf(j.global_position.x - x), absf(j.global_position.x - x) > 3.0)
-	await _espera(60)
+	await _espera(150)   # los que no dan recorren sus veinte metros
 	_comprueba("queda libre y sin nada en el aire", _limpio() and _hay(PliegoAviones) == null)
+	# al limite de su alcance
+	_retira(e)
+	_coloca()
+	e = _blanco(0.0, 14.0)
+	await _espera(5)
+	for k in 3:
+		await _tap(0, 2)
+		await _espera(20)
+	await _espera(130)
+	_comprueba("a catorce metros llegan los tres (%.0f)" % (80.0 - e.vida), e.vida == 68.0)
 	# apuntado un poco fuera: tuerce y llega
 	_retira(e)
 	_coloca()

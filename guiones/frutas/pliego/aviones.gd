@@ -13,6 +13,7 @@ const GRUESO := 0.20           ## radio con el que toca
 const PLIEGA := 0.16           ## segundos que tarda en ser avion
 const GIRA := 2.3              ## radianes por segundo que puede torcer hacia el rival
 const SUBE := 0.24             ## sale un poco hacia arriba y luego cae sobre el
+const VE := 0.60               ## coseno del angulo hasta el que busca: unos 53 grados a cada lado
 const RIZO := 0.62             ## segundos que dura el rizo
 const ALTO_RIZO := 0.95        ## su radio
 const CADA := 0.36             ## metros entre rayas de la linea de puntos
@@ -116,7 +117,7 @@ func _vuela(u: Uno, dt: float) -> void:
 		_busca(u, dt)
 		var sale := smoothstep(0.0, PLIEGA, u.t)
 		va = u.dir * RAPIDEZ * lerpf(0.35, 1.0, sale)
-		if u.hecho > ALCANCE * 0.8:   # se queda sin fuerza y cabecea
+		if u.hecho > ALCANCE + 1.0 + (TAU * ALTO_RIZO if u.rizo >= 0.0 else 0.0):   # se queda sin fuerza y cabecea
 			u.dir = (u.dir + Vector3.DOWN * 1.1 * dt).normalized()
 	var b := a + va * dt
 	if Barrera.detiene(get_tree(), a, b, 0.08, quien, 1.0, u.ficha) != null:
@@ -140,7 +141,7 @@ func _vuela(u: Uno, dt: float) -> void:
 		u.raya = 0.0
 		if _rayas.size() < RAYAS and va.length() > 0.5:
 			_rayas.append([Transform3D(Basis.looking_at(-va.normalized(), Vector3.UP if absf(va.normalized().y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(0.052, 0.052, 0.22)), b - va.normalized() * 0.55), 0.0])
-	if b.y < 0.10 or u.hecho > ALCANCE * 1.5 or u.t > 3.0:
+	if b.y < 0.10 or u.hecho > ALCANCE * 1.4 + (TAU * ALTO_RIZO if u.rizo >= 0.0 else 0.0) or u.t > 3.0:
 		u.p.y = maxf(u.p.y, 0.12)
 		_arruga(u, u.dir * 1.5)
 
@@ -148,14 +149,15 @@ func _vuela(u: Uno, dt: float) -> void:
 ## Tuerce un poco hacia el rival que tenga delante
 func _busca(u: Uno, dt: float) -> void:
 	var mejor: Luchador = null
-	var nota := 0.55
+	var nota := -INF
 	for e in PliegoPapel.rivales(quien):
 		if e.oculto or e.intocable:
 			continue
 		var d := e.pecho() - u.p
-		var cuanto := d.normalized().dot(u.dir) - d.length() * 0.02
-		if d.length() < ALCANCE and cuanto > nota:
-			nota = cuanto
+		var recto := d.normalized().dot(u.dir)
+		# la distancia solo sirve para elegir entre varios: si contara para descartar, al que esta lejos no llegaria ninguno
+		if d.length() < ALCANCE + 1.0 and recto > VE and recto - d.length() * 0.02 > nota:
+			nota = recto - d.length() * 0.02
 			mejor = e
 	u.ladea = lerpf(u.ladea, 0.0, 1.0 - exp(-6.0 * dt))
 	if mejor == null:

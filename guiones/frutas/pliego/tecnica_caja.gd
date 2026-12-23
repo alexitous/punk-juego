@@ -53,7 +53,7 @@ func _tapa() -> void:
 	_j.esconde(true)
 	_j.golpeado.connect(_al_golpe)
 	_j.camara.sacude(0.022, 0.2)
-	Efectos.aro(_j.get_parent(), _j.global_position, 1.25, PliegoPapel.ESTRAZA, 0.32, 0.20)
+	Efectos.chispas(_j.get_parent(), _j.global_position + Vector3.UP * 0.12, Vector3.UP, PliegoPapel.ESTRAZA, 10)
 
 
 func _al_golpe(cantidad: float, _direccion: Vector3) -> void:
