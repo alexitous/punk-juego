@@ -5,7 +5,7 @@ extends Node3D
 
 const HUESO := "hand_r"
 const SIN_NADIE := 0.3
-const CABO := 1.5              ## metros de hilo que arrastra
+const CABO := 1.25             ## metros de hilo que arrastra
 
 var quien: Jugador
 var aguja: MeshInstance3D

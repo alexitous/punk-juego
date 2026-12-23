@@ -187,15 +187,17 @@ func _pega(j: Jugador, p: Array) -> void:
 	j.camara.sacude(p[6] if dio else p[6] * 0.4, 0.25 if ultimo else 0.18)
 
 
-## Por donde ha pasado la aguja: un hilvan a lo largo de su linea. Si ha dado a alguien, le sale por la espalda
+## Por donde ha pasado la aguja: tres puntadas que siguen de la punta en adelante (encima de ella la tapaban). Si ha dado a alguien, le salen
+## por la espalda; si la ha parado una barrera, no hay
 func _rastro(j: Jugador, frente: Vector3, tope: float, dio: bool) -> void:
+	if tope < ALCANCE and not dio:
+		return
 	var o := j.pecho() + frente * 0.5
 	var va := frente
 	if is_instance_valid(mano) and is_instance_valid(mano.brazo):
 		o = mano.en(0.0)
 		va = (mano.brazo.mira - o).normalized() if mano.brazo.mira.distance_to(o) > 0.3 else frente
-	var largo := 2.9 if dio else tope + 0.4
-	HilvanPuntadas.de(j.get_parent()).hilera(o + va * 0.55, o + va * largo, 6, 0.014, 0.34)
+	HilvanPuntadas.de(j.get_parent()).hilera(o + va * HilvanPiezas.PUNTA, o + va * (HilvanPiezas.PUNTA + 1.35), 3, 0.02, 0.34)
 
 
 ## La cruz que le va quedando en el pecho: un aspa y, con la tercera, el travesano. Sale cuando la aguja ya se retira

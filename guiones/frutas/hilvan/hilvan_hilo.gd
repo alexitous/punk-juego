@@ -13,6 +13,7 @@ static var _larga: ArrayMesh
 
 var pintura := ShaderMaterial.new()
 var puntos := PackedVector3Array()
+var _ondea := 0.0
 var tension := 0.0:
 	set(v):
 		tension = v
@@ -141,8 +142,11 @@ func arrastra(cabeza: Vector3, largo: float, dt: float, piso := 0.0) -> void:
 		for i in NUDOS:
 			p.append(cabeza + Vector3.DOWN * paso * i)
 	p[0] = cabeza
+	_ondea += dt * 3.0
 	for i in range(1, NUDOS):
-		var q := p[i] + Vector3.DOWN * 3.2 * dt
+		# cae ondeando: colgado a plomo parecia un palo
+		var g := _ondea - i * 0.55
+		var q := p[i] + (Vector3.DOWN * 3.2 + Vector3(cos(g), 0.0, sin(g)) * 1.9) * dt
 		var d := q - p[i - 1]
 		p[i] = p[i - 1] + (d.normalized() if d.length() > 0.001 else Vector3.DOWN) * paso
 		p[i].y = maxf(p[i].y, piso + SUELO)
