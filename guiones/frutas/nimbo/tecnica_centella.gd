@@ -136,7 +136,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		return
 	_t += dt
 	var p := _donde(_t / _total)
-	estela.avanza(p.w)
+	if is_instance_valid(estela):
+		estela.avanza(p.w)
 	var c := j.pecho()
 	RayosNimbo.de(j.get_parent()).ajusta(_cabeza, c, c + Vector3.UP * 0.02)
 	_ficha.tramo(_antes + Vector3.UP, j.global_position + Vector3.UP, CUERPO)
@@ -178,7 +179,8 @@ func _anula(punto: Vector3, _por: Choque.Ataque, j: Jugador) -> void:
 func _termina(j: Jugador) -> void:
 	activa = false
 	_ficha.vivo = false
-	estela.llega()
+	if is_instance_valid(estela):
+		estela.llega()
 	estela = null
 	j.intocable = false
 	j.esconde(false)
