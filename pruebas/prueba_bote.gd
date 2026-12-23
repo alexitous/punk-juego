@@ -53,12 +53,20 @@ func _corre() -> void:
 			await _espera(1)
 			if m == null or not is_instance_valid(m):
 				break
+			if caso[1] == 2 and m._t > m._acaba - 0.1 and m._t < m._acaba + 0.02:
+				await _foto("05_se_van")
 			if parados.size() < m._parados:
 				parados.append(m._t)
 				if m._parados == 3:
 					await _espera(8)
 					m._pinta(0.0)
 					leidos = _se_lee(m)
+					var ancho: float = b.size.x
+					var borde := 0.0
+					for x: float in [-1.1, 1.1]:   # de la ventana de los rodillos, lo que quede fuera de la pantalla
+						var q: float = juego.camara.lente.unproject_position(m._cuerpo.to_global(AzarPiezas.EJE + Vector3(x, 0.0, AzarPiezas.RODILLO))).x
+						borde = maxf(borde, maxf(-q, q - ancho))
+					_comprueba("%s: los tres rodillos caben en la pantalla (%.0f fuera)" % [caso[0], borde], borde <= 0.0)
 					await _foto("03_%s" % caso[0])
 			if e.vida < vida:
 				vida = e.vida

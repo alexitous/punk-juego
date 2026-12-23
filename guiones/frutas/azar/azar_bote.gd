@@ -24,7 +24,6 @@ const BAJA := 0.26           ## y lo que tardan
 const ALCANCE := 15.0
 const SE_VA := 0.40
 const MONEDAS := 26
-const SOMBRA := Color(0.30, 0.26, 0.55)
 
 var quien: Luchador
 var principal: Luchador
@@ -62,7 +61,8 @@ static func lanza(j: Jugador, a_quien: Luchador, delante: Vector3) -> AzarBote:
 	fuera = fuera.normalized() if fuera.length() > 0.1 else delante
 	var der := fuera.cross(Vector3.UP)
 	var lado := 1.0 if a_quien != null and (a_quien.global_position - j.global_position).dot(der) < -0.6 else -1.0
-	b.position = j.global_position + fuera * 2.3 + der * lado * 2.5
+	var v := j.get_viewport().get_visible_rect().size
+	b.position = j.global_position + (fuera * 2.3 + der * lado * 2.5 if v.x >= v.y else fuera * 3.7 + der * lado * 1.7)   # en vertical, mas al fondo y mas al centro: que quepan los tres rodillos
 	b.position.y = maxf(0.0, j.global_position.y)
 	var d := ojo - b.position
 	b.rotation.y = atan2(d.x, d.z)
@@ -240,7 +240,7 @@ func _pinta_monedas(t: float) -> void:
 	var fuera := AzarPiezas.ojo(self)
 	if t < CAE:   # antes de caer la maquina, su sombra
 		var k := clampf(t / CAE, 0.0, 1.0)
-		n = _copia(0, Transform3D(global_basis * Basis.from_scale(Vector3(3.3, 0.02, 2.4) * lerpf(0.35, 1.0, k)), global_position + Vector3(0.0, 0.016, 0.0)), SOMBRA)
+		n = _copia(0, Transform3D(global_basis * Basis.from_scale(Vector3(3.3, 0.02, 2.4) * lerpf(0.35, 1.0, k)), global_position + Vector3(0.0, 0.016, 0.0)), true)
 	for m in _caen:
 		var falta: float = m["cae"] - t
 		var sale: float = t - m["sale"]
@@ -266,7 +266,7 @@ func _pinta_monedas(t: float) -> void:
 			p = Vector3(donde.x, lerpf(suelo + DESDE, hasta, u * u), donde.z)
 			b = Basis(Vector3(0.8, azar * 0.5, 0.6).normalized(), t * m["gira"])
 			if not tuya:
-				n = _copia(n, Transform3D(Basis.from_scale(Vector3(1.0, 0.02, 1.0) * lerpf(0.3, 1.05, u)), Vector3(donde.x, suelo + 0.016, donde.z)), SOMBRA)
+				n = _copia(n, Transform3D(Basis.from_scale(Vector3(1.0, 0.02, 1.0) * lerpf(0.3, 1.05, u)), Vector3(donde.x, suelo + 0.016, donde.z)), true)
 		else:
 			var q := -falta
 			var se_hunde := clampf((q - QUEDA) / HUNDE, 0.0, 1.0)
@@ -280,14 +280,14 @@ func _pinta_monedas(t: float) -> void:
 				p = Vector3(donde.x, suelo + 0.30 - 0.9 * se_hunde * se_hunde, donde.z)
 				var d := fuera - p
 				b = Basis(Vector3.UP, atan2(d.x, d.z) + (azar - 0.5) * 1.3) * Basis(Vector3.RIGHT, PI * 0.5 - 0.30 + 0.12 * exp(-q * 8.0) * sin(q * 40.0))
-		n = _copia(n, Transform3D(b.scaled_local(Vector3.ONE * maxf(talla, 0.01)), p), Color.WHITE)
+		n = _copia(n, Transform3D(b.scaled_local(Vector3.ONE * maxf(talla, 0.01)), p), false)
 	mm.visible_instance_count = n
 
 
-## Pone la moneda numero `n`, de ese tono, y devuelve la siguiente. Una sombra es una moneda aplastada y casi negra
-func _copia(n: int, donde: Transform3D, tono: Color) -> int:
+## Pone la moneda numero `n` y devuelve la siguiente. Una sombra es una moneda aplastada contra el suelo y de un solo color
+func _copia(n: int, donde: Transform3D, sombra: bool) -> int:
 	_monedas.multimesh.set_instance_transform(n, donde)
-	_monedas.multimesh.set_instance_color(n, tono)
+	_monedas.multimesh.set_instance_custom_data(n, Color(0.0, 0.0, 0.0, 2.0 if sombra else 0.0))
 	return n + 1
 
 

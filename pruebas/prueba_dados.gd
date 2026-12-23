@@ -98,6 +98,22 @@ func _corre() -> void:
 	await _espera(90)
 	_comprueba("un domo lo para (%d paradas, vida %.0f)" % [domo.paradas, e.vida], domo.paradas >= 1 and is_equal_approx(e.vida, e.vida_maxima))
 	domo.queue_free()
+	# y una pared tambien
+	await _espera(40)
+	await _al_centro()
+	_pon(e, Vector3(0.0, 0.0, -6.0))
+	var muro := _pared(Vector3(0.0, 1.5, -3.5), Vector3(8.0, 3.0, 0.4))
+	await _espera(3)
+	t.recarga = 0.0
+	await _pulsa(0)
+	var cruza := 0.0
+	for k in 90:
+		await _espera(1)
+		var d := _uno(AzarDado) as AzarDado
+		if d != null:
+			cruza = minf(cruza, d.global_position.z)
+	_comprueba("una pared lo para (llega a %.1f; la pared, a -3,3)" % cruza, cruza > -3.4 and is_equal_approx(e.vida, e.vida_maxima))
+	muro.queue_free()
 	# no se lanza otra a la vez ni antes de tiempo
 	await _espera(40)
 	await _al_centro()

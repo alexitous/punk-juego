@@ -71,3 +71,53 @@ func _corre() -> void:
 		mal += int(salio < 0 or not is_equal_approx(antes - e.vida, AzarDado.DANO[salio]))
 		await _espera(4)
 	_comprueba("60 dados de verdad: caras %s, %d con un dano que no es el suyo" % [caras, mal], mal == 0 and caras.size() == 6)
+	_quita(e)
+	await _espera(60)
+	await _las_lanza_otro()
+
+
+## Lo que lanza un bot contra el jugador: el resultado mira a la pantalla igual que si lo lanzara el, y a el le hace lo que dice
+func _las_lanza_otro() -> void:
+	await _al_centro()
+	var bot: Bot = juego._bot("azar", Vector3(0.6, 0.0, -6.0))
+	bot.humano = null
+	bot.pelea = false
+	await _espera(40)
+	bot.presa = j
+	bot.camara.guinada = PI
+	bot.seleccion.elegido = j
+	bot.rumbo = 0.0
+	j.regenera = 0.0
+	# habilidad, lo que se fija, cuadros con el dedo puesto, lo que quita y cuando se saca la foto
+	for caso: Array in [[0, "dados", [4], 2, 12.0, 36], [1, "naipes", [], 2, 0.0, 14], [2, "ruleta", [0], 20, 24.0, 140], [4, "bote", [2], 2, 48.0, 178], [3, "", [], 2, 0.0, 22]]:
+		await _al_centro()
+		bot.global_position = Vector3(0.6, 0.0, -6.0)
+		bot.reset_physics_interpolation()
+		if caso[1] != "" and not (caso[2] as Array).is_empty():
+			AzarSuerte.fija(caso[1], caso[2])
+		var t: Tecnica = bot.repertorio.fruta[caso[0]]
+		t.recarga = 0.0
+		bot.repertorio.lanza(t, bot)
+		var leido := false
+		var vida := j.vida
+		for k in 300:
+			await _espera(1)
+			if k == caso[3]:
+				t.suelta(bot)
+			if k == caso[5]:
+				await _foto("bot_%s" % t.id)
+			var d := _uno(AzarDado) as AzarDado
+			if d != null and d._hace == AzarDado.PARADO:
+				leido = leido or (d.global_basis.orthonormalized() * AzarPiezas.cara(d.salio).z).dot((AzarPiezas.ojo(d) - d.global_position).normalized()) > 0.9
+			var m := _uno(AzarBote) as AzarBote
+			if m != null and m._parados == 3:
+				leido = leido or m.global_basis.z.dot((AzarPiezas.ojo(m) - m.global_position).normalized()) > 0.9
+			if _restos().is_empty() and not t.activa and k > 60:
+				break
+		if caso[0] in [0, 4]:
+			_comprueba("%s de un bot: se lee desde la pantalla del jugador y le quita %.0f" % [t.id, vida - j.vida], leido and is_equal_approx(vida - j.vida, caso[4]))
+		elif caso[4] > 0.0:
+			_comprueba("%s de un bot le quita %.0f" % [t.id, vida - j.vida], is_equal_approx(vida - j.vida, caso[4]))
+	_comprueba("cambiazo de un bot: el jugador acaba donde estaba el (%.1f m)" % j.global_position.distance_to(Vector3(0.6, 0.0, -6.0)), j.global_position.distance_to(Vector3(0.6, 0.0, -6.0)) < 0.5)
+	await _espera(60)
+	_comprueba("y todo queda como estaba", _libre() and _restos().is_empty() and not bot.intocable and bot.camara.objetivo == bot)

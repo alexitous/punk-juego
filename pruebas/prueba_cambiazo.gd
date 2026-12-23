@@ -58,7 +58,7 @@ func _corre() -> void:
 	_comprueba("recarga de nueve segundos", t.recarga > 6.5 and t.recarga < 9.0)
 	await _espera(40)
 	_comprueba("no queda nada", _restos().is_empty() and _libre())
-	# sirve para salir de un golpe: el dado del rival le da a el mismo... y para moverse de verdad despues
+	# y despues se anda como siempre
 	e.despierto = false
 	await _al_centro()
 	_pon(e, Vector3(0.0, 0.0, -10.0))

@@ -90,6 +90,18 @@ func _espera_libre(tope := 400) -> void:
 		await _espera(1)
 
 
+## Una pared de las del escenario: capa 1
+func _pared(donde: Vector3, tam: Vector3) -> StaticBody3D:
+	var p := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	f.shape = BoxShape3D.new()
+	(f.shape as BoxShape3D).size = tam
+	p.add_child(f)
+	p.position = donde
+	juego.add_child(p)
+	return p
+
+
 ## Un domo ajeno alrededor de un enemigo
 func _domo_de(e: Luchador) -> Domo:
 	var d := Domo.new()

@@ -121,6 +121,22 @@ func _corre() -> void:
 	_comprueba("bajo un domo ni lo arrastra ni lo hiere (%.2f m)" % e.global_position.distance_to(Vector3(0.0, 0.0, -6.0)), is_equal_approx(e.vida, e.vida_maxima) and e.global_position.distance_to(Vector3(0.0, 0.0, -6.0)) < 0.1)
 	domo.queue_free()
 	await _espera(70)
+	# una pared cruza la rueda: a nadie lo mete en ella
+	await _al_centro()
+	_pon(e, Vector3(0.0, 0.0, -6.0))
+	_pon(otro, Vector3(1.8, 0.0, -5.6))
+	var muro := _pared(Vector3(0.0, 1.5, -7.2), Vector3(14.0, 3.0, 0.4))
+	t.recarga = 0.0
+	AzarSuerte.fija("ruleta", [0])
+	await _pulsa(2, 6)
+	var fondo := 0.0
+	for k in 175:
+		await _espera(1)
+		fondo = minf(fondo, minf(e.global_position.z, otro.global_position.z))
+	_comprueba("con una pared en medio nadie la atraviesa (llegan a %.2f; la pared, a -7,00)" % fondo, fondo > -6.75 and e.vida < e.vida_maxima)
+	muro.queue_free()
+	_pon(otro, Vector3(200.0, 0.0, 0.0))
+	await _espera(70)
 	# apuntando no se lanza otra; si la aplicacion pierde el foco, sale
 	t.recarga = 0.0
 	_toca(1, b.centro(2), true)

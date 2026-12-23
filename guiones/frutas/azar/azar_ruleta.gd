@@ -37,7 +37,6 @@ var _bola_falta := 0.0
 var _alto := PackedFloat32Array()
 var _sube := PackedFloat32Array()
 var _luz := PackedFloat32Array()
-var _rota := false
 var _gajos: MultiMeshInstance3D
 var _plato: MultiMeshInstance3D
 var _pieza: MultiMeshInstance3D
@@ -216,7 +215,6 @@ func _canta() -> void:
 
 ## Otro ataque la ha roto: se parte y no hiere a nadie
 func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
-	_rota = true
 	_t = maxf(_t, DURA + ENSENA)
 	_giro_antes = _giro
 	Efectos.humo(get_parent(), global_position + Vector3.UP * 0.2, AzarPiezas.TAPETE.lightened(0.2), 12, 0.35, 4.0, 0.7)

@@ -71,11 +71,11 @@ func muestra(padre: Node3D) -> void:
 	AzarNaipes.muestra(padre)
 
 
-## Tres cartas en abanico, la de delante con su corazon
+## Tres cartas en abanico, la de delante con su corazon; cinco cuando la siguiente tirada es la escalera
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	var g := maxf(3.0, r * 0.11)
 	var pie := c + Vector2(0.0, r * 0.95)
-	for a: float in [-0.50, 0.50, 0.0]:
+	for a: float in ([-0.92, 0.92, -0.48, 0.48, 0.0] if (_van + 1) % TIRADAS == 0 else [-0.50, 0.50, 0.0]):
 		var t := Transform2D(a, pie)
 		var p := PackedVector2Array()
 		for q: Vector2 in [Vector2(-0.42, -0.35), Vector2(0.42, -0.35), Vector2(0.42, -1.75), Vector2(-0.42, -1.75), Vector2(-0.42, -0.35)]:

@@ -4,7 +4,6 @@ extends RefCounted
 ## de una sola llamada, las piezas ya hechas y a quien toca un golpe.
 
 const TAPETE := Color(0.10, 0.42, 0.28)
-const TAPETE_OSC := Color(0.05, 0.25, 0.17)
 const ORO := Color(0.95, 0.69, 0.16)
 const ORO_OSC := Color(0.70, 0.43, 0.07)
 const ROJO := Color(0.79, 0.13, 0.14)
