@@ -5,6 +5,8 @@ extends RefCounted
 
 const OSCURA := Color(0.21, 0.19, 0.36)      ## cara y patas de la oveja
 
+const CAMPANA := [Vector2(0.0, 0.03), Vector2(0.205, 0.0), Vector2(0.222, 0.02), Vector2(0.212, 0.08), Vector2(0.182, 0.135), Vector2(0.130, 0.180), Vector2(0.050, 0.205), Vector2(0.046, 0.245), Vector2(0.0, 0.26)]
+
 static var _hechas := {}
 
 
@@ -46,13 +48,13 @@ static func oveja() -> ArrayMesh:
 				var donde := Vector3(x + z * 0.35, 0.27, z)
 				m.bisagra(donde, signf(x)).pinta(OSCURA).placa(pata, 0.10, Transform3D(Basis(), donde), 0.018, 0.001)
 		m.bisagra()
-		m.pinta(SiestaMalla.LANA, SiestaMalla.RIZOS).hinchado(SiestaMalla.nube(0.345, 0.205, 9, 0.150, 0.30, 54), 0.32, Transform3D(Basis(), Vector3(0.0, 0.56, 0.0)), 0.16, 2, 0.55, Color(0, 0, 0, 0), 0.8)
+		m.pinta(SiestaMalla.LANA, SiestaMalla.RIZOS).hinchado(SiestaMalla.nube(0.345, 0.205, 9, 0.150, 0.30, 45), 0.32, Transform3D(Basis(), Vector3(0.0, 0.56, 0.0)), 0.16, 2, 0.55, Color(0, 0, 0, 0), 0.8)
 		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.035, 0.030, 4, 0.052, 0.2, 12), 0.08, Transform3D(Basis(), Vector3(-0.525, 0.68, 0.0)), 0.0, 1)
 		# cabeza: hocico largo hacia delante y abajo
 		var cara := SiestaMalla.curva([Vector2(-0.09, 0.03), Vector2(-0.03, 0.145), Vector2(0.08, 0.16), Vector2(0.17, 0.09), Vector2(0.29, -0.09), Vector2(0.285, -0.165), Vector2(0.19, -0.19), Vector2(0.02, -0.12)], 2)
 		var cuello := Vector3(0.47, 0.74, 0.0)
 		m.pinta(OSCURA).hinchado(cara, 0.125, Transform3D(Basis(), cuello), 0.06, 2, 0.0, Color(0, 0, 0, 0), 0.7)
-		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.080, 0.052, 5, 0.070, 0.1, 20), 0.13, Transform3D(Basis(), cuello + Vector3(-0.01, 0.17, 0.0)), 0.03, 2, 0.5)
+		m.pinta(SiestaMalla.LANA).hinchado(SiestaMalla.nube(0.080, 0.052, 5, 0.070, 0.1, 15), 0.13, Transform3D(Basis(), cuello + Vector3(-0.01, 0.17, 0.0)), 0.03, 2, 0.5)
 		# ojo cerrado: una sonrisa clara
 		var ojo := PackedVector2Array()
 		for i in 6:
@@ -96,7 +98,7 @@ static func reloj() -> ArrayMesh:
 			var s := 1.0 if i == 0 else -1.0
 			var cadera := Vector3(0.0, 0.47, 0.12 * s)
 			m.bisagra(cadera, s)
-			m.pinta(SiestaMalla.NOCHE).placa(PackedVector2Array([Vector2(-0.05, 0.12), Vector2(0.05, 0.12), Vector2(0.044, -0.28), Vector2(-0.044, -0.28)]), 0.10, Transform3D(Basis(), cadera), 0.012)
+			m.pinta(SiestaMalla.NOCHE).placa(PackedVector2Array([Vector2(-0.05, 0.03), Vector2(0.05, 0.03), Vector2(0.044, -0.28), Vector2(-0.044, -0.28)]), 0.10, Transform3D(Basis(), cadera), 0.012)
 			m.pinta(SiestaMalla.CORAL).hinchado(zapato, 0.085, Transform3D(Basis(), cadera + Vector3(0.0, -0.19, 0.0)), 0.07, 3)
 			m.pinta(SiestaMalla.CREMA).hinchado(SiestaMalla.nube(0.018, 0.018, 5, 0.036, 0.0, 15), 0.05, Transform3D(Basis(), cadera + Vector3(0.10, -0.315, 0.0)), 0.0, 2)
 		m.bisagra()
@@ -108,7 +110,7 @@ static func reloj() -> ArrayMesh:
 		# campanas, macillo y asa
 		for s: float in [1.0, -1.0]:
 			var eje := Basis(Vector3.BACK, -0.62 * s)
-			m.pinta(SiestaMalla.ORO).torno(PackedVector2Array([Vector2(0.0, 0.02), Vector2(0.19, 0.0), Vector2(0.215, 0.025), Vector2(0.20, 0.09), Vector2(0.145, 0.17), Vector2(0.06, 0.215), Vector2(0.045, 0.25), Vector2(0.0, 0.27)]), Transform3D(eje, centro + eje * Vector3(0, 0.50, 0)), 16)
+			m.pinta(SiestaMalla.ORO).torno(CAMPANA, Transform3D(eje, centro + eje * Vector3(0, 0.50, 0)), 16)
 			m.pinta(SiestaMalla.NOCHE).torno(PackedVector2Array([Vector2(0.035, -0.07), Vector2(0.035, 0.03)]), Transform3D(eje, centro + eje * Vector3(0, 0.50, 0)), 8)
 		var asa := PackedVector3Array()
 		var gordo := PackedFloat32Array()
@@ -137,7 +139,7 @@ static func _esfera(m: SiestaMalla, donde: Vector3, r: float, s: float) -> void:
 ## Campana suelta y muelle, para cuando revienta
 static func campana() -> ArrayMesh:
 	return _una("campana", func() -> ArrayMesh:
-		return SiestaMalla.new().pinta(SiestaMalla.ORO).torno(PackedVector2Array([Vector2(0.0, 0.02), Vector2(0.19, 0.0), Vector2(0.215, 0.025), Vector2(0.20, 0.09), Vector2(0.145, 0.17), Vector2(0.06, 0.215), Vector2(0.045, 0.25), Vector2(0.0, 0.27)]), Transform3D(Basis(), Vector3(0, -0.12, 0)), 14).malla())
+		return SiestaMalla.new().pinta(SiestaMalla.ORO).torno(CAMPANA, Transform3D(Basis(), Vector3(0, -0.12, 0)), 14).malla())
 
 
 ## Rayo de ruido: garabato gordo de un metro que apunta a +X

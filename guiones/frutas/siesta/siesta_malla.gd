@@ -387,7 +387,7 @@ static func grupo(m: Mesh, cuantas: int, grosor := 0.0046) -> MultiMeshInstance3
 	n.multimesh.use_custom_data = true
 	n.multimesh.mesh = m
 	n.multimesh.instance_count = cuantas
-	n.multimesh.custom_aabb = AABB(Vector3.ONE * -40.0, Vector3.ONE * 80.0)
+	n.multimesh.custom_aabb = AQUI_Y_ALLI
 	for i in cuantas:
 		n.multimesh.set_instance_color(i, Color.WHITE)
 		n.multimesh.set_instance_custom_data(i, Color(0.0, 0.0, 0.0, 0.0))
@@ -397,6 +397,9 @@ static func grupo(m: Mesh, cuantas: int, grosor := 0.0046) -> MultiMeshInstance3
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	return n
 
+
+## Caja de los grupos: sus copias se colocan en el mundo y el nodo se queda en el origen, asi que tiene que abarcar todo el escenario
+const AQUI_Y_ALLI := AABB(Vector3(-2000, -2000, -2000), Vector3(4000, 4000, 4000))
 
 ## Colocacion de lo que ahora no se ve
 const NADA := Transform3D(Vector3(0.0001, 0, 0), Vector3(0, 0.0001, 0), Vector3(0, 0, 0.0001), Vector3(0, -30, 0))

@@ -61,7 +61,7 @@ func _monta() -> void:
 	_sombras.material_override = s.material_override
 	s.free()
 	_sombras.multimesh.instance_count = CUANTAS
-	_sombras.multimesh.custom_aabb = AABB(Vector3.ONE * -40.0, Vector3.ONE * 80.0)
+	_sombras.multimesh.custom_aabb = SiestaMalla.AQUI_Y_ALLI
 	_sombras.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sombras.top_level = true
 	add_child(_sombras)

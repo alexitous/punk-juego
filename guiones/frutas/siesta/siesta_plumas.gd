@@ -24,7 +24,6 @@ static func suelta(mundo: Node, donde: Vector3, hacia: Vector3, cuantas := 4) ->
 		s.multimesh = g.multimesh
 		s.material_override = g.material_override
 		g.free()
-		s.multimesh.custom_aabb = AABB(Vector3.ONE * -400.0, Vector3.ONE * 800.0)
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		s.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		for i in CABEN:
