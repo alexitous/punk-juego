@@ -12,7 +12,8 @@ const LADO := 3.0                ## m/s hacia donde diga el joystick
 const MAXIMO := 6.0              ## segundos en el aire; despues se van pinchando solos...
 const SOLOS := 0.32              ## ...uno cada tanto
 const SUSPENSO := 0.30           ## lo que tarda en darse cuenta de que ya no hay globos
-const CULO := 0.80               ## segundos sentado en el suelo
+const CULO := 0.80               ## segundos sentado en el suelo...
+const COJIN := 0.45              ## ...o encima de un rival, que es mas blando
 const RECARGA := 7.0
 const ALEJA := 2.7
 const PLANCHA := 4.0             ## dano al rival sobre el que cae
@@ -28,6 +29,7 @@ var _solos := 0.0
 var _vy := 0.0
 var _v := Vector3.ZERO
 var _sentado := false
+var _rato := 0.0                 ## segundos que se queda en el suelo
 var _alto := 0.0                 ## lo mas alto que ha estado
 var _base := 0.0                 ## altura desde la que despego: puede ser un tejado
 var _quien: Jugador
@@ -140,17 +142,19 @@ func sigue(quien: Luchador, dt: float) -> void:
 			if (j.is_on_floor() and _t > 0.03) or _t > 2.5:
 				_aterriza(j)
 		Fase.CULO:
-			if _t >= (CULO if _sentado else 0.16):
+			if _t >= _rato:
 				_acaba(j)
 
 
 func _aterriza(j: Jugador) -> void:
 	var debajo := _plancha(j) if _alto - j.global_position.y > 1.2 else false
 	_pasa(Fase.CULO)
-	if _sentado:
+	_rato = COJIN if debajo else (CULO if _sentado else 0.16)
+	if _sentado or debajo:
 		_postura(VerbenaCuerpo.SENTADO, 0.05)
 		_cuerpo._t = 0.0   # rebota
-		j.aturde((CULO * (0.4 if debajo else 1.0)) / j.aguante)
+		if not debajo:
+			j.aturde(CULO / j.aguante)
 		j.camara.sacude(0.07, 0.3)
 		Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.12, Color(0.86, 0.80, 0.72), 12, 0.19, 4.2, 0.55)
 		Efectos.aro(j.get_parent(), j.global_position + Vector3.UP * 0.02, 1.5, VerbenaPiezas.AMARILLO, 0.35)

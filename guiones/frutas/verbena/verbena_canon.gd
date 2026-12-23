@@ -32,6 +32,7 @@ var _t := 0.0
 var _tiro := -1.0                ## segundos desde que disparo; negativo, todavia no
 var _parado := false
 var _hipo := false
+var _papeles: VerbenaPapeles
 var _muelle := 0.0               ## cuanto se ha estirado el tubo: negativo, encogido
 var _va := 0.0
 var _culatazo := 0.0
@@ -74,8 +75,15 @@ func frente() -> Vector3:
 	return Vector3(sin(rumbo), 0.0, cos(rumbo))
 
 
-func _anula(_punto: Vector3, _por: Choque.Ataque) -> void:
+## Otro ataque ha parado el confeti: los papeles tampoco pasan de ahi
+func _anula(punto: Vector3, _por: Choque.Ataque) -> void:
 	_parado = true
+	_topan(punto)
+
+
+func _topan(punto: Vector3) -> void:
+	if is_instance_valid(_papeles):
+		_papeles.corta(frente(), (punto - global_position).dot(frente()) - 0.75)
 
 
 func _physics_process(dt: float) -> void:
@@ -117,7 +125,7 @@ func _dispara() -> void:
 		rumbo = atan2(d.x, d.z)
 		rotation.y = rumbo
 	var boca := global_position + Vector3.UP * 0.82 + frente() * 0.75
-	VerbenaPapeles.lanza(get_parent(), boca, frente() + Vector3.UP * 0.34, 46, 16.0, MEDIO + 0.08, 3.2, 1.5)
+	_papeles = VerbenaPapeles.lanza(get_parent(), boca, frente() + Vector3.UP * 0.34, 46, 16.0, MEDIO + 0.08, 3.2, 1.5)
 	if quien is Jugador:
 		(quien as Jugador).camara.sacude(0.075, 0.35)
 	disparado.emit(al_reves)
@@ -140,7 +148,12 @@ func _avanza() -> void:
 		if d.length() - e.radio > llega or d.dot(frente()) < 0.0 or absf(d.signed_angle_to(frente(), Vector3.UP)) > MEDIO + asin(clampf(e.radio / maxf(d.length(), 0.4), 0.0, 1.0)):
 			continue
 		alcanzados.append(e)
-		if Barrera.detiene(get_tree(), global_position + Vector3.UP * 0.9, e.pecho(), 0.05, quien, 1.0, ficha) != null:
+		var a := global_position + Vector3.UP * 0.9
+		var q := Barrera.detiene(get_tree(), a, e.pecho(), 0.05, quien, 1.0, ficha)
+		if q != null:
+			var c := q.corta(a, e.pecho(), 0.05)
+			if not c.is_empty() and absf(d.signed_angle_to(frente(), Vector3.UP)) < 0.22:
+				_topan(c["punto"])
 			continue
 		if not ficha.ahora():
 			return

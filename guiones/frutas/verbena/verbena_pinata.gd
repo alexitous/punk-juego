@@ -13,6 +13,7 @@ const CIELO := 11.0              ## desde donde baja la cuerda
 const PENDULO := 3.3             ## rapidez del balanceo, en radianes por segundo
 const ROMPE := 0.09              ## entre el ultimo golpe y el estallido
 const SE_VA := 0.75
+const CEDE := 0.62               ## metros que baja de mas al llegar, antes de que la cuerda la devuelva: que no toque el suelo
 
 var quien: Luchador
 var _edad := 0.0
@@ -161,6 +162,9 @@ func _pinta(dt: float) -> void:
 		else:
 			_vy += (-_y * 95.0 - _vy * 8.0) * h
 		_y += _vy * h
+		if _y < -CEDE:
+			_y = -CEDE
+			_vy = absf(_vy) * 0.45
 		_vx += (-_x * PENDULO * PENDULO - _vx * 0.9) * h
 		_x += _vx * h
 		_vgiro += (-_giro * 9.0 - _vgiro * 1.3) * h

@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
 
 uniform float reloj = 0.0;
+uniform vec4 pared = vec4(0.0, 0.0, 0.0, 1000.0);   // hacia donde van y metros a los que los han parado
 uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
 varying flat vec4 v_que;
 varying flat vec3 v_color;
@@ -24,6 +25,7 @@ void vertex() {
 	float libre = 1.0 - exp(-1.4 * t);
 	p.x += sin(t * 4.3 + sem * 40.0) * 0.16 * libre;
 	p.z += cos(t * 3.7 + sem * 57.0) * 0.16 * libre;
+	p -= pared.xyz * max(0.0, dot(p - MODEL_MATRIX[3].xyz, pared.xyz) - pared.w * (0.75 + 0.25 * sem));
 	float suelo = otro.x + 0.012 + 0.010 * sem;
 	float tumba = 1.0 - smoothstep(0.0, 0.16, p.y - suelo);
 	p.y = max(p.y, suelo);

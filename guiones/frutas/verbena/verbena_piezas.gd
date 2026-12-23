@@ -16,6 +16,7 @@ const COLORES := {"magenta": MAGENTA, "amarillo": AMARILLO, "turquesa": TURQUESA
 
 static var _pintura: ShaderMaterial
 static var _hechas := {}
+static var _mengua: Curve
 
 
 static func pintura() -> ShaderMaterial:
@@ -25,7 +26,7 @@ static func pintura() -> ShaderMaterial:
 	return _pintura
 
 
-## La pieza de ese nombre (canon, ruedas, estallido, globo, hilo, pinata, pico, caramelo, tarta, gorro, piso, cuerda), construida una sola vez
+## La pieza de ese nombre (canon, ruedas, estallido, globo, hilo, pinata, pico, caramelo, tarta, gorro, piso, cuerda, pegote), construida una sola vez
 static func malla(cual: String) -> ArrayMesh:
 	if not _hechas.has(cual):
 		_hechas[cual] = junta(new().call("_" + cual), 1.0 if cual == "globo" else 0.0)
@@ -56,6 +57,36 @@ static func varias(cual: String, cuantas: int) -> MultiMeshInstance3D:
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	m.custom_aabb = AABB(Vector3.ONE * -40.0, Vector3.ONE * 80.0)
 	return m
+
+
+## Pegotes de nata montada que saltan y caen
+static func pegotes(padre: Node, punto: Vector3, cuantos: int, tam: float, fuerza: float, dura := 0.8) -> void:
+	if _mengua == null:
+		_mengua = Curve.new()
+		_mengua.add_point(Vector2(0.0, 0.5))
+		_mengua.add_point(Vector2(0.15, 1.0))
+		_mengua.add_point(Vector2(0.6, 0.9))
+		_mengua.add_point(Vector2(1.0, 0.0))
+	var c := CPUParticles3D.new()
+	c.mesh = malla("pegote")
+	c.material_override = pintura()
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.amount = cuantos
+	c.one_shot = true
+	c.explosiveness = 1.0
+	c.lifetime = dura
+	c.direction = Vector3.UP
+	c.spread = 62.0
+	c.initial_velocity_min = fuerza * 0.45
+	c.initial_velocity_max = fuerza
+	c.gravity = Vector3(0.0, -13.0, 0.0)
+	c.scale_amount_min = tam * 0.6
+	c.scale_amount_max = tam * 1.3
+	c.scale_amount_curve = _mengua
+	c.finished.connect(c.queue_free)
+	c.position = (padre as Node3D).to_local(punto)
+	padre.add_child(c)
+	c.emitting = true
 
 
 static func muestra(padre: Node3D, cuales: Array) -> void:
@@ -162,6 +193,11 @@ func _ruedas() -> Forjado:
 ## Globo de radio 1 con el nudo abajo, en el origen. Blanco: el color lo pone cada uno
 func _globo() -> Forjado:
 	return Forjado.new().torno("blanco", PackedVector2Array([Vector2(0.0, -0.04), Vector2(0.17, -0.10), Vector2(0.07, 0.06), Vector2(0.34, 0.24), Vector2(0.72, 0.62), Vector2(0.95, 1.10), Vector2(0.96, 1.52), Vector2(0.72, 1.98), Vector2(0.36, 2.20), Vector2(0.0, 2.27)]), Transform3D(), 14)
+
+
+## Pegote de nata montada, con su remolino y su pico
+func _pegote() -> Forjado:
+	return gajos(Forjado.new(), ["nata", "blanco"], PackedVector2Array([Vector2(0.0, -0.60), Vector2(0.62, -0.52), Vector2(0.92, -0.12), Vector2(0.74, 0.22), Vector2(0.50, 0.34), Vector2(0.46, 0.55), Vector2(0.18, 0.80), Vector2(0.0, 1.10)]), Transform3D(), 10)
 
 
 ## Hilo: palo fino de un metro hacia +Y

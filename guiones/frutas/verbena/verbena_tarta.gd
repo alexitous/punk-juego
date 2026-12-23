@@ -35,7 +35,7 @@ func _ready() -> void:
 
 
 static func muestra(padre: Node3D) -> void:
-	VerbenaPiezas.muestra(padre, ["tarta", "piso"])
+	VerbenaPiezas.muestra(padre, ["tarta", "piso", "pegote"])
 	Apunte.muestra(padre)
 
 
@@ -94,7 +94,7 @@ func _revienta(donde: Vector3) -> void:
 
 
 func _salpica(donde: Vector3) -> void:
-	Efectos.humo(get_parent(), donde + Vector3.UP * 0.25, VerbenaPiezas.NATA, 14, 0.36, 6.0, 0.75, -4.0)
+	VerbenaPiezas.pegotes(get_parent(), donde + Vector3.UP * 0.25, 18, 0.21, 7.0, 0.95)
 	VerbenaPapeles.lanza(get_parent(), donde + Vector3.UP * 0.3, Vector3.UP, 14, 8.0, 1.3, 1.6, 0.6)
 
 
@@ -122,7 +122,6 @@ func _cae() -> void:
 			if c != null:
 				c.gorro("piso", SOMBRERO)
 	_salpica(_a)
-	Efectos.aro(get_parent(), _a + Vector3.UP * 0.02, ALCANCE + 0.6, VerbenaPiezas.MAGENTA, 0.35)
 	VerbenaNata.abre(quien, _a)
 	quien.camara.sacude(0.07, 0.3)
 	_acaba()

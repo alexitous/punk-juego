@@ -91,7 +91,7 @@ func _da_en_el_suelo(e: Luchador) -> void:
 	if not e.en_pie() or e.intocable:
 		return
 	e.recibe(CULADA, Vector3.ZERO, 0.0)
-	Efectos.humo(get_parent(), e.global_position + Vector3.UP * 0.1, VerbenaPiezas.NATA, 6, 0.19, 3.0, 0.5, -3.0)
+	VerbenaPiezas.pegotes(get_parent(), e.global_position + Vector3.UP * 0.1, 8, 0.13, 4.6, 0.7)
 	if e is Jugador:
 		(e as Jugador).camara.sacude(0.04, 0.2)
 

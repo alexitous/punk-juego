@@ -57,6 +57,11 @@ func _pon(i: int, donde: Vector3, v: Vector3, talla: float, giro: float, cae: fl
 	multimesh.set_instance_custom_data(i, Color(randf(), vive, forma, 0.0))
 
 
+## Topan con algo a esos metros: de ahi no pasan
+func corta(hacia: Vector3, lejos: float) -> void:
+	(material_override as ShaderMaterial).set_shader_parameter("pared", Vector4(hacia.x, hacia.y, hacia.z, maxf(lejos, 0.2)))
+
+
 static func muestra(padre: Node3D) -> void:
 	var p := _hazlo(1)
 	p._pon(0, Vector3.ZERO, Vector3.UP, 1.0, 1.0, 1.0, 0.0, 0.0, 2.0, 9.0, 0.0, Color.WHITE)

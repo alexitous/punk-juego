@@ -94,7 +94,9 @@ func _corre() -> void:
 		k += 1
 	await _espera(2)
 	await _foto("9_encima")
-	_comprueba("si cae encima de un rival, 4 de dano (%.0f) y lo plancha" % (80.0 - e.vida), e.vida == 76.0 and e._modelo.scale.y < 0.4)
+	_comprueba("si cae encima de un rival, 4 de dano (%.0f), lo plancha y se queda sentado encima" % (80.0 - e.vida), e.vida == 76.0 and e._modelo.scale.y < 0.4 and _postura_de(j) == VerbenaCuerpo.SENTADO)
+	await _espera(30)
+	_comprueba("poco rato: a el no le ha dolido", j.puede_actuar() and j.repertorio.en_marcha() == null)
 	await _espera(120)
 	_comprueba("que luego recupera su talla", e._modelo.scale.is_equal_approx(Vector3.ONE))
 	# demasiado rato: se pinchan solos
