@@ -23,8 +23,8 @@ static func lanza(padre: Node, donde: Vector3, hacia: Vector3, cuantos: int, fue
 		var a := randf() * TAU
 		var o := sqrt(randf()) * abre
 		var v := (d * cos(o) + (x * cos(a) + y * sin(a)) * sin(o)) * fuerza * randf_range(0.45, 1.0)
-		var forma := 3.0 if i % 6 == 5 else float(i % 3)
-		p._pon(i, donde, v, TALLA * talla * randf_range(0.8, 1.35), randf_range(5.0, 11.0) * (1.0 if i % 2 == 0 else -1.0), randf_range(1.3, 2.3), 0.0, randf() * 0.05, 2.6, dura * randf_range(0.75, 1.0), forma, VerbenaPiezas.TRES[i % 3])
+		var forma := 3.0 if i % 6 == 5 else float((i / 3) % 3)
+		p._pon(i, donde, v, TALLA * talla * randf_range(0.8, 1.35), randf_range(5.0, 11.0) * (1.0 if i % 2 == 0 else -1.0), randf_range(1.3, 2.3), 0.0, randf() * 0.05, 2.6, dura * randf_range(0.75, 1.0), forma, VerbenaPiezas.TRES[(i + i / 6) % 3])
 	padre.add_child(p)
 	return p
 

@@ -47,7 +47,7 @@ void vertex() {
 	v_p = VERTEX.xy;
 	v_que = INSTANCE_CUSTOM;
 	v_color = COLOR.rgb;
-	v_luz = mix(0.5 + 0.5 * abs(cross(e, y).y), 1.0, 0.45);
+	v_luz = 0.80 + 0.20 * abs(cross(e, y).y);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 }
 
@@ -62,9 +62,8 @@ void fragment() {
 	} else if (v_que.z < 2.5) {
 		d = max(abs(v_p.x) * 0.87 + v_p.y * 0.5, -v_p.y) - 0.50;
 	} else {
-		d = abs(v_p.x) - 0.9;
-		d = max(d, abs(v_p.y) - 0.97);
-		ancho = 0.26;
+		d = max((abs(v_p.x) - 0.96) * 0.34, (abs(v_p.y) - 0.97) * 1.9);
+		ancho = 0.095;
 	}
 	if (d > 0.0) {
 		discard;

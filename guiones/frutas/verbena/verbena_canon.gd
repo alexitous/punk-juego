@@ -31,6 +31,7 @@ var alcanzados: Array[Luchador] = []
 var _t := 0.0
 var _tiro := -1.0                ## segundos desde que disparo; negativo, todavia no
 var _parado := false
+var _hipo := false
 var _muelle := 0.0               ## cuanto se ha estirado el tubo: negativo, encogido
 var _va := 0.0
 var _culatazo := 0.0
@@ -97,6 +98,10 @@ func _physics_process(dt: float) -> void:
 ## Al reves, tras el hipo se vuelve hacia su duenno
 func _apunta(_dt: float) -> void:
 	var u := _t - SALE - ENCOGE - HIPO
+	if al_reves and not _hipo and _t >= SALE + ENCOGE:   # amaga: le salen dos papelitos sin fuerza
+		_hipo = true
+		_va = 7.0
+		VerbenaPapeles.lanza(get_parent(), global_position + Vector3.UP * 0.82 + frente() * 0.85, frente() + Vector3.UP * 0.8, 3, 2.6, 0.5, 1.3, 1.2)
 	if al_reves and u > 0.0:
 		var d := quien.global_position - global_position
 		var k := clampf(u / GIRA, 0.0, 1.0)

@@ -26,8 +26,9 @@ void vertex() {
 		float s = UV.x * largo;
 		float r0 = sqrt(OJO * OJO + (largo - s0) * vuelta / PI);
 		float c0 = min(s, s0) / largo;
-		vec3 p = vec3(-0.45 * arco * sin(c0 * PI), 4.0 * arco * c0 * (1.0 - c0), min(s, s0));
-		vec3 t = normalize(vec3(0.0, 4.0 * arco * (1.0 - 2.0 * c0) / largo, 1.0));
+		float alza = arco * min(1.0, fuera * 1.7);   // enrollado, delante de la cara y no encima
+		vec3 p = vec3(-0.45 * alza * sin(c0 * PI), 4.0 * alza * c0 * (1.0 - c0), min(s, s0));
+		vec3 t = normalize(vec3(0.0, 4.0 * alza * (1.0 - 2.0 * c0) / largo, 1.0));
 		vec3 m = vec3(0.0, t.z, -t.y);
 		float lleno = 1.0 - smoothstep(s0 - 0.34, s0, s) * step(fuera, 0.995);
 		if (s > s0) {

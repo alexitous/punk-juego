@@ -138,7 +138,7 @@ func _aterriza(j: Jugador) -> void:
 		_cuerpo._t = 0.0   # rebota
 		j.aturde((CULO * (0.4 if debajo else 1.0)) / j.aguante)
 		j.camara.sacude(0.07, 0.3)
-		Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.12, Color(0.86, 0.80, 0.72), 10, 0.26, 3.4, 0.6)
+		Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.12, Color(0.86, 0.80, 0.72), 12, 0.19, 4.2, 0.55)
 		Efectos.aro(j.get_parent(), j.global_position + Vector3.UP * 0.02, 1.5, VerbenaPiezas.AMARILLO, 0.35)
 	else:
 		Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.08, Color(0.86, 0.80, 0.72), 5, 0.16, 2.0, 0.4)

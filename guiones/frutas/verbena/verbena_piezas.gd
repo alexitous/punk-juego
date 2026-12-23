@@ -161,7 +161,7 @@ func _ruedas() -> Forjado:
 
 ## Globo de radio 1 con el nudo abajo, en el origen. Blanco: el color lo pone cada uno
 func _globo() -> Forjado:
-	return Forjado.new().torno("blanco", PackedVector2Array([Vector2(0.0, -0.04), Vector2(0.17, -0.10), Vector2(0.07, 0.06), Vector2(0.34, 0.24), Vector2(0.72, 0.62), Vector2(0.95, 1.10), Vector2(0.96, 1.52), Vector2(0.72, 1.98), Vector2(0.36, 2.20), Vector2(0.0, 2.27)]), Transform3D(), 12)
+	return Forjado.new().torno("blanco", PackedVector2Array([Vector2(0.0, -0.04), Vector2(0.17, -0.10), Vector2(0.07, 0.06), Vector2(0.34, 0.24), Vector2(0.72, 0.62), Vector2(0.95, 1.10), Vector2(0.96, 1.52), Vector2(0.72, 1.98), Vector2(0.36, 2.20), Vector2(0.0, 2.27)]), Transform3D(), 14)
 
 
 ## Hilo: palo fino de un metro hacia +Y
@@ -178,6 +178,7 @@ func _cuerda() -> Forjado:
 ## Un pico de la pinata: capas de papel rizado, cada una asomando sobre la siguiente, y una borla en la punta. Hacia +Y
 func _pico() -> Forjado:
 	var f := Forjado.new()
+	f.torno("carton", PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.262, 0.0)]), Transform3D(), 8)   # por dentro es de carton
 	_un_pico(f, Transform3D(), 0)
 	return f
 
@@ -232,19 +233,18 @@ func _gorro() -> Forjado:
 ## Un piso de tarta con chorretones: radio, alto, desde que altura y colores del bizcocho y del bano
 func _un_piso(f: Forjado, r: float, alto: float, y: float, masa: String, bano: String, donde := Transform3D()) -> void:
 	f.torno(masa, PackedVector2Array([Vector2(0.0, y), Vector2(r, y), Vector2(r, y + alto * 0.8)]), donde, 16)
-	# el bano cae en gotas largas y cortas
+	# el bano cae en gotas redondas, unas mas largas que otras
 	var t := PackedVector3Array()
-	var n := 16
+	var n := 28
+	var baja := func(k: int) -> float: return y + alto * (0.62 - 0.17 * cos(TAU * (k % 4) / 4.0) * (1.55 if (k + 1) / 4 % 2 == 0 else 0.8))
 	for k in n:
 		var a := TAU * k / n
 		var b := TAU * (k + 1) / n
-		var h0 := y + alto * (0.34 if k % 4 == 0 else (0.74 if k % 2 == 0 else 0.56))
-		var h1 := y + alto * (0.34 if (k + 1) % 4 == 0 else (0.74 if (k + 1) % 2 == 0 else 0.56))
 		var q := r + 0.022
-		var a0 := Vector3(q * cos(a), h0, q * sin(a))
-		var b0 := Vector3(q * cos(b), h1, q * sin(b))
-		var a1 := Vector3(q * cos(a), y + alto * 0.92, q * sin(a))
-		var b1 := Vector3(q * cos(b), y + alto * 0.92, q * sin(b))
+		var a0 := Vector3(q * cos(a), baja.call(k % n), q * sin(a))
+		var b0 := Vector3(q * cos(b), baja.call((k + 1) % n), q * sin(b))
+		var a1 := Vector3(q * cos(a), y + alto * 0.93, q * sin(a))
+		var b1 := Vector3(q * cos(b), y + alto * 0.93, q * sin(b))
 		var a2 := Vector3((q - 0.05) * cos(a), y + alto, (q - 0.05) * sin(a))
 		var b2 := Vector3((q - 0.05) * cos(b), y + alto, (q - 0.05) * sin(b))
 		t.append_array([a0, a1, b0, b0, a1, b1, a1, a2, b1, b1, a2, b2, a2, Vector3(0.0, y + alto, 0.0), b2])

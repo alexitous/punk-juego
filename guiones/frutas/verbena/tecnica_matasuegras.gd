@@ -87,8 +87,8 @@ func _hasta(j: Jugador, i: int) -> float:
 			continue
 		var d := e.global_position - j.global_position
 		if d.dot(hacia) > 0.0 and absf(d.dot(hacia.cross(Vector3.UP))) < GRUESO + e.radio:
-			l = minf(l, d.dot(hacia))
-	return maxf(l, 1.1)
+			l = minf(l, d.dot(hacia) - e.radio - 0.05)
+	return maxf(l, 0.9)
 
 
 ## Parte del largo que lleva fuera a los t segundos
@@ -178,7 +178,7 @@ func _coloca() -> void:
 		t.tiembla = 1.0 if saca > 0.9 else 0.3
 		var coge := clampf(-_cuerpo.sopla, 0.0, 1.0)
 		var b := Basis(Vector3.UP, _quien.get_global_transform_interpolated().basis.get_euler().y + (_angulo(i) if saca > 0.0 or i > 0 else 0.0)) * Basis(Vector3.RIGHT, 0.06 - 0.12 * coge)
-		t.global_transform = Transform3D(b * Basis.from_scale(Vector3.ONE * maxf(0.01, crece * (1.0 + 0.10 * coge))), _cuerpo.boca + b.z * 0.10)
+		t.global_transform = Transform3D(b * Basis.from_scale(Vector3.ONE * maxf(0.01, crece * (1.0 + 0.10 * coge))), _cuerpo.boca + b.z * lerpf(0.17, 0.10, clampf(saca * 3.0, 0.0, 1.0)))
 
 
 func _guarda() -> void:
