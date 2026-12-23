@@ -15,7 +15,7 @@ var guantes: GeodaGuantes
 var _paso := -1
 var _t := 0.0
 var _dado := false
-var _otro := false
+var _otros := 0                ## golpes pedidos mientras daba este
 var _pausa := 0.0
 
 
@@ -30,7 +30,7 @@ func puede() -> bool:
 func pulsa(quien: Luchador) -> void:
 	guantes = GeodaGuantes.pon(quien as Jugador, DURAN)
 	if activa:
-		_otro = true
+		_otros = mini(_otros + 1, maxi(1, PASOS.size() - 1 - _paso))
 	else:
 		_empieza(quien as Jugador, _paso + 1 if _pausa > 0.0 else 0)
 
@@ -39,7 +39,6 @@ func _empieza(j: Jugador, i: int) -> void:
 	_paso = i % PASOS.size()
 	_t = 0.0
 	_dado = false
-	_otro = false
 	activa = true
 	j.encara(3.2)
 	j.gesto(PASOS[_paso][0])
@@ -79,7 +78,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_dado = true
 		_pega(quien as Jugador, p)
 	if _t >= p[3]:
-		if _otro:
+		if _otros > 0:
+			_otros -= 1
 			_empieza(quien as Jugador, _paso + 1)
 		else:
 			activa = false
@@ -145,15 +145,20 @@ func muestra(padre: Node3D) -> void:
 		padre.add_child(GeodaGuantes.pieza(h))
 	var flor := GeodaRamillete.abre(padre, padre.global_position, Vector3.UP)
 	flor.set_process(false)
-	var g := GeodaPuas.crea(padre, [[Transform3D(), 0.0, 1.0, GeodaCristal.AMATISTA]])
+	var g := GeodaPuas.crea(padre, [[Transform3D(), 0.0, 9.0, GeodaCristal.AMATISTA]])
+	g.pintura.set_shader_parameter("reloj", 1.0)
 	g.set_process(false)
 	GeodaTrozos.lanza(padre, [[padre.global_position, Vector3.ZERO, 0.1, 0.3, GeodaCristal.AMATISTA]]).set_process(false)
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	# un puno visto de frente: cuatro nudillos de cristal sobre el guantelete
+	# un puno cerrado con un cristal en cada nudillo
 	for i in 4:
-		var x := r * (-0.66 + 0.44 * i)
-		GeodaCristal.dibuja(lienzo, c + Vector2(x * 0.86, r * 0.22), c + Vector2(x * 1.16, r * [-0.78, -1.0, -0.94, -0.70][i]), r * 0.40, col, 0.60)
-	lienzo.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.80, r * 0.30), c + Vector2(r * 0.80, r * 0.30), c + Vector2(r * 0.62, r * 0.92), c + Vector2(-r * 0.62, r * 0.92)]), col)
+		var x := c.x + r * (-0.66 + 0.36 * i)
+		var y: float = c.y + r * [0.02, -0.06, -0.04, 0.06][i]
+		lienzo.draw_rect(Rect2(x, y, r * 0.31, r * 0.46), col)
+		var m := Vector2(x + r * 0.155, y - r * 0.05)
+		GeodaCristal.dibuja(lienzo, m, m + Vector2(r * (-0.14 + 0.09 * i), -r * [0.72, 0.92, 0.86, 0.64][i]), r * 0.30, col, 0.42)
+	lienzo.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.66, r * 0.58), c + Vector2(r * 0.73, r * 0.58), c + Vector2(r * 0.60, r * 1.0), c + Vector2(-r * 0.46, r * 1.0)]), col)
+	lienzo.draw_line(c + Vector2(-r * 0.84, r * 0.40), c + Vector2(r * 0.06, r * 0.52), col, maxf(5.0, r * 0.22), true)
 	return true

@@ -61,16 +61,14 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	# un peto tallado como una gema
-	var p := PackedVector2Array([Vector2(-0.86, -0.72), Vector2(-0.30, -0.92), Vector2(0.0, -0.66), Vector2(0.30, -0.92), Vector2(0.86, -0.72), Vector2(0.72, 0.12), Vector2(0.0, 0.98), Vector2(-0.72, 0.12)])
-	var q := PackedVector2Array()
-	for v in p:
-		q.append(c + v * r)
-	var m := c + Vector2(0.0, r * 0.06)
-	lienzo.draw_colored_polygon(PackedVector2Array([q[0], q[1], q[2], m, q[7]]), col)
-	lienzo.draw_colored_polygon(PackedVector2Array([q[2], q[3], q[4], q[5], m]), Color(col, col.a * 0.62))
-	lienzo.draw_colored_polygon(PackedVector2Array([q[7], m, q[6]]), Color(col, col.a * 0.80))
-	lienzo.draw_colored_polygon(PackedVector2Array([m, q[5], q[6]]), Color(col, col.a * 0.42))
+	# un busto con los hombros de cristal
+	lienzo.draw_circle(c + Vector2(0.0, -r * 0.62), r * 0.24, col)
+	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * r
+	lienzo.draw_colored_polygon(PackedVector2Array([p.call(-0.60, -0.22), p.call(-0.04, -0.30), p.call(-0.04, 0.96), p.call(-0.36, 0.72)]), col)
+	lienzo.draw_colored_polygon(PackedVector2Array([p.call(0.60, -0.22), p.call(0.04, -0.30), p.call(0.04, 0.96), p.call(0.36, 0.72)]), Color(col, col.a * 0.62))
+	for s: float in [-1.0, 1.0]:
+		GeodaCristal.dibuja(lienzo, p.call(s * 0.50, 0.06), p.call(s * 0.92, -1.0), -s * r * 0.44, col, 0.56)
+		GeodaCristal.dibuja(lienzo, p.call(s * 0.62, 0.14), p.call(s * 1.22, -0.30), -s * r * 0.32, col, 0.5)
 	if puesta():
 		# lo que le queda, y el toque que la revienta
 		lienzo.draw_arc(c, r * 1.45, -PI / 2.0, -PI / 2.0 + TAU * clampf(coraza.queda / GeodaCoraza.DURA, 0.0, 1.0), 40, Color(0.96, 0.68, 0.95), 7.0, true)

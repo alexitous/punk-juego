@@ -61,6 +61,14 @@ func corta() -> void:
 	multimesh.visible_instance_count = n
 
 
+## Se hunden todas a la vez, ahora
+func hunde_ya() -> void:
+	for i in multimesh.instance_count:
+		var c := multimesh.get_instance_custom_data(i)
+		multimesh.set_instance_custom_data(i, Color(c.r, minf(c.g, reloj), c.b, c.a))
+	fin = minf(fin, reloj + HUNDE)
+
+
 func _process(dt: float) -> void:
 	reloj += dt
 	pintura.set_shader_parameter("reloj", reloj)

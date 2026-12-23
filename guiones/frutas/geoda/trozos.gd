@@ -22,6 +22,7 @@ static func lanza(padre: Node3D, trozos: Array, dura_ := 1.2, encendido := 0.0) 
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_colors = true
+	m.use_custom_data = true
 	m.mesh = GeodaCristal.trozo()
 	m.instance_count = trozos.size()
 	m.custom_aabb = AABB(Vector3(-9.0, -1.0, -9.0), Vector3(18.0, 12.0, 18.0))
@@ -46,6 +47,7 @@ static func lanza(padre: Node3D, trozos: Array, dura_ := 1.2, encendido := 0.0) 
 		g._giro.append(randf_range(5.0, 12.0))
 		g._base.append(Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU)))
 		m.set_instance_color(i, Color(t[4].r, t[4].g, t[4].b, 1.0))
+		m.set_instance_custom_data(i, Color(0.0, 0.0, 0.0, 0.0))
 	g._coloca(0.0)
 	padre.add_child(g)
 	return g
