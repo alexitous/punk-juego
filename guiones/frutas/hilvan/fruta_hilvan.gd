@@ -10,10 +10,18 @@ const PODER := 4
 const ATAQUES := {
 	"puntada": [-1, 2, 2.2, 1.3, 0.5],
 	"enhebra": [0, 2, 6.0, 3.0, 0.6],
+	"acerico": [1, 30, 6.0, 6.0, 0.8],
+	"tijera": [2, 2, 5.0, 5.0, 0.7],
 }
 
 ## Como las usa un bot; lo que falte vale lo de Tacticas.BASE
-const PLAN := {}
+const PLAN := {
+	"puntada": {"hasta": 2.6, "como": Tacticas.SERIE, "ritmo": 0.32, "toques": 3, "peso": 1.5, "mueve": "persigue"},
+	"enhebra": {"desde": 1.5, "hasta": 10.0, "peso": 1.3},
+	"remiendo": {"hasta": 12.0, "hace": "defiende"},
+	"acerico": {"desde": 2.0, "hasta": 11.0, "como": Tacticas.APUNTA, "dura": Vector2(0.45, 0.8)},
+	"tijera": {"desde": 1.0, "hasta": 10.0, "peso": 1.3},
+}
 
 
 static func tecnicas() -> Array[Tecnica]:
@@ -21,6 +29,6 @@ static func tecnicas() -> Array[Tecnica]:
 		TecnicaPuntada.new(),
 		TecnicaEnhebra.new(),
 		TecnicaRemiendo.new(),
-		Tecnica.new("acerico", "Acerico", false),
-		Tecnica.new("tijera", "Tijera", false),
+		TecnicaAcerico.new(),
+		TecnicaTijera.new(),
 	]
