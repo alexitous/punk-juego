@@ -70,17 +70,19 @@ func muestra(padre: Node3D) -> void:
 
 
 func icono(l: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
-	# una figura con tres vueltas de raiz y las espinas hacia fuera
-	l.draw_circle(c + r * Vector2(0.0, -0.74), r * 0.24, col)
-	l.draw_colored_polygon(PackedVector2Array([c + r * Vector2(-0.24, -0.44), c + r * Vector2(0.24, -0.44), c + r * Vector2(0.20, 0.72), c + r * Vector2(-0.20, 0.72)]), col)
+	# una figura con tres vueltas de raiz por delante y las espinas hacia fuera
+	var fondo := Color(0.20, 0.42, 0.19) if col.get_luminance() > 0.5 else Color(0.96, 0.58, 0.70)
+	l.draw_circle(c + r * Vector2(0.0, -0.74), r * 0.27, col)
+	l.draw_colored_polygon(PackedVector2Array([c + r * Vector2(-0.36, -0.42), c + r * Vector2(0.36, -0.42), c + r * Vector2(0.27, 0.92), c + r * Vector2(-0.27, 0.92)]), col)
 	for i in 3:
-		var y := -0.18 + i * 0.40
+		var y := -0.16 + i * 0.41
 		var p := PackedVector2Array()
 		for k in 9:
 			var u := k / 8.0
-			p.append(c + r * Vector2(lerpf(-0.62 - 0.12 * i, 0.62 + 0.12 * i, u), y + 0.17 * sin(u * PI) - 0.10 * u))
+			p.append(c + r * Vector2(lerpf(-0.62 - 0.10 * i, 0.62 + 0.10 * i, u), y + 0.15 * sin(u * PI) - 0.10 * u))
+		l.draw_polyline(p, fondo, r * 0.34, true)
 		l.draw_polyline(p, col, r * 0.17, true)
 		for s: float in [-1.0, 1.0]:
 			var o: Vector2 = p[0] if s < 0.0 else p[8]
-			l.draw_colored_polygon(PackedVector2Array([o + r * Vector2(-s * 0.05, -0.12), o + r * Vector2(s * 0.34, -0.16), o + r * Vector2(-s * 0.02, 0.12)]), col)
+			l.draw_colored_polygon(PackedVector2Array([o + r * Vector2(-s * 0.05, -0.13), o + r * Vector2(s * 0.36, -0.18), o + r * Vector2(-s * 0.02, 0.13)]), col)
 	return true

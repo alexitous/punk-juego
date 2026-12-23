@@ -24,7 +24,7 @@ var liana: ZarzaLiana
 
 var _paso := -1
 var _t := 0.0
-var _otro := false
+var _cola := 0                    ## toques guardados: tres seguidos dan los tres golpes
 var _pausa := 0.0
 var _tocados := {}
 var _parado := false
@@ -41,8 +41,9 @@ func puede() -> bool:
 
 func pulsa(quien: Luchador) -> void:
 	if activa:
-		_otro = _paso < GOLPES.size() - 1
+		_cola = mini(_cola + 1, GOLPES.size() - 1 - _paso)
 	else:
+		_cola = 0
 		_empieza(quien as Jugador, _paso + 1 if _pausa > 0.0 else 0)
 
 
@@ -51,7 +52,6 @@ func _empieza(j: Jugador, i: int) -> void:
 		ZarzaGesto.deja(j, GOLPES[_paso]["toma"])
 	_paso = i
 	_t = 0.0
-	_otro = false
 	_parado = false
 	_tocados.clear()
 	activa = true
@@ -85,7 +85,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_cae(j, g)
 	else:
 		_barre(j, g)
-	if _otro and _t >= g["encadena"]:
+	if _cola > 0 and _t >= g["encadena"]:
+		_cola -= 1
 		_empieza(j, _paso + 1)
 	elif _t >= g["acaba"]:
 		activa = false
