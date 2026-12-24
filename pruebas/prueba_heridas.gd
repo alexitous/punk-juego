@@ -333,7 +333,56 @@ func _fotos() -> void:
 		casa.heridas.suelo(q[0], q[1])
 		await _espera(q[5] if q.size() > 5 else 100)
 		await _foto(n)
+	if _toca_esta("agua"):
+		await _foto_agua()
+	if _toca_esta("vuelo"):
+		await _foto_vuelo()
+	if _toca_esta("sombra"):
+		await _foto_sombra()
 	casa.heridas.limpia()
+
+
+## Un crater a la orilla: se busca un muelle con sitio para mirarlo desde tierra
+func _foto_agua() -> void:
+	var h := casa.heridas
+	h.limpia()
+	for k in 6000:
+		var p := Vector3(randf_range(-75.0, -24.0), 0.0, randf_range(-50.0, 55.0))
+		var d := Vector3(cos(k * 0.7), 0.0, sin(k * 0.7))
+		var mira := p - d * 6.5
+		if h._hay_suelo("puerto", p) and not h._hay_suelo("puerto", p + d * 1.4) and not h._hay_suelo("puerto", p + d * 5.0) and casa.libre(p, 0.8) and casa.libre(mira, 0.6) and not casa.tapa(mira + Vector3.UP, p + Vector3.UP * 0.5):
+			ojo.fov = 56.0
+			ojo.look_at_from_position(mira + Vector3.UP * 2.4, p + Vector3.UP * 0.2)
+			h.suelo(p, 2.0)
+			await _espera(100)
+			await _foto("agua_2")
+			return
+
+
+## Recien roto: el polvo y los trozos en el aire
+func _foto_vuelo() -> void:
+	casa.heridas.limpia()
+	ojo.fov = 54.0
+	ojo.look_at_from_position(Vector3(-3.6, 1.9, -9.6), Vector3(-7.4, 2.2, -16.0))
+	await _espera(2)
+	_golpea(Vector3(-7.4, 2.4, -10.0), Vector3(-7.4, 2.4, -20.0), 1.4)
+	for k: int in [4, 8, 16]:
+		await _espera(k)
+		await _foto("vuelo_%02d" % k)
+
+
+## El suelo roto sigue recibiendo la sombra de los personajes
+func _foto_sombra() -> void:
+	casa.heridas.limpia()
+	juego.jugador.global_position = Vector3(0.4, 0.0, 0.0)
+	juego.jugador.reset_physics_interpolation()
+	juego.jugador.visible = true
+	ojo.fov = 50.0
+	ojo.look_at_from_position(Vector3(1.6, 2.2, 5.2), Vector3(0.2, 0.6, 0.0))
+	casa.heridas.suelo(Vector3(0.0, 0.0, 0.0), 1.8)
+	await _espera(100)
+	await _foto("sombra")
+	juego.jugador.visible = false
 
 
 func _toca_esta(n: String) -> bool:
