@@ -59,52 +59,77 @@ def lamina_grietas(n=512):
     Image.fromarray((q * 255 + .5).astype(np.uint8)).save(AQUI + 'heridas_grietas.png', optimize=True); return len(L)
 
 
-def placas(r, X, Y, dentro, fuera, cuantas, anillos):
-    """trozos de pavimento en corona: numero de placa, distancia al canto y centro de cada una"""
+def placas(r, X, Y, dentro, fuera, cuantas):
+    """trozos de pavimento en corona: numero de placa, distancia al canto con la de al lado y centro de cada una"""
     C = []
-    for j in range(anillos):
-        rr = dentro + (fuera - dentro) * (j + .5) / anillos; m = int(round(cuantas * (1 + .35 * j)))
-        for i in range(m): a = 2 * math.pi * (i + .5 * (j % 2) + r.uniform(-.27, .27)) / m; q = rr + r.uniform(-.25, .25) * (fuera - dentro) / anillos; C.append((q * math.cos(a), q * math.sin(a)))
+    for i in range(cuantas): a = 2 * math.pi * (i + r.uniform(-.46, .46)) / cuantas; q = dentro + (fuera - dentro) * r.uniform(.05, .95); C.append((q * math.cos(a), q * math.sin(a)))
     C = np.array(C); P = np.stack([X.ravel(), Y.ravel()], -1); d, i = cKDTree(C).query(P, k=2); a, b = C[i[:, 0]], C[i[:, 1]]
     canto = np.einsum('ij,ij->i', (a + b) / 2 - P, (b - a) / np.maximum(1e-9, np.linalg.norm(b - a, axis=1))[:, None])
     return i[:, 0].reshape(X.shape), canto.reshape(X.shape), C
 
 
-def crater(tipo, n=512, sem=1):
-    r = np.random.default_rng(sem); y, x = ((np.mgrid[0:n, 0:n] + .5) / n * 2 - 1) * ANCHO; wx = x + .13 * (ruido(n, 7, sem + 1, 3) - .5); wy = y + .13 * (ruido(n, 7, sem + 2, 3) - .5); rho = np.hypot(wx, wy); real = np.hypot(x, y); L = []
-    k = dict(rajada=8, losa=8, grande=11, tierra=7)[tipo]; ini = dict(rajada=.05, losa=.80, grande=.86, tierra=.88)[tipo]; lar = dict(rajada=1.15, losa=.62, grande=.60, tierra=.40)[tipo]
-    for i in range(k):
-        a = 2 * math.pi * (i + r.uniform(-.3, .3)) / k; grieta(r, (ini * math.cos(a), ini * math.sin(a)), a, lar * [1.0, .62, .82][i % 3] * r.uniform(.9, 1.1), 0.0, 0, (0, 0), L)
-    d, t, f = distancias(L, x, y, .003); fuerza = np.clip((1 - t) ** .6 * (.4 + .6 * f), 0, 1); d = np.where(real > ANCHO * .95, 9, d); H = np.zeros((n, n)); mat = np.full((n, n), .75)
-    bola = ruido(n, 13, sem + 5, 4); grumo = ruido(n, 30, sem + 6, 3)
-    if tipo == 'rajada':      # las losas se han hundido un poco y cada una por su lado
-        i, canto, C = placas(r, wx, wy, .0, .92, 6, 2); q = np.hypot(*C.T); dz = np.where(q < .8, -r.uniform(.15, 1.0, len(C)) * np.clip(1.1 - q, 0, 1), 0); ix, iy = r.uniform(-1, 1, (2, len(C))) * .55; val = rho < .86 + .10 * (bola - .5)
-        H = np.where(val, dz[i] + ix[i] * (wx - C[i, 0]) + iy[i] * (wy - C[i, 1]), 0); H = np.where(val, np.minimum(H, .30), 0); c = np.where(val, canto, 9.0); borde = np.abs(rho - (.86 + .10 * (bola - .5))); c = np.minimum(c, borde)
-        mat = np.where(val, .55 + .40 * r.random(len(C))[i], .75); g = np.where(c < d, 1.0, fuerza); d = np.minimum(d, c); fuerza = g
-        hueco = (val & (c < .030 * (.5 + bola))); mat = np.where(hueco, 0, mat); H = np.where(hueco, -1.0, H)
-    else:
-        prof = dict(losa=.90, grande=.93, tierra=.98)[tipo]; q = np.clip(rho / prof, 0, 2); taza = -np.clip(1 - q ** 2.3, 0, 1) ** .72; taza = taza * (1 - .16 * (bola - .5)) - .10 * (grumo - .5) * suave(1.0, .7, q); taza += -.13 * np.exp(-((q - .52) / .10) ** 2) * (bola - .2)
-        if tipo == 'tierra':
-            alto = np.exp(-((rho - 1.05) / .115) ** 2) * (.45 + .75 * bola) + np.exp(-((rho - 1.30) / .10) ** 2) * .30 * suave(.45, .8, bola); H = np.where(q < 1, taza, 0) + alto * suave(.86, 1.02, rho); mat = np.where(rho < 1.13 + .20 * (bola - .5), 0.0, .75)
-            borde = np.abs(rho - (1.13 + .20 * (bola - .5))); g = np.where(borde < d, .55 * suave(.35, .6, ruido(n, 9, sem + 9, 2)), fuerza * .8); d = np.minimum(d, borde); fuerza = g
-            for _ in range(60):      # terrones
-                a = r.random() * 2 * math.pi; q_ = r.uniform(.2, 1.45); e = r.uniform(.020, .052); cx, cy = q_ * math.cos(a), q_ * math.sin(a); s = np.hypot(x - cx, (y - cy) * r.uniform(.8, 1.3)) * (1 + .25 * np.sin(3 * np.arctan2(y - cy, x - cx) + a * 5)); m = s < e
-                H = np.where(m, np.maximum(H, H[int((cy / ANCHO + 1) / 2 * n), int((cx / ANCHO + 1) / 2 * n)] + .36 * np.sqrt(np.clip(1 - (s / e) ** 2, 0, 1))), H); mat = np.where(m, 0.0, mat); b = np.abs(s - e); fuerza = np.where(b < d, .7, fuerza); d = np.minimum(d, b)
-        else:
-            aro0, aro1 = (.84, 1.22) if tipo == 'losa' else (.88, 1.30); m, an = (9, 1) if tipo == 'losa' else (17, 2); i, canto, C = placas(r, wx, wy, aro0, aro1, m, an); q_ = np.hypot(*C.T); u = C / q_[:, None]; lib = r.uniform(.35, 1.0, len(C)) * np.clip((1.42 - q_) / .45, .15, 1)
-            sale = (wx - C[i, 0]) * u[i, 0] + (wy - C[i, 1]) * u[i, 1]; lado = -(wx - C[i, 0]) * u[i, 1] + (wy - C[i, 1]) * u[i, 0]; ta = r.uniform(1.2, 2.9, len(C)); tl = r.uniform(-.8, .8, len(C))
-            fin = 1.20 + .15 * (r.random(len(C))[i] - .5) if tipo == 'losa' else 1.30 + .12 * (r.random(len(C))[i] - .5); ini_ = (aro0 + .10 * (r.random(len(C))[i] - .5)); val = (rho > ini_) & (rho < fin); alto = np.clip(lib[i] * .62 - ta[i] * sale + tl[i] * lado, .02, 1.0)
-            c = np.minimum(canto, np.minimum(np.abs(rho - ini_), np.abs(fin - rho))); junta = val & (canto < .013 * (.6 + bola)); H = np.where(q < 1, taza, 0); H = np.where(val, alto, H); H = np.where(junta, -.25, H); mat = np.where(val & ~junta, .55 + .40 * r.random(len(C))[i], np.where(rho < 1.0, 0.0, .75)); mat = np.where(junta, 0, mat)
-            g = np.where(val & (c < d), 1.0, fuerza); d = np.where(val, np.minimum(d, c), d); fuerza = g
-            # losas que han resbalado dentro del cuenco
-            for _ in range(7 if tipo == 'losa' else 22):
-                a = r.random() * 2 * math.pi; qq = r.uniform(.28, .78); w, h = (r.uniform(.07, .14), r.uniform(.05, .10)) if tipo == 'losa' else (r.uniform(.035, .085), r.uniform(.03, .06)); g_ = r.random() * math.pi; cx, cy = qq * math.cos(a), qq * math.sin(a); X = (x - cx) * math.cos(g_) + (y - cy) * math.sin(g_); Y = -(x - cx) * math.sin(g_) + (y - cy) * math.cos(g_)
-                s = np.maximum(np.maximum(np.abs(X) / w, np.abs(Y) / h), (np.abs(X) / w + np.abs(Y) / h) * .78); m_ = s < 1; base = H[int((cy / ANCHO + 1) / 2 * n), int((cx / ANCHO + 1) / 2 * n)]; tx, ty = r.uniform(-1.6, 1.6, 2)
-                H = np.where(m_, base + .20 + tx * X + ty * Y, H); mat = np.where(m_, .55 + .40 * r.random(), mat); b = np.abs(s - 1) * min(w, h); fuerza = np.where(b < d, 1.0, fuerza); d = np.minimum(d, b)
-    H = np.clip(H, -1, 1); q = np.stack([H * .5 + .5, np.clip(d / LEJOS, 0, 1), mat, np.clip(fuerza, 0, 1)], -1); e = suave(ANCHO * .93, ANCHO * .985, np.maximum(np.abs(x), np.abs(y)))[..., None]; return q * (1 - e) + np.array([.5, 1, .75, 0]) * e
+class Lamina:
+    """un crater: altura, distancia a la tinta, de que es (0 tierra, de 0.5 a 1 losa) y fuerza de la tinta"""
+    def __init__(s, n, sem, temblor=.20):
+        s.r = np.random.default_rng(sem); s.n = n; s.y, s.x = ((np.mgrid[0:n, 0:n] + .5) / n * 2 - 1) * ANCHO; r = lambda c, k, o=3: ruido(n, c, sem + k, o) - .5
+        s.wx = s.x + temblor * r(4, 1, 2) + .09 * r(9, 2); s.wy = s.y + temblor * r(4, 3, 2) + .09 * r(9, 4); s.rho = np.hypot(s.wx, s.wy); s.real = np.hypot(s.x, s.y)
+        s.H = np.zeros((n, n)); s.mat = np.full((n, n), .75); s.d = np.full((n, n), 9.0); s.f = np.zeros((n, n)); s.bola = ruido(n, 13, sem + 5, 4); s.grumo = ruido(n, 30, sem + 6, 3)
+
+    def raya(s, d, f, donde=None):
+        m = (d < s.d) if donde is None else (d < s.d) & donde; s.f = np.where(m, f, s.f); s.d = np.where(m, d, s.d)
+
+    def tapa(s, m, H, mat):
+        """lo que hay debajo deja de verse, con su tinta"""
+        s.H = np.where(m, H, s.H); s.mat = np.where(m, mat, s.mat); s.d = np.where(m, 9.0, s.d); s.f = np.where(m, 0.0, s.f)
+
+    def altura(s, x, y): return float(s.H[min(s.n - 1, max(0, int((y / ANCHO + 1) / 2 * s.n))), min(s.n - 1, max(0, int((x / ANCHO + 1) / 2 * s.n)))])
+
+    def grietas(s, cuantas, desde, largo, fuerza=1.0):
+        L = []
+        for i in range(cuantas): a = 2 * math.pi * (i + s.r.uniform(-.3, .3)) / cuantas; grieta(s.r, (desde * math.cos(a), desde * math.sin(a)), a, largo * [1.0, .55, .8][i % 3] * s.r.uniform(.9, 1.1), 0.0, 0, (0, 0), L)
+        d, t, f = distancias(L, s.x, s.y, .003); s.raya(d, np.clip((1 - np.clip(t, 0, 1)) ** .6 * (.4 + .6 * f), 0, 1) * fuerza)
+
+    def taza(s, prof, hasta=1.0):
+        q = np.clip(s.rho / prof, 0, 2); h = -np.clip(1 - q ** 2.6, 0, 1) ** .70; h = h * (1 - .14 * (s.bola - .5)) - .09 * (s.grumo - .5) * suave(1.0, .7, q) - .12 * np.exp(-((q - .55) / .09) ** 2) * (s.bola - .2)
+        s.tapa(q < 1, h, 0.0)
+
+    def corona(s, a, b, cuantas, junta, alto, inclina, quedan=1.0, apoya=False):
+        """losas partidas entre los radios a y b; alto e inclina: (de, a). Lo mas alto, el canto que da al agujero"""
+        r = s.r; i, canto, C = placas(r, s.wx, s.wy, a, b, cuantas); k = len(C); q = np.hypot(*C.T); u = C / q[:, None]; e0 = a + (b - a) * .55 * r.uniform(-.5, .5, k); e1 = b + (b - a) * .55 * r.uniform(-.5, .5, k); hay = r.random(k) < quedan
+        sale = (s.wx - C[i, 0]) * u[i, 0] + (s.wy - C[i, 1]) * u[i, 1]; lado = -(s.wx - C[i, 0]) * u[i, 1] + (s.wy - C[i, 1]) * u[i, 0]; base = np.array([s.altura(*c) for c in C]) if apoya else np.zeros(k)
+        c = np.minimum(canto - junta * (.35 + 1.3 * s.bola), np.minimum(s.rho - e0[i], e1[i] - s.rho)); m = (c > 0) & hay[i]
+        H = (base + r.uniform(*alto, k))[i] - r.uniform(*inclina, k)[i] * sale + (r.uniform(-.5, .5, k) * inclina[1])[i] * lado; H = np.clip(H, -1, 1) if apoya else np.clip(H, .015, 1)
+        zanja = (s.rho > e0[i]) & (s.rho < e1[i]) & ~m & (canto < junta * 3) & hay[i] & (not apoya); s.tapa(zanja, np.minimum(s.H, -.30), 0.0); s.tapa(m, H, (.55 + .40 * r.random(k))[i]); s.raya(np.abs(c), 1.0, (np.abs(c) < .05) & hay[i])
+
+    def piedras(s, cuantas, a, b, talla, losa=True):
+        r = s.r
+        for _ in range(cuantas):
+            g = r.random() * 2 * math.pi; q = math.sqrt(r.uniform(a * a, b * b)); cx, cy = q * math.cos(g), q * math.sin(g); w = r.uniform(*talla); h = w * r.uniform(.55, .95); g = r.random() * math.pi; X = (s.x - cx) * math.cos(g) + (s.y - cy) * math.sin(g); Y = -(s.x - cx) * math.sin(g) + (s.y - cy) * math.cos(g)
+            an = np.arctan2(Y / h, X / w); m_ = 5 + int(r.integers(3)); fa = r.random() * 6; e = np.hypot(X / w, Y / h) * np.cos(((an * m_ / (2 * math.pi) + fa) % 1 - .5) * 2 * math.pi / m_) / math.cos(math.pi / m_) * (1 + .10 * np.sin(2 * an + fa)); base = s.altura(cx, cy); tx, ty = r.uniform(-1.4, 1.4, 2)
+            s.tapa(e < 1, np.clip(base + .20 + .10 * r.random() + tx * X + ty * Y, -1, 1), .55 + .40 * r.random() if losa else 0.0); s.raya(np.abs(e - 1) * min(w, h), .9 if losa else .7, np.abs(e - 1) < 1.2)
+
+    def fin(s):
+        e = suave(ANCHO * .93, ANCHO * .985, np.maximum(np.abs(s.x), np.abs(s.y)))[..., None]; q = np.stack([np.clip(s.H, -1, 1) * .5 + .5, np.clip(s.d / LEJOS, 0, 1), s.mat, np.clip(s.f, 0, 1)], -1); return q * (1 - e) + np.array([.5, 1, .75, 0]) * e
+
+
+def rajada(n):      # las losas se hunden un poco y se rajan
+    s = Lamina(n, 3, .25); s.grietas(9, .55, 1.05); s.corona(.30, .92, 7, .010, (-.30, -.05), (-.5, .5), 1.0, True); s.corona(-.2, .34, 3, .012, (-.75, -.45), (-.4, .4), 1.0, True); s.piedras(5, .1, .8, (.05, .09)); return s.fin()
+
+
+def mediana(n):
+    s = Lamina(n, 8); s.grietas(9, .95, .80); s.taza(.93); s.corona(.60, .88, 9, .018, (.10, .22), (-.5, .9), .72, True); s.corona(.86, 1.26, 10, .014, (.22, .60), (1.2, 2.6)); s.piedras(9, .05, .60, (.05, .11)); s.piedras(5, 1.2, 1.5, (.03, .055)); return s.fin()
+
+
+def grande(n):
+    s = Lamina(n, 21, .24); s.grietas(13, 1.10, .62); s.taza(.93); s.corona(.60, .80, 15, .012, (.10, .22), (-.6, 1.0), .66, True); s.corona(1.02, 1.36, 15, .009, (.05, .24), (.4, 1.2), .86); s.corona(.80, 1.08, 14, .012, (.34, .80), (1.6, 3.2), .93); s.piedras(26, .03, .66, (.025, .07)); s.piedras(12, 1.05, 1.55, (.016, .036)); return s.fin()
+
+
+def tierra(n):      # sin losas: un caballon de tierra alrededor y terrones
+    s = Lamina(n, 5, .26); r = s.r; s.grietas(8, .98, .50, .8); alto = np.exp(-((s.rho - 1.04) / .12) ** 2) * (.42 + .70 * s.bola); borde = 1.18 + .34 * (s.bola - .5) + .10 * (s.grumo - .5); m = (s.rho < borde) & (s.rho > .86); s.tapa(m, np.maximum(alto, .02), 0.0); s.taza(.90); H = s.H
+    s.H = np.where(s.rho < .90, np.maximum(H, H + alto * suave(.82, .92, s.rho)), H); s.raya(np.abs(s.rho - borde), .75 * suave(.30, .6, ruido(n, 9, 14, 2)), np.abs(s.rho - borde) < .06); s.piedras(16, .05, .80, (.03, .075), False); s.piedras(20, 1.05, 1.60, (.018, .050), False); return s.fin()
 
 
 if __name__ == '__main__':
-    print('grietas', lamina_grietas()); a = [crater('rajada', sem=3), crater('losa', sem=8), crater('grande', sem=21), crater('tierra', sem=5)]
+    print('grietas', lamina_grietas()); a = [f(512) for f in (rajada, mediana, grande, tierra)]
     q = np.concatenate([np.concatenate(a[:2], 1), np.concatenate(a[2:], 1)], 0); Image.fromarray((q * 255 + .5).astype(np.uint8), 'RGBA').save(AQUI + 'heridas_crater.png', optimize=True)
     print({f: os.path.getsize(AQUI + f) // 1024 for f in ('heridas_grietas.png', 'heridas_crater.png')})

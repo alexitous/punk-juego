@@ -55,24 +55,28 @@ Crater busca_crater(vec2 p, vec3 ojo, float pixel, float piedra) {
 		vec2 paso = g * (ritmo / r);
 		float arriba = que.y;
 		float abajo = -que.x;
-		float h = arriba;
-		float antes = arriba;
-		float falta = 0.0;
-		float sobra = 0.0;
-		float fin = abajo;
-		for (int n = 0; n <= 12; n++) {
-			h = mix(arriba, abajo, float(n) / 12.0);
+		// a pasos iguales hasta quedar por debajo de lo dibujado, y despues partiendo por la mitad
+		float alto = arriba;
+		float bajo = abajo;
+		for (int n = 1; n <= 10; n++) {
+			float h = mix(arriba, abajo, float(n) / 10.0);
 			float m = lee_lamina(q0 - paso * h, cual, nivel).r * 2.0 - 1.0;
-			float suelo = m < 0.0 ? m * que.x : m * que.y;
-			sobra = suelo - h;
-			if (sobra >= 0.0) {
-				float f = falta / max(falta + sobra, 1e-5);
-				fin = mix(antes, h, n == 0 ? 1.0 : f);
+			if ((m < 0.0 ? m * que.x : m * que.y) >= h) {
+				bajo = h;
 				break;
 			}
-			falta = -sobra;
-			antes = h;
+			alto = h;
 		}
+		for (int n = 0; n < 5; n++) {
+			float h = 0.5 * (alto + bajo);
+			float m = lee_lamina(q0 - paso * h, cual, nivel).r * 2.0 - 1.0;
+			if ((m < 0.0 ? m * que.x : m * que.y) >= h) {
+				bajo = h;
+			} else {
+				alto = h;
+			}
+		}
+		float fin = bajo;
 		vec2 q = q0 - paso * fin;
 		vec4 l = lee_lamina(q, cual, nivel);
 		if (dot(q, q) > ABARCA * ABARCA) {
@@ -106,8 +110,9 @@ vec3 pinta_crater(vec3 c, Crater k, vec2 dx, vec2 dy, float pixel, float piedra)
 	float es_tierra = 1.0 - smoothstep(0.20, 0.40, k.que.z);
 	vec3 r = mix(c * mix(vec3(1.0), vec3(0.94, 0.92, 0.95), step(k.que.z, 0.74) + step(0.76, k.que.z)), t, es_tierra);
 	r *= mix(vec3(0.60, 0.56, 0.74), vec3(1.0), min(k.luz, 1.0)) * (1.0 + 0.10 * max(k.luz - 1.0, 0.0));
-	// polvo y tizne alrededor
-	r *= mix(vec3(0.86, 0.82, 0.86), vec3(1.0), max(smoothstep(0.95, 1.55, rho + 0.2 * (t.g - 0.75)), es_tierra));
+	// polvo alrededor, a manchas
+	float sucio = 1.0 - smoothstep(1.05, 1.60, rho + 0.9 * (t.g - 0.78));
+	r *= mix(vec3(1.0), vec3(0.90, 0.865, 0.88), sucio * (1.0 - es_tierra));
 	// tinta
 	float gordo = (0.010 + 0.0032 * k.radio) * k.que.w;
 	float raya = (1.0 - smoothstep(gordo - pixel * 0.5, gordo + pixel * 0.9, k.que.y)) * smoothstep(0.02, 0.10, k.que.w);
