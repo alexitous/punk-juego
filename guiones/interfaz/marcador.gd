@@ -3,6 +3,7 @@ extends Control
 ## Barras de vida y textos flotantes, dibujados sobre el mundo.
 
 var jugador: Luchador
+var minimapa: Minimapa    ## los avisos del borde le dejan sitio
 
 var fuera := 0        ## rivales que no caben en la pantalla y se avisan en el borde
 
@@ -160,7 +161,10 @@ func _avisa_fuera(cam: Camera3D, b: Bot, puestos: Array) -> void:
 	# en vertical, a la altura del horizonte; en horizontal, entre los botones de arriba y los de abajo
 	var y: float = (size.y * 0.26 if size.y > size.x else (108.0 if der else 146.0)) + 50.0 * puestos[int(der)]
 	puestos[int(der)] += 1
-	_chapa(b, ["ficha", ancho, der, que, roundi((ancho - 54.0) * clampf(b.vida / b.vida_maxima, 0.0, 1.0)), b.repertorio.id_fruta]).position = Vector2(size.x - ancho - 10.0 if der else 10.0, y)
+	var borde := size.x - 10.0
+	if der and minimapa and minimapa.visible and y < minimapa.caja().end.y:
+		borde = minimapa.caja().position.x - 10.0
+	_chapa(b, ["ficha", ancho, der, que, roundi((ancho - 54.0) * clampf(b.vida / b.vida_maxima, 0.0, 1.0)), b.repertorio.id_fruta]).position = Vector2(borde - ancho if der else 10.0, y)
 
 
 func _pinta_ficha(l: Node2D, b: Bot, c: Array) -> void:

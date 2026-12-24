@@ -187,6 +187,15 @@ func aplasta(c: Dictionary, cuanto: float) -> void:
 		_a_todos("pegado", _pegado)
 
 
+## En que barrio cae ese sitio, o "" si queda fuera de todos
+static func barrio(p: Vector3) -> String:
+	for b: String in VillaDatos.BARRIOS:
+		var d: Array = VillaDatos.BARRIOS[b]
+		if p.x >= d[1] and p.x < d[3] and p.z >= d[2] and p.z < d[4]:
+			return b
+	return ""
+
+
 func _a_todos(que: String, cuanto: Variant) -> void:
 	for m in _mats:
 		m.set_shader_parameter(que, cuanto)

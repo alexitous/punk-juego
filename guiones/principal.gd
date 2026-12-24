@@ -7,6 +7,7 @@ var entrada := EntradaTactil.new()
 var calidad := Calidad.new()
 var botonera := Botonera.new()
 var marcador := Marcador.new()
+var minimapa := Minimapa.new()   ## solo se ve con el pueblo puesto
 var seleccion := Seleccion.new()
 var choque := Choque.new()
 var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas y con ?entrena=1
@@ -42,17 +43,22 @@ func _ready() -> void:
 	add_child(calidad)
 	_mundo()
 	_suelo()
+	minimapa.visible = false
 	if not _entrena() and _pedido("plano") != "1":
 		pon_villa()
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	capa.add_child(marcador)
 	capa.add_child(entrada)
-	capa.add_child(botonera)   # la ultima: recibe los toques antes que el joystick y la camara
+	capa.add_child(botonera)   # detras del joystick y de la camara: recibe los toques antes que ellos
+	capa.add_child(minimapa)   # y el mapa antes que nadie, porque abierto tapa lo demas
 	_textos(capa)
 	jugador.entrada = entrada
 	jugador.marcador = marcador
 	marcador.jugador = jugador
+	marcador.minimapa = minimapa
+	minimapa.jugador = jugador
+	minimapa.camara = camara
 	botonera.quien = jugador
 	jugador.camara = camara
 	camara.objetivo = jugador
@@ -278,12 +284,13 @@ func _suelo() -> void:
 	add_child(cuerpo)
 
 
-## Cambia el plano vacio por la villa
+## Cambia el plano vacio por el pueblo
 func pon_villa() -> void:
 	escenario = Escenario.new()
 	add_child(escenario)
 	ambiente.sky.sky_material = Escenario.cielo()
 	_plano.visible = false
+	minimapa.visible = true
 
 
 func _textos(capa: CanvasLayer) -> void:

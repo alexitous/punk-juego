@@ -1,0 +1,224 @@
+class_name Minimapa
+extends Control
+## El pueblo visto desde arriba, en la esquina de arriba a la derecha: gira con la camara, el jugador es la flecha del centro y los rivales, puntos rojos; los que
+## quedan lejos, en el borde. Al tocarlo se abre el mapa entero, con el norte arriba y los nombres de los barrios, y con otro toque se cierra.
+## Nada se repinta al andar: el fondo es un sombreador, y la flecha y los puntos solo se mueven. El dibujo sale de /root/punk-escenario/mapa.py.
+
+const RADIO := 86.0           ## en horizontal
+const RADIO_ALTO := 78.0      ## en vertical, que hay menos sitio a lo ancho
+const MARGEN := 24.0
+const ALCANCE := 34.0         ## metros del centro al borde
+const LLENO := 0.90           ## parte del radio que es mapa; el resto, marco
+const PUNTO := 6.5
+const TINTA := Color(0.06, 0.05, 0.06)
+const CREMA := Color(0.96, 0.95, 0.91)
+const RIVAL := Color(0.90, 0.24, 0.20)
+const AMIGO := Color(0.30, 0.62, 0.95)
+const NADIE := -1
+
+var jugador: Jugador
+var camara: CamaraTercera
+var abierto := false          ## se ve el mapa entero
+
+var _mat := ShaderMaterial.new()
+var _redondo := ColorRect.new()
+var _hoja := Node2D.new()     ## el mapa entero, con su marco y los nombres
+var _norte := Node2D.new()
+var _rotulo := Node2D.new()   ## el barrio en el que se esta
+var _flecha := Node2D.new()
+var _puntos: Array[Node2D] = []
+var _barrio := ""
+var _talla := Vector2.ZERO
+var _dedo := NADIE
+var _letra: Font
+var _mapa: Texture2D
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_letra = get_theme_default_font()
+	_mapa = load("res://escenario/mapa.png")
+	_mat.shader = load("res://sombreadores/minimapa.gdshader")
+	_mat.set_shader_parameter("mapa", _mapa)
+	_redondo.material = _mat
+	_redondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_redondo)
+	_hoja.draw.connect(_pinta_hoja)
+	_hoja.visible = false
+	add_child(_hoja)
+	_norte.draw.connect(_pinta_norte)
+	add_child(_norte)
+	_rotulo.draw.connect(_pinta_rotulo)
+	add_child(_rotulo)
+	_flecha.draw.connect(_pinta_flecha)
+	add_child(_flecha)
+
+
+func radio() -> float:
+	return RADIO if size.x > size.y else RADIO_ALTO
+
+
+func centro() -> Vector2:
+	return Vector2(size.x - MARGEN - radio(), MARGEN + radio())
+
+
+## Lo que ocupa en la esquina, con el nombre del barrio
+func caja() -> Rect2:
+	var r := radio()
+	return Rect2(centro() - Vector2.ONE * r, Vector2(2.0 * r, 2.0 * r + 30.0))
+
+
+## Lo que ocupa el mapa entero cuando se abre
+func caja_abierta() -> Rect2:
+	var proporcion: float = VillaDatos.SUELO[2] / VillaDatos.SUELO[3]
+	var alto := minf(size.y - 60.0, (size.x - 60.0) / proporcion)
+	var talla := Vector2(alto * proporcion, alto)
+	return Rect2((size - talla) * 0.5, talla)
+
+
+func _input(e: InputEvent) -> void:
+	var t := e as InputEventScreenTouch
+	if t:
+		var p: Vector2 = make_input_local(e).position
+		if t.pressed and not t.canceled:
+			if _dedo == NADIE and visible and (caja_abierta().has_point(p) if abierto else p.distance_to(centro()) < radio() + 6.0):
+				_dedo = t.index
+				get_viewport().set_input_as_handled()
+				abre(not abierto)
+		elif t.index == _dedo:
+			_dedo = NADIE
+			get_viewport().set_input_as_handled()
+	elif e is InputEventScreenDrag and e.index == _dedo:
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	var k := e as InputEventKey
+	if visible and k.pressed and not k.echo and k.physical_keycode == KEY_M:
+		abre(not abierto)
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_FOCUS_OUT or que == NOTIFICATION_APPLICATION_PAUSED:
+		_dedo = NADIE
+
+
+func abre(si: bool) -> void:
+	abierto = si
+	_hoja.visible = si
+	_redondo.visible = not si
+	_norte.visible = not si
+	_rotulo.visible = not si
+
+
+## Donde cae en la pantalla ese sitio del mundo, en el mapa que se este viendo
+func sitio(p: Vector3) -> Vector2:
+	if abierto:
+		var q := caja_abierta()
+		return q.position + Vector2((p.x - VillaDatos.SUELO[0]) / VillaDatos.SUELO[2], (p.z - VillaDatos.SUELO[1]) / VillaDatos.SUELO[3]) * q.size
+	var d := p - jugador.global_position
+	return centro() + Vector2(d.x, d.z).rotated(camara.guinada) * radio() * LLENO / ALCANCE
+
+
+func _process(_dt: float) -> void:
+	if jugador == null or not visible:
+		return
+	if _talla != size:
+		_talla = size
+		_redondo.position = centro() - Vector2.ONE * radio()
+		_redondo.size = Vector2.ONE * radio() * 2.0
+		_rotulo.position = centro() + Vector2(0.0, radio() + 22.0)
+		_hoja.queue_redraw()
+	var p := jugador.global_position
+	var b := Escenario.barrio(p)
+	if b != _barrio and b != "":
+		_barrio = b
+		_rotulo.queue_redraw()
+	if not abierto:
+		var medida := Vector2(VillaDatos.SUELO[2], VillaDatos.SUELO[3])
+		_mat.set_shader_parameter("centro", (Vector2(p.x, p.z) - Vector2(VillaDatos.SUELO[0], VillaDatos.SUELO[1])) / medida)
+		_mat.set_shader_parameter("medio", Vector2.ONE * ALCANCE / LLENO / medida)
+		_mat.set_shader_parameter("giro", Vector2.from_angle(-camara.guinada))
+		_norte.position = centro() + Vector2(0.0, -1.0).rotated(camara.guinada) * radio() * 0.95
+	_flecha.position = sitio(p)
+	_flecha.rotation = (0.0 if abierto else camara.guinada) + PI - jugador.rotation.y
+	_pon_puntos()
+
+
+func _pon_puntos() -> void:
+	var n := 0
+	var tope := radio() * (LLENO - 0.04)
+	for q in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := q as Luchador
+		if e == jugador or not e.en_pie() or (e.oculto and e.bando != jugador.bando):
+			continue
+		if n == _puntos.size():
+			var nuevo := Node2D.new()
+			nuevo.draw.connect(_pinta_punto.bind(nuevo))
+			add_child(nuevo)
+			move_child(_flecha, -1)
+			_puntos.append(nuevo)
+		var punto := _puntos[n]
+		n += 1
+		var amigo := e.bando == jugador.bando
+		if punto.get_meta(&"amigo", false) != amigo:
+			punto.set_meta(&"amigo", amigo)
+			punto.queue_redraw()
+		var s := sitio(e.global_position)
+		var lejos := not abierto and s.distance_to(centro()) > tope
+		punto.position = centro() + (s - centro()).limit_length(tope) if lejos else s
+		punto.scale = Vector2.ONE * (0.72 if lejos else 1.0)
+		punto.visible = true
+	for i in range(n, _puntos.size()):
+		_puntos[i].visible = false
+
+
+func _pinta_punto(l: Node2D) -> void:
+	l.draw_circle(Vector2.ZERO, PUNTO + 2.5, TINTA)
+	l.draw_circle(Vector2.ZERO, PUNTO, AMIGO if l.get_meta(&"amigo", false) else RIVAL)
+
+
+func _pinta_flecha() -> void:
+	var f := PackedVector2Array([Vector2(0.0, -13.0), Vector2(9.5, 10.0), Vector2(0.0, 5.0), Vector2(-9.5, 10.0)])
+	_flecha.draw_colored_polygon(f, Color(0.76, 0.84, 0.36))
+	f.append(f[0])
+	_flecha.draw_polyline(f, TINTA, 3.5, true)
+
+
+func _pinta_norte() -> void:
+	_norte.draw_circle(Vector2.ZERO, 11.0, TINTA)
+	_norte.draw_string(_letra, Vector2(-_ancho("N", 16) * 0.5, 5.8), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREMA)
+
+
+func _pinta_rotulo() -> void:
+	_escribe(_rotulo, Vector2.ZERO, _nombre(_barrio), 20, 7)
+
+
+func _pinta_hoja() -> void:
+	var q := caja_abierta()
+	_hoja.draw_rect(q.grow(9.0), TINTA)
+	_hoja.draw_rect(q.grow(6.0), CREMA)
+	_hoja.draw_texture_rect(_mapa, q, false)
+	_hoja.draw_rect(q, TINTA, false, 2.0)
+	for b: String in VillaDatos.BARRIOS:
+		var d: Array = VillaDatos.BARRIOS[b]
+		_escribe(_hoja, sitio_en(q, Vector2(d[1] + d[3], d[2] + d[4]) * 0.5) + Vector2(0.0, 8.0), _nombre(b), 24, 9)
+
+
+func sitio_en(q: Rect2, p: Vector2) -> Vector2:
+	return q.position + (p - Vector2(VillaDatos.SUELO[0], VillaDatos.SUELO[1])) / Vector2(VillaDatos.SUELO[2], VillaDatos.SUELO[3]) * q.size
+
+
+func _nombre(b: String) -> String:
+	return VillaDatos.BARRIOS[b][0] if VillaDatos.BARRIOS.has(b) else ""
+
+
+func _ancho(que: String, talla: int) -> float:
+	return _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
+
+
+func _escribe(l: CanvasItem, p: Vector2, que: String, talla: int, borde: int) -> void:
+	p.x -= _ancho(que, talla) * 0.5
+	l.draw_string_outline(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, Color(1.0, 1.0, 0.96))
+	l.draw_string(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, TINTA)
