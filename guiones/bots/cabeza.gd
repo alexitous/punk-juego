@@ -250,7 +250,7 @@ func _esquiva(dt: float) -> void:
 	hacia = hacia.normalized()
 	var pies := quien.global_position + Vector3.UP * 0.5
 	var c := villa.corta(pies, pies + hacia * 0.9, quien.radio + 0.06)
-	if not c.is_empty():   # resbala por la pared; si le viene de frente, prueba por el otro lado
+	if not c.is_empty() and _estorba(villa):   # resbala por la pared; si le viene de frente, prueba por el otro lado
 		var n: Vector3 = c["normal"]
 		var de_lado := Vector3(-n.z, 0.0, n.x)
 		var s := hacia.dot(de_lado)
@@ -279,6 +279,11 @@ func _esquiva(dt: float) -> void:
 		_suelta_t = 0.6 if mejor >= 0.0 else 0.0
 	hacia = hacia.rotated(Vector3.UP, -_angulo())
 	_pon(Vector2(hacia.x, hacia.z) * fuerza)
+
+
+## Con eso con lo que acaba de topar `Escenario.corta` no hay quien pase
+func _estorba(_villa: Escenario) -> bool:
+	return true
 
 
 func _vuelve_a_la_zona() -> void:

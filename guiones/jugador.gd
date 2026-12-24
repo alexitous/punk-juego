@@ -293,7 +293,8 @@ func _physics_process(dt: float) -> void:
 	if piloto != null:
 		piloto.acaba_paso()
 	if _polvo != null:      # corre mas que cualquiera: que se note
-		camara.lanzado = clampf((rapidez / CORRE - 1.05) / 1.2, 0.0, 1.0)
+		camara.lanzado = clampf(log(maxf(rapidez / CORRE, 1.0)) / log(10.0), 0.0, 1.0)      # el doble ya se nota; diez veces, tres veces mas que el doble
+		camara.suelta = piloto != null and piloto.puesto
 		_polvo.levanta(rapidez > CORRE * Polvareda.DESDE and is_on_floor() and _modelo.visible)
 	if arsenal != null and not self is Marine:
 		arsenal.con_la_postura(dt)

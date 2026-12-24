@@ -16,6 +16,10 @@ const DESPACIO := 2.8                  ## a los que llega a una pared
 const SE_ABRE := 0.45                  ## metros que puede abrirse al doblar una esquina
 const RAYO := 4.0                      ## con tantas veces mas de velocidad ya pelea a carreras: se planta delante, pega y a por el siguiente
 const PEGADO := 1.15                   ## metros a los que se planta delante de su presa
+const A_SU_LADO := 2.5                 ## tan cerca, su presa se ve mire hacia donde mire la camara
+const SEGUIDOS := 14.0                 ## metros hasta los que la camara no se vuelve hacia cada rival cuando va de uno a otro en un parpadeo...
+const SUELTA := 1.2                    ## ...mientras no quede mas de estos radianes a un lado
+const CUERPO_A_CUERPO := 1.6           ## y lo que le gustan de mas entonces los ataques de cerca
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
 const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
 const ESPERA := 0.9                    ## segundos que espera como mucho a que la camara llegue a verla
@@ -36,6 +40,7 @@ var _suya_t := 0.0
 var _suya_sale := false                ## ya esta en marcha
 var _suya_dedo := false                ## y sigue pulsandola
 var _espera := 0.0
+var _recien: Luchador                  ## al que acaba de pegar
 var mps := 0.0                         ## metros por segundo a los que quiere ir
 var _via := PackedVector2Array()       ## camino hasta su presa, de medio en medio metro
 var _en_via := 0                       ## hasta donde lo tiene ya repartido en esquinas
@@ -216,9 +221,11 @@ func _a_punto(lejos: float) -> bool:
 		return false
 	if _plan["hace"] != "ataca":
 		return true
+	if lejos > lerpf(_plan["hasta"], _parada(_plan) + 0.7, _rayo()):      # con esas piernas, antes se planta delante
+		return false
 	var falta := absf(wrapf(_puesta - _de_verdad, -PI, PI))
 	var fina := _de_frente(_idea, _plan)
-	if falta <= (FINO * 1.6 if fina else _holgura(lejos, 0.9)):
+	if falta <= (FINO * 1.6 if fina else (PI if lejos < A_SU_LADO else _holgura(lejos, 0.9))):
 		_espera = 0.0
 		return true
 	_espera += quien.get_physics_process_delta_time()
@@ -231,11 +238,21 @@ func _a_punto(lejos: float) -> bool:
 	return true
 
 
-## Malherido se cubre, se cura o se quita de en medio antes que un rival
+## Malherido se cubre, se cura o se quita de en medio antes que un rival. Y a quien corre mucho no le cuesta nada acercarse: le gusta mas pegar de cerca
 func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
 	var peso := super(t, p, lejos)
+	if peso <= 0.0:
+		return 0.0
 	if quien.vida < quien.vida_maxima * MALHERIDO and p["hace"] != "ataca":
 		peso *= 3.0
+	elif p["hace"] == "defiende" and quien.vida > quien.vida_maxima * HERIDO:      # entero, le renta mas pegar que cubrirse
+		peso *= 0.35
+	if _rayo() > 0.0 and _de_frente(t, p) and absf(wrapf(_puesta - _de_verdad, -PI, PI)) > 0.5:      # habria que esperar a la camara
+		peso *= 1.0 - 0.7 * _rayo()
+	var anda := maxf(0.0, maxf(p["desde"] - lejos, lejos - p["hasta"]))
+	peso *= (1.0 + 0.35 * anda) / (1.0 + 0.35 * anda / quien.velocidad)
+	if p["hace"] == "ataca" and p["hasta"] <= 3.0:
+		peso *= 1.0 + CUERPO_A_CUERPO * _rayo()
 	return peso
 
 
@@ -254,11 +271,35 @@ func _elige_presa() -> void:
 			_via.clear()
 			presa = _suyo
 		return
-	var antes := presa
-	super()
-	if presa != antes:
+	_elige_en = randf_range(CAMBIA.x, CAMBIA.y)
+	var de_frente := Vector3(-sin(_de_verdad), 0.0, -cos(_de_verdad))
+	var mejor: Luchador = null
+	var nota := INF
+	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if e == quien or not _vale(e):
+			continue
+		var d := e.global_position - quien.global_position
+		d.y = 0.0
+		# el que tenga mas a mano para sus piernas, mejor si esta herido, si ya se ve en la pantalla y si no hay una pared en medio
+		var v := d.length() / (0.5 + 0.5 * quien.velocidad) - 5.0 * (1.0 - e.vida / e.vida_maxima) + randf() * 1.5 - 1.2 * d.normalized().dot(de_frente)
+		if Escenario.actual and Escenario.actual.tapa(quien.pecho(), e.pecho()):
+			v += 5.0
+		if e.preso:      # ya tiene bastante
+			v += 6.0
+		if e == presa:
+			v += -2.0 if _recien == null else 0.0
+		if e == _recien:
+			v += 3.0 * _rayo()
+		if v < nota:
+			nota = v
+			mejor = e
+	_recien = null
+	if mejor != presa:
+		_idea = null
 		_hitos.clear()
 		_via.clear()
+	presa = mejor
 
 
 # ---------------------------------------------------------------- los mandos
@@ -295,7 +336,24 @@ func _empunna(t: Tecnica) -> void:
 func _empieza(lejos: float) -> void:
 	if _idea.id in GIRAN:      # empiezan a contar desde donde esta la camara: la de verdad
 		_mira(_de_verdad)
+	var r := _rayo()
+	if r > 0.0:      # llega y se clava; y no se entretiene: un par de golpes y a por otro
+		quien.rapidez = minf(quien.rapidez, VUELTAS)
+		_plan["toques"] = roundi(lerpf(_plan["toques"], minf(_plan["toques"], 2.0), r))
+		_plan["ritmo"] = float(_plan["ritmo"]) / quien.presteza()
+		if _plan["hace"] == "defiende":
+			_plan["dura"] = (_plan["dura"] as Vector2) * lerpf(1.0, 0.5, r)
 	super(lejos)
+
+
+## Con piernas de sobra casi no descansa, y despues de cada una mira si hay otro al que ir
+func _acaba() -> void:
+	super()
+	var r := _rayo()
+	_pausa /= 1.0 + 2.0 * r
+	if r > 0.0 and _suyo == null:
+		_recien = presa
+		_elige_en = 0.0
 
 
 # ---------------------------------------------------------------- la camara
@@ -322,6 +380,8 @@ func _encuadra() -> void:
 	var falta := wrapf(g - _de_verdad, -PI, PI)
 	var fina: bool = _a_la_vista and (_usa != null and _de_frente(_usa, _plan) or _usa == null and _idea != null and _de_frente(_idea, _plan) and lejos < _plan["hasta"] * 1.4)
 	var deja := FINO if fina else _holgura(lejos, 0.45)
+	if not fina and _a_la_vista and lejos < SEGUIDOS:      # yendo de uno a otro en un parpadeo, girar hacia cada uno marearia
+		deja = maxf(deja, SUELTA * _rayo())
 	cam.busca = NAN if absf(falta) <= deja else g - signf(falta) * deja * 0.7
 
 
@@ -342,7 +402,7 @@ func lleva_los_pies() -> bool:
 
 ## Lo que frena en un segundo, contando con un margen
 func _freno() -> float:
-	return Jugador.FRENA * quien.velocidad * FRENADA
+	return Jugador.FRENA * quien.velocidad * lerpf(FRENADA, 0.92, _rayo())
 
 
 ## A cuanto puede ir y aun pararse en esos metros. Descuenta lo que anda en medio paso de fisica: a 66 m/s, mas de medio metro
@@ -398,6 +458,46 @@ func _pisa(lejos: float) -> void:
 			_ve(Vector2.ZERO, 0.0)
 
 
+## A esa velocidad se lleva por delante ese choque del pueblo: un puesto, una valla, un tonel. Dice lo mismo que Destrozos.cede, que hoy falla: pide `all` a un
+## PackedInt32Array, que no lo tiene
+func _cede(cual: int, v: float) -> bool:
+	var d := Destrozos.actual
+	if d == null or v <= Destrozos.ARROLLA or not d._duenos.has(cual):
+		return false
+	for o: int in d._duenos[cual]:
+		if d._estado[o] == Destrozos.ENTERO and (d._d[o * d._n + Destrozos.AGUANTE] > v * Destrozos.EMBISTE or d.nombre(o) in Destrozos.ANIMALES):
+			return false
+	return true
+
+
+## Se llega en linea recta: no hay nada en medio, o lo que hay se lo lleva por delante
+func _recto(villa: Escenario, a: Vector3, b: Vector3) -> bool:
+	var c := villa.corta(a, b, Escenario.HOLGURA)
+	if c.is_empty():
+		return true
+	if Jugador.CORRE * quien.velocidad < Destrozos.ARROLLA * 1.2:
+		return false
+	var largo := a.distance_to(b)
+	var hacia := (b - a) / maxf(largo, 0.001)
+	var va := 0.0
+	for i in 8:
+		va = maxf(va, ((c["punto"] as Vector3) - a).dot(hacia))
+		var llega := minf(sqrt(quien.rapidez * quien.rapidez + 2.0 * Jugador.ACELERA * quien.velocidad * va), sqrt(2.0 * _freno() * maxf(largo - va - PEGADO, 0.0)))
+		if not _cede(villa.cual, llega):
+			return false
+		va += 0.6
+		if va >= largo:
+			return true
+		c = villa.corta(a + hacia * va, b, Escenario.HOLGURA)
+		if c.is_empty():
+			return true
+	return false
+
+
+func _estorba(villa: Escenario) -> bool:
+	return not _cede(villa.cual, quien.rapidez)
+
+
 ## Lo mismo que un rival, pero mirando en cada paso que ande mas de un palmo y con el camino guardado: buscarlo de punta a punta del pueblo cuesta
 func _vigila(dt: float) -> void:
 	var villa := Escenario.actual
@@ -419,7 +519,7 @@ func _vigila(dt: float) -> void:
 ## Las esquinas que le faltan, en `_hitos`: la primera es hacia donde andar y la ultima, su presa. Solo vuelve a buscar el camino si el que tiene ya no lleva a ella
 func _sigue_el_camino(villa: Escenario, aqui: Vector3, hasta: Vector3) -> void:
 	var alto := Vector3.UP * 0.5
-	if not villa.tapa(aqui + alto, hasta + alto, Escenario.HOLGURA):
+	if _recto(villa, aqui + alto, hasta + alto):
 		_via.clear()
 		_hitos.assign([hasta])
 		return
@@ -445,7 +545,7 @@ func _sigue_el_camino(villa: Escenario, aqui: Vector3, hasta: Vector3) -> void:
 	# las que ya ha pasado, o a las que ya no hace falta llegar porque se ve la siguiente
 	var cerca := maxf(0.3, quien.rapidez / 60.0)
 	for i in 3:
-		if _hitos.size() > 1 and (not villa.tapa(aqui + alto, _hitos[1] + alto, Escenario.HOLGURA) or Vector2(_hitos[0].x - aqui.x, _hitos[0].z - aqui.z).length() < cerca):
+		if _hitos.size() > 1 and (_recto(villa, aqui + alto, _hitos[1] + alto) or Vector2(_hitos[0].x - aqui.x, _hitos[0].z - aqui.z).length() < cerca):
 			_hitos.remove_at(0)
 		else:
 			break
@@ -526,6 +626,6 @@ func _esquiva(dt: float) -> void:
 	if va.length() > 4.0:
 		var pies := aqui + Vector3.UP * 0.5
 		var c := villa.corta(pies, pies + va.normalized() * (va.length_squared() / (2.0 * _freno()) + va.length() / 30.0 + 0.4), quien.radio + 0.02)
-		if not c.is_empty():
+		if not c.is_empty() and _estorba(villa):
 			tope = minf(tope, maxf(DESPACIO, _que_pueda_parar(((c["punto"] as Vector3) - pies).length() - quien.radio - 0.1)))
 	mps = minf(mps, tope)

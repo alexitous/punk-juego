@@ -20,6 +20,7 @@ class Persona:
 		return _suya == null and _pausa <= 0.0 and _idea != null and lejos >= _plan["desde"] and lejos <= _plan["hasta"] and _a_la_vista and quien.repertorio.en_marcha() == null
 
 
+const CURTIDO := 100.0                  ## en vez de una velocidad: alguien de nivel 100 de verdad, contra los marines que le tocan
 const A_TIRO := 14.5                    ## metros a los que se da por llegado: aun no alcanza ninguna de sus habilidades
 const TODO := ["basico", "medidas", "sueltos", "cada_fruta", "armas", "pueblo", "carreras"]
 
@@ -56,6 +57,13 @@ func _corre() -> void:
 
 func _quita_todos() -> void:
 	for q: Bot in juego.bots:
+		q.pelea = false
+		q._suelta_boton()
+	for k in 420:      # en el juego no se borra a nadie: lo que tengan en el aire los busca
+		if get_tree().get_nodes_in_group(Barrera.GRUPO).all(func(x: Node) -> bool: return x is Muralla) and juego.bots.all(func(q: Bot) -> bool: return q.repertorio.en_marcha() == null):
+			break
+		await _espera(1)
+	for q: Bot in juego.bots:
 		q.queue_free()
 	juego.bots.clear()
 	await _espera(3)
@@ -74,23 +82,32 @@ func _en_su_sitio() -> void:
 		t.recarga = 0.0
 
 
-## Con ese factor de velocidad y las armas de los talentos, o sin nada
+## Con ese factor de velocidad y nada mas: sin nivel, los marines siguen siendo los rasos de siempre y se compara solo lo que da correr
 func _con(velocidad: float, armas := false) -> void:
-	if velocidad <= 1.0 and not armas:
-		j.pon_talentos(null)
-		return
-	j.pon_talentos(_rapido(velocidad, ["sable", "fusil"] if armas else []))
+	_rapido(j, velocidad, armas)
 
 
-## Unos talentos que solo dan esa velocidad: ni mas vida ni mas fuerza
-func _rapido(velocidad: float, plan := []) -> Talentos:
+func _rapido(u: Jugador, velocidad: float, armas := false) -> void:
+	u.pon_talentos(null)
+	if armas:
+		var t := Talentos.new()
+		t.nivel = 7
+		t.sigue_plan(["sable", "fusil"], 6)
+		u.pon_talentos(t)
+	u.velocidad = velocidad
+	u._presteza = 1.0 + Estadisticas.PRESTEZA * (velocidad - 1.0) / float(Estadisticas.DA[&"velocidad"])
+	u._prepara_carrera()
+
+
+## Alguien de nivel 100 de verdad, que ha corrido mucho: talentos de todas las ramas, y los marines que le tocan
+func _curtido(u: Jugador) -> void:
 	var t := Talentos.new()
 	t.nivel = 100
-	for cual: StringName in [&"vida", &"fuerza"]:
-		t.cuerpo.puntos[cual] = 0.0
-	t.cuerpo.puntos[&"velocidad"] = (velocidad - 1.0) / float(Estadisticas.DA[&"velocidad"])
-	t.sigue_plan(plan, 6)
-	return t
+	t.cuerpo.reparte(100, {&"velocidad": 1.0})
+	for r: Script in [RamaFruta, RamaTemple, RamaEspadas]:
+		t.sigue_plan(r.TALENTOS.keys(), 33)
+	u.pon_talentos(t)
+	u.vida = u.vida_maxima
 
 
 # ---------------------------------------------------------------- lo que promete el boton
@@ -414,6 +431,13 @@ func _hondo(p: Vector3) -> float:
 	return Escenario.actual._despejado(p, 0.6)
 
 
+func _pon_a(u: Jugador, velocidad: float) -> void:
+	if velocidad == CURTIDO:
+		_curtido(u)
+	else:
+		_rapido(u, velocidad)
+
+
 ## Dos minutos contra tres marines con esa velocidad. `quien`: el jugador con el boton pulsado, o un rival llevado por la cabeza de siempre
 func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 	seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
@@ -421,7 +445,7 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 	_en_su_sitio()
 	if con_boton:
 		await _come("panal")
-		_con(velocidad)
+		_pon_a(u, velocidad)
 	else:
 		u = juego._bot("panal", Vector3.ZERO)
 		u.bando = j.bando
@@ -430,8 +454,7 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 		u.aguante = j.aguante
 		j.global_position = Vector3(0, 0, 400)
 		j.oculto = true
-		if velocidad > 1.0:
-			u.pon_talentos(_rapido(velocidad))
+		_pon_a(u, velocidad)
 	var ellos: Array[Marine] = []
 	for i in 3:
 		var m: Marine = juego._marine("", Vector3(3.0 * (i - 1), 0.0, -8.0))
@@ -440,11 +463,16 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 	await _espera(3)
 	if con_boton:
 		_toca(3, a.centro(), true)
-	var r := {"giro": 0.0, "atasco": 0.0, "donde": "", "dentro": 0, "corre": 0.0, "recorre": 0.0, "vida": INF, "encima": 0}
+	var r := {"giro": 0.0, "atasco": 0.0, "donde": "", "dentro": 0, "a_fondo": 0.0, "recorre": 0.0, "vida": INF}
 	var antes := cam.guinada
 	var sitio := u.global_position
 	var quieto := 0.0
 	var ultimo := u.global_position
+	var reparte := {}
+	var ultima: Luchador = null
+	var va_por: Tecnica = null
+	var lanzado := false
+	var golpes := []
 	for k in segundos * 60:
 		await get_tree().physics_frame
 		if con_boton:
@@ -453,7 +481,7 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 		var p := u.global_position
 		r["recorre"] += p.distance_to(ultimo)
 		ultimo = p
-		r["corre"] = maxf(r["corre"], u.rapidez)
+		r["a_fondo"] = maxf(r["a_fondo"], u.rapidez)
 		r["vida"] = minf(r["vida"], u.vida)
 		if not u.en_pie() and u is Bot:
 			u.vida = u.vida_maxima
@@ -462,6 +490,21 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 			r["caidas"] = r.get("caidas", 0) + 1
 		r["dentro"] += int(_hondo(p) < 0.1 and not u.preso)
 		var marcha := u.repertorio.en_marcha()
+		var hace := "pega" if marcha != null else ("corre" if u.rapidez > 3.5 else "duda")
+		reparte[hace] = reparte.get(hace, 0) + 1
+		if con_boton and j.piloto.presa != null:
+			if j.piloto.presa != ultima:
+				ultima = j.piloto.presa
+				r["cambia"] = r.get("cambia", 0) + 1
+			if marcha != null and marcha.id == "golpe" and va_por != marcha:
+				golpes.append(p.distance_to(ultima.global_position))
+			va_por = marcha
+		if u.rapidez > maxf(5.0, Jugador.CORRE * velocidad * 0.3) and velocidad < 50.0:
+			if not lanzado:
+				r["carreras"] = r.get("carreras", 0) + 1
+			lanzado = true
+		elif u.rapidez < 3.5:
+			lanzado = false
 		var quiere := u.entrada.vector.length() > 0.5 and u.puede_actuar() and u.freno() > 0.5 and (marcha == null or marcha.paso() > 0.5)
 		if not quiere or p.distance_to(sitio) > 0.5:
 			sitio = p
@@ -476,6 +519,10 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 	for m in ellos:
 		bajas += m.muertes
 	r["bajas"] = bajas * 60.0 / segundos
+	for que: String in reparte:
+		r[que] = "%d %%" % (100.0 * reparte[que] / (segundos * 60.0))
+	if golpes:
+		r["golpea_a"] = snappedf(golpes.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / golpes.size(), 0.01)
 	r["usadas"] = (u as Bot).usadas if u is Bot else j.piloto.usadas.duplicate()
 	j.piloto.usadas = {}
 	j.oculto = false
@@ -499,7 +546,7 @@ func _pueblo() -> void:
 		var h: Dictionary = await _caso(v, true, segundos)
 		print("-- persona x%.1f: %s" % [v, h])
 		j.piloto = Piloto.new(j)
-		_comprueba("velocidad %.1f, %d s: tumba %.1f por minuto (la cabeza de siempre, %.1f; quien juegue bien, %.1f); corre hasta %.1f m/s y anda %.0f m" % [v, segundos, r["bajas"], q["bajas"], h["bajas"], r["corre"], r["recorre"]], r["bajas"] > q["bajas"] * 0.9)
+		_comprueba("velocidad %.1f, %d s: tumba %.1f por minuto (la cabeza de siempre, %.1f; quien juegue bien, %.1f); corre hasta %.1f m/s y anda %.0f m" % [v, segundos, r["bajas"], q["bajas"], h["bajas"], r["a_fondo"], r["recorre"]], r["bajas"] > q["bajas"] * 0.9)
 		_comprueba("   nunca mas de 3 s atascado (el peor, %.1f s en %s)" % [r["atasco"], r["donde"]], r["atasco"] <= 3.0)
 		_comprueba("   el cuerpo nunca dentro de una pared (%d)" % r["dentro"], r["dentro"] == 0)
 		_comprueba("   la camara, sin saltos: %.2f grados por cuadro como mucho" % rad_to_deg(r["giro"]), rad_to_deg(r["giro"]) < 4.0)

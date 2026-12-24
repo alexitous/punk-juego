@@ -18,8 +18,10 @@ const CERCANO := 0.08          ## desde donde se dibuja cuando no estorba nada
 const SALIENTE := 0.10         ## metros que se quitan ademas de la pared: marcos, faroles y canalones
 const ESPALDA := 0.60          ## y lo que se deja siempre por detras del centro del jugador
 const ROZA := 0.14             ## holgura de los cuerpos: quien tenga la lente encima no se dibuja
-const LANZADO_ABRE := 11.0     ## grados que se abre yendo a todo lo que se puede correr...
-const LANZADO_ALEJA := 0.55    ## ...y metros que se queda atras
+const LANZADO_ABRE := 15.0     ## grados que se abre yendo a todo lo que se puede correr...
+const LANZADO_ALEJA := 2.4     ## ...y metros que se queda atras
+const SE_QUEDA := 8.0          ## con el boton Auto y a esa velocidad, lo que tira de ella quien corre (14 siempre): llega un poco despues que el
+const CORREA := 5.0            ## y metros que se le puede escapar
 # Girar sola, con el boton Auto puesto: arranca y frena con suavidad, y nunca de golpe aunque el rival este a la espalda
 const GIRA := 3.3              ## radianes por segundo, como mucho
 const GIRA_ARRANCA := 13.0     ## lo que gana o pierde en un segundo
@@ -47,6 +49,7 @@ var _ocultos := {}          ## luchador -> piezas que no se dibujan mientras la 
 var busca := NAN            ## guinada hacia la que gira sola; NAN: se queda donde la dejen
 var _gira := 0.0            ## radianes por segundo que esta girando sola
 var lanzado := 0.0          ## de 0 a 1, cuanto corre de mas de lo que corre cualquiera: se abre para que se note y se vea venir lo que haya delante
+var suelta := false         ## con el boton Auto: puede llegar despues que el personaje, y entre carrera y carrera no vuelve a cerrarse
 var _lanzado := 0.0
 
 
@@ -116,12 +119,17 @@ func _actualiza(dt: float) -> void:
 		return
 	var meta := objetivo.get_global_transform_interpolated().origin + Vector3.UP * ALTURA
 	if dt > 0.0:
-		_foco.x = lerpf(_foco.x, meta.x, 1.0 - exp(-14.0 * dt))
-		_foco.z = lerpf(_foco.z, meta.z, 1.0 - exp(-14.0 * dt))
+		_lanzado = lerpf(_lanzado, lanzado, 1.0 - exp(-(4.0 if lanzado > _lanzado else (0.5 if suelta else 2.2)) * dt))
+		var tira := 1.0 - exp(-(lerpf(14.0, SE_QUEDA, _lanzado) if suelta else 14.0) * dt)
+		_foco.x = lerpf(_foco.x, meta.x, tira)
+		_foco.z = lerpf(_foco.z, meta.z, tira)
+		if _lanzado > 0.01:
+			var atras := Vector2(_foco.x - meta.x, _foco.z - meta.z).limit_length(CORREA)
+			_foco.x = meta.x + atras.x
+			_foco.z = meta.z + atras.y
 		_foco.y = lerpf(_foco.y, meta.y, 1.0 - exp(-9.0 * dt))
 	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -cabeceo)
 	_aleja = lerpf(_aleja, aleja, 1.0 - exp(-7.0 * dt))
-	_lanzado = lerpf(_lanzado, lanzado, 1.0 - exp(-(4.0 if lanzado > _lanzado else 2.2) * dt))
 	var lejos := distancia + _extra * 0.5 + _lanzado * LANZADO_ALEJA + _aleja
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla.x < pantalla.y:
