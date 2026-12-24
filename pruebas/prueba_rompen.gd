@@ -1,0 +1,153 @@
+extends "res://pruebas/base_prueba.gd"
+## Que rompe cada habilidad: se lanza contra un muneco con un trasto por medio y con otro a su lado, y se apunta lo que salta.
+## FRUTA=<una> prueba solo esa; PUNTOS=<1 a 1000> pone esa puntuacion a quien ataca (10 si no se dice). Las que no hacen nada tienen que estar en NADA, con su porque
+
+const Tapias := preload("res://pruebas/prueba_tapias.gd")
+const MIRA := 420
+const TRASTOS := ["barril", "cajon", "macetero", "tina", "cesta", "cesto", "saco", "barrica", "velador", "valla", "carretilla", "maceta", "bolardo"]
+
+## Las que no tienen por que romper, y por que
+const NADA := {}
+
+var casa: Escenario
+var des: Destrozos
+var j: Jugador
+var a: Enemigo
+var _base: Array[Node] = []
+var _dano := 0.0
+
+
+func _corre() -> void:
+	juego.pon_villa()
+	casa = juego.escenario
+	des = casa.destrozos
+	j = juego.jugador
+	for m: Enemigo in juego.enemigos:
+		m.queue_free()
+	juego.enemigos.clear()
+	await _espera(4)
+	a = _enemigo(Enemigo.Tipo.PEGADOR, Vector3(0, 0, -4), false)
+	a.golpeado.connect(func(c: float, _d: Vector3) -> void: _dano += c)
+	await _espera(10)
+	_base.assign(juego.get_children())
+	var quietas := []
+	var veces := 0
+	for id: String in _frutas():
+		await _come("panal" if id != "panal" else "geoda")
+		await _come(id)
+		j.repertorio.cambia(Repertorio.Modo.FRUTA)
+		for i in j.repertorio.fruta.size():
+			veces += 1
+			if not await _mide(j.repertorio.fruta, i, id):
+				quietas.append(j.repertorio.fruta[i].id)
+	if OS.get_environment("FRUTA") == "":
+		j.repertorio.cambia(Repertorio.Modo.FISICO)
+		for i in j.repertorio.fisico.size():
+			veces += 1
+			if not await _mide(j.repertorio.fisico, i, "a mano"):
+				quietas.append(j.repertorio.fisico[i].id)
+	var sobran := quietas.filter(func(h: String) -> bool: return not NADA.has(h))
+	_comprueba("%d ataques: todos los que deben rompen algo; estos no hacen nada: %s" % [veces, sobran], sobran.is_empty())
+
+
+## Lanza ese ataque con un trasto en medio y con otro junto al enemigo. Devuelve si ha roto o golpeado algo
+func _mide(lista: Array, i: int, de: String) -> bool:
+	var t: Tecnica = lista[i]
+	var h: String = t.id
+	if h == "confeti":
+		(t as TecnicaConfeti).fuerza = 0
+	var como: Array = Tapias.VIEJAS.get(h, [40, 3.0])
+	if Frutas.NUEVAS.has(de) and Frutas.NUEVAS[de][Frutas.CHOCAN].has(h):
+		var q: Array = Frutas.NUEVAS[de][Frutas.CHOCAN][h]
+		como = [q[1], q[2]]
+	var lejos := maxf(1.6, como[1])
+	var dice := []
+	var algo := false
+	for lado: bool in [false, true]:
+		var s := _sitio(lejos, lado)
+		if s.is_empty():
+			dice.append("sin sitio")
+			continue
+		des.limpia()
+		des._lleva.fill(0.0)
+		await _espera(2)
+		var antes := des.cuenta
+		await _lanza(t, i, como[0], s[0], s[1])
+		var n := {}
+		for o in des.rotos:
+			n[des.nombre(o)] = int(n.get(des.nombre(o), 0)) + 1
+		var lleva := 0.0
+		for x in des._lleva:
+			lleva = maxf(lleva, x)
+		algo = algo or des.cuenta > antes or lleva > 0.0
+		dice.append("%s%s (hiere %.0f)" % [", ".join(n.keys().map(func(k: String) -> String: return k + (" x%d" % n[k] if n[k] > 1 else ""))) if not n.is_empty() else "nada", " y golpea por %.1f" % lleva if lleva > 0.0 else "", _dano])
+	var p := Frutas.poder(h) if Frutas.ATAQUES.has(h) else -1
+	print("-- %-8s %-13s poder %2d, fuerza %4.1f, a %.1f m | en medio: %s | al lado: %s%s" % [de, h, p, Destrozos.fuerza(p, j.poderio()) if p >= 0 else 0.0, lejos, dice[0], dice[1], "" if algo else "   <<<"])
+	return algo
+
+
+## Donde ponerse: [quien ataca, el enemigo], con un trasto en la linea o, si `lado`, pegado al enemigo. La linea, despejada de todo lo demas
+func _sitio(lejos: float, lado: bool) -> Array:
+	for o in VillaRompible.CUANTOS:
+		if not des.nombre(o) in TRASTOS or des._d[o * des._n + Destrozos.AGUANTE] > 3.0 or not des.entero(o) or des._choques[o].is_empty():
+			continue
+		var c := des.centro(o)
+		c.y = 0.0
+		var r: float = des._d[o * des._n + Destrozos.RADIO]
+		for k in 16:
+			var d := Vector3(cos(TAU * k / 16.0), 0.0, sin(TAU * k / 16.0))
+			var e := c + (d.cross(Vector3.UP) * (r + 0.55) if lado else d * (r + 0.6))
+			var p := e - d * lejos
+			if not lado and lejos < 2.0 * r + 1.4:
+				p = c - d * (r + 0.5)      # de cerca: el trasto en medio y el enemigo justo detras
+			if not casa.libre(p, 0.4) or not casa.libre(e, 0.36):
+				continue
+			var alto := Vector3.UP * 0.9
+			var l := casa.corta(p + alto * 0.5, e + alto * 0.5, 0.0)
+			if not lado and (l.is_empty() or not casa.cual in des._choques[o]):
+				continue
+			if lado and not l.is_empty():
+				continue
+			if not lado:      # detras del trasto no hay nada mas
+				l = casa.corta(e + alto * 0.5, c + d * r + alto * 0.5, 0.0)
+				if not l.is_empty() and not casa.cual in des._choques[o]:
+					continue
+			return [p, e, o]
+	return []
+
+
+func _lanza(t: Tecnica, i: int, dedo: int, p: Vector3, e: Vector3) -> void:
+	for k in 1500:
+		if j.repertorio.en_marcha() == null:
+			break
+		await _espera(1)
+	for n in juego.get_children():
+		if n not in _base:
+			n.queue_free()
+	for q: Tecnica in j.repertorio.fruta + j.repertorio.fisico:
+		q.recarga = 0.0
+	j.global_position = p
+	j.velocity = Vector3.ZERO
+	j.empuje = Vector3.ZERO
+	j.vida = j.vida_maxima
+	j.rumbo = atan2(e.x - p.x, e.z - p.z)
+	j.rotation.y = j.rumbo
+	juego.camara.guinada = j.rumbo + PI
+	a.global_position = e
+	a.velocity = Vector3.ZERO
+	a.empuje = Vector3.ZERO
+	a.vida = a.vida_maxima
+	a.preso = false
+	a.intocable = false
+	a.tempo = 0.0
+	juego.seleccion.elige(a)
+	await _espera(12)
+	_dano = 0.0
+	juego.botonera._pulsa(i)
+	for k in MIRA:
+		await _espera(1)
+		a.vida = a.vida_maxima
+		if k == dedo:
+			juego.botonera._suelta(i)
+		if t.recarga > 0.0 and j.repertorio.en_marcha() == null and k > 260:
+			break
