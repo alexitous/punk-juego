@@ -209,6 +209,7 @@ func _limpia() -> void:
 	encaja = 1.0
 	aplomo = 1.0
 	techo = INF
+	_encogido = false
 	empuje = Vector3.ZERO
 	velocity = Vector3.ZERO
 	apunta = NAN

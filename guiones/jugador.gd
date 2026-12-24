@@ -60,6 +60,7 @@ var _sube := 0.0               ## velocidad hacia arriba que le acaban de dar
 var _chafado := 0.0            ## segundos que sigue aplastado
 var _deforme := false          ## el modelo no tiene su talla: hay que devolversela
 var _tempo_visto := 1.0
+var _encogido := false         ## agachado porque el techo de su encierro no le deja estar de pie
 
 
 func _ready() -> void:
@@ -313,9 +314,15 @@ func _al_encerrar() -> void:
 		_corta()
 		gesto("dano")
 		return
-	if techo < alto:
-		en_aire(false)
 	techo = INF
+	_estira()
+
+
+## Se levanta si estaba agachado bajo un techo. Se apunta aparte porque hay habilidades que quitan el techo antes que el encierro
+func _estira() -> void:
+	if _encogido:
+		_encogido = false
+		en_aire(false)
 
 
 ## Preso bajo un techo que baja: se agacha y, si ya no cabe, se chafa. Al salir recupera su talla
@@ -324,9 +331,12 @@ func _forma(dt: float) -> void:
 	if preso and techo < alto:
 		var cabe := clampf(techo / 0.80, 0.5, 1.0)
 		en_aire(true, "agacha")
+		_encogido = true
 		_modelo.scale = Vector3(cabe, clampf(techo / 1.15, 0.25, 1.0), cabe)
 		_deforme = true
-	elif _deforme and not preso and _chafado <= 0.0:
+		return
+	_estira()
+	if _deforme and not preso and _chafado <= 0.0:
 		_modelo.scale = _modelo.scale.move_toward(Vector3.ONE, dt * 5.0)
 		_deforme = _modelo.scale != Vector3.ONE
 

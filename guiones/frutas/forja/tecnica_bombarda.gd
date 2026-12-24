@@ -23,6 +23,8 @@ var _t := 0.0
 var _lejos := CERCA
 var _suelto := false             ## ya ha levantado el dedo: dispara en cuanto pueda
 var _tras := -1.0                ## segundos desde el disparo
+var _camara: CamaraTercera       ## apartada todavia, para ver caer el obus
+var _vuelve := 0.0               ## segundos que le faltan para volver a su sitio
 
 
 func _init() -> void:
@@ -32,6 +34,7 @@ func _init() -> void:
 func pulsa(quien: Luchador) -> void:
 	var j := quien as Jugador
 	activa = true
+	_camara = null
 	_t = 0.0
 	_tras = -1.0
 	_suelto = false
@@ -55,6 +58,10 @@ func suelta(_quien: Luchador) -> void:
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
 	if not activa:
+		if _camara != null:
+			_vuelve -= dt
+			if _vuelve <= 0.0:
+				_devuelve()
 		return
 	var j := quien as Jugador
 	_t += dt
@@ -110,17 +117,23 @@ func _acaba(j: Jugador) -> void:
 	j.en_aire(false)
 	j.transforma.quita(HUESO, canon)
 	canon = null
-	j.get_tree().create_timer(MIRA_CAER).timeout.connect(_devuelve.bind(j.camara))
+	_camara = j.camara
+	_vuelve = MIRA_CAER
 
 
 ## Solo si la camara sigue como la dejo: otra habilidad puede haberla movido entretanto
-func _devuelve(c: CamaraTercera) -> void:
-	if activa:
-		return
-	if is_equal_approx(c.aleja, ALEJA):
-		c.aleja = 0.0
-	if is_equal_approx(c.lado, LADO):
-		c.lado = 0.0
+func _devuelve() -> void:
+	if is_instance_valid(_camara):
+		if is_equal_approx(_camara.aleja, ALEJA):
+			_camara.aleja = 0.0
+		if is_equal_approx(_camara.lado, LADO):
+			_camara.lado = 0.0
+	_camara = null
+
+
+## Si cambia de fruta antes de que caiga el obus, la devuelve ya. Con un temporizador no valia: al irse la habilidad, no llamaba a nadie
+func deja() -> void:
+	_devuelve()
 
 
 ## Clavado en el sitio: solo lo mueven los golpes y el culatazo

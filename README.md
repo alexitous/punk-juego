@@ -65,10 +65,13 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 - `pruebas/corre.sh <habilidad>`: la juega con toques y saca capturas. `pruebas/corre.sh estados`: lo que comparten todas.
 - `pruebas/repaso.sh`: todas las pruebas sin pantalla.
 - `node pruebas/tirones.mjs - tinta 1`: lanza las cinco en un navegador y falla si alguna no sale, da error o compila un sombreador en pleno combate. Si falla por eso, falta algo en su `muestra()`.
+- `node pruebas/cambia.mjs - <carpeta> [semilla]`: cambia a las 17 frutas en plena pelea, tocando la lista y con una habilidad recién lanzada. Falla si alguna no llega, si algo da error o si el juego se cuelga.
+- `SEMILLA=3 pruebas/seco.sh trabado`: seis minutos de pelea vigilando que nadie se quede trabado: preso, aturdido, agachado, invisible, con una habilidad que no acaba, con la cámara apartada o sin la fruta que ha pedido. Con `PLANO=1`, también que pueda andar.
 
 ### Que vaya fluido en el móvil
 - **Interfaz:** cada botón, barra y texto es una pieza que solo se repinta cuando cambia (`botonera.gd`, `marcador.gd`, `seleccion.gd`). `pruebas/seco.sh repinta` falla si algo vuelve a repintarse en cada cuadro.
 - **Web:** `exporta_web.sh` cambia una línea del `index.js` del motor para pintar directamente en la página, sin una copia de más ni esperar a la tarjeta gráfica al final de cada cuadro. Con `?copia=1` va como venía, para comparar en un móvil.
+- **Solo se compila lo que se usa:** Godot compila de entrada cuatro variantes de cada sombreador que luego no usa. De 332 programas solo dibujaban 95. `web_pereza.js`, que `exporta_web.sh` mete en la página, los apunta y los compila la primera vez que se dibuja con ellos. Con `?sinpereza=1` va como venía; con `?revisa=1` avisa si se le escapa algún uniforme. Depende de cómo pregunta el motor: al cambiar de versión de Godot o tocarlo, `node pruebas/programas.mjs`, que compara programa a programa.
 - **Sonido:** la web va con el motor de audio apagado porque aún no hay sonidos y trabaja en el mismo hilo que el juego. Al poner el primero, quitar `driver/driver.web` de `project.godot`; si se olvida, la exportación se para y lo dice.
 - **Medir:** `node pruebas/perfil.mjs <carpeta web>` dice en qué se va el procesador del navegador en una pelea; `QUITA=mente,hud pruebas/seco.sh gasto`, lo que ahorra quitar cada cosa. Sirven para comparar versiones, no son los tiempos de un móvil.
 
