@@ -13,9 +13,9 @@ if [ -n "$SEMILLAS" ]; then
 fi
 rm -rf "$T/r"; [ "$REPASO" = nada ] || SAL=$T/r nice -n -4 pruebas/repaso.sh $REPASO > "$T/repaso.txt" 2>&1
 if [ "$REPASO" != nada ]; then
-  echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
-  for n in $(grep -E '^[a-z_]+: [0-9]+ bien' "$T/repaso.txt" | grep -v ' 0 fallos, 0 errores, salida 0' | cut -d: -f1); do   # las que solo valen con dibujo
-    YA=1 pruebas/corre.sh $n "$T/$n" > "$T/$n.txt" 2>&1
+  echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
+  for n in $(grep -E '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt" | grep -v ' 0 fallos, 0 errores, salida 0' | cut -d: -f1); do   # las que solo valen con dibujo
+    ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1
     if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: con pantalla, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
   done
 fi
@@ -29,6 +29,7 @@ nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1
 grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"; date +%T; exit 1; }
 timeout 900 node pruebas/partida.mjs - "$T/partida" > "$T/partida.txt" 2>&1; echo "partida guardada: $(grep -c '^OK' "$T/partida.txt") bien; $(tail -1 "$T/partida.txt" | cut -c1-120)"; grep "^FALLO" "$T/partida.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/partida.txt" || PEOR="$PEOR partida-guardada"
 timeout 900 node pruebas/auto.mjs - 100 "$T/auto" > "$T/auto.txt" 2>&1; echo "boton Auto a diez veces: $(grep -c '^OK' "$T/auto.txt") bien; $(grep 'tumba a' "$T/auto.txt" | cut -c1-120)"; grep "^FALLO" "$T/auto.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/auto.txt" || PEOR="$PEOR boton-auto"
+timeout 1700 node pruebas/viaje.mjs - "$T/viaje" > "$T/viaje.txt" 2>&1; echo "viaje entre islas: $(grep -c '^OK' "$T/viaje.txt") bien; $(tail -1 "$T/viaje.txt" | cut -c1-120)"; grep "^FALLO" "$T/viaje.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/viaje.txt" || PEOR="$PEOR viaje"
 for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
 timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza,nimbo,geoda,tinta,forja" > "$T/negro.txt" 2>&1; N=$(tail -1 "$T/negro.txt" | cut -c1-160); echo "manchas negras: $N"
@@ -38,4 +39,5 @@ if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; date +%T; exit 1; fi
 cd /root/punk-juego && { git merge -q --ff-only $C 2>/dev/null || git merge -q --no-ff -X theirs -m "Une la version que se publica: $(git log -1 --format=%h $C) [skip ci]" $C; } && [ -z "$(git diff $C HEAD -- guiones sombreadores escenas project.godot)" ] && git push -q origin main || echo "AVISO: main no se ha actualizado"; cd "$P"; YA=1 ./publica_web.sh
 L=$(stat -c %s salida/web/index.pck)
 for i in $(seq 1 60); do R=$(curl -sI "https://alexitous.github.io/punk-juego/index.pck?h=$i$L" | grep -i '^content-length' | tr -dc 0-9); [ "$R" = "$L" ] && break; sleep 5; done
-echo "index.pck local $L remoto $R"; date +%T
+echo "index.pck local $L remoto $R"
+for f in salida/web/islas/*.pck; do n=$(basename "$f"); echo "isla $n local $(stat -c %s "$f") remoto $(curl -sI "https://alexitous.github.io/punk-juego/islas/$n?h=$L" | grep -i '^content-length' | tr -dc 0-9)"; done; date +%T

@@ -18,6 +18,7 @@ var talentos_boton := BotonTalentos.new()
 var talentos_pantalla := PantallaTalentos.new()
 var auto_boton := BotonAuto.new()   ## pelea solo mientras se pulsa; ni en las pruebas ni en el entrenamiento
 var viaje := Viaje.new()            ## el muelle, el barco y las demas islas
+var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
 var listo := false                  ## ya esta preparado todo lo de la carga
 var _fijos := {}                    ## lo que se queda al cambiar de isla: numero de cada nodo
 var _empezado := false    ## el jugador ya ha tocado algo
@@ -46,10 +47,13 @@ func _ready() -> void:
 	get_window().size_changed.connect(_encaja)
 	_encaja()
 	add_child(calidad)
+	add_child(paquetes)
+	var isla := _donde_empieza()
+	if not IslaDatos.hay(isla):
+		isla = await _espera_la_isla(isla)
 	_mundo()
 	_suelo()
 	minimapa.visible = false
-	var isla := _donde_empieza()
 	if not _entrena() and _pedido("plano") != "1":
 		pon_isla(isla)
 	var capa := CanvasLayer.new()
@@ -87,7 +91,8 @@ func _ready() -> void:
 	jugador.rumbo = 0.35
 	jugador.rotation.y = 0.35
 	camara.coloca()
-	if viaje.donde != "" and viaje.donde != Islas.PRIMERA:      # donde lo dejo la ultima vez
+	viaje.prisa = clampf(float(_pedido("barco")), 1.0, 8.0)
+	if viaje.donde != "" and (viaje.donde != Islas.PRIMERA or _pedido("isla") != ""):      # donde lo dejo la ultima vez
 		viaje.pisa_tierra()
 	if OS.has_feature("web"):
 		var pedida := _pedido("fruta")
@@ -138,6 +143,24 @@ func _donde_empieza() -> String:
 	if id == "" and not _entrena() and ["nivel", "talentos", "velocidad", "borra"].all(func(q: String) -> bool: return _pedido(q) == ""):
 		id = str(Partida.lee().get("isla", ""))
 	return id if Islas.hecha(id) else Islas.PRIMERA
+
+
+## La partida se quedo en una isla que hay que bajar: antes que nada, ella. Si no hay manera, se empieza en la primera
+func _espera_la_isla(isla: String) -> String:
+	set_process(false)
+	var capa := CanvasLayer.new()
+	var dice := Label.new()
+	dice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dice.add_theme_font_size_override("font_size", 34)
+	dice.text = "Cargando %s" % Islas.ficha(isla)["nombre"]
+	capa.add_child(dice)
+	add_child(capa)
+	var esta := await paquetes.trae(isla)
+	capa.queue_free()
+	set_process(true)
+	return isla if esta else Islas.PRIMERA
 
 
 ## La experiencia y los talentos de quien juega. En la web, ?nivel=40 empieza con ese nivel y sus puntos y ?talentos=libre deja aprender y quitar sin
@@ -392,6 +415,7 @@ func pon_isla(id: String) -> void:
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
+	_conserva_sombreadores(escenario)
 	seleccion.elige(null)
 	marcador.olvida()
 	bots.clear()
@@ -532,6 +556,24 @@ func _guarda_todo(caja: Variant) -> void:      # sin tipo: si ya se ha borrado, 
 				_guarda(malla.surface_get_material(i))
 
 
+## Los de la isla que se quita valen para la siguiente: si nadie los tiene, Godot los suelta y al llegar hay que volver a hacerlos. Solo ellos y no sus
+## materiales, que se quedarian con las texturas de una isla en la que ya no se esta
+func _conserva_sombreadores(raiz: Node) -> void:
+	if raiz == null:
+		return
+	for n in raiz.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		var suyos: Array[Material] = [g.material_override, g.material_overlay]
+		if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+			for i in (g as MeshInstance3D).mesh.get_surface_count():
+				suyos.append((g as MeshInstance3D).get_active_material(i))
+		for m in suyos:
+			while m != null:
+				if m is ShaderMaterial and (m as ShaderMaterial).shader != null and not _guardados.has((m as ShaderMaterial).shader):
+					_guardados[(m as ShaderMaterial).shader] = (m as ShaderMaterial).shader
+				m = m.next_pass
+
+
 ## Hasta que no quede nada preparandose
 func _preparado() -> void:
 	while _huecos > 0:
@@ -589,6 +631,7 @@ func _estado() -> Dictionary:
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()
+	e["reloj"] = snappedf(Engine.get_physics_frames() / 60.0, 0.1)      # segundos de juego: a pocos fps corren menos que los de verdad
 	e["escala"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
 	e["triangulos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	e["dibujos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)

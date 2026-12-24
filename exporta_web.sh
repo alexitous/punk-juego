@@ -8,6 +8,16 @@ rm -rf "$W" salida/web; mkdir -p "$W" salida/web
 tar --exclude=./.git --exclude=./.godot --exclude=./salida --exclude=./.github -cf - . | tar -xf - -C "$W"
 for f in "$W"/personaje/*.png.import; do sed -i 's#^compress/mode=2#compress/mode=1#; s#^compress/lossy_quality=.*#compress/lossy_quality=0.9#' "$f"; done
 cd "$W"; $G --headless --import --path . > "$R/salida/exporta_web.log" 2>&1
+# Las islas van aparte, una en cada paquete, y se bajan al navegar hacia ellas (guiones/mundo/paquetes.gd). JUNTAS=1 las deja dentro
+if [ -z "$JUNTAS" ]; then
+  $G --headless --path . -s islas/empaqueta.gd -- "$R/salida/web/islas" > "$R/salida/empaqueta.log" 2>&1; grep -E "archivos,|SCRIPT ERROR|PAQUETES" "$R/salida/empaqueta.log"; grep -q "PAQUETES BIEN" "$R/salida/empaqueta.log" || { echo "ERROR: los paquetes de las islas"; exit 1; }
+  python3 - <<'E' || { echo "ERROR: export_presets.cfg ha cambiado, revisa los filtros de la web"; exit 1; }
+s = open('export_presets.cfg').read(); i = s.index('name="Web"'); a, b = s[:i], s[i:]
+for q, z in (('include_filter="personaje/punk.json"', 'include_filter="personaje/punk.json, islas/paquetes.json"'), ('exclude_filter="pruebas/*, salida/*, tools/*"', 'exclude_filter="pruebas/*, salida/*, tools/*, islas/*/*, islas/empaqueta.gd"')):
+    assert b.count(q) == 1, q; b = b.replace(q, z)
+open('export_presets.cfg', 'w').write(a + b)
+E
+fi
 $G --headless --path . --export-release "Web" "$R/salida/web/index.html" >> "$R/salida/exporta_web.log" 2>&1; C=$?
 cd "$R"; touch salida/web/.nojekyll; echo "web: $C"
 # El motor pinta en un lienzo aparte y al acabar cada cuadro lo copia al de la pagina; en cada copia pregunta a la tarjeta grafica por el recorte y se queda parado

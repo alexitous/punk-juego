@@ -24,6 +24,7 @@ var mar: Mar                   ## solo mientras se navega
 var carta: Carta               ## la que se mira en tierra; en el mar cada viaje trae la suya
 var ocupado := false           ## con el telon echado o moviendose: nadie toca nada
 var esperan := false           ## los enemigos salen cuando se aleje del muelle
+var prisa := 1.0               ## en la web, ?barco=5: en el mar el tiempo pasa esas veces mas deprisa
 
 var _letra: Font
 var _boton := Node2D.new()
@@ -33,6 +34,7 @@ var _salto := 0.0
 var _telon := CanvasLayer.new()
 var _papel := ColorRect.new()
 var _titulo := Label.new()
+var _debajo := Label.new()     ## lo que falta por bajar de la isla
 
 
 func _ready() -> void:
@@ -55,6 +57,13 @@ func _ready() -> void:
 	_titulo.add_theme_font_size_override("font_size", 58)
 	_titulo.add_theme_color_override("font_color", AGUA)
 	_papel.add_child(_titulo)
+	_debajo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_debajo.offset_top = 130.0
+	_debajo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_debajo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_debajo.add_theme_font_size_override("font_size", 26)
+	_debajo.add_theme_color_override("font_color", Color(AGUA, 0.8))
+	_papel.add_child(_debajo)
 
 
 # ---------------------------------------------------------------- el boton del muelle
@@ -80,6 +89,10 @@ func _lejos() -> float:
 func _process(dt: float) -> void:
 	if donde == "" or ocupado or mar != null:
 		_boton.visible = false
+		if mar != null and mar.mandos != null:      # lo que quede por bajar de la isla a la que se va, o junto a la que se pasa, viene por el camino
+			for isla: String in [mar.destino, mar.mandos.isla]:
+				if Islas.hecha(isla):
+					juego.paquetes.pide(isla)
 		return
 	var lejos := _lejos()
 	if esperan and lejos > SE_ALEJA:
@@ -179,8 +192,9 @@ func embarca() -> void:
 	var sin_rumbo := rumbo == ""
 	rumbo = ""
 	await _abre()
-	if sin_rumbo and mar != null and mar.has_method("abre_carta"):      # es el momento de elegir a donde se va
-		mar.call("abre_carta")
+	Engine.time_scale = prisa
+	if sin_rumbo and mar != null:      # es el momento de elegir a donde se va
+		mar.abre_carta()
 
 
 ## La carta de navegar, en tierra: el rumbo que se elija es el del proximo viaje
@@ -207,8 +221,12 @@ func _llega(isla: String) -> void:
 	if mar == null:
 		return
 	ocupado = true
+	Engine.time_scale = 1.0
 	_suelta_los_dedos()
 	await _echa(Islas.ficha(isla)["nombre"])
+	var vuelve := not await _trae(isla)
+	if vuelve:      # sin conexion no hay isla: otra vez al muelle del que salio
+		isla = donde
 	mar.acaba()
 	mar = null
 	for i in 2:
@@ -222,7 +240,26 @@ func _llega(isla: String) -> void:
 			break
 		await get_tree().process_frame
 	await _abre()
+	if vuelve:
+		juego.botonera.avisa("Sin conexión: has vuelto a %s" % Islas.ficha(isla)["nombre"])
 	desembarca.emit(isla)
+
+
+## Espera con el telon echado a que este bajada, si aun no lo estaba
+func _trae(isla: String) -> bool:
+	if IslaDatos.hay(isla):
+		return true
+	juego.paquetes.pide(isla)
+	var esta := [false, false]
+	var espera := func() -> void:
+		esta[1] = await juego.paquetes.trae(isla)
+		esta[0] = true
+	espera.call()
+	while not esta[0]:
+		_debajo.text = "Cargando la isla: %d %%" % roundi(juego.paquetes.lleva(isla) * 100.0)
+		await get_tree().process_frame
+	_debajo.text = ""
+	return esta[1]
 
 
 ## Deja a quien juega en el muelle, de cara a la isla. Los enemigos, cuando se aleje
@@ -271,4 +308,12 @@ func _mueve_el_telon(hasta: float) -> void:
 ## Lo leen las pruebas
 func estado() -> Dictionary:
 	var c := caja().get_center() / size if size.x > 0.0 else Vector2.ZERO
-	return {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "boton": [c.x, c.y] if _boton.visible else []}
+	var e := {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "boton": [c.x, c.y] if _boton.visible else [], "rumbo": rumbo}
+	var hoja: Carta = mar.carta if mar != null else carta
+	if hoja != null and hoja.abierta:      # donde cae cada isla a la que se puede ir, y el boton de poner rumbo
+		var r := hoja.caja_rumbo().get_center() / size
+		e["carta"] = {"pon": [r.x, r.y], "elegida": hoja._elegida}
+		for id: String in Islas.HECHAS:
+			var p: Vector2 = hoja.sitio(id) / size
+			e["carta"][id] = [p.x, p.y]
+	return e

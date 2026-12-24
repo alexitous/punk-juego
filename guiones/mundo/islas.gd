@@ -9,11 +9,12 @@ const PRIMERA := "albada"
 const HECHAS := {
 	"albada": {"nombre": "Albada", "muelle": Vector3(-64.6, 0.0, -7.4), "mira": -PI * 0.5, "bote": Vector3(-71.7, 0.0, -7.6), "marines": 3, "nivel": Vector2i.ZERO},
 	"socaire": {"nombre": "Socaire", "muelle": Vector3(7.0, 0.0, -23.4), "mira": 0.0, "marines": 0, "nivel": Vector2i(1, 3)},
+	"migas": {"nombre": "Las Migas", "muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI, "marines": 2, "nivel": Vector2i(2, 3), "cofre": Vector3(24.2, 0.0, 59.2)},
 }
 
 
 static func hecha(id: String) -> bool:
-	return HECHAS.has(id) and IslaDatos.hay(id)
+	return HECHAS.has(id) and Paquetes.existe(id)
 
 
 static func ficha(id: String) -> Dictionary:

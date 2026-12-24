@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## De isla en isla: el boton sale solo en el muelle y no pisa a ningun otro, se embarca con el dedo, en el mar no queda nada de tierra ni se puede pelear, y al
 ## desembarcar todo esta como recien empezado: con cada fruta, dejando a medias lo que estuviera haciendo. Tampoco se acumula nada de un viaje a otro.
-## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
+## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula; SITIOS_SOCAIRE="x,z,guinada;...", fotos desde ahi; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
 
 var j: Jugador
 var v: Viaje
@@ -36,6 +36,18 @@ func _corre() -> void:
 
 
 # ---------------------------------------------------------------- ayudas
+
+## "x,z,guinada;x,z,guinada": una foto desde cada sitio de la isla en la que se este
+func _fotos_en(sitios: String) -> void:
+	for s: String in sitios.split(";", false):
+		var n := s.split_floats(",")
+		j.global_position = juego.escenario.sitio_libre(Vector3(n[0], 0.0, n[1]), j.radio + 0.1)
+		j.reset_physics_interpolation()
+		juego.camara.guinada = n[2]
+		juego.camara.coloca()
+		await _espera(4)
+		await _foto("%s_%d_%d_%d" % [v.donde, n[0], n[1], roundi(rad_to_deg(n[2]))])
+
 
 func _al_muelle() -> void:
 	j.global_position = juego.escenario.sitio_libre(v.muelle(), j.radio + 0.1)
@@ -123,15 +135,7 @@ func _boton() -> void:
 			pisa.append(par[0])
 	_comprueba("y no pisa a ningun otro (%s)" % ", ".join(pisa), pisa.is_empty() and get_viewport().get_visible_rect().encloses(q))
 	await _foto("muelle")
-	if OS.get_environment("SITIOS") != "":
-		for s: String in OS.get_environment("SITIOS").split(";"):
-			var n := s.split_floats(",")
-			j.global_position = juego.escenario.sitio_libre(Vector3(n[0], 0.0, n[1]), j.radio + 0.1)
-			j.reset_physics_interpolation()
-			juego.camara.guinada = n[2]
-			juego.camara.coloca()
-			await _espera(4)
-			await _foto("sitio_%d_%d_%d" % [n[0], n[1], roundi(rad_to_deg(n[2]))])
+	await _fotos_en(OS.get_environment("SITIOS"))
 	juego.minimapa.abre(true)
 	await _espera(2)
 	var escondido: bool = not v._boton.visible
@@ -155,7 +159,7 @@ func _con_la_carta() -> void:
 	await _espera(2)
 	_toca(5, m.centro(), false)
 	await _espera(3)
-	_comprueba("el mapa abierto tiene el boton de la carta, y no pisa el mapa ni se sale", m.abierto and not m.caja_carta().intersects(m.caja_abierta()) and get_viewport().get_visible_rect().encloses(m.caja_carta()))
+	_comprueba("el mapa abierto (%s) tiene el boton de la carta, %s no pisa el mapa, %s, ni se sale de %s" % [m.abierto, m.caja_carta(), m.caja_abierta(), get_viewport().get_visible_rect()], m.abierto and not m.caja_carta().intersects(m.caja_abierta()) and get_viewport().get_visible_rect().encloses(m.caja_carta()))
 	await _foto("mapa_abierto")
 	_toca(5, m.caja_carta().get_center(), true)
 	await _espera(2)
@@ -242,6 +246,8 @@ func _las_demas() -> void:
 		_comprueba("   y la partida lo sabe", Partida.lee().get("isla") == id)
 		await _espera(20)
 		await _foto("en_" + id)
+		v.esperan = false      # al alejarse para las fotos saldrian solos, y luego otra vez
+		await _fotos_en(OS.get_environment("SITIOS_" + id.to_upper()))
 		juego.puebla(true)
 		v.esperan = false
 		await _espera(30)
@@ -257,7 +263,10 @@ func _las_demas() -> void:
 func _cada_fruta() -> void:
 	var turno := 0
 	for id: String in _frutas():
-		j.come(id)
+		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null, 400)      # con una habilidad en marcha no se cambia de fruta
+		if not j.come(id) or j.repertorio.id_fruta != id:
+			_comprueba("se pone %s" % id, false)
+			continue
 		turno += 1
 		for k in (j.repertorio.fruta.size() if OS.get_environment("TODAS") == "1" else 1):
 			await _embarca_en_medio(id, Repertorio.Modo.FRUTA, turno + k)
@@ -310,17 +319,23 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	for b: Bot in juego.bots:
 		b.pelea = false
 	await _espera(3)
-	juego.bots[0].global_position = juego.escenario.sitio_libre(j.global_position - Vector3(sin(juego.camara.guinada), 0.0, cos(juego.camara.guinada)) * 2.6, 0.4)
 	j.repertorio.modo = modo
 	for t: Tecnica in suyas:
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null and j.puede_actuar(), 300)
 		if not t.puede():
 			raro.append(t.id + " no se puede lanzar")
+		var blanco: Bot = juego.bots[0]      # con alguien delante: hay habilidades que sin blanco no salen
+		blanco._limpia()
+		blanco.vida = blanco.vida_maxima
+		blanco.global_position = juego.escenario.sitio_libre(j.global_position - Vector3(sin(juego.camara.guinada), 0.0, cos(juego.camara.guinada)) * 2.6, 0.4)
+		await _espera(2)
 		t.pulsa(j)
 		await _espera(3)
 		if not t.activa and t.recarga <= 0.0:
 			raro.append(t.id + " no sale")
 		t.suelta(j)
+	if modo == Repertorio.Modo.FRUTA and j.repertorio.id_fruta != id:
+		raro.append("lleva " + j.repertorio.id_fruta)
 	_comprueba("%s, embarcando en medio de %s: vuelve como nuevo %s %s %s y anda %.1f m" % [id, en_medio, raro, restos, en_mar.slice(1), anda], bien and raro.is_empty() and restos.is_empty() and en_mar.size() == 1 and anda > 0.8)
 
 

@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## Una isla hecha con el generador: ISLA=<id> pruebas/seco.sh isla. Que cargue, que del muelle se llegue andando a cada lugar, que nadie acabe en el agua, que nada
 ## de lo que se ve se atraviese ni haya choques que no se ven, que la camara no se meta en nada y que se pueda pelear.
-## PARTES=carga,lugares,orilla,paredes,camara,pelea,coste,fotos elige algunas. PELEA=<segundos>
+## PARTES=carga,lugares,orilla,paredes,camara,romper,pelea,coste,olas,fotos elige algunas. PELEA=<segundos>
 
 const ENTRA := 0.06            ## metros que se admite que el cuerpo se meta en una pared al empujar
 const TOPE_TRI := 66000
@@ -50,10 +50,14 @@ func _corre() -> void:
 		await _paredes()
 	if _toca_hacer("camara"):
 		await _camara()
+	if _toca_hacer("romper"):
+		await _romper()
 	if _toca_hacer("pelea"):
 		await _pelea()
 	if _toca_hacer("coste"):
 		await _coste()
+	if _toca_hacer("olas"):
+		await _olas()
 	if _toca_hacer("fotos"):
 		await _fotos()
 
@@ -125,6 +129,18 @@ func _lugares() -> void:
 		_comprueba("del muelle a %s se llega andando: %.0f m en %.0f s" % [n, anda, pasos / 60.0], j.global_position.distance_to(fin) <= 1.2)
 
 
+## Un punto del agua a dos metros de ese, por donde menos tierra queda
+func _agua_cerca(p: Vector3) -> Vector3:
+	var mejor := p
+	var menos := INF
+	for k in 16:
+		var c := p + Vector3(sin(TAU * k / 16.0), 0.0, cos(TAU * k / 16.0)) * 2.0
+		if _a_la_orilla(c) < menos:
+			menos = _a_la_orilla(c)
+			mejor = c
+	return mejor
+
+
 ## Toda la orilla: se corre contra ella, y a un bot se le empuja al agua
 func _orilla() -> void:
 	seed(12)
@@ -144,15 +160,7 @@ func _orilla() -> void:
 						sitios.append(p)
 						break
 	for p in sitios:
-		# hacia el agua: hacia donde menos tierra queda
-		var va := Vector3.ZERO
-		var menos := INF
-		for k in 16:
-			var q := Vector3(sin(TAU * k / 16.0), 0.0, cos(TAU * k / 16.0))
-			var h := _a_la_orilla(p + q * 2.0)
-			if h < menos:
-				menos = h
-				va = q
+		var va := (_agua_cerca(p) - p).normalized()
 		j.global_position = p
 		j.velocity = Vector3.ZERO
 		j.reset_physics_interpolation()
@@ -169,6 +177,30 @@ func _orilla() -> void:
 		fuera += int(not e.libre(j.global_position, 0.0))
 	j.entrada.vector = Vector2.ZERO
 	_comprueba("%d carreras contra la orilla: lo mas cerca del agua que se llega es a %.2f m, en %s, y nadie sale (%d)" % [veces, peor, donde, fuera], veces > 60 and peor > 0.2 and fuera == 0)
+	# lo mismo a toda velocidad, la que se alcanza con el nivel: diez veces mas, cogiendo carrera desde dentro
+	var antes := j.velocidad
+	j.velocidad = 10.0
+	var pasan := 0
+	var punta := 0.0
+	veces = 0
+	for i in range(0, sitios.size(), 3):
+		var hacia := (sitios[i] - e.sitio_libre(sitios[i] + (sitios[i] - _agua_cerca(sitios[i])).normalized() * 9.0, 0.5))
+		if hacia.length() < 4.0:
+			continue
+		j.global_position = sitios[i] - hacia
+		j.velocity = Vector3.ZERO
+		j.reset_physics_interpolation()
+		veces += 1
+		for k in 45:
+			var v := hacia.normalized().rotated(Vector3.UP, -j.camara.guinada)
+			j.entrada.vector = Vector2(v.x, v.z) * 1.6
+			j.camara._sin_tocar = 0.0
+			await get_tree().physics_frame
+			punta = maxf(punta, Vector2(j.velocity.x, j.velocity.z).length())
+		pasan += int(not e.libre(j.global_position, 0.0) or _a_la_orilla(j.global_position) < 0.2)
+	j.velocidad = antes
+	j.entrada.vector = Vector2.ZERO
+	_comprueba("y a toda velocidad (hasta %.0f m/s, %d carreras) tampoco pasa (%d)" % [punta, veces, pasan], veces > 10 and pasan == 0)
 	# empujado al agua, vuelve a tierra
 	j.global_position = ficha["muelle"]
 	juego._bot("", sitios[0])
@@ -203,14 +235,17 @@ func _orilla() -> void:
 ## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego
 func _hondo(p: Vector3) -> float:
 	var peor := 6.0
-	for c: Array in d.cajas:
-		if absf(c[0] - p.x) > 9.0 + c[2] + c[3] or absf(c[1] - p.z) > 9.0 + c[2] + c[3]:
+	for i in d.cajas.size():
+		var c: Array = d.cajas[i]
+		if e._formas[i].disabled or absf(c[0] - p.x) > 9.0 + c[2] + c[3] or absf(c[1] - p.z) > 9.0 + c[2] + c[3]:      # lo que se ha roto ya no choca
 			continue
 		var q := (Vector3(p.x - c[0], 0.0, p.z - c[1])).rotated(Vector3.UP, -c[4])
 		var f := Vector2(absf(q.x) - c[2], absf(q.z) - c[3])
 		peor = minf(peor, f.max(Vector2.ZERO).length() + minf(maxf(f.x, f.y), 0.0))
-	for c: Array in d.cilindros:
-		peor = minf(peor, Vector2(p.x - c[0], p.z - c[1]).length() - c[2])
+	for i in d.cilindros.size():
+		var c: Array = d.cilindros[i]
+		if not e._formas[d.cajas.size() + i].disabled:
+			peor = minf(peor, Vector2(p.x - c[0], p.z - c[1]).length() - c[2])
 	return peor
 
 
@@ -327,6 +362,65 @@ func _camara() -> void:
 	_comprueba("camara en 500 sitios: %d veces desde dentro de algo, %d sin ver al jugador, %d por debajo del suelo, y no se acerca a menos del %.0f %% de lo normal" % [dentro, tapada, agua, cerca * 100.0], dentro < 10 and tapada <= 1 and agua == 0 and cerca > 0.6)
 
 
+## Lo que se rompe: de cada clase, uno. Se rompe, se puede pisar donde estaba y recompuesto queda como al principio. Y los golpes al suelo, a cada lado de la orilla
+func _romper() -> void:
+	var des := e.destrozos
+	var vistos := {}
+	var mal := []
+	for o in d.cuantos:
+		var n := des.nombre(o)
+		if n in vistos or not des.entero(o):
+			continue
+		vistos[n] = o
+		des.rompe(o, Vector3(1.0, 0.0, 0.3), 2.0)
+	await _espera(30)
+	for n: String in vistos:
+		if des.entero(vistos[n]):
+			mal.append(n)
+		for i in des._choques[vistos[n]]:
+			if not e._formas[i].disabled:
+				mal.append(n + " (choque)")
+	des.limpia()
+	await _espera(3)
+	var faltan := e._formas.filter(func(f: CollisionShape3D) -> bool: return f.disabled).size()
+	_comprueba("se rompen %d clases de cosas (%s) y vuelven enteras (%d choques sin volver) %s" % [vistos.size(), ", ".join(vistos.keys()), faltan, mal], vistos.size() > 0 and mal.is_empty() and faltan == 0)
+
+
+## La espuma y el agua se mueven: fotos de la misma orilla cada segundo y pico
+func _olas() -> void:
+	if DisplayServer.get_name() == "headless" or not plano["vistas"].has("playa"):
+		return
+	_sin_nadie(true)
+	var ojo := Camera3D.new()
+	juego.add_child(ojo)
+	ojo.current = true
+	var v: Array = plano["vistas"]["playa"]
+	ojo.position = Vector3(v[0][0], v[0][1], v[0][2])
+	ojo.look_at(Vector3(v[1][0], v[1][1], v[1][2]))
+	ojo.fov = v[2]
+	var antes: Image = null
+	var menos := INF
+	for k in 4:
+		RenderingServer.render_loop_enabled = true      # el reloj de los sombreadores solo corre mientras se dibuja
+		await _espera(3 if k == 0 else 80)
+		await _foto("olas_%d" % k)
+		var im := get_viewport().get_texture().get_image()
+		im.resize(96, 96, Image.INTERPOLATE_BILINEAR)
+		if antes:
+			var suma := 0.0
+			for y in 96:
+				for x in 96:
+					var a := im.get_pixel(x, y)
+					var b := antes.get_pixel(x, y)
+					suma += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+			menos = minf(menos, suma / 96.0 / 96.0 / 3.0)
+		antes = im
+	_comprueba("la orilla se mueve (%.4f de cambio medio)" % menos, menos > 0.0015)
+	ojo.queue_free()
+	j.camara.lente.current = true
+	_sin_nadie(false)
+
+
 ## Lo que mide de alto el choque en el que cae ese punto
 func _alto_en(p: Vector3) -> float:
 	var alto := 0.0
@@ -360,6 +454,7 @@ func _pelea() -> void:
 	var quien := ""
 	var dentro := 0
 	var mojado := 0
+	var donde := []      ## quien se mete donde no debe, y que hacia
 	var recorre := 0.0
 	var ultimo := j.global_position
 	var golpes := 0
@@ -384,8 +479,12 @@ func _pelea() -> void:
 			if not b.en_pie():
 				quieto[b] = 0.0
 				continue
-			dentro += int(_hondo(p) < 0.1 and not b.preso)
-			mojado += int(not e.libre(p, 0.1) and not b.preso)
+			var mal := _hondo(p) < 0.1 and not b.preso
+			var agua := not e.libre(p, 0.1) and not b.preso
+			dentro += int(mal)
+			mojado += int(agua)
+			if (mal or agua) and donde.size() < 6:
+				donde.append("%s en (%.2f, %.2f, %.2f) a %.2f, %s, %s" % [b.rotulo(), p.x, p.y, p.z, _hondo(p), b._usa.id if b._usa != null else "sin habilidad", "aturdido" if not b.puede_actuar() else "suelto"])
 			var quiere := b.entrada.vector.length() > 0.5 and b.puede_actuar() and b.freno() > 0.5 and (b._usa == null or b._usa.paso() > 0.5)
 			if not quiere or p.distance_to(sitio.get(b, Vector3.INF)) > 0.5:
 				sitio[b] = p
@@ -396,7 +495,7 @@ func _pelea() -> void:
 				quien = "%s en (%.1f, %.1f)" % [b.rotulo(), p.x, p.z]
 	_comprueba("%d s de pelea con %d marines: el jugador anda %.0f m" % [segundos, juego.bots.size(), recorre], juego.bots.size() >= 3 and recorre > segundos)
 	_comprueba("ninguno pasa mas de 3 s atascado (el peor, %.1f s: %s)" % [peor, quien], peor <= 3.0)
-	_comprueba("nadie se queda dentro de una pared ni en el agua (%d, %d)" % [dentro, mojado], dentro == 0 and mojado == 0)
+	_comprueba("nadie se queda dentro de una pared ni en el agua (%d, %d) %s" % [dentro, mojado, donde], dentro == 0 and mojado == 0)
 	for b: Bot in juego.bots:
 		b.queue_free()
 	juego.bots.clear()
