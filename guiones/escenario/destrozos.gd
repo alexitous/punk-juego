@@ -102,7 +102,7 @@ func _ready() -> void:
 
 
 static func _crudo(s: String, n: int) -> PackedByteArray:
-	return Marshalls.base64_to_raw(s).decompress(n, FileAccess.COMPRESSION_DEFLATE)
+	return Marshalls.base64_to_raw(s).decompress(n, FileAccess.COMPRESSION_DEFLATE) if n > 0 else PackedByteArray()      # una isla puede no tener nada apoyado en nada
 
 
 func _lee(r: IslaDatos) -> void:

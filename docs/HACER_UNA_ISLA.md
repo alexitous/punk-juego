@@ -50,11 +50,11 @@ Todo sale de un mapa de distancias a la orilla, así que da igual cuántos polí
 - En el módulo, `import costa`: `costa.dist(x, z)` da los metros hasta la orilla (negativos en el mar); `costa.libre(x, z)`, los metros por dentro de donde se llega (negativos donde no: el mar y la espesura); `costa.altura(x, z)`, a qué altura está la arena. Valen con números y con matrices.
 - Rocas en el agua: `penasco(..., choque=False, hondo=1.0)`; con el `hondo` de tierra se les ve la base. Muelle: una pasarela. Un bote a flote: `barca(..., y=plano.NIVEL + .03)`.
 
-**Varias islas o bancos** se unen con pasarelas. Cada punta, **3 m tierra adentro** por lo menos: si no, no se une y `genera.py` avisa. Ancho, 3 m o más donde se pelee. Opciones en un `dict`: `postes='todos'` o los números de los que sobresalen, `cada` (metros entre pilotes), `col`, `y`. Una pasarela puede salir de otra (un muelle en T).
+**Varias islas o bancos** se unen con pasarelas. Cada punta, **3 m tierra adentro** por lo menos (`costa.dist`): si no, el paso se estrecha o se cierra, y `genera.py` avisa. Ancho, 3 m o más donde se pelee. Opciones en un `dict`: `postes='todos'` o los números de los que sobresalen, `cada` (metros entre pilotes), `col`, `y`. Una pasarela puede salir de otra (un muelle en T).
 ```
 PASARELAS = [((-59, -36), (-29, -16), 3.0, dict(postes='todos', cada=3.0)), ...]
 ```
-Está probado con el contorno de Las Migas: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás. Con el primer número de `AFINA` a 0,8 salen 121; a 1,1, 105; a 1,4, 94 (36 son de las pasarelas). El choque se corre hacia dentro la mitad de ese número, así que nadie se acerca más al agua; solo sigue peor la curva.
+Está probado con el contorno de Las Migas, de una copia limpia al juego: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás. Con el primer número de `AFINA` a 0,8 salen 120; a 1,1, 105; a 1,4, 93 (36 son de las pasarelas). El choque se corre hacia dentro la mitad de ese número, así que nadie se acerca más al agua; solo sigue peor la curva.
 
 **Espesura.** Un bosque cerrado, un monte o una duna que se ve y no se pisa: devuelve los metros que se está por dentro (positivo, no se pasa). `d` es la distancia a la orilla. Sirve para que no se vea todo desde todas partes y para no gastar choques en la costa de atrás. Tápalo con `costa.borde(paso, fuera)`, que da sitios por ese borde, donde está el choque: `espesura()` de Socaire lo hace con matas y rocas, y encoge las que asomarían por el otro lado de una franja estrecha. Lo que pongas dentro va sin choque (`choque=False`). Los claros y las sendas se abren restando (`PLAYAS` y `SENDAS` de su plano). No dejes franjas de menos de 3 m entre dos caminos.
 
@@ -68,7 +68,7 @@ VISTAS = dict(llegada=((x, y, z), (mira_x, mira_y, mira_z), 62), ...)      # die
 def monta(): ...                                                           # coloca todo
 ```
 - `enseres.py` trae además `senderos` y `corros` (máscaras de caminos y claros), `pino`, `penasco`, `matojos`, `florido`, `farolillos`, y `letras` y `tablero`: **rótulos a trazos, con cualquier texto en mayúsculas y sin hoja propia**. **No importes `barrios/villa.py`**: al cargarse cambia por dentro cómo se hacen muros y huecos.
-- Hoja propia (rótulos, puertas y carteles tuyos): `islas/<id>/<id>_hoja.py`, y en el plano `HOJAS = ['villa', 'cuartel', 'puerto', 'canales', 'huertas', 'comun', '<id>']`. Entonces la isla lleva su `capas.png`, que son 1 o 2 MB más. Sin hoja usa la de Albada y no pesa nada: es lo que conviene.
+- Hoja propia (rótulos, puertas y carteles tuyos): `islas/<id>/<id>_hoja.py`, y en el plano `HOJAS = ['villa', 'cuartel', 'puerto', 'canales', 'huertas', 'comun', '<id>']`. `isla.sh` la pinta y la pasa al juego. Entonces la isla lleva su `capas.png`, que son **2,2 MB más** en el paquete. Sin hoja usa la de Albada y no pesa nada: es lo que conviene.
 - Se rompe lo que esté en la tabla `ROMPE` de `objetos.py`, por el nombre de la función. `NO_SE_ROMPE = ('pino',)` en el módulo quita algo. Tiene que romperse al menos una cosa. Las vallas y demás cosas largas se cortan en tramos y **cada tramo es un choque más** en el juego: `TRAMOS = dict(valla=4.2)` los alarga. Si `flotan.py` saca cosas encima de un objeto, `ADOPTA = dict(bancal='hu_d')` (objeto → grupo de la malla) las hace caer con él. Si una función tuya junta varias piezas, dale nombre en `ROMPE` y se romperán a la vez.
 
 ## En el juego
