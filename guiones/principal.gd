@@ -339,16 +339,19 @@ func _caja_tibia() -> Node3D:
 	var a_su_capa := func(n: Node) -> void:
 		if n is VisualInstance3D and hueco.is_ancestor_of(n):
 			(n as VisualInstance3D).layers = 1 << (CAPA_TIBIA - 1)
-	get_tree().node_added.connect(a_su_capa)
+	var arbol := get_tree()
+	arbol.node_added.connect(a_su_capa)
+	hueco.tree_exiting.connect(func() -> void: arbol.node_added.disconnect(a_su_capa), CONNECT_ONE_SHOT)      # se vaya cuando se vaya
 	add_child(hueco)
-	_enfria(hueco, caja, a_su_capa)
+	_enfria(hueco, caja)
 	return caja
 
 
-func _enfria(hueco: SubViewport, caja: Node3D, a_su_capa: Callable) -> void:
+func _enfria(hueco: SubViewport, caja: Node3D) -> void:
 	for i in 4:
 		await get_tree().process_frame
-	get_tree().node_added.disconnect(a_su_capa)
+	if not is_instance_valid(hueco) or hueco.is_queued_for_deletion():
+		return
 	for n in caja.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
 		var malla: Mesh = null

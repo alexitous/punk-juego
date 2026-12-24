@@ -30,6 +30,9 @@ func _cambia(a: Image, b: Image) -> float:
 
 
 func _corre() -> void:
+	if DisplayServer.get_name() == "headless":
+		_comprueba("solo vale con dibujo: pruebas/corre.sh tibia", false)
+		return
 	for m: Enemigo in juego.enemigos:
 		m.queue_free()
 	juego.enemigos.clear()
