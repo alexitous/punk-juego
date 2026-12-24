@@ -1,0 +1,90 @@
+# Hacer una isla
+
+Una isla es una carpeta del generador, `islas/<id>/`, con dos archivos de Python: `plano.py` (medidas) y `<id>.py` (qué hay). De ahí salen la malla, la luz, el suelo con su playa, el mar, los choques, lo que se rompe y el mapa, y todo cae en `islas/<id>/` del juego. No se abre Blender ni el editor de Godot. El contorno, el nombre y el nivel ya están en `mundo/mundo.json`: no se inventan.
+
+Antes, lee `HACER_UN_BARRIO.md` (en el generador): estilo, piezas y cómo se juega. Sigue mandando salvo en lo que aquí cambia. El ejemplo es `islas/socaire/`.
+
+## Órdenes
+```
+cd <copia del generador>
+export ISLA=<id> VILLA_JUEGO=<copia del juego>/       # sin ISLA, todo es Albada: no se te olvide
+PY="nice -n 10 /root/habitacion-3d/venv/bin/python"
+$PY genera.py boceto          # 7 s. Coloca, hornea deprisa y dice si falta o sobra algo de costa
+$PY comprueba.py              # 5 s. Caminos, agua, paredes fantasma, choques que no se ven, gasto. Deja sal/<id>/<id>/plano.png
+$PY foto.py aerea,planta      # y las VISTAS de tu módulo; foto.py en:x,z,angulo (0 norte, 90 este)
+RAPIDO=1 ./isla.sh boceto     # todo, deprisa, hasta el juego: menos de un minuto
+./isla.sh                     # todo, con la luz buena: para entregar
+cd $VILLA_JUEGO && nice -n 10 godot --headless --import --path .
+YA=1 TMPDIR=<temporal> pruebas/seco.sh isla                   # con ISLA puesta
+YA=1 pruebas/corre.sh isla <carpeta> 780x1688                 # con dibujo: además, coste y fotos
+```
+`PARTES=carga,lugares,orilla,paredes,camara,pelea,coste,fotos` elige partes de la prueba; `VISTA=a,b`, fotos sueltas; `PELEA=<segundos>`.
+
+Con `ISLA` puesta no se escribe nada en la carpeta común del pueblo (`/root/punk-escenario-comun`). Para probar Albada sin tocarla: `VILLA_COMUN=<otra carpeta>`.
+
+## `plano.py`
+Solo lo que cambie; lo demás sale solo.
+
+| Nombre | Si no se dice | Qué es |
+|---|---|---|
+| `LUGARES` | obligatorio | `dict(muelle=(x, z), ...)`: sitios a los que hay que llegar andando. **El primero, el muelle**: por donde se anda es lo que se alcanza desde él |
+| `MIRAN` | `{}` | hacia qué punto se mira en cada lugar, para las fotos |
+| `SUELO` | `('hierba', 'arena')` | dos texturas de `escenario/`: adoquin, hierba, losa, tierra, arena. **La segunda es la de la orilla** |
+| `PLAYA` | 6 | metros de arena desde el agua |
+| `RUGOSA` | 0.5 | lo que se come la orilla, para que no sea una curva de regla |
+| `NIVEL` | -0.25 | altura del mar |
+| `PASARELAS` | `[]` | tablas sobre el agua: `((x0, z0), (x1, z1), ancho[, opciones])` |
+| `ESPESURA` | `None` | `f(X, Z, d)`: lo que se ve y no se pisa (abajo) |
+| `MARGEN` | 12 | metros de mar alrededor dentro de la zona. Súbelo si dice que la costa toca el borde |
+| `AFINA` | `(.55, .15, 1.0)` | lo que se separa el choque del borde en orilla, tablas y espesura: **más, menos cajas** |
+| `PUNTOS` | 8 | puntos por metro del mapa de luz del suelo |
+| `CONTORNO`, `NOMBRE` | los de `mundo.json` | |
+
+Ejes: x al este, z al sur, metros, y el (0, 0) de la isla es el de su contorno. Se anda siempre a y = 0.
+
+## La costa
+Todo sale de un mapa de distancias a la orilla, así que da igual cuántos polígonos haya o qué forma tengan.
+- **0 m**: el agua toca la arena. **1,5 m** tierra adentro la arena llega a y = 0; ahí, y un poco más, está el choque que para al que anda (0,9 m de alto: pasan disparos y cámara). Mar adentro, la arena baja 1,4 m más y el agua se va oscureciendo en 10.
+- La espuma, la arena mojada, la ola que viene y el vaivén los pone `villa_agua.gdshader` con el mapa del suelo. No hay que hacer nada.
+- En el módulo, `import costa`: `costa.dist(x, z)` da los metros hasta la orilla (negativos en el mar) y `costa.altura(x, z)` a qué altura está la arena.
+- Rocas en la orilla: `penasco`. Muelle: una pasarela. Un bote a flote: `barca(..., y=plano.NIVEL + .03)`.
+
+**Varias islas o bancos** se unen con pasarelas. Cada punta, **3 m tierra adentro** por lo menos: si no, no se une y `genera.py` avisa. Ancho, 3 m o más donde se pelee. Opciones en un `dict`: `postes='todos'` o los números de los que sobresalen, `cada` (metros entre pilotes), `col`, `y`. Una pasarela puede salir de otra (un muelle en T).
+```
+PASARELAS = [((-59, -36), (-29, -16), 3.0, dict(postes='todos', cada=3.0)), ...]
+```
+Está probado con el contorno de Las Migas: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás; con `AFINA = (.8, .15, 1.0)` salen bastantes menos.
+
+**Espesura.** Un bosque cerrado, un monte o una duna que se ve y no se pisa: devuelve los metros que se está por dentro (positivo, no se pasa). `d` es la distancia a la orilla. Sirve para que no se vea todo desde todas partes y para no gastar choques en la costa de atrás. Tápalo con `costa.borde(paso, fuera)`, que da sitios por ese borde, donde está el choque. Lo que pongas dentro va sin choque (`choque=False`).
+
+## El módulo
+```python
+from enseres import *          # colocar.py, y las piezas de los barrios que valen en cualquier sitio
+import costa
+
+def mascara(X, Z): return senderos(X, Z, [(puntos, medio_ancho), ...])     # 0, primera textura; 1, segunda. La playa sale sola
+VISTAS = dict(llegada=((x, y, z), (mira_x, mira_y, mira_z), 62), ...)      # diez por lo menos; en vertical se ve más estrecho
+def monta(): ...                                                           # coloca todo
+```
+- `enseres.py` trae además `senderos`, `corros`, `pino`, `penasco`, `matojos`, `farolillos` y `banco`, `barca`, `casa`, etc. de siempre. **No importes `barrios/villa.py`**: al cargarse cambia por dentro cómo se hacen muros y huecos.
+- Hoja propia (rótulos, puertas y carteles tuyos): `islas/<id>/<id>_hoja.py`, y en el plano `HOJAS = ['villa', 'cuartel', 'puerto', 'canales', 'huertas', 'comun', '<id>']`. Entonces la isla lleva su `capas.png`, que son 1 o 2 MB más. Sin hoja usa la de Albada y no pesa nada: es lo que conviene.
+- Se rompe lo que esté en la tabla `ROMPE` de `objetos.py`, por el nombre de la función. `NO_SE_ROMPE = ('pino',)` en el módulo quita algo. Tiene que romperse al menos una cosa.
+
+## En el juego
+1. Ficha en `guiones/mundo/islas.gd`, `HECHAS`: `nombre`, `muelle` (`Vector3` en metros de la isla, con 0,6 m libres), `mira` (radianes hacia el mar, como `Jugador.rumbo`: 0 mira a +z, el sur; `PI / 2`, a +x, el este), `marines` y `nivel`.
+2. `isla.sh` deja en `islas/<id>/` los `.gd`, el `.glb`, los `.png` y sus `.import`, copiados de los de Albada. Godot les pone el `uid` al importar: guárdalos en git después.
+3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`.
+
+## Límites
+- 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete.
+- En la peor vista, 66.000 triángulos y 100 dibujos.
+- Un claro de 9 m de radio y otros dos de 6, aunque no haya enemigos.
+- Ningún sombreador nuevo: cada uno alarga la carga.
+
+## Trampas
+- Si `comprueba.py` dice que a un lugar no se llega, mira `plano.png`: lo verde es lo que se anda y lo rojo, los choques.
+- La costa se lleva de 60 a 130 choques. Antes de quitar muebles, sube `AFINA` o cierra la costa de atrás con `ESPESURA`.
+- Los árboles suman un choque cada uno: los que están donde no se llega, sin choque.
+- Una cara que falta casi siempre es que sus vértices van al revés (antihorario visto desde fuera). Se ve en las fotos, no en las pruebas.
+- `junta.py` sin `rapido` antes de entregar: con `rapido` hay cosas que parpadean al andar.
+- El cielo del sur de Albada es una arboleda; en las islas es luz de tarde sobre el mar. `Escenario.cielo()` da el que toca según la isla en la que se esté: hay que volver a pedirlo al cambiar.

@@ -62,6 +62,7 @@ func _ready() -> void:
 	capa.add_child(auto_boton)
 	viaje.juego = self
 	capa.add_child(viaje)
+	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
 	jugador.marcador = marcador
@@ -383,6 +384,8 @@ func pon_isla(id: String) -> void:
 	minimapa.muelle = Islas.ficha(id)["muelle"] if viaje.donde != "" or not _entrena() else Vector3.INF
 	minimapa.visible = true
 	var ficha := Islas.ficha(id)
+	if minimapa.muelle.is_finite():
+		Amarre.pon(self, id, escenario.datos.nivel_del_mar)
 	if ficha.has("cofre"):
 		Cofre.pon(self, id, ficha["cofre"], ficha.get("cofre_mira", 0.0), jugador)
 

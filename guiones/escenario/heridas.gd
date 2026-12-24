@@ -30,7 +30,7 @@ const SIN_CASA := 40.0        ## los cilindros mas altos son los troncos gigante
 const TABLAS := 6
 const AFUERA := 1.28          ## hasta donde llegan las losas levantadas de un crater, en radios
 const TENDIDO := 0.07         ## metros: lo que esta tendido en el suelo y no levanta mas (tarimas, cesped, rosas de los vientos) se abre con el crater que tiene debajo
-const DE_TIERRA := ["hierba", "tierra"]
+const DE_TIERRA := ["hierba", "tierra", "arena"]
 
 const LADRILLO := Color(0.82, 0.52, 0.40)
 const YESO := Color(0.95, 0.90, 0.84)
@@ -230,7 +230,7 @@ func material_herido(b: String) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://sombreadores/villa_rota.gdshader")
 		mat.set_shader_parameter("grietas", load("res://sombreadores/heridas_grietas.png"))
-		mat.set_shader_parameter("capas", load((casa.datos.carpeta if casa else IslaDatos.COMUN) + "capas.png"))
+		mat.set_shader_parameter("capas", casa._capas() if casa else load(IslaDatos.COMUN + "capas.png"))
 		for m: MeshInstance3D in casa._trozos if casa else []:      # el mapa de luz es el del material sano de su barrio
 			if m and String(m.name).begins_with(b + "_") and m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial) in casa._mats:
 				mat.set_shader_parameter("luz", (m.material_override as ShaderMaterial).get_shader_parameter("luz"))
@@ -255,7 +255,7 @@ func material_suelo(b: String) -> ShaderMaterial:
 		mat.set_shader_parameter("tierra", load(IslaDatos.COMUN + "tierra.png"))
 		var i := _trozo_suelo(b)
 		var sano: ShaderMaterial = _sanos.get(i, casa._trozos[i].material_override) if i >= 0 else casa._mat_suelo(b)
-		for q: String in ["suelo_a", "suelo_b", "metros", "luz", "zona"]:
+		for q: String in ["suelo_a", "suelo_b", "metros", "luz", "zona", "mojada", "aire_bosque"]:
 			mat.set_shader_parameter(q, sano.get_shader_parameter(q))
 		var d: Array = casa.datos.barrios.get(b, ["", 0.0, 0.0, 1.0, 1.0, "adoquin", "adoquin"])
 		mat.set_shader_parameter("firme", Vector2(0.0 if d[5] in DE_TIERRA else 1.0, 0.0 if d[6] in DE_TIERRA else 1.0))
