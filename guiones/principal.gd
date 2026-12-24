@@ -430,6 +430,11 @@ func pon_isla(id: String) -> void:
 	escenario.destrozos.roto.connect(_han_roto)
 	if ficha.has("cofre"):
 		Cofre.pon(self, id, ficha["cofre"], ficha.get("cofre_mira", 0.0), jugador)
+	var vivo := "res://islas/%s/vivo.gd" % id      # lo que se mueve en ella: la noria, el haz del faro
+	if ResourceLoader.exists(vivo):
+		var n: Node3D = load(vivo).new()
+		n.name = "Vivo"
+		add_child(n)
 	_de_la_isla = get_children().slice(antes)
 
 
@@ -442,7 +447,8 @@ func _han_roto(o: int) -> void:
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
-	_conserva_sombreadores(escenario)
+	for n in _de_la_isla:
+		_conserva_sombreadores(n)
 	_de_la_isla.clear()
 	escenario = null
 	await despeja()

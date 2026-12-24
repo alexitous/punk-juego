@@ -81,7 +81,7 @@ func _viaja(a: String) -> bool:
 
 ## Lo que cuelga del juego y no es de siempre
 func _restos() -> Array:
-	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and n != juego.escenario and n.name != &"Avisos" and n.name != &"Llamada" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
+	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and not n in juego._de_la_isla and n != juego.escenario and n.name != &"Avisos" and n.name != &"Llamada" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
 
 
 ## Lo que no esta como en quien acaba de empezar
