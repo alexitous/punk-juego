@@ -10,6 +10,7 @@ const LIMA := Color(0.76, 0.84, 0.36)
 const ROJO := Color(0.88, 0.24, 0.20)
 const DURA := 3.0              ## segundos que se ve el aviso de nivel
 const NADIE := -1
+const LETRA := 22
 
 var quien: Jugador
 var pantalla: PantallaTalentos
@@ -42,7 +43,13 @@ func pon(j: Jugador, p: PantallaTalentos) -> void:
 
 
 func caja() -> Rect2:
-	return Rect2(284.0, 76.0, 204.0, 76.0)
+	return Rect2(284.0, 72.0, 220.0, 84.0)
+
+
+## Se abre la pantalla: con el juego parado, el aviso de nivel se quedaria quieto detras
+func calla() -> void:
+	_aviso_t = 0.0
+	_aviso.visible = false
 
 
 func _sube(nivel: int) -> void:
@@ -106,16 +113,11 @@ func _draw() -> void:
 	s.set_border_width_all(4)
 	draw_style_box(s, q)
 	var puntos: int = _cara[0]
-	var w := _letra.get_string_size(str(puntos), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-	draw_string(_letra, q.position + Vector2(16.0, 40.0), str(puntos), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, CREMA)
-	var grado := FichaPoder.grado(puntos)
-	var libre := q.size.x - w - 36.0
-	var talla := 20
-	while talla > 13 and _letra.get_string_size(grado, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x > libre:
-		talla -= 1
-	draw_string(_letra, q.position + Vector2(24.0 + w, 38.0), grado, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, LIMA)
-	draw_string(_letra, q.position + Vector2(16.0, 63.0), "Nv %d" % _cara[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(CREMA, 0.85))
-	var barra := Rect2(q.position + Vector2(76.0, 52.0), Vector2(q.size.x - 94.0, 9.0))
+	draw_string(_letra, q.position + Vector2(16.0, 37.0), str(puntos), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, CREMA)
+	var nivel := "Nv %d" % _cara[1]
+	draw_string(_letra, q.position + Vector2(q.size.x - 26.0 - _letra.get_string_size(nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA).x, 34.0), nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA, Color(CREMA, 0.85))
+	draw_string(_letra, q.position + Vector2(16.0, 62.0), FichaPoder.grado(puntos), HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA, LIMA)
+	var barra := Rect2(q.position + Vector2(18.0, 70.0), Vector2(q.size.x - 36.0, 6.0))
 	draw_rect(barra.grow(2.0), TINTA)
 	draw_rect(barra, Color(1, 1, 1, 0.16))
 	draw_rect(Rect2(barra.position, Vector2(barra.size.x * _cara[2] / 60.0, barra.size.y)), LIMA)

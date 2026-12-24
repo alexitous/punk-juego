@@ -14,9 +14,9 @@ const POR_DANO := 0.6          ## parte que se gana hiriendo; el resto, al tumba
 const POR_CHOQUE := 0.25       ## por ganarle un choque de ataques, lo que valga el rival por esto
 const DESCANSA := 1.5          ## segundos entre dos choques que cuentan
 
-const PRIMERO := 110.0         ## la que pide pasar del nivel 1 al 2
-const SUMA := 16.0             ## y lo que pide de mas cada nivel
-const CURVA := 1.35
+const PRIMERO := 170.0         ## la que pide pasar del nivel 1 al 2
+const SUMA := 4.0              ## y lo que pide de mas cada nivel
+const CURVA := 1.6
 
 
 ## Lo que vale entero un rival de esa puntuacion para alguien de esta otra

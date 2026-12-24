@@ -193,7 +193,7 @@ func _temple() -> void:
 	await _mide("nimuerto", "vida tras un golpe que lo tumbaba", {"pulso": 1}, func() -> float:
 		j.vida = 5.0
 		_encaja(500.0)
-		return j.vida, func(a: float, b: float) -> bool: return a <= 1.0 and b > 0.2 * j.vida_maxima)
+		return j.vida, func(a: float, b: float) -> bool: return a <= 1.0 and absf(b - 5.0 - float(RamaTemple.N["nimuerto_vida"]) * j.vida_maxima) < 1.0)
 
 
 # ---------------------------------------------------------------- armas de fuego

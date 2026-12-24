@@ -7,8 +7,9 @@ Las frutas **no están equilibradas** a propósito: cada una lleva un ranking de
 ## Poder
 - `Frutas.PODER`: ranking de cada fruta, de 1 a 10. Una sola tabla, fácil de cambiar a mano.
 - Cada habilidad ajusta ese número: `-1` el ataque básico que se repite, `0` lo normal, `+1` lo que tiene recarga larga, `+2` lo más fuerte de la fruta.
-- Golpe con **temple**: su poder es el nivel de temple del personaje (`Luchador.temple`, de 0 a 10). Con 0 es un golpe corriente: ni para un ataque ni lo paran. El temple todavía no se puede conseguir jugando; solo queda el enganche.
+- Golpe con **temple**: su poder es el nivel de temple del personaje (`Luchador.temple`, de 0 a 10). Con 0 es un golpe corriente: ni para un ataque ni lo paran. Se consigue con los talentos de la rama Temple.
 - Disparo suelto, sin fruta ni temple: 2.
+- **Puntuación de poder** de quien lanza (`Choque.ventaja`): entre iguales no cambia nada. Doblar en puntuación al otro vale tres niveles de fruta; por debajo de 70 puntos no cuenta. Detalles en `docs/TALENTOS.md`.
 - `PAREJO := 1`: con una diferencia de 1 o menos se anulan los dos. Con más, gana el mayor y sigue **intacto**.
 
 ### Ranking

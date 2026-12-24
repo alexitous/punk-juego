@@ -17,9 +17,19 @@ cámara libre, minimapa, diecisiete frutas con cinco habilidades cada una y mari
 - El selector cambia entre ataques **físicos** y de **fruta** (solo si el personaje ha comido una fruta prohibida).
 - **Fruta Panal:** barreras de vidrio liso. *Domo* y *Muro* (cuadrado) duran mientras se mantiene pulsado; *Muro lanzado* sale al instante de un toque; *Domo aplastante* encierra al enemigo elegido, encoge 3 s y lo aplasta; *Tenaza* cierra dos barreras cuadradas a los lados del enemigo elegido.
 - **Elegir enemigo:** tocándolo (o con F). Sin elegir, vale el que quede más centrado delante.
-- Más adelante, **temple**: la energía de voluntad que refuerza los golpes.
+- **Temple:** la fuerza de voluntad que refuerza los golpes. Se aprende con los talentos.
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
+
+## Talentos y puntuación de poder
+Pelear da experiencia; la experiencia, niveles, y cada nivel un punto para gastar en cuatro ramas: **Temple**, **Armas de fuego**, **Espadas** y **Fruta prohibida**. El botón de al lado de la fruta (tecla T) abre la pantalla y para el juego. Todo, en `docs/TALENTOS.md`: la fórmula, los grados, las ramas, cómo se añade una quinta y el equilibrio.
+- **Puntuación de poder**, de 1 a 1000 (`Luchador.poderio()`): resume lo que cada personaje sabe hacer, con la misma fórmula para todos. Un raso, 7; el jugador al empezar, entre 24 y 69 según su fruta; al máximo, 825. Se ve junto a la barra de cada rival. No multiplica el daño: solo la usan los destrozos y el choque de ataques.
+- El primer talento de Espadas da el **sable** y el primero de Armas de fuego, el **fusil**, cada uno con su postura en el selector.
+- **Sin nivel ni talentos el juego es el de siempre**, y así corren las pruebas: ni leen ni escriben la partida. La que la necesite llama a `juego.empieza_carrera()` y cambia antes `Partida.archivo`.
+- La partida se guarda sola en `user://partida.json` (en la web, IndexedDB) y sobrevive a recargar la página.
+- En la web: `?nivel=40` empieza con ese nivel y sus puntos, `?talentos=libre` deja aprender y quitar sin límite (ninguno de los dos toca la partida guardada) y `?borra=1` empieza de cero.
+- `guiones/progreso/` (cuentas, experiencia, partida y `ramas/`, un archivo por rama), `guiones/armas/` (sable, fusil y habilidades nuevas) e `interfaz/pantalla_talentos.gd`.
+- Pruebas: `talentos`, `efectos` (cada talento, uno a uno), `poderio`, `ventaja`, `autoria`, `armas`, `pantalla` y `pantalla_villa`; `pruebas/equilibrio.sh <carpeta>` enfrenta las ramas con bots, y `node pruebas/partida.mjs` comprueba el guardado en un navegador.
 
 ## El pueblo
 Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es plano y está en y = 0; el agua queda a -1,1 m y no se entra en ella. x crece hacia el este y z hacia el sur.
