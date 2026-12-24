@@ -103,6 +103,14 @@ func muestra(padre: Node3D) -> void:
 	TrozosOrbita.lanza(padre, [[padre.global_position, Vector3.ZERO, 1.0, PiezasOrbita.DE_CREMA, 0.0]], 9.0).set_process(false)
 
 
+func cara() -> Variant:
+	var n := 1
+	if _hay():
+		for u in lunas.todas:
+			n = n * 2 + int(u.hace == LunasOrbita.GIRANDO and u.crece > 0.85)
+	return n
+
+
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	var g := maxf(3.0, r * 0.12)
 	# una luna con sus crateres y la cola doblada, como las que lanza. Un planeta con anillo seria el icono de Anillo

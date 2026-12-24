@@ -159,6 +159,10 @@ func muestra(padre: Node3D) -> void:
 	EclipseRayos.muestra(padre)
 
 
+func cara() -> Variant:
+	return seguidas == SEGUIDAS - 1 and _t < OLVIDA
+
+
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	# un sol pequeno que suelta una lanza; cuando toca la gruesa, crece y se enciende
 	var toca := seguidas == SEGUIDAS - 1 and _t < OLVIDA

@@ -4,7 +4,7 @@ extends Seleccion
 
 
 func _ready() -> void:
-	_lienzo.free()
+	_flecha.free()
 	set_process(false)
 	set_physics_process(false)
 	set_process_unhandled_input(false)
