@@ -70,7 +70,7 @@ func _trazos(a: Vector2, b: Vector2, comba: float, largo: float, hueco: float, g
 func _todo() -> void:
 	var s: Array = CartaDatos.SOMERA
 	var mundo := Vector2(CartaDatos.MUNDO[0], CartaDatos.MUNDO[1]) * ESCALA
-	_poli(PackedVector2Array([Vector2(-600, -600), Vector2(mundo.x + 600, -600), mundo + Vector2(600, 600), Vector2(-600, mundo.y + 600)]), TallerMar.color(s[2]))
+	_poli(PackedVector2Array([Vector2(-4000, -4000), Vector2(mundo.x + 4000, -4000), mundo + Vector2(4000, 4000), Vector2(-4000, mundo.y + 4000)]), TallerMar.color(s[2]))
 	for z: Dictionary in CartaDatos.ZONAS:
 		_mar(z)
 	for f: Dictionary in CartaDatos.FRONTERAS:

@@ -50,31 +50,36 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 }
 
+// Corta el dibujo por ahi, con el borde limpio se mire de cerca o de lejos
+float corta(float x, float por) {
+	float w = max(fwidth(x) * 0.8, 0.016);
+	return smoothstep(por - w, por + w, x);
+}
+
 void fragment() {
 	vec2 p = sitio.xz;
 	vec3 v = sitio - CAMERA_POSITION_WORLD;
 	float d = length(v);
 	v /= d;
-	float cerca = 1.0 - smoothstep(60.0, 420.0, d);
+	float cerca = 1.0 - smoothstep(70.0, 420.0, d);
 	vec4 g = texture(ondas, p / 240.0 + vec2(0.0011, 0.0007) * t * corriente);
-	vec4 m = texture(ondas, p / 48.0 + (g.ar - 0.5) * 0.20 + vec2(-0.006, 0.010) * t);
-	vec4 f = texture(ondas, p / 15.0 + (m.ar - 0.5) * 0.16 + vec2(0.022, -0.013) * t);
+	vec4 m = texture(ondas, p / 48.0 + (g.ar - 0.5) * 0.16 + vec2(-0.006, 0.010) * t);
+	vec4 f = texture(ondas, p / 16.0 + (m.ar - 0.5) * 0.07 + vec2(0.016, -0.010) * t);
 	// la cuesta de las olas: la cara que mira al sol, mas clara
 	vec3 k = olas * vec3(cos(dot(p, vec2(0.03927, -0.10472)) + t * 0.95), cos(dot(p, vec2(-0.15708, 0.24871)) + t * 1.45), cos(dot(p, vec2(0.40579, 0.26180)) + t * 2.10));
 	vec2 cuesta = k.x * vec2(0.03927, -0.10472) + k.y * vec2(-0.15708, 0.24871) + k.z * vec2(0.40579, 0.26180);
 	float lado = dot(cuesta, vec2(0.615, -0.789)) * 14.0 * cerca;
-	vec3 c = mix(hondo, medio, smoothstep(0.44, 0.52, m.a * 0.55 + g.a * 0.45 + lado * 0.22));
-	c = mix(c, bajo, 0.42 * smoothstep(0.62, 0.68, m.a * 0.5 + f.a * 0.2 + 0.3 * g.a + lado * 0.30));
-	// vetas de corriente, anchas y finas
-	float ve = smoothstep(0.86, 0.90, g.g) * 0.75 + smoothstep(0.93, 0.95, m.g) * 0.45 * cerca;
-	c = mix(c, veta, min(ve, 1.0) * fuerza);
+	vec3 c = mix(hondo, medio, corta(m.a * 0.55 + g.a * 0.45 + lado * 0.24, 0.48));
+	c = mix(c, bajo, 0.38 * corta(m.a * 0.5 + f.a * 0.2 + 0.3 * g.a + lado * 0.32, 0.66));
+	// vetas de corriente: una ancha y suave y, dentro, su hilo
+	c = mix(c, veta, fuerza * (0.42 * smoothstep(0.84, 0.90, g.g) + 0.75 * corta(g.g, 0.945) + 0.40 * corta(m.g, 0.965) * cerca));
 	// trazos claros que pasan de largo: son los que dicen a cuanto se va
-	c = mix(c, clara, 0.80 * smoothstep(0.885, 0.905, f.r - 0.05 * (1.0 - cerca)) * cerca);
-	c = mix(c, clara, 0.50 * smoothstep(0.90, 0.92, m.r) * (1.0 - smoothstep(300.0, 1200.0, d)));
+	c = mix(c, clara, 0.80 * corta(f.r, 0.915) * cerca);
+	c = mix(c, clara, 0.55 * corta(m.r, 0.925) * (1.0 - smoothstep(300.0, 1400.0, d)));
 	// centelleo bajo el sol
 	vec3 h = reflect(v, normalize(vec3(-cuesta.x * 2.2 + (f.a - 0.5) * 0.10, 1.0, -cuesta.y * 2.2 + (f.r - 0.5) * 0.10)));
 	float s = max(dot(normalize(vec3(h.x, h.y * 0.35, h.z)), normalize(vec3(sol.x, sol.y * 0.35, sol.z))), 0.0);
-	c = mix(c, brillo, 0.85 * smoothstep(0.955, 0.985, s) * smoothstep(0.70, 0.76, f.r * 0.6 + f.b * 0.4) * (1.0 - smoothstep(500.0, 2600.0, d)));
+	c = mix(c, brillo, 0.85 * smoothstep(0.955, 0.985, s) * corta(f.r * 0.6 + f.b * 0.4, 0.73) * (1.0 - smoothstep(500.0, 2600.0, d)));
 	// la orilla: se aclara, con dos rayas de espuma que llegan a ella
 	if (dato.x > 0.0) {
 		float o = dato.x + (f.a - 0.5) * 0.10;
@@ -84,17 +89,18 @@ void fragment() {
 		c = mix(c, vec3(0.97, 1.0, 1.0), 0.85 * smoothstep(0.80, 0.84, onda) * (1.0 - smoothstep(0.93, 0.97, onda)) * smoothstep(0.18, 0.5, dato.x));
 		c = mix(c, vec3(0.97, 1.0, 1.0), smoothstep(0.86, 0.90, o + 0.05 * sin(t * 0.8 + p.x * 0.10)));
 	}
-	// la estela: dos brazos de espuma que se abren y, entre ellos, el agua revuelta
+	// la estela: pegada al casco, espuma entera; detras, dos brazos que se abren y se deshacen, y en medio el agua batida
 	if (estela > 0.5) {
 		float a = abs(dato.y);
 		float e = dato.z;
-		float brazo = smoothstep(0.50, 0.86, a) * (1.0 - smoothstep(0.90, 1.0, a)) * (1.0 - e) * 1.25;
-		float dentro = (1.0 - smoothstep(0.10, 0.62, a)) * (1.0 - smoothstep(0.0, 0.55, e)) * 1.05;
-		float q = max(brazo, dentro) + (f.b - 0.5) * 0.55 + (m.b - 0.5) * 0.25;
-		float hay = (1.0 - smoothstep(0.93, 1.0, a)) * (1.0 - smoothstep(0.80, 1.0, e));
-		c = mix(c, bajo, 0.55 * smoothstep(0.20, 0.32, q) * hay);
-		c = mix(c, vec3(0.97, 1.0, 1.0), smoothstep(0.50, 0.56, q) * hay);
+		float roto = f.b * 0.65 + m.b * 0.35;
+		float brazo = smoothstep(0.58, 0.82, a) * (1.0 - smoothstep(0.86, 1.0, a)) * (1.15 - 1.05 * e);
+		float dentro = (1.0 - smoothstep(0.05, 0.50, a)) * (1.0 - 3.4 * e);
+		float q = max(brazo, dentro) - roto * 0.80;
+		float hay = 1.0 - smoothstep(0.90, 1.0, max(a, e));
+		c = mix(c, bajo, 0.60 * corta(q, -0.16) * hay);
+		c = mix(c, vec3(0.97, 1.0, 1.0), corta(q, 0.06) * hay);
 	}
-	c *= 1.0 - 0.16 * (1.0 - smoothstep(0.8, 3.6, length((p - barco) * vec2(1.0, 1.0)))) * step(estela, 0.5);
+	c *= 1.0 - 0.16 * (1.0 - smoothstep(0.8, 3.6, length(p - barco))) * step(estela, 0.5);
 	ALBEDO = mix(c, aire, 1.0 - exp(-max(d - 60.0, 0.0) / espesor * 1.25));
 }

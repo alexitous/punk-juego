@@ -24,7 +24,7 @@ func _corre() -> void:
 		Mar.fingidas["socaire"] = {"muelle": Vector3(86.0, 0.0, -4.0), "mira": PI * 0.5}
 	await _espera(3)
 	var pide := OS.get_environment("MAR")
-	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "viaje", "mano", "choca", "carta", "deriva", "fotos"])):
+	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "viaje", "mano", "choca", "carta", "deriva", "cuesta", "fotos", "real"])):
 		print("--- ", que)
 		await call("_" + que)
 	Mar.fingidas.clear()
@@ -184,6 +184,49 @@ func _mano() -> void:
 	await _desembarca()
 
 
+## Con el pueblo y con Viaje: se embarca en el muelle de Albada, se da una vuelta a mano, se elige Albada en la carta y se vuelve a tierra
+func _real() -> void:
+	var v: Viaje = juego.viaje
+	Partida.archivo = "user://prueba_mar.json"
+	Partida.borra()
+	juego.pon_isla(Islas.PRIMERA)
+	juego.empieza_carrera()
+	juego.pon_auto()
+	v.donde = Islas.PRIMERA
+	juego.listo = true
+	await _espera(5)
+	j.global_position = juego.escenario.sitio_libre(v.muelle(), j.radio + 0.1)
+	j.reset_physics_interpolation()
+	juego.camara.coloca()
+	await _espera(4)
+	var piezas := j._modelo.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> bool: return m.visible)
+	_comprueba("en el muelle sale el boton de embarcar", v._boton.visible)
+	await _pincha(v.centro())
+	for k in 900:
+		if v.mar != null and not v.ocupado:
+			break
+		await get_tree().process_frame
+	mar = v.mar
+	_comprueba("se sale al mar", mar != null and mar.barco != null and juego.escenario == null)
+	if mar == null:
+		return
+	await _foto("real_1_zarpa")
+	_pisa = 0
+	var lejos := mar.sitio + mar.origen + Vector2(-420.0, 160.0)
+	await _pilota(func() -> Vector2: return lejos, func() -> bool: return lejos.distance_to(mar.sitio + mar.origen) < 60.0, 60.0)
+	await _foto("real_2_lejos")
+	await _elige_en_la_carta("albada")
+	for k in 5400:
+		if v.mar == null and not v.ocupado:
+			break
+		await get_tree().physics_frame
+	_comprueba("vuelve solo y desembarca en el muelle", v.mar == null and v.donde == "albada" and not j.de_viaje and Vector2(j.global_position.x, j.global_position.z).distance_to(Vector2(v.muelle().x, v.muelle().z)) < 3.0)
+	_comprueba("sin pisar tierra con el barco", _pisa == 0)
+	_comprueba("con su figura entera", j._modelo.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> bool: return m.visible) == piezas and j.is_physics_processing())
+	await _foto("real_3_muelle")
+	Partida.borra()
+
+
 ## Contra todas las orillas del mar, de frente y a toda velocidad
 func _choca() -> void:
 	for zona: Array in [["albada", 0], ["candil", 1], ["rescoldo", 2]]:
@@ -247,7 +290,7 @@ func _deriva() -> void:
 	_toca(1, base, true)
 	var antes := base
 	while segundos < 600.0:
-		var p := base + Vector2.from_angle(r.randf() * TAU) * r.randf_range(40.0, 120.0)
+		var p := base + Vector2.from_angle(-PI * 0.5 + (r.randf_range(-0.5, 0.5) if r.randf() < 0.7 else r.randf_range(-PI, PI))) * r.randf_range(40.0, 120.0)
 		await _mueve(1, antes, p, 2)
 		antes = p
 		segundos += await _hasta(func() -> bool: return false, r.randf_range(2.0, 14.0))
@@ -336,6 +379,53 @@ func _no_pasa(p: Vector2) -> bool:
 	return v == Vector2.ZERO
 
 
+# ---------------------------------------------------------------- lo que cuesta
+
+func _dibuja() -> Vector2i:
+	RenderingServer.render_loop_enabled = true
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var r := Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	RenderingServer.render_loop_enabled = false
+	return r
+
+
+## Desde los peores sitios de cada mar, mirando a todas partes; y cuanto es de cada cosa
+func _cuesta() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for de: Array in [["albada", "luna_nacar"], ["candil", "luna_cobre"], ["rescoldo", "borron"]]:
+		await _embarca(de[0])
+		await _hasta(func() -> bool: return mar.islas.pendientes() == 0, 10.0)
+		var peor := Vector2i.ZERO
+		var donde := []
+		var dibujos := 0
+		for id: String in [de[0], de[1]]:
+			var a: Array = mar.islas.atraque(id, {}, IslasMar.sitio(de[0]) + Vector2(30.0, 400.0))
+			mar.sitio = a[0] + a[1] * 40.0 - mar.origen
+			for k in 8:
+				mar.camara.guinada = TAU * k / 8.0
+				await _espera(2)
+				var c := await _dibuja()
+				dibujos = maxi(dibujos, c.y)
+				if c.x > peor.x:
+					peor = c
+					donde = [id, k]
+		print("      %s: lo peor, %d triangulos junto a %s; %d dibujos como mucho" % [CartaDatos.ZONAS[mar.zona]["nombre"], peor.x, donde, dibujos])
+		var otra: Array = mar.islas.atraque(donde[0], {}, IslasMar.sitio(de[0]) + Vector2(30.0, 400.0))
+		mar.sitio = otra[0] + otra[1] * 40.0 - mar.origen
+		mar.camara.guinada = TAU * donde[1] / 8.0
+		await _espera(2)
+		for par: Array in [["jugador", j], ["barco", mar.barco], ["agua", mar.agua], ["islas", mar.islas], ["estela", mar.estela], ["cielo", mar._cielo], ["mandos", _capa]]:
+			var antes := await _dibuja()
+			par[1].visible = false
+			var c := await _dibuja()
+			par[1].visible = true
+			print("        %-8s %6d triangulos %3d dibujos" % [par[0], antes.x - c.x, antes.y - c.y])
+		_comprueba("%s: 90.000 triangulos y 60 dibujos como mucho" % CartaDatos.ZONAS[mar.zona]["nombre"], peor.x <= 90000 and dibujos <= 60)
+		await _desembarca()
+
+
 # ---------------------------------------------------------------- fotos
 
 func _fotos() -> void:
@@ -358,3 +448,25 @@ func _fotos() -> void:
 	await _foto("5_carta_ficha")
 	mar.carta.cierra()
 	await _desembarca()
+
+
+## ISLAS=faro_tuerto,cascabel LEJOS=80 pone la camara a esos metros de la orilla de cada una
+func _retratos() -> void:
+	var ids := OS.get_environment("ISLAS").split(",", false)
+	for id in ids:
+		var z: int = CartaDatos.ISLAS[id]["zona"]
+		await _embarca(["albada", "candil", "rescoldo"][z])
+		await _hasta(func() -> bool: return mar.islas.pendientes() == 0, 10.0)
+		for d: String in OS.get_environment("LEJOS").split(",", false):
+			var c := IslasMar.sitio(id)
+			var a: Array = mar.islas.atraque(id, {}, c + Vector2(120.0, 900.0))
+			var va: Vector2 = a[1]
+			mar.sitio = a[0] + va * (float(d) - 26.0) - mar.origen
+			mar.vel = Vector2.ZERO
+			mar.rumbo = atan2(-va.x, -va.y) + 0.5
+			mar.camara.guinada = atan2(va.x, va.y) - 0.22
+			mar.camara.cabeceo = 0.20
+			await _hasta(func() -> bool: return false, 0.4)
+			mar.camara.guinada = atan2(va.x, va.y) - 0.22
+			await _foto("%s_%s" % [id, d])
+		await _desembarca()

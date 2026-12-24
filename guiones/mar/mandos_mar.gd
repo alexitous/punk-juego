@@ -196,15 +196,15 @@ func _pinta_nudos() -> void:
 func _pinta_carta() -> void:
 	_carta.draw_circle(Vector2.ZERO, RADIO_CARTA, Color(FONDO, 0.90))
 	_carta.draw_arc(Vector2.ZERO, RADIO_CARTA, 0.0, TAU, 56, TINTA, 5.0, true)
-	for i in 3:
-		var x := -25.0 + 17.0 * i
-		var a := 4.0 if i % 2 else -3.0
-		var f := PackedVector2Array([Vector2(x, -18.0 + a), Vector2(x + 17.0, -18.0 - a), Vector2(x + 17.0, 16.0 - a), Vector2(x, 16.0 + a)])
-		_carta.draw_colored_polygon(f, CREMA if i % 2 == 0 else Color(0.80, 0.86, 0.88))
+	var borde := PackedVector2Array()
 	for i in 4:
-		_carta.draw_circle(Vector2(-17.0 + 9.0 * i, 6.0 - 5.0 * i + 4.0 * (i % 2)), 2.6, Color(0.33, 0.50, 0.72))
-	for s: float in [1.0, -1.0]:
-		_carta.draw_line(Vector2(12.0, -12.0 * s - 4.0) + Vector2(0.0, 4.0 * s), Vector2(20.0, -4.0 + 4.0 * s - 4.0 * s), Color(0.90, 0.35, 0.30), 4.0, true)
+		borde.append(Vector2(-26.0 + 17.0 * i, -17.0 + (4.0 if i % 2 else -3.0)))
+	for i in 4:
+		borde.append(Vector2(25.0 - 17.0 * i, 19.0 + (-3.0 if i % 2 else 4.0)))
+	_carta.draw_colored_polygon(borde, CREMA)
+	_carta.draw_multiline(PackedVector2Array([borde[1], borde[6], borde[2], borde[5]]), Color(0.72, 0.78, 0.84), 2.5)
+	_carta.draw_multiline(PackedVector2Array([Vector2(-19, 8), Vector2(-14, 4), Vector2(-10, 1), Vector2(-4, -1), Vector2(0, 1), Vector2(6, 2)]), Color(0.33, 0.50, 0.72), 4.0)
+	_carta.draw_multiline(PackedVector2Array([Vector2(11, -8), Vector2(20, 2), Vector2(20, -8), Vector2(11, 2)]), Color(0.90, 0.35, 0.30), 4.5)
 
 
 func _pinta_halo() -> void:

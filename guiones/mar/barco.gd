@@ -3,7 +3,7 @@ extends Node3D
 ## El bote de vela: su figura (mar/barco.glb, que escribe mar/haz_barco.py) y como se mueve de aspecto: se mece con las olas, se tumba en los giros, levanta la proa al correr
 ## y la vela se hincha y cambia de lado segun le de el viento. A donde va lo decide Mar. Proa hacia -Z y origen en la linea de flotacion.
 
-const TIMONEL := Vector3(0.0, 0.40, 2.62)      ## donde pisa quien lo lleva
+const TIMONEL := Vector3(0.0, 0.54, 2.62)      ## donde pisa quien lo lleva
 const VIENTO := Vector2(0.50, 0.866)           ## hacia donde sopla (x, z)
 const ESLORA := 5.4                            ## entre los dos puntos en que se apoya en el agua
 const MANGA := 1.9
@@ -131,6 +131,11 @@ func flota(p: Vector2, rumbo: float, giro: float, corre: float, agua: AguaMar, d
 		b.visible = s > 0.05
 		b.scale = Vector3(0.55 + 0.45 * s, maxf(0.05, s), 0.7 + 0.3 * s)
 	_gotas.emitting = corre > 0.45
+
+
+## A que banda cae la vela, de -1 a 1
+func banda() -> float:
+	return _lado
 
 
 static func _no_nulo(x: float) -> float:

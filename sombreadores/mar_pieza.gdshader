@@ -1,6 +1,6 @@
 shader_type spatial;
 // Todo lo macizo del mar (islas, barco, velas, gaviotas): color de vertice, dos tonos segun le de el sol, linea fina de su mismo color y el aire que se come lo lejano.
-// UV: lo lejos que queda el punto de los cantos de su cara (0 y 1 en el borde). UV2.x: fuerza de la linea.
+// UV: lo lejos que queda el punto de los cantos de su cara (0 y 1 en el borde). UV2.x: fuerza de la linea; UV2.y: metros que sube y baja al aletear, a destiempo segun COLOR.a.
 render_mode unshaded, shadows_disabled, fog_disabled;
 
 uniform vec3 sol = vec3(-0.326, 0.848, 0.418);      // hacia el sol, como la luz de la escena
@@ -13,6 +13,7 @@ varying float lejos;
 varying float niebla;
 
 void vertex() {
+	VERTEX.y += UV2.y * sin(TIME * 7.5 + COLOR.a * 6.28);
 	lejos = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 	luz = dot(normalize(mat3(MODEL_MATRIX) * NORMAL), sol);
 	niebla = min(1.0 - exp(-max(lejos - 60.0, 0.0) / espesor), 0.86);

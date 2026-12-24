@@ -20,6 +20,8 @@ const AVISA := 130.0           ## metros de la orilla de una isla sin hacer a lo
 const SALTO := 480.0           ## las olas y el dibujo del agua se repiten a estos metros: el origen se cambia a multiplos
 const MUY_LEJOS := 4000.0
 const GUIA := 4.0              ## segundos que se respeta la camara tras girarla con el dedo
+const ACOMPANNA := 0.26         ## radianes por segundo que gira la vista al empujar hacia un lado
+const DE_LADO := 0.15              ## radianes que se aparta de la popa
 const LEJOS := 15.5            ## de la camara al barco
 const ALTO := 2.7              ## y a que altura mira
 
@@ -47,6 +49,7 @@ var solo := false                   ## lo lleva el barco
 var zona := 0
 
 var _cielo: MeshInstance3D
+var _gaviotas: Gaviotas
 var _t := 0.0
 var _giro := 0.0
 var _suelto := 99.0                 ## segundos sin tocar el joystick
@@ -92,6 +95,9 @@ func acaba() -> void:
 	set_physics_process(false)
 	set_process(false)
 	if not _antes.is_empty():
+		for q: Array in _antes["figura"]:      # antes que nada, su figura entera
+			if is_instance_valid(q[0]):
+				(q[0] as Object).set(q[1], q[2])
 		if is_instance_valid(jugador):
 			jugador.postura(false)
 			jugador.set_physics_process(true)
@@ -135,6 +141,7 @@ static func muestra(padre: Node3D) -> void:
 	var g := Barco.gotas(IslasMar.material(0))
 	padre.add_child(g)
 	g.emitting = true
+	CartaDibujo.malla()      # tarda lo suyo: mejor en la carga que al abrir la carta por primera vez
 
 
 ## El barco parado, con la vela recogida, para dejarlo amarrado en un muelle. Origen en la linea de flotacion y proa hacia -Z
@@ -155,6 +162,8 @@ func _monta() -> void:
 	add_child(estela)
 	barco = Barco.new(zona)
 	add_child(barco)
+	_gaviotas = Gaviotas.new(IslasMar.material(zona))
+	add_child(_gaviotas)
 	lente.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	lente.near = 0.5
 	lente.far = AguaMar.LEJOS * 1.1
@@ -170,7 +179,8 @@ func _monta() -> void:
 
 
 func _embarca() -> void:
-	_antes = {"cabeceo": camara.cabeceo, "distancia": camara.distancia}
+	_antes = {"cabeceo": camara.cabeceo, "distancia": camara.distancia, "figura": []}
+	_aligera()
 	jugador.set_physics_process(false)
 	jugador.velocity = Vector3.ZERO
 	jugador.rapidez = 0.0
@@ -187,6 +197,21 @@ func _embarca() -> void:
 	_foco = barco.global_position + Vector3.UP * ALTO
 	lente.current = true
 	_mira(0.0)
+
+
+## Visto a quince metros, al timonel le sobran el contorno de tinta, los accesorios menudos y la sombra: 28.000 triangulos en vez de 82.000. Se le devuelven al acabar
+func _aligera() -> void:
+	var quita := func(que: Object, cual: String, pon: Variant) -> void:
+		_antes["figura"].append([que, cual, que.get(cual)])
+		que.set(cual, pon)
+	for m: MeshInstance3D in jugador._modelo.find_children("*", "MeshInstance3D", true, false):
+		if m.name == &"Accesorios" or m.name.begins_with("Sombra"):
+			quita.call(m, "visible", false)
+			continue
+		for i in m.get_surface_override_material_count():
+			var piel := m.get_surface_override_material(i)
+			if piel != null and piel.next_pass != null:
+				quita.call(piel, "next_pass", null)
 
 
 static func hecha(id: String) -> bool:
@@ -395,6 +420,7 @@ func _process(dt: float) -> void:
 		return
 	_mira(dt)
 	agua.sigue(lente.global_position, sitio, _t + (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second)
+	_gaviotas.sigue(barco.position, vel, dt)
 	_cielo.position = Vector3(lente.global_position.x, 0.0, lente.global_position.z)
 	var angulo := 0.0
 	var nombre := ""
@@ -410,12 +436,12 @@ func _process(dt: float) -> void:
 ## Detras y por encima. Si no la toca nadie, se va poniendo a popa
 func _mira(dt: float) -> void:
 	_sin_camara = 0.0 if entrada.toca_camara() or absf(wrapf(camara.guinada - _guinada_vista, -PI, PI)) > 0.0005 else _sin_camara + dt
-	var a_popa := wrapf(rumbo + PI - camara.guinada, -PI, PI)
+	var a_popa := wrapf(rumbo + PI - barco.banda() * DE_LADO - camara.guinada, -PI, PI)      # por la banda contraria a la vela, que no tape lo que hay delante
 	if dt > 0.0:
 		if entrada.vector != Vector2.ZERO:
 			# como al andar: empujando hacia un lado, la vista acompanna
 			if _sin_camara > 0.6:
-				camara.guinada = wrapf(camara.guinada - clampf(entrada.vector.x, -1.0, 1.0) * 0.50 * dt, -PI, PI)
+				camara.guinada = wrapf(camara.guinada - clampf(entrada.vector.x, -1.0, 1.0) * ACOMPANNA * dt, -PI, PI)
 		elif _sin_camara > GUIA and vel.length() > 1.5:
 			camara.guinada = wrapf(camara.guinada + a_popa * (1.0 - exp(-0.9 * dt)), -PI, PI)
 	_guinada_vista = camara.guinada

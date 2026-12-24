@@ -61,7 +61,7 @@ class Pieza:
 # ---------------------------------------------------------------- casco
 L, B = 7.2, 1.16
 def manga(u): return B * ((1 - max(0, u) ** 2.3) ** .72 if u > 0 else 1 - .34 * abs(u) ** 2.2)
-def regala(u): return .66 + (.78 * u ** 2.6 if u > 0 else .34 * abs(u) ** 2)
+def regala(u): return .80 + (.78 * u ** 2.6 if u > 0 else .34 * abs(u) ** 2)
 def quilla(u): return -.46 + (.62 * u ** 5 if u > 0 else .22 * abs(u) ** 3)
 S = [(0, 0), (.62, .30), (.90, .56), (.985, .80), (1., 1.)]      # manga y altura de cada traca, de la quilla a la regala
 COL = [FONDO, tono(CORAL, .97), CORAL, CREMA]
@@ -86,10 +86,10 @@ def cubierta(y, u0, u1, n, col):      # tablas a lo ancho
     for i, (a, b) in enumerate(zip(q, q[1:])):
         def an(u): h = (y - quilla(u)) / (regala(u) - quilla(u)); return max(.02, manga(u) * np.interp(h, [s[1] for s in S], [s[0] for s in S]) - .05)
         c.quad(v3(-an(a), y, -a * L / 2), v3(an(a), y, -a * L / 2), v3(an(b), y, -b * L / 2 - .30 * max(0, b) ** 3 * .6), v3(-an(b), y, -b * L / 2 - .30 * max(0, b) ** 3 * .6), tono(col, 1. if i % 2 else .94), .55, (1, 0, 1, 0))
-cubierta(.16, -.52, .60, 9, MADERA); cubierta(.40, -.985, -.52, 5, tono(MADERA, 1.06)); cubierta(.62, .60, .95, 4, tono(MADERA, 1.06))
-an = manga(-.52) - .08; c.quad(v3(-an, .16, .52 * L / 2), v3(-an, .40, .52 * L / 2), v3(an, .40, .52 * L / 2), v3(an, .16, .52 * L / 2), MADERA2, .6)
-an = manga(.60) - .10; c.quad(v3(-an, .16, -.60 * L / 2), v3(an, .16, -.60 * L / 2), v3(an, .62, -.60 * L / 2), v3(-an, .62, -.60 * L / 2), MADERA2, .6)
-for u, h in ((-.24, .46), (.16, .46)): c.caja((0, h, -u * L / 2), (manga(u) * 1.9, .07, .34), MADERA, .6)
+cubierta(.36, -.52, .60, 9, MADERA); cubierta(.54, -.985, -.52, 5, tono(MADERA, 1.06)); cubierta(.76, .60, .95, 4, tono(MADERA, 1.06))
+an = manga(-.52) - .08; c.quad(v3(an, .36, .52 * L / 2), v3(-an, .36, .52 * L / 2), v3(-an, .54, .52 * L / 2), v3(an, .54, .52 * L / 2), MADERA2, .6)
+an = manga(.60) - .10; c.quad(v3(-an, .36, -.60 * L / 2), v3(an, .36, -.60 * L / 2), v3(an, .76, -.60 * L / 2), v3(-an, .76, -.60 * L / 2), MADERA2, .6)
+for u, h in ((-.24, .62), (.16, .62)): c.caja((0, h, -u * L / 2), (manga(u) * 1.9, .07, .34), MADERA, .6)
 # roda y su voluta, con el farol colgado
 rz = lambda h: -L / 2 - .30 * h - .02
 c.tubo([(0, -.2, rz(0) + .16), (0, .4, rz(.4) + .03), (0, 1.15, rz(1) - .04), (0, 1.62, rz(1.1) - .20), (0, 1.86, rz(1.1) - .46), (0, 1.80, rz(1.1) - .72), (0, 1.60, rz(1.1) - .74), (0, 1.56, rz(1.1) - .58)], [.07, .09, .10, .09, .08, .065, .05, .035], MADERA2, 6)
@@ -100,17 +100,17 @@ for l in (1, -1):
 # palo con su cofa de cesta
 PZ, ALTO = -.95, 7.7
 c.tubo([(0, .1, PZ), (0, 2.6, PZ), (0, ALTO, PZ)], [.095, .085, .05], MADERA2, 7); c.torno((0, ALTO, PZ), [(.05, 0), (.10, .05), (.10, .12), (0, .20)], LATON, 7, .4)
-c.torno((0, .16, PZ), [(.20, 0), (.20, .12), (.10, .16)], PARDO, 8, .5)
+c.torno((0, .36, PZ), [(.20, 0), (.20, .12), (.10, .16)], PARDO, 8, .5)
 for l in (1, -1):      # obenques
     for u, z in ((.02, .55), (.44, -.30)): p = punto(u, 4, l); c.tubo([p, (l * .05, 6.5, PZ)], [.013, .010], CUERDA, 3, 0, tapa=False)
 c.tubo([(0, 1.70, rz(1.1) - .40), (0, 6.6, PZ)], [.012, .010], CUERDA, 3, 0, tapa=False); c.tubo([(0, regala(-1) + .05, L / 2), (0, 7.4, PZ)], [.012, .010], CUERDA, 3, 0, tapa=False)
 # pertrechos: barril, caja, rollo de cabo, remos y manta
-c.torno((.55, .16, .35), [(.20, 0), (.25, .18), (.26, .30), (.25, .42), (.20, .60), (0, .60)], MADERA, 9, .6, [MADERA, PARDO, MADERA, PARDO, tono(MADERA, 1.08)]); c.caja((-.52, .37, .25), (.46, .42, .42), tono(MADERA, 1.05), .8, .25); c.caja((-.52, .60, .25), (.50, .05, .46), MADERA2, .7, .25)
-for k in range(3): c.torno((.42, .66 + .05 * k, -2.55), [(.13, 0), (.22, .0), (.24, .03), (.22, .06), (.13, .06)], CUERDA, 9, .4)
-for l in (1, -1): c.tubo([(l * .78, .58, 1.2), (l * .80, .60, -1.4)], [.03, .03], MADERA, 5); c.caja((l * .80, .60, -1.75), (.05, .16, .75), MENTA, .7)
+c.torno((.50, .36, .35), [(.18, 0), (.23, .16), (.24, .27), (.23, .38), (.18, .54), (0, .54)], MADERA, 9, .6, [MADERA, PARDO, MADERA, PARDO, tono(MADERA, 1.08)]); c.caja((-.50, .57, .25), (.46, .42, .42), tono(MADERA, 1.05), .8, .25); c.caja((-.50, .80, .25), (.50, .05, .46), MADERA2, .7, .25)
+for k in range(3): c.torno((.34, .80 + .05 * k, -2.45), [(.13, 0), (.22, .0), (.24, .03), (.22, .06), (.13, .06)], CUERDA, 9, .4)
+for l in (1, -1): c.tubo([(l * .80, .74, 1.2), (l * .82, .74, -1.4)], [.03, .03], MADERA, 5); c.caja((l * .80, .76, -1.75), (.05, .16, .75), MENTA, .7)
 # columna del timon y farol de popa
-TZ, TY = 2.02, 1.42
-c.torno((0, .40, TZ), [(.20, 0), (.20, .06), (.11, .12), (.09, .62), (.15, .72), (.15, .78), (.05, .82)], MADERA2, 8, .6, [PARDO, PARDO, MADERA2, LATON, LATON, LATON]); c.caja((0, TY - .10, TZ), (.16, .30, .20), PARDO, .6)
+TZ, TY = 2.02, 1.52
+c.torno((0, .54, TZ), [(.20, 0), (.20, .06), (.11, .12), (.09, .62), (.15, .72), (.15, .78), (.05, .82)], MADERA2, 8, .6, [PARDO, PARDO, MADERA2, LATON, LATON, LATON]); c.caja((0, TY - .10, TZ), (.16, .30, .20), PARDO, .6)
 c.tubo([(.62, regala(-1), L / 2 - .02), (.62, 1.75, L / 2 + .02)], [.035, .03], MADERA2, 5); c.torno((.62, 1.72, L / 2 + .02), [(.0, 0), (.10, .0), (.13, .06), (.13, .34), (.16, .36), (.06, .48), (0, .50)], LUZ, 8, .7, [LATON, LATON, LUZ, LATON, LATON, LATON])
 # pala del timon
 c.caja((0, -.10, L / 2 + .16), (.07, 1.10, .46), MADERA2, .7)
@@ -175,4 +175,4 @@ def glb(ruta, piezas):
 
 P = [c, w, q, h, r, y]
 glb(AQUI + '/barco.glb', P)
-print({p.n: len(p.V) // 3 for p in P}, 'triangulos;', os.path.getsize(AQUI + '/barco.glb') // 1024, 'KB; timonel en z = %.2f, cubierta a %.2f' % (TZ + .62, .40))
+print({p.n: len(p.V) // 3 for p in P}, 'triangulos;', os.path.getsize(AQUI + '/barco.glb') // 1024, 'KB; timonel en z = %.2f, cubierta a %.2f' % (TZ + .62, .54))

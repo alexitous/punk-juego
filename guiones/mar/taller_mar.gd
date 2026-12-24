@@ -226,6 +226,27 @@ func bola(c: Vector3, r: Vector3, col: Color, fina := false) -> void:
 		_l.append(Vector2.ZERO)
 
 
+## Las dos alas de una gaviota que vuela hacia -Z: la punta sube y baja mas que el codo
+func alas(blanco: Color, gris: Color) -> void:
+	for s: float in [1.0, -1.0]:
+		var raiz := [Vector3(0.0, 0.05, -0.20), Vector3(0.0, 0.05, 0.16)]
+		var codo := [Vector3(0.62 * s, 0.16, -0.30), Vector3(0.60 * s, 0.16, 0.05)]
+		var punta := Vector3(1.35 * s, 0.08, 0.16)
+		for q: Array in [[raiz[0], codo[0], codo[1], blanco, 0.0, 0.22, 0.22], [raiz[0], codo[1], raiz[1], blanco, 0.0, 0.22, 0.0], [codo[0], punta, codo[1], gris, 0.22, 0.62, 0.22]]:
+			for cara_ in 2:
+				var n := _l.size()
+				if cara_ == 0:
+					triangulo(q[0], q[1], q[2], q[3])
+					_l[n] = Vector2(0.0, q[4])
+					_l[n + 1] = Vector2(0.0, q[6])
+					_l[n + 2] = Vector2(0.0, q[5])
+				else:
+					triangulo(q[1], q[0], q[2], q[3])
+					_l[n] = Vector2(0.0, q[5])
+					_l[n + 1] = Vector2(0.0, q[6])
+					_l[n + 2] = Vector2(0.0, q[4])
+
+
 ## Un palo de seccion cuadrada, de medio grueso g
 func palo(a: Vector3, b: Vector3, g: float, col: Color) -> void:
 	var t := (b - a).normalized()

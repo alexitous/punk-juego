@@ -92,6 +92,7 @@ func abre(isla: String, el_nivel: int) -> void:
 	_centro = Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA if _alta() else _yo().lerp(Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA, 0.5)
 	set_process(true)
 	_recoloca()
+	get_viewport().disable_3d = true      # lo tapa todo: que no se dibuje lo de debajo
 
 
 func cierra() -> void:
@@ -101,6 +102,7 @@ func cierra() -> void:
 	visible = false
 	set_process(false)
 	_dedos.clear()
+	get_viewport().disable_3d = false
 	if _paro:
 		_paro = false
 		get_tree().paused = false
@@ -108,6 +110,8 @@ func cierra() -> void:
 
 
 func _exit_tree() -> void:
+	if abierta:
+		get_viewport().disable_3d = false
 	if _paro:
 		get_tree().paused = false
 

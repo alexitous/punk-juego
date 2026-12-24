@@ -10,6 +10,7 @@ const EMBLEMA := 0.50          ## y los emblemas, enormes
 const ORILLA := 24.0           ## ancho del agua clara que rodea cada isla
 const CELDA := 32.0            ## del mapa de caminos
 const APARTE := 24.0           ## lo que se aparta de las orillas un rumbo trazado
+const VELERO := 6              ## tipo de estorbo, a continuacion de los islotes
 const ISLOTE := [[0xfef0ca, 0xe2c8a0], [0xb8de96, 0xc6aa90], [0xe2aa80, 0xa0665a], [0xecbe7e, 0xa0665a], [0x7e709c, 0x423860], [0xc6bcce, 0x6e6286]]      ## suelo y canto de cada tipo
 
 var zona := 0
@@ -53,6 +54,10 @@ func _init(cual: int, el_agua: AguaMar) -> void:
 		var p := Vector2(s[i], s[i + 1])
 		if Geometry2D.is_point_in_polygon(p, limite) or _al_borde(p) < 900.0:
 			estorbos.append({"id": "", "c": p, "r": s[i + 2] * 0.5 + HOLGURA, "tipo": int(s[i + 3])})
+	for d: Array in CartaDatos.DECORADO:
+		var p := Vector2(d[1], d[2])
+		if d[0] == "velero" and Geometry2D.is_point_in_polygon(p, limite):
+			estorbos.append({"id": "", "c": p, "r": 8.0 + HOLGURA, "tipo": VELERO})
 
 
 static func material(cual: int) -> ShaderMaterial:
@@ -308,6 +313,7 @@ func prepara(cerca: Vector2) -> void:
 	_cola.sort_custom(func(a: String, b: String) -> bool: return sitio(a).distance_squared_to(cerca) < sitio(b).distance_squared_to(cerca))
 	_islotes()
 	_borde()
+	_embarcaderos()
 	for i in 2:
 		_siguiente()
 
@@ -332,10 +338,6 @@ func _siguiente() -> void:
 	nodo.name = id
 	nodo.position = Vector3(c.x, 0.0, c.y)
 	_cuelga(nodo, isla(id).malla(_mat))
-	var o := TallerMar.new()
-	for f: PackedVector2Array in contornos(id):
-		_orla(o, f, ORILLA)
-	_cuelga(nodo, o.malla(_mat_orilla))
 	add_child(nodo)
 
 
@@ -439,7 +441,7 @@ static func adorno(t: TallerMar, que: String, h: float, col: Color, r: RandomNum
 				t.torno([h * q[0], 0.0, h * q[1], h * q[2], 0.0, 0.0], 1.0, de.call(0x5eaa7e), 0.3, 7)
 		"arbol":
 			t.torno([0.0, 0.0, h * 0.06, h * 0.45, 0.0, h * 0.04], 1.0, TallerMar.color(0xc4946c), 0.0, 5)
-			for q: Array in [[0.0, 0.70, 0.0, 0.27], [0.20, 0.52, 0.06, 0.19], [-0.19, 0.53, -0.05, 0.20]]:
+			for q: Array in [[0.05, 0.70, 0.0, 0.28], [-0.14, 0.52, 0.05, 0.23]]:
 				t.bola(Vector3(q[0], q[1], q[2]) * h, Vector3.ONE * q[3] * h, de.call(0x8ed080))
 		"palmera":
 			var alto := Vector3(h * 0.14, h * 0.72, 0.0)
@@ -477,17 +479,68 @@ static func adorno(t: TallerMar, que: String, h: float, col: Color, r: RandomNum
 			t.caja(Vector3(0.0, 0.62, 0.0), Vector3(w, 0.4, z), de.call([0xe2d88c, 0xbece7e, 0xfcdc82][r.randi() % 3]), 0.6)
 
 
-## Los islotes, todos en una malla
+## Un velero de otros, fondeado: solo se ve de lejos
+static func velero(t: TallerMar, l: float, vela: Color) -> void:
+	t.torno(PackedFloat32Array([-0.02 * l, 0.0, 0.34 * l, 0.10 * l, 0.0, 0.46 * l, 0.13 * l, 0.0, 0.47 * l]), 0.30, TallerMar.color(0xc4946c), 0.7, 10)
+	t.palo(Vector3(0.0, 0.1 * l, 0.0), Vector3(0.0, 1.05 * l, 0.0), 0.012 * l, TallerMar.color(0x966c5a))
+	for q: Array in [[0.03, 1.0, 0.03, 0.22, 0.44, 0.24, vela], [-0.03, 0.86, -0.40, 0.24, -0.03, 0.24, TallerMar.color(0xee827a)]]:
+		t.triangulo(Vector3(q[0], q[1], 0.0) * l, Vector3(q[2], q[3], 0.0) * l, Vector3(q[4], q[5], 0.05) * l, q[6])
+		t.triangulo(Vector3(q[2], q[3], 0.0) * l, Vector3(q[0], q[1], 0.0) * l, Vector3(q[4], q[5], 0.05) * l, q[6])
+
+
+## Una tarima con su farol donde se puede desembarcar, para que se vea a donde hay que ir
+func _embarcaderos() -> void:
+	var t := TallerMar.new()
+	for id: String in CartaDatos.ISLAS:
+		if CartaDatos.ISLAS[id]["zona"] != zona or not Mar.hecha(id):
+			continue
+		var a := atraque(id, Mar._ficha(id), Vector2.ZERO)
+		var va: Vector2 = a[1]
+		var p: Vector2 = a[0] - va * 3.2 + va.orthogonal() * 2.6      # al costado del barco
+		var largo := 14.0
+		for i in 40:      # hasta pisar tierra firme
+			if en_tierra(p - va * (largo - 7.0)):
+				break
+			largo += 2.0
+		t.m = Transform3D(Basis(Vector3.UP, atan2(va.x, va.y)), Vector3(p.x, 0.0, p.y))      # +Z, mar adentro
+		var tabla := TallerMar.color(0xd4a478)
+		for i in ceili(largo / 1.6):
+			t.caja(Vector3(0.0, 1.05, 2.4 - i * 1.6), Vector3(2.3, 0.16, 1.54), tabla if i % 2 else tabla.darkened(0.06), 0.8)
+			if i % 3 == 0:
+				for x: float in [-1.05, 1.05]:
+					t.caja(Vector3(x, 0.4, 2.2 - i * 1.6), Vector3(0.22, 2.8 if i == 0 else 2.0, 0.22), TallerMar.color(0x966c5a), 0.7)
+		t.caja(Vector3(1.05, 2.9, 2.2), Vector3(0.14, 2.6, 0.14), TallerMar.color(0x966c5a), 0.5)
+		t.caja(Vector3(0.75, 4.1, 2.2), Vector3(0.75, 0.12, 0.12), TallerMar.color(0x966c5a), 0.5)
+		t.torno(PackedFloat32Array([3.30, 0.45, 0.0, 3.32, 0.45, 0.20, 3.80, 0.45, 0.22, 3.84, 0.45, 0.28, 4.06, 0.45, 0.04]), 1.0, TallerMar.color(0xffe896), 0.8, 8)
+		# el gallardete, que se vea de lejos
+		t.caja(Vector3(-1.05, 4.6, 2.2), Vector3(0.12, 7.0, 0.12), TallerMar.color(0x966c5a), 0.5)
+		for s: float in [1.0, -1.0]:
+			var q := [Vector3(-1.05, 8.0, 2.2), Vector3(-1.05, 6.5, 2.2), Vector3(-1.05, 6.8, 5.6), Vector3(-1.05, 7.7, 5.6)]
+			if s > 0.0:
+				t.cara(q[0], q[1], q[2], q[3], TallerMar.color(0xee827a), 0.7)
+			else:
+				t.cara(q[1], q[0], q[3], q[2], TallerMar.color(0xee827a), 0.7)
+	if t.triangulos() > 0:
+		_cuelga(self, t.malla(_mat))
+
+
+## Los islotes, todos en una malla, y con ellos la orilla de las islas y los veleros de otros
 func _islotes() -> void:
 	var t := TallerMar.new()
 	var o := TallerMar.new()
 	var r := RandomNumberGenerator.new()
 	for e in estorbos:
 		if e["id"] != "":
+			for f: PackedVector2Array in e["forma"]:
+				_orla(o, f, ORILLA)
 			continue
 		var c: Vector2 = e["c"]
 		r.seed = int(c.x * 7.0 + c.y)
 		var tipo: int = e["tipo"]
+		if tipo == VELERO:
+			t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(c.x, 0.0, c.y))
+			velero(t, 15.0, TallerMar.color([0xfff9ea, 0xf8c9cf, 0xffe0a0, 0xf6b98c, 0xd9cfee, 0xf4a08a][r.randi() % 6]))
+			continue
 		var ancho := float(e["r"]) - HOLGURA
 		var f := PackedVector2Array()
 		for i in 9:
@@ -497,7 +550,7 @@ func _islotes() -> void:
 		t.pared(_abre(f, 2.0), -1.3, _abre(f, -1.2), alto, TallerMar.color(ISLOTE[tipo][1]), 0.6)
 		t.suelo(_abre(f, -1.2), alto, TallerMar.color(ISLOTE[tipo][0]))
 		_orla(o, f, ORILLA * 0.55)
-		var que: Array = [["palmera", 1 + r.randi() % 2, 0.42], ["pino", 3, 0.36], ["roca", 2, 0.34], ["arbol", 2, 0.34], ["aguja", 3, 0.44], ["tronco", 1, 0.42]][tipo]
+		var que: Array = [["palmera", 1 + r.randi() % 2, 0.42], ["pino", 3, 0.36], ["roca", 2, 0.34], ["arbol", 1 + r.randi() % 2, 0.38], ["aguja", 3, 0.44], ["tronco", 1, 0.42]][tipo]
 		for i: int in que[1]:
 			var p := c + Vector2.from_angle(r.randf() * TAU) * ancho * r.randf_range(0.05, 0.45)
 			t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, alto - 0.2, p.y))
