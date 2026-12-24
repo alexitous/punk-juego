@@ -401,7 +401,7 @@ static func isla(id: String) -> TallerMar:
 	if id == Islas.PRIMERA:
 		_albada(t, alto + 0.9)
 		return t
-	_adorna(t, f, suelos, alto + 0.9)
+	_adorna(t, id, f, suelos, alto + 0.9)
 	var en: Array = f["en"]
 	var k: float = f["mide"] * EMBLEMA * 0.01
 	t.m = Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(en[0], alto - 0.4, en[1] * 0.6))
@@ -432,11 +432,11 @@ static func _albada(t: TallerMar, y: float) -> void:
 		for i in 8:
 			var x := -50.0 + 15.5 * i + r.randf_range(-2.5, 2.5)
 			var z := -40.0 + 17.0 * fila + r.randf_range(-2.0, 2.0)
-			if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3:
+			if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3 or _estorba(Islas.PRIMERA, Vector2(x, z), 7.0):
 				continue
 			pon.call(x, z, (PI * 0.5 if (i + fila) % 2 else 0.0) + r.randf_range(-0.1, 0.1))
 			adorno(t, "casa", r.randf_range(12.0, 17.5), Color.TRANSPARENT, r)
-	pon.call(-66.0, -6.0, PI * 0.5)      # la goleta del puerto
+	pon.call(-79.0, -44.0, PI * 0.5)      # la goleta del puerto, en la arena: al muelle se llega libre
 	velero(t, 27.0, TallerMar.color(0xfff4e8))
 	for p: Array in [[-44.0, 76.0], [52.0, 74.0], [6.0, 62.0]]:
 		pon.call(p[0], p[1], r.randf_range(-0.6, 0.6))
@@ -464,8 +464,20 @@ static func _losa(t: TallerMar, q: PackedVector2Array, y0: float, y1: float, cor
 	suelos.append(q)
 
 
+## Si eso queda delante o detras del muelle de una isla hecha: ahi estan el barco y la camara al zarpar
+static func _estorba(id: String, p: Vector2, r: float) -> bool:
+	if not Mar.hecha(id):
+		return false
+	var f := Mar._ficha(id)
+	var muelle: Vector3 = f["muelle"]
+	var mira: float = f["mira"]
+	var va := Vector2(sin(mira), cos(mira))
+	var m := Vector2(muelle.x, muelle.z)
+	return Geometry2D.get_closest_point_to_segment(p, m - va * 34.0, m + va * 60.0).distance_to(p) < r + 9.0
+
+
 ## Arboles, casas y rocas repartidos por la isla, sin pisar el emblema
-static func _adorna(t: TallerMar, f: Dictionary, suelos: Array[PackedVector2Array], y: float) -> void:
+static func _adorna(t: TallerMar, id: String, f: Dictionary, suelos: Array[PackedVector2Array], y: float) -> void:
 	if suelos.is_empty():
 		return
 	var r := RandomNumberGenerator.new()
@@ -480,7 +492,7 @@ static func _adorna(t: TallerMar, f: Dictionary, suelos: Array[PackedVector2Arra
 			for intento in 14:
 				var s: PackedVector2Array = suelos[r.randi() % suelos.size()]
 				var p := s[r.randi() % s.size()].lerp(s[r.randi() % s.size()], r.randf_range(0.12, 0.88))
-				if not Geometry2D.is_point_in_polygon(p, s) or p.distance_to(centro) < hueco or Array(puestos).any(func(o: Vector2) -> bool: return o.distance_to(p) < h * 0.75):
+				if not Geometry2D.is_point_in_polygon(p, s) or p.distance_to(centro) < hueco or _estorba(id, p, h * 0.4) or Array(puestos).any(func(o: Vector2) -> bool: return o.distance_to(p) < h * 0.75):
 					continue
 				puestos.append(p)
 				t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, y - 0.6, p.y))
