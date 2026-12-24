@@ -136,8 +136,7 @@ func prepara() -> void:
 		_repro.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	engancha(quien._arbol, true)
 	quien.add_child(mira)
-	if quien is Bot:      # al volver a la pelea borra todo lo que no sea suyo, y sin la mira el fusil cierra el juego de golpe
-		(quien as Bot)._propios.append(mira)
+	quien._propios.append(mira)      # al volver a la pelea o al embarcar borra todo lo que no sea suyo, y sin la mira el fusil cierra el juego de golpe
 	empunna(NADA)
 
 

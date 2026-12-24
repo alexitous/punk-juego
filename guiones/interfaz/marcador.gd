@@ -61,6 +61,18 @@ func _process(dt: float) -> void:
 		_coloca(cam, dt)
 
 
+## Los rivales se van todos a la vez, al embarcar: con ellos, sus barras y los numeros que quedaran en el aire
+func olvida() -> void:
+	for e: Variant in _chapas:
+		_chapas[e].queue_free()
+	for d: Dictionary in [_chapas, _caras, _vista, _sube, _puestas]:
+		d.clear()
+	for t in _textos:
+		t["letrero"].visible = false
+		_libres.append(t["letrero"])
+	_textos.clear()
+
+
 ## La pieza de ese luchador, que se repinta si `cara` no es la de la ultima vez
 func _chapa(e: Luchador, cara: Array) -> Node2D:
 	var c: Node2D = _chapas.get(e)

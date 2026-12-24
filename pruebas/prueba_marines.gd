@@ -56,7 +56,7 @@ func _corre() -> void:
 func _reparto() -> void:
 	juego._salen_los_bots()
 	for k in 1500:
-		if juego.bots.size() == juego.MARINES + juego.RIVALES:
+		if juego.bots.size() == int(Islas.ficha(Islas.PRIMERA)["marines"]) + juego.RIVALES:
 			break
 		await _espera(1)
 	var suyos: Array = juego.bots.filter(func(b: Bot) -> bool: return b is Marine)

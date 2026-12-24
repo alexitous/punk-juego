@@ -24,7 +24,7 @@ func _corre() -> void:
 	await _espera(40)
 	var vistos: int = juego.bots.filter(func(b: Bot) -> bool: return _dentro(b.pecho())).size()
 	await _foto("1_salen")
-	var todos: int = juego.RIVALES + juego.MARINES
+	var todos: int = juego.RIVALES + int(Islas.ficha(Islas.PRIMERA)["marines"])
 	_comprueba("salen %d rivales y se ven %d" % [juego.bots.size(), vistos], juego.bots.size() == todos and vistos == todos)
 	_comprueba("ninguno avisado en el borde (%d)" % juego.marcador.fuera, juego.marcador.fuera == 0)
 	j.camara.guinada = PI

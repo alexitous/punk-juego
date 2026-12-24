@@ -16,7 +16,6 @@ var salud := VIDA                     ## la vida con que sale
 var muertes := 0
 
 var _piel: ShaderMaterial
-var _propios: Array[Node] = []        ## sus nodos de siempre: el resto lo han puesto las habilidades
 var _nace := 0.0                      ## 0..1: crece al aparecer
 var _caido_t := -1.0
 var _cae_hacia := -1.0
@@ -199,40 +198,6 @@ func _vuelve() -> void:
 	_elige_en = 0.0
 	presa = null
 	_estrena(_sortea(repertorio.id_fruta))
-
-
-## Como nuevo: sin nada de lo que le hubieran puesto las habilidades, suyas o ajenas
-func _limpia() -> void:
-	for n in get_children():
-		if not n in _propios:
-			n.queue_free()
-	for h: String in transforma._partes.keys():
-		transforma.quita(h)
-	preso = false
-	intocable = false
-	oculto = false
-	retiene = false
-	retenido = 0.0
-	encaja = 1.0
-	aplomo = 1.0
-	techo = INF
-	_encogido = false
-	empuje = Vector3.ZERO
-	velocity = Vector3.ZERO
-	apunta = NAN
-	_encarar = NAN
-	vuelco = 0.0
-	vuelta = 0.0
-	_aturdido = 0.0
-	_freno_t = 0.0
-	_flojo_t = 0.0
-	_flojo = 1.0
-	if dotes != null:
-		dotes.limpia()
-	_modelo.position = Vector3.ZERO
-	postura(false)
-	en_aire(false)
-	esconde(false)
 
 
 ## Cerca del jugador, casi siempre a la vista, y lejos de los demas

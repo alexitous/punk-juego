@@ -21,6 +21,7 @@ var guarda := false            ## se guarda la partida. En las pruebas y con ?ni
 var _sucio := false
 var _hace := 0.0
 var _choque_t := 0.0
+var isla := ""                 ## la ultima en la que ha desembarcado
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
 var _mira_t := 0.0
@@ -110,6 +111,13 @@ func escribe() -> void:
 	_sucio = false
 
 
+## Ha desembarcado ahi: si se cierra el juego, volvera a esa isla
+func llega_a(cual: String) -> void:
+	isla = cual
+	_sucio = true
+	escribe()
+
+
 ## La pagina se cierra o se va a otra: no hay tiempo para el archivo. Aunque ya este escrito, puede que aun no haya llegado al disco. Si vuelve, seguira como siempre
 func se_va() -> void:
 	if guarda:
@@ -120,6 +128,8 @@ func a_datos() -> Dictionary:
 	var d := talentos.a_datos()
 	d["xp"] = snappedf(xp, 0.01)
 	d["total"] = snappedf(total, 0.01)
+	if isla != "":
+		d["isla"] = isla
 	return d
 
 
@@ -127,6 +137,7 @@ func de_datos(d: Dictionary) -> void:
 	talentos.de_datos(d)
 	xp = _numero(d.get("xp", 0.0))
 	total = _numero(d.get("total", 0.0))
+	isla = str(d.get("isla", ""))
 	if talentos.nivel >= Talentos.NIVEL_MAXIMO:
 		xp = 0.0
 	elif xp >= Experiencia.pide(talentos.nivel):   # la curva ha cambiado de una version a otra

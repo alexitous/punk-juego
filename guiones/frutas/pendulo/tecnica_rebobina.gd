@@ -24,6 +24,7 @@ var _heridos := {}
 var _siluetas: PenduloSiluetas
 var _ultima := Vector3.ZERO
 var _guia: Node3D                      ## lo que sigue la camara mientras tanto
+var _j: Jugador
 var _marca: PenduloMarca
 
 
@@ -36,6 +37,7 @@ func pulsa(quien: Luchador) -> void:
 	if _sitios.is_empty():
 		return
 	var j := quien as Jugador
+	_j = j
 	activa = true
 	recarga = espera
 	_t = 0.0
@@ -154,6 +156,25 @@ func _llega(j: Jugador) -> void:
 	_rumbos.clear()
 	_vidas.clear()
 	_poses.clear()
+
+
+## Cambia de fruta o de isla: lo recordado ya no vale, que lo mandaria a un sitio que no es de aqui
+func deja() -> void:
+	if activa:
+		activa = false
+		_j.intocable = false
+		_j.camara.objetivo = _j
+		_guia.queue_free()
+		if is_instance_valid(_siluetas):
+			_siluetas.cerrada = true
+		_siluetas = null
+	_sitios.clear()
+	_rumbos.clear()
+	_vidas.clear()
+	_poses.clear()
+	if is_instance_valid(_marca):
+		_marca.queue_free()
+	_marca = null
 
 
 ## La marca del suelo: solo en modo fruta, mas tenue en la recarga y nada si esta debajo de los pies

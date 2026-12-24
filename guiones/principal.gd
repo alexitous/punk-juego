@@ -17,10 +17,12 @@ var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var talentos_boton := BotonTalentos.new()
 var talentos_pantalla := PantallaTalentos.new()
 var auto_boton := BotonAuto.new()   ## pelea solo mientras se pulsa; ni en las pruebas ni en el entrenamiento
+var viaje := Viaje.new()            ## el muelle, el barco y las demas islas
+var listo := false                  ## ya esta preparado todo lo de la carga
+var _fijos := {}                    ## lo que se queda al cambiar de isla: numero de cada nodo
 var _empezado := false    ## el jugador ya ha tocado algo
 
 const RIVALES := 0         ## con fruta. De momento no sale ninguno; en la web, ?bots=1&marines=3 pone uno
-const MARINES := 3         ## con sable o fusil
 const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
 const ESPERA_MAXIMA := 900 ## cuadros que se le dan como mucho al navegador para compilar lo que falte
 const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los rivales.
@@ -47,8 +49,9 @@ func _ready() -> void:
 	_mundo()
 	_suelo()
 	minimapa.visible = false
+	var isla := _donde_empieza()
 	if not _entrena() and _pedido("plano") != "1":
-		pon_villa()
+		pon_isla(isla)
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	capa.add_child(marcador)
@@ -57,6 +60,8 @@ func _ready() -> void:
 	capa.add_child(minimapa)   # y el mapa antes que nadie, porque abierto tapa lo demas
 	capa.add_child(talentos_boton)
 	capa.add_child(auto_boton)
+	viaje.juego = self
+	capa.add_child(viaje)
 	_textos(capa)
 	jugador.entrada = entrada
 	jugador.marcador = marcador
@@ -73,12 +78,16 @@ func _ready() -> void:
 	if not _entrena():      # las pruebas corren sin experiencia ni partida: la que la quiera la pone ella
 		empieza_carrera()
 		pon_auto()
+		if escenario != null:
+			viaje.donde = isla
 	choque.jugador = jugador
 	add_child(choque)
 	# empieza de frente a la camara para que se vea el personaje
 	jugador.rumbo = 0.35
 	jugador.rotation.y = 0.35
 	camara.coloca()
+	if viaje.donde != "" and viaje.donde != Islas.PRIMERA:      # donde lo dejo la ultima vez
+		viaje.pisa_tierra()
 	if OS.has_feature("web"):
 		var pedida := _pedido("fruta")
 		if pedida in Frutas.TODAS:
@@ -109,9 +118,25 @@ func _ready() -> void:
 		if par[0] in a:
 			var n: String = par[1] if par[1] != "" else "prueba_" + a[a.find(par[0]) + 1]
 			if ResourceLoader.exists("res://pruebas/%s.gd" % n):
-				var p: Node = load("res://pruebas/%s.gd" % n).new()
+				var guion: GDScript = load("res://pruebas/%s.gd" % n)
+				if guion == null or not guion.can_instantiate():      # si no compila, que no se quede esperando a nadie
+					print("RESULTADO la prueba no compila")
+					get_tree().quit(3)
+					return
+				var p: Node = guion.new()
 				p.set("juego", self)
 				add_child(p)
+	for n in get_children():
+		if n != escenario and not n is Luchador or n == jugador:
+			_fijos[n.get_instance_id()] = true
+
+
+## La isla en la que se quedo la ultima vez. En la web, ?isla=socaire empieza en esa; con lo demas que no toca la partida, y al borrarla, en la primera
+func _donde_empieza() -> String:
+	var id := _pedido("isla")
+	if id == "" and not _entrena() and ["nivel", "talentos", "velocidad", "borra"].all(func(q: String) -> bool: return _pedido(q) == ""):
+		id = str(Partida.lee().get("isla", ""))
+	return id if Islas.hecha(id) else Islas.PRIMERA
 
 
 ## La experiencia y los talentos de quien juega. En la web, ?nivel=40 empieza con ese nivel y sus puntos y ?talentos=libre deja aprender y quitar sin
@@ -180,12 +205,22 @@ func _salen_los_bots() -> void:
 		await _preparado()
 	aviso.queue_free()
 	Bot.mesa = mesa
-	# en la web, ?bots=2&marines=0 pone esos; con solo ?bots, ningun marine
+	listo = true
+	if not viaje.esperan:
+		puebla()
+
+
+## Los enemigos que tocan en esta isla. De entrada, a la vista; `cerca`, por donde quepan alrededor de quien juega.
+## En la web, ?bots=2&marines=0 pone esos; con solo ?bots, ningun marine
+func puebla(cerca := false) -> void:
 	var rivales := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else RIVALES
-	var marines := clampi(int(_pedido("marines")), 0, 6) if _pedido("marines") != "" else (MARINES if _pedido("bots") == "" else 0)
+	var marines := clampi(int(_pedido("marines")), 0, 6) if _pedido("marines") != "" else (int(Islas.ficha(viaje.donde)["marines"]) if _pedido("bots") == "" else 0)
 	var cuantos := rivales + marines
 	for i in cuantos:
 		var b: Bot = _marine("", _salida(i, cuantos)) if i < marines else _bot("", _salida(i, cuantos))
+		if cerca:
+			b.global_position = b._sitio()
+			b.reset_physics_interpolation()
 		b.pelea = _empezado
 
 
@@ -335,11 +370,32 @@ func _suelo() -> void:
 
 ## Cambia el plano vacio por el pueblo
 func pon_villa() -> void:
-	escenario = Escenario.new()
+	pon_isla(Islas.PRIMERA)
+
+
+## Cambia el plano vacio por esa isla. Si se estaba en otra, antes hay que quitarla
+func pon_isla(id: String) -> void:
+	escenario = Escenario.new(id)
 	add_child(escenario)
 	ambiente.sky.sky_material = Escenario.cielo()
 	_plano.visible = false
+	minimapa.pon_isla(escenario.datos)
+	minimapa.muelle = Islas.ficha(id)["muelle"] if viaje.donde != "" or not _entrena() else Vector3.INF
 	minimapa.visible = true
+
+
+## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
+func quita_isla() -> void:
+	seleccion.elige(null)
+	marcador.olvida()
+	bots.clear()
+	enemigos.clear()
+	for n in get_children():
+		if not _fijos.has(n.get_instance_id()):
+			n.queue_free()
+	escenario = null
+	for i in 2:
+		await get_tree().process_frame
 
 
 func _textos(capa: CanvasLayer) -> void:
@@ -389,6 +445,7 @@ func _precalienta() -> void:
 	Seleccion.muestra(caja)
 	Marine.muestra(caja)
 	SelloTemple.muestra(caja)
+	Mar.muestra(caja)
 	if escenario:
 		escenario.muestra(caja)
 
@@ -521,6 +578,7 @@ func _estado() -> Dictionary:
 	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
 	e["carrera"] = talentos_pantalla.estado()
+	e["viaje"] = viaje.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()
