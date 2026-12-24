@@ -59,6 +59,10 @@ func muestra(padre: Node3D) -> void:
 	EclipseTotal.muestra(padre)
 
 
+func cara() -> Variant:
+	return [_se_puede_adelantar(), ceili(24.0 * (1.0 - total._t / EclipseTotal.DURA)) if is_instance_valid(total) and total.reina() else -1]
+
+
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	# aro con corona y el diamante arriba a la derecha
 	lienzo.draw_arc(c, r * 0.56, 0.0, TAU, 40, col, r * 0.17, true)

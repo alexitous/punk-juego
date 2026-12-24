@@ -32,7 +32,8 @@ var _calla := 0.0
 var _palanca := {}             ## toque del dedo del joystick: {"dedo", "p", "ms"}
 var _aro: MeshInstance3D
 var _pintura: ShaderMaterial
-var _lienzo := Control.new()
+var _flecha := Node2D.new()    ## se mueve y se escala; solo se repinta si cambia de color o de forma
+var _cara := []
 
 
 func _ready() -> void:
@@ -45,10 +46,8 @@ func _ready() -> void:
 	var capa := CanvasLayer.new()
 	capa.layer = 0
 	add_child(capa)
-	capa.add_child(_lienzo)
-	_lienzo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_lienzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lienzo.draw.connect(_dibuja_flecha)
+	capa.add_child(_flecha)
+	_flecha.draw.connect(_dibuja_flecha)
 
 
 static func _crea_aro() -> MeshInstance3D:
@@ -227,27 +226,37 @@ func _process(dt: float) -> void:
 		_pintura.set_shader_parameter("firme", 1.0 if firme else 0.0)
 		_pintura.set_shader_parameter("salta", _salto)
 		_pintura.set_shader_parameter("relleno", LIMA if _lejos(e) <= ALCANCE else GRIS)
-	_lienzo.queue_redraw()
+	_pon_flecha()
 
 
 ## Flecha encima de la barra de vida
-func _dibuja_flecha() -> void:
+func _pon_flecha() -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or not is_instance_valid(_visto):
-		return
 	# mismo punto y misma escala que la barra del marcador
-	var alto := _pies(_visto) + Vector3.UP * (_visto.alto + 0.28)
-	if cam.is_position_behind(alto):
+	var alto := _pies(_visto) + Vector3.UP * (_visto.alto + 0.28) if is_instance_valid(_visto) else Vector3.ZERO
+	_flecha.visible = cam != null and is_instance_valid(_visto) and not cam.is_position_behind(alto)
+	if not _flecha.visible:
 		return
 	var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.62, 1.2)
 	var baila := (3.0 + 3.0 * sin(_reloj * 5.0)) * k if _firme else 0.0
 	var nombre := maxf(15.0, 21.0 * k) + 3.0 if _visto is Bot else 0.0   # los bots llevan escrita su fruta encima de la barra
-	var punta := cam.unproject_position(alto) - Vector2(0.0, 15.0 + nombre + baila + 26.0 * _salto * _salto)
-	var t := (Vector2(19.0, 22.0) if _firme else Vector2(15.0, 16.0)) * k
-	var f := PackedVector2Array([punta, punta + Vector2(-t.x, -t.y), punta + Vector2(0.0, -t.y * 0.66), punta + Vector2(t.x, -t.y)])
-	var a := (0.96 if _firme else 0.58) * (1.0 - 0.6 * _salto)
-	if _firme:
+	_flecha.position = cam.unproject_position(alto) - Vector2(0.0, 15.0 + nombre + baila + 26.0 * _salto * _salto)
+	_flecha.scale = Vector2.ONE * k
+	_flecha.modulate.a = 1.0 - 0.6 * _salto
+	var cara := [_firme, _lejos(_visto) <= ALCANCE]
+	if cara != _cara:
+		_cara = cara
+		_flecha.queue_redraw()
+
+
+func _dibuja_flecha() -> void:
+	if _cara.is_empty():
+		return
+	var t := Vector2(19.0, 22.0) if _cara[0] else Vector2(15.0, 16.0)
+	var f := PackedVector2Array([Vector2.ZERO, Vector2(-t.x, -t.y), Vector2(0.0, -t.y * 0.66), Vector2(t.x, -t.y)])
+	var a := 0.96 if _cara[0] else 0.58
+	if _cara[0]:
 		var borde := f.duplicate()
-		borde.append(punta)
-		_lienzo.draw_polyline(borde, Color(TINTA, a), 9.0 * k, true)
-	_lienzo.draw_colored_polygon(f, Color((LIMA if _lejos(_visto) <= ALCANCE else GRIS) if _firme else TINTA, a))
+		borde.append(Vector2.ZERO)
+		_flecha.draw_polyline(borde, Color(TINTA, a), 9.0, true)
+	_flecha.draw_colored_polygon(f, Color((LIMA if _cara[1] else GRIS) if _cara[0] else TINTA, a))

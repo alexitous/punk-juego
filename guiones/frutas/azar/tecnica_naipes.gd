@@ -71,6 +71,10 @@ func muestra(padre: Node3D) -> void:
 	AzarNaipes.muestra(padre)
 
 
+func cara() -> Variant:
+	return (_van + 1) % TIRADAS == 0
+
+
 ## Tres cartas en abanico, la de delante con su corazon; cinco cuando la siguiente tirada es la escalera
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	var g := maxf(3.0, r * 0.11)

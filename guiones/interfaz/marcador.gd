@@ -6,8 +6,12 @@ var jugador: Luchador
 
 var fuera := 0        ## rivales que no caben en la pantalla y se avisan en el borde
 
-var _textos: Array[Dictionary] = []
+var _textos: Array[Dictionary] = []   ## cada uno con su letrero, que se mueve y se apaga sin repintarse
 var _vista := {}      ## vida que se ve en la barra (baja con retraso)
+var _chapas := {}     ## luchador -> su barra, su nombre o su ficha del borde: solo se repinta cuando cambia
+var _caras := {}      ## como era cada una la ultima vez
+var _puestas := {}    ## las que se ven en este cuadro
+var _libres: Array[Node2D] = []       ## letreros que ya se han apagado
 var _letra: Font
 var _ficha := StyleBoxFlat.new()
 
@@ -27,31 +31,60 @@ func texto(donde: Vector3, que: String, color: Color) -> void:
 	for t in _textos:
 		if t["que"] == que and t["edad"] < 0.35 and que == "BLOQUEADO":
 			return
-	_textos.append({"donde": donde + Vector3(randf_range(-0.12, 0.12), 0.0, 0.0), "que": que, "color": color, "edad": 0.0})
+	var l: Node2D
+	if _libres.is_empty():
+		l = Node2D.new()
+		l.draw.connect(_pinta_letrero.bind(l))
+		add_child(l)
+	else:
+		l = _libres.pop_back()
+	l.set_meta(&"dice", [que, color])
+	l.visible = false
+	l.queue_redraw()
+	_textos.append({"donde": donde + Vector3(randf_range(-0.12, 0.12), 0.0, 0.0), "que": que, "color": color, "edad": 0.0, "letrero": l})
 
 
 func _process(dt: float) -> void:
 	for t in _textos:
 		t["edad"] += dt
+		if t["edad"] >= 0.9:
+			t["letrero"].visible = false
+			_libres.append(t["letrero"])
 	_textos = _textos.filter(func(t: Dictionary) -> bool: return t["edad"] < 0.9)
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		_vista[e] = lerpf(_vista.get(e, e.vida), e.vida, 1.0 - exp(-5.0 * dt))
-	queue_redraw()
-
-
-func _barra(p: Vector2, talla: Vector2, e: Luchador, color: Color) -> void:
-	draw_rect(Rect2(p - Vector2.ONE * 3.0, talla + Vector2.ONE * 6.0), Color(0.06, 0.05, 0.06, 0.85))
-	draw_rect(Rect2(p, talla), Color(0.25, 0.22, 0.24, 0.9))
-	draw_rect(Rect2(p, Vector2(talla.x * clampf(_vista.get(e, e.vida) / e.vida_maxima, 0.0, 1.0), talla.y)), Color(0.96, 0.93, 0.85))
-	draw_rect(Rect2(p, Vector2(talla.x * clampf(e.vida / e.vida_maxima, 0.0, 1.0), talla.y)), color)
-
-
-func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or jugador == null:
-		return
-	_barra(Vector2(28.0, 26.0), Vector2(minf(330.0, size.x * 0.42), 20.0), jugador, Color(0.62, 0.80, 0.25))
+	if cam != null and jugador != null:
+		_coloca(cam)
+
+
+## La pieza de ese luchador, que se repinta si `cara` no es la de la ultima vez
+func _chapa(e: Luchador, cara: Array) -> Node2D:
+	var c: Node2D = _chapas.get(e)
+	if c == null:
+		c = Node2D.new()
+		c.draw.connect(_pinta_chapa.bind(c, e))
+		add_child(c)
+		move_child(c, 0)
+		_chapas[e] = c
+	_puestas[e] = true
+	if cara != _caras.get(e, []):
+		_caras[e] = cara
+		c.queue_redraw()
+	return c
+
+
+func _coloca(cam: Camera3D) -> void:
+	for e: Variant in _chapas.keys():
+		if not is_instance_valid(e):
+			_chapas[e].queue_free()
+			_chapas.erase(e)
+			_caras.erase(e)
+			_vista.erase(e)
+	_puestas.clear()
+	var ancho := minf(330.0, size.x * 0.42)
+	_chapa(jugador, ["barra", ancho, 20.0, roundi(ancho * jugador.vida / jugador.vida_maxima), roundi(ancho * _vista[jugador] / jugador.vida_maxima), true, "", 0, ""]).position = Vector2(28.0, 26.0)
 	var puestos := [0, 0]
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
@@ -63,24 +96,52 @@ func _draw() -> void:
 		var alto := e.global_position + Vector3.UP * (e.alto + 0.28)
 		if cam.is_position_behind(alto):
 			continue
-		var p := cam.unproject_position(alto)
-		var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.45, 1.2)
-		_barra(p - Vector2(46.0 * k, 4.0), Vector2(92.0 * k, 9.0 * k), e, Color(0.62, 0.80, 0.25) if e.bando == jugador.bando else Color(0.88, 0.33, 0.26))
-		if e is Bot:   # el nombre de su fruta, con su color
-			var talla := roundi(maxf(15.0, 21.0 * k))
-			var ancho := _centrado(p + Vector2(talla * 0.62, -9.0 * k), (e as Bot).repertorio.nombre_fruta, talla, (e as Bot).color().darkened(0.25), 6)
-			Botonera.chapa(self, _letra, p + Vector2(-ancho * 0.5 - talla * 0.24, -9.0 * k - talla * 0.36), talla * 0.66, (e as Bot).repertorio.id_fruta)
+		# el tamano va a saltitos de un 4 %: no se notan, y asi no hay que repintarla cada vez que se mueve
+		var k := snappedf(clampf(7.0 / cam.global_position.distance_to(alto), 0.45, 1.2), 0.04)
+		var largo := 92.0 * k
+		var b := e as Bot
+		_chapa(e, ["barra", largo, 9.0 * k, roundi(largo * e.vida / e.vida_maxima), roundi(largo * _vista[e] / e.vida_maxima), e.bando == jugador.bando, b.repertorio.id_fruta if b else "", roundi(maxf(15.0, 21.0 * k)), k]).position = cam.unproject_position(alto)
+	# al final y de una vez: Godot repinta lo que pasa de oculto a visible, aunque no haya cambiado
+	for e: Luchador in _chapas:
+		_chapas[e].visible = _puestas.has(e)
 	fuera = puestos[0] + puestos[1]
 	for t in _textos:
-		if cam.is_position_behind(t["donde"]):
+		var l: Node2D = t["letrero"]
+		l.visible = not cam.is_position_behind(t["donde"])
+		if not l.visible:
 			continue
 		var u: float = t["edad"] / 0.9
-		var p := cam.unproject_position(t["donde"]) + Vector2(0.0, -58.0 * (1.0 - pow(1.0 - u, 2.0)))
+		l.position = cam.unproject_position(t["donde"]) + Vector2(0.0, -58.0 * (1.0 - pow(1.0 - u, 2.0)))
 		# los de las peleas lejanas, mas pequenos
-		var talla := roundi((30 if t["que"] != "BLOQUEADO" else 24) * clampf(11.0 / cam.global_position.distance_to(t["donde"]), 0.5, 1.0))
-		var c: Color = t["color"]
-		c.a = 1.0 - smoothstep(0.6, 1.0, u)
-		_centrado(p, t["que"], talla, c, 8)
+		l.scale = Vector2.ONE * clampf(11.0 / cam.global_position.distance_to(t["donde"]), 0.5, 1.0)
+		l.modulate.a = 1.0 - smoothstep(0.6, 1.0, u)
+
+
+func _pinta_letrero(l: Node2D) -> void:
+	var d: Array = l.get_meta(&"dice", ["", Color.WHITE])
+	_centrado(l, Vector2.ZERO, d[0], 30 if d[0] != "BLOQUEADO" else 24, d[1], 8)
+
+
+func _pinta_chapa(l: Node2D, e: Luchador) -> void:
+	var c: Array = _caras.get(e, [])
+	if c.is_empty() or not is_instance_valid(e):
+		return
+	if c[0] == "ficha":
+		_pinta_ficha(l, e as Bot, c)
+		return
+	var propia := e == jugador
+	var talla := Vector2(c[1], c[2])
+	var p := Vector2.ZERO if propia else -Vector2(talla.x * 0.5, 4.0)
+	l.draw_rect(Rect2(p - Vector2.ONE * 3.0, talla + Vector2.ONE * 6.0), Color(0.06, 0.05, 0.06, 0.85))
+	l.draw_rect(Rect2(p, talla), Color(0.25, 0.22, 0.24, 0.9))
+	l.draw_rect(Rect2(p, Vector2(clampf(c[4], 0.0, talla.x), talla.y)), Color(0.96, 0.93, 0.85))
+	l.draw_rect(Rect2(p, Vector2(clampf(c[3], 0.0, talla.x), talla.y)), Color(0.62, 0.80, 0.25) if c[5] else Color(0.88, 0.33, 0.26))
+	if c[6] != "":   # el nombre de su fruta, con su color
+		var b := e as Bot
+		var t: int = c[7]
+		var k: float = c[8]
+		var w := _centrado(l, Vector2(t * 0.62, -9.0 * k), b.repertorio.nombre_fruta, t, b.color().darkened(0.25), 6)
+		Botonera.chapa(l, _letra, Vector2(-w * 0.5 - t * 0.24, -9.0 * k - t * 0.36), t * 0.66, c[6])
 
 
 func _se_ve(cam: Camera3D, p: Vector3) -> bool:
@@ -95,26 +156,30 @@ func _avisa_fuera(cam: Camera3D, b: Bot, puestos: Array) -> void:
 	var d := b.global_position - jugador.global_position
 	var der := (b.global_position - cam.global_position).dot(cam.global_basis.x) >= 0.0
 	var que := "%s  %d m" % [b.repertorio.nombre_fruta, roundi(Vector2(d.x, d.z).length())]
-	var talla := Vector2(_letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 54.0, 42.0)
+	var ancho := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 54.0
 	# en vertical, a la altura del horizonte; en horizontal, entre los botones de arriba y los de abajo
 	var y: float = (size.y * 0.26 if size.y > size.x else (108.0 if der else 146.0)) + 50.0 * puestos[int(der)]
 	puestos[int(der)] += 1
-	var x := size.x - talla.x - 10.0 if der else 10.0
+	_chapa(b, ["ficha", ancho, der, que, roundi((ancho - 54.0) * clampf(b.vida / b.vida_maxima, 0.0, 1.0)), b.repertorio.id_fruta]).position = Vector2(size.x - ancho - 10.0 if der else 10.0, y)
+
+
+func _pinta_ficha(l: Node2D, b: Bot, c: Array) -> void:
+	var talla := Vector2(c[1], 42.0)
+	var der: bool = c[2]
 	_ficha.bg_color = b.color().darkened(0.32)
-	draw_style_box(_ficha, Rect2(Vector2(x, y), talla))
-	var punta := Vector2(x + talla.x - 12.0, y + 19.0) if der else Vector2(x + 12.0, y + 19.0)
+	l.draw_style_box(_ficha, Rect2(Vector2.ZERO, talla))
+	var punta := Vector2(talla.x - 12.0, 19.0) if der else Vector2(12.0, 19.0)
 	var atras := -11.0 if der else 11.0
-	draw_colored_polygon(PackedVector2Array([punta, punta + Vector2(atras, -8.0), punta + Vector2(atras, 8.0)]), Color(1.0, 1.0, 0.96))
-	var a := Vector2(x + (18.0 if der else 34.0), y + 25.0)
-	draw_string(_letra, a, que, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 1.0, 0.96))
-	var largo := talla.x - 54.0
-	draw_rect(Rect2(a.x, y + 31.0, largo, 4.0), Color(0.06, 0.05, 0.06, 0.6))
-	draw_rect(Rect2(a.x, y + 31.0, largo * clampf(b.vida / b.vida_maxima, 0.0, 1.0), 4.0), Color(1.0, 0.62, 0.52))
+	l.draw_colored_polygon(PackedVector2Array([punta, punta + Vector2(atras, -8.0), punta + Vector2(atras, 8.0)]), Color(1.0, 1.0, 0.96))
+	var a := Vector2(18.0 if der else 34.0, 25.0)
+	l.draw_string(_letra, a, c[3], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 1.0, 0.96))
+	l.draw_rect(Rect2(a.x, 31.0, talla.x - 54.0, 4.0), Color(0.06, 0.05, 0.06, 0.6))
+	l.draw_rect(Rect2(a.x, 31.0, c[4], 4.0), Color(1.0, 0.62, 0.52))
 
 
 ## Devuelve lo que ocupa
-func _centrado(p: Vector2, que: String, talla: int, c: Color, borde: int) -> float:
+func _centrado(l: CanvasItem, p: Vector2, que: String, talla: int, c: Color, borde: int) -> float:
 	var w := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
-	draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, Color(1.0, 1.0, 0.96, c.a))
-	draw_string(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, c)
+	l.draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, Color(1.0, 1.0, 0.96, c.a))
+	l.draw_string(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, c)
 	return w

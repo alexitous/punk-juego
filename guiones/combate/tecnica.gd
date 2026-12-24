@@ -54,6 +54,12 @@ func muestra(_padre: Node3D) -> void:
 	pass
 
 
+## Si el icono cambia segun como vaya la habilidad, algo que cambie a la vez: el boton solo se repinta cuando es distinto.
+## No hace falta para `activa` ni para lo que se mueva mientras lo esta, que ya se repinta diez veces por segundo
+func cara() -> Variant:
+	return 0
+
+
 ## Dibuja su icono en el boton. false: que lo dibuje la botonera segun el id
 func icono(_lienzo: CanvasItem, _c: Vector2, _r: float, _col: Color) -> bool:
 	return false

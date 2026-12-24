@@ -176,6 +176,10 @@ func muestra(padre: Node3D) -> void:
 	RayosNimbo.muestra(padre)
 
 
+func cara() -> Variant:
+	return seguidos == SEGUIDOS - 1 and _t < OLVIDA
+
+
 func icono(lienzo: CanvasItem, c: Vector2, r: float, col: Color) -> bool:
 	# cuando el siguiente es el fuerte, el rayo del boton crece y se enciende
 	var toca := seguidos == SEGUIDOS - 1 and _t < OLVIDA
