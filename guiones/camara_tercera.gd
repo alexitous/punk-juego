@@ -123,7 +123,10 @@ func _gira_sola(dt: float) -> void:
 func _actualiza(dt: float) -> void:
 	if objetivo == null:
 		return
-	var meta := objetivo.get_global_transform_interpolated().origin + Vector3.UP * ALTURA
+	var esta := objetivo.get_global_transform_interpolated().origin
+	if esta.distance_squared_to(objetivo.global_position) > SE_PIERDE * SE_PIERDE:      # acaba de aparecer en otro lado: la interpolada va aun por el de antes
+		esta = objetivo.global_position
+	var meta := esta + Vector3.UP * ALTURA
 	if dt > 0.0:
 		_lanzado = lerpf(_lanzado, lanzado, 1.0 - exp(-(4.0 if lanzado > _lanzado else (0.5 if suelta else 2.2)) * dt))
 		var tira := 1.0 - exp(-(lerpf(14.0, SE_QUEDA, _lanzado) if suelta else 14.0) * dt)

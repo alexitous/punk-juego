@@ -6,7 +6,7 @@ class_name Islas
 
 const PRIMERA := "albada"
 const HECHAS := {
-	"albada": {"nombre": "Albada", "muelle": Vector3(-73.4, 0.0, -29.4), "mira": -PI * 0.5, "marines": 3, "nivel": Vector2i.ZERO},
+	"albada": {"nombre": "Albada", "muelle": Vector3(-67.6, 0.0, -7.4), "mira": -PI * 0.5, "marines": 3, "nivel": Vector2i.ZERO},
 }
 
 

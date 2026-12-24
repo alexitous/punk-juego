@@ -63,7 +63,8 @@ func muelle() -> Vector3:
 
 
 func centro() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - 462.0) if size.y >= size.x else Vector2(size.x * 0.5 + 216.0, size.y - 84.0)
+	# en vertical, encima del joystick y a la izquierda del selector de posturas; en horizontal, al lado de Auto
+	return Vector2(TALLA.x * 0.5 + 24.0, size.y - 462.0) if size.y >= size.x else Vector2(size.x * 0.5 + 216.0, size.y - 84.0)
 
 
 func caja() -> Rect2:

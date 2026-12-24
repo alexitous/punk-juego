@@ -117,15 +117,15 @@ func _ready() -> void:
 	for par in [["--prueba", "prueba"], ["--estudio", "estudio"], ["--escenario", ""]]:
 		if par[0] in a:
 			var n: String = par[1] if par[1] != "" else "prueba_" + a[a.find(par[0]) + 1]
-			if ResourceLoader.exists("res://pruebas/%s.gd" % n):
-				var guion: GDScript = load("res://pruebas/%s.gd" % n)
-				if guion == null or not guion.can_instantiate():      # si no compila, que no se quede esperando a nadie
-					print("RESULTADO la prueba no compila")
+			var guion: GDScript = load("res://pruebas/%s.gd" % n) if ResourceLoader.exists("res://pruebas/%s.gd" % n) else null
+			if guion == null or not guion.can_instantiate():
+				if get_tree().get_script() == null:      # con -s (torneo, equilibrio) la lleva otro; si no, que no se quede esperando a nadie
+					print("RESULTADO la prueba no existe o no compila")
 					get_tree().quit(3)
-					return
-				var p: Node = guion.new()
-				p.set("juego", self)
-				add_child(p)
+				break
+			var p: Node = guion.new()
+			p.set("juego", self)
+			add_child(p)
 	for n in get_children():
 		if n != escenario and not n is Luchador or n == jugador:
 			_fijos[n.get_instance_id()] = true
