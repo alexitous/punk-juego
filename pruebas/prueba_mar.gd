@@ -106,7 +106,7 @@ func _datos() -> void:
 		if m.is_visible_in_tree():
 			var q := (b.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
 			caja = q if caja.size == Vector3.ZERO else caja.merge(q)
-	_comprueba("Mar.bote(): de 6 a 8 m a lo largo de Z, a flote y sin logica (%s)" % caja, caja.size.z > 5.8 and caja.size.z < 8.2 and caja.size.x < 3.5 and caja.position.y < 0.0 and caja.end.y > 3.0 and b.get_script() == null)
+	_comprueba("Mar.bote(): %.1f m de punta a punta a lo largo de Z (7,2 de casco, mas el farol de proa y el timon), a flote y sin logica" % caja.size.z, caja.size.z > 8.0 and caja.size.z < 9.2 and caja.size.x < 3.5 and caja.position.y < 0.0 and caja.end.y > 3.0 and b.get_script() == null)
 	b.queue_free()
 
 
