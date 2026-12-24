@@ -33,6 +33,7 @@ var piloto: Piloto                    ## el boton Auto: pelea por quien juega mi
 var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 10
 var _presteza := 1.0
 var _polvo: Polvareda                 ## el que levantan los pies; solo si puede correr mas que los demas
+var _trazos: Trazos                   ## y los que deja en el aire
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -288,14 +289,15 @@ func _physics_process(dt: float) -> void:
 	camara.acompana(clampf(v.x, -1.0, 1.0) if piloto == null or not piloto.puesto else 0.0, minf(rapidez, CORRE) / TROTA, dt)
 	for t in repertorio.todas():
 		Autoria.pon(self, t.rama, t.id)
-		t.sigue(self, dt)
+		t.sigue(self, dt if piloto == null or not t.activa else dt * piloto.cola(t))
 	Autoria.quita()
 	if piloto != null:
 		piloto.acaba_paso()
 	if _polvo != null:      # corre mas que cualquiera: que se note
 		camara.lanzado = clampf(log(maxf(rapidez / CORRE, 1.0)) / log(10.0), 0.0, 1.0)      # el doble ya se nota; diez veces, tres veces mas que el doble
 		camara.suelta = piloto != null and piloto.puesto
-		_polvo.levanta(rapidez > CORRE * Polvareda.DESDE and is_on_floor() and _modelo.visible)
+		_polvo.levanta(rapidez / CORRE, is_on_floor() and _modelo.visible)
+		_trazos.corre(camara.lanzado if rapidez > CORRE * Trazos.DESDE and _modelo.visible else 0.0)
 	if arsenal != null and not self is Marine:
 		arsenal.con_la_postura(dt)
 	_sin_dano += dt
@@ -543,6 +545,8 @@ func _prepara_carrera() -> void:
 	if velocidad > Polvareda.DESDE and _polvo == null and not self is Bot:
 		_polvo = Polvareda.new()
 		add_child(_polvo)
+		_trazos = Trazos.new(self)
+		add_child(_trazos)
 
 
 ## Las habilidades de los talentos: unas van con los golpes fisicos y otras traen su propia postura

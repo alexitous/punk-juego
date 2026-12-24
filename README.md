@@ -62,13 +62,12 @@ En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro 
 - `pruebas/corre.sh bots`: las frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: la partida de verdad en un navegador.
 
 ## Botón Auto
-Está para cuando el personaje corre tanto que con el joystick no hay quien lo lleve. Lo pone `principal.pon_auto()`; sin esa llamada (las pruebas de siempre y `?entrena=1`) no existe y `jugador.piloto` es `null`.
-- `guiones/bots/piloto.gd` (`Piloto`): la misma cabeza de los rivales puesta en el jugador. Va al elegido o, si no hay, al que tenga más a mano; si no hay nadie cerca, lo busca por las calles. Usa fruta, golpes, sable, fusil y talentos cambiando de postura, y al soltar vuelve a la que tenía. Los botones de ataque enseñan siempre la de quien juega.
-- **La velocidad no pasa por el joystick:** `Piloto.mps` son los metros por segundo a los que quiere ir. Ningún número da por hecho cuánto se puede correr: lo que frena antes de un rival, de una esquina o de una pared, hasta dónde mira y cada cuánto salen de `Jugador.velocidad` y de lo que corre en ese momento. A más de 13 m/s cruza por en medio de lo que se rompe (`Destrozos.cede`).
-- De 1 a 5 veces la velocidad del principio va cambiando de manera de pelear (`Piloto._rayo()`): acaba plantándose a poco más de un metro, da un par de golpes y sale a por otro.
-- **Dos guiñadas:** durante el paso de física del personaje, `camara.guinada` es la de su cabeza, clavada en el rival; al acabar vuelve la de verdad, que gira poco a poco hacia él (`CamaraTercera.busca`). Así apunta bien y la pantalla no da saltos.
-- **Que se note que corre:** la cámara se abre y se queda atrás (`CamaraTercera.lanzado`; con Auto, más suelta), y los pies levantan polvo (`guiones/combate/polvareda.gd`): un nodo que se cuelga una vez y no compila nada nuevo.
-- Prueba: `pruebas/seco.sh piloto`, con dedos de verdad; `PILOTO=basico,medidas,sueltos,cada_fruta,armas,pueblo,carreras` elige partes. `pueblo` compara lo que tumba por minuto con la cabeza de un rival y con alguien que juega bien; `carreras` cruza el pueblo de punta a punta. Capturas: `PILOTO=fotos pruebas/corre.sh piloto <carpeta> 780x1688`. En un navegador, `node pruebas/auto.mjs`.
+Para cuando el personaje corre tanto que con el joystick no hay quien lo lleve. Lo pone `principal.pon_auto()`; en las pruebas de siempre y con `?entrena=1` no existe (`jugador.piloto` es `null`).
+- `guiones/bots/piloto.gd`: la cabeza de los rivales puesta en el jugador. Va al elegido o al que tenga más a mano, por las calles si hace falta, y pelea con todo lo que sepa cambiando de postura. Al soltar vuelve a la que había.
+- Los pies no pasan por el joystick: `Piloto.mps` son los metros por segundo a los que quiere ir. Cuánto antes frena y hasta dónde mira salen de `Jugador.velocidad`, sin dar por hecho ningún tope.
+- De 1 a 5 veces la velocidad del principio cambia de manera de pelear (`_rayo()`): acaba plantándose delante, da un combo y sale a por otro. Lo que le queda a una habilidad que ya ha dado pasa entonces hasta cinco veces más deprisa (`cola()`).
+- Apunta con su propia guiñada durante el paso de física; la cámara de verdad gira poco a poco (`CamaraTercera.busca`) y, a la carrera, se abre y se queda atrás (`lanzado`). El polvo y los trazos: `guiones/combate/polvareda.gd` y `trazos.gd`.
+- Prueba: `pruebas/seco.sh piloto`; con `PILOTO=pueblo`, `carreras`, `colas` (en qué se le va el tiempo con cada fruta) o `fotos`, solo esa parte. En un navegador, `node pruebas/auto.mjs`.
 
 ## Marines
 Nunca tienen fruta y no se pegan entre ellos. Un raso tiene 45 de vida; un rival, 100. `guiones/marines/`:

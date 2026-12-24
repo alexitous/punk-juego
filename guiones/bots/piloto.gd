@@ -19,6 +19,10 @@ const PEGADO := 1.15                   ## metros a los que se planta delante de 
 const A_SU_LADO := 2.5                 ## tan cerca, su presa se ve mire hacia donde mire la camara
 const SEGUIDOS := 14.0                 ## metros hasta los que la camara no se vuelve hacia cada rival cuando va de uno a otro en un parpadeo...
 const SUELTA := 1.2                    ## ...mientras no quede mas de estos radianes a un lado
+const RECOGE := 4.0                    ## y las veces mas deprisa que acaba entonces lo que le queda a una habilidad que ya ha dado
+const TOQUES := 4.0                    ## y los que da seguidos como mucho antes de irse a por otro
+const CALMA := 0.15                    ## segundos sin volver a dar para saber que ya no va a dar mas
+const PRISA := 1.5                     ## lo que pesa entonces en la eleccion lo que ha visto que quita cada una por segundo
 const CUERPO_A_CUERPO := 1.6           ## y lo que le gustan de mas entonces los ataques de cerca
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
 const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
@@ -41,6 +45,16 @@ var _suya_sale := false                ## ya esta en marcha
 var _suya_dedo := false                ## y sigue pulsandola
 var _espera := 0.0
 var _recien: Luchador                  ## al que acaba de pegar
+var _a_quien: Luchador                 ## a por quien va la habilidad que tiene en marcha
+var _le_queda := 0.0                   ## la vida que le ha visto
+var _ha_dado := false                  ## y si ya le ha dado, con esta o, si son varios toques, con el ultimo
+var _dio_hace := 0.0
+var _vidas := {}                       ## la que le ha visto a cada rival en el paso anterior
+var _quita := 0.0                      ## la que han perdido entre todos desde que empezo su ultima habilidad...
+var _desde_que := 0.0                  ## ...y los segundos que hace
+var _ultima := ""
+var _rinde := {}                       ## habilidad -> vida por segundo, contando lo que tarda en llegar a la siguiente
+var _media := 0.0
 var mps := 0.0                         ## metros por segundo a los que quiere ir
 var _via := PackedVector2Array()       ## camino hasta su presa, de medio en medio metro
 var _en_via := 0                       ## hasta donde lo tiene ya repartido en esquinas
@@ -83,6 +97,8 @@ func pulsa() -> void:
 	_via.clear()
 	_hitos.clear()
 	_busca_en = 0.0
+	_ultima = ""
+	_vidas.clear()
 	_memoria.clear()
 
 
@@ -161,6 +177,8 @@ func paso(dt: float) -> void:
 	var t := quien.repertorio.en_marcha()
 	_la_lleva_ella = t != null and t.id in GIRAN
 	_mira_a_quien_toca()
+	if _rayo() > 0.0:
+		_apunta_lo_que_quita(dt)
 	super(dt)
 	if presa == null or not quien.puede_actuar():
 		quien.camara.busca = NAN
@@ -246,11 +264,13 @@ func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
 	if quien.vida < quien.vida_maxima * MALHERIDO and p["hace"] != "ataca":
 		peso *= 3.0
 	elif p["hace"] == "defiende" and quien.vida > quien.vida_maxima * HERIDO:      # entero, le renta mas pegar que cubrirse
-		peso *= 0.35
+		peso *= lerpf(0.35, 0.08, _rayo())
 	if _rayo() > 0.0 and _de_frente(t, p) and absf(wrapf(_puesta - _de_verdad, -PI, PI)) > 0.5:      # habria que esperar a la camara
 		peso *= 1.0 - 0.7 * _rayo()
 	var anda := maxf(0.0, maxf(p["desde"] - lejos, lejos - p["hasta"]))
 	peso *= (1.0 + 0.35 * anda) / (1.0 + 0.35 * anda / quien.velocidad)
+	if p["hace"] == "ataca" and _media > 0.0:      # con prisa, las que mas quitan para lo que le entretienen
+		peso *= pow(clampf(float(_rinde.get(t.id, _media)) / _media, 0.2, 3.0), PRISA * _rayo())
 	if p["hace"] == "ataca" and p["hasta"] <= 3.0:
 		peso *= 1.0 + CUERPO_A_CUERPO * _rayo()
 	return peso
@@ -343,20 +363,76 @@ func _empieza(lejos: float) -> void:
 	var r := _rayo()
 	if r > 0.0:      # llega y se clava; y no se entretiene: un par de golpes y a por otro
 		quien.rapidez = minf(quien.rapidez, VUELTAS)
-		_plan["toques"] = roundi(lerpf(_plan["toques"], minf(_plan["toques"], 2.0), r))
+		_plan["toques"] = roundi(lerpf(_plan["toques"], minf(_plan["toques"], TOQUES), r))
 		_plan["ritmo"] = float(_plan["ritmo"]) / quien.presteza()
 		if _plan["hace"] == "defiende":
 			_plan["dura"] = (_plan["dura"] as Vector2) * lerpf(1.0, 0.5, r)
 	super(lejos)
+	_a_quien = presa
+	_le_queda = presa.vida
+	_ha_dado = false
+	if _usa != null:
+		if _ultima != "" and _desde_que < 8.0:
+			var da := _quita / maxf(_desde_que, 0.1)
+			_rinde[_ultima] = lerpf(_rinde.get(_ultima, da), da, 0.4)
+			var suyas := quien.repertorio.todas().filter(func(t: Tecnica) -> bool: return _rinde.has(t.id))      # si ha comido otra fruta, las de antes ya no cuentan
+			_media = suyas.reduce(func(s: float, t: Tecnica) -> float: return s + float(_rinde[t.id]), 0.0) / maxi(1, suyas.size())
+		_ultima = _usa.id
+		_quita = 0.0
+		_desde_que = 0.0
+
+
+## Lo que van perdiendo los rivales, para saber que habilidades le rinden
+func _apunta_lo_que_quita(dt: float) -> void:
+	_desde_que += dt
+	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if e.bando != quien.bando:
+			var tenia_: float = _vidas.get(e.get_instance_id(), e.vida)
+			_quita += maxf(0.0, tenia_ - e.vida)
+			_vidas[e.get_instance_id()] = e.vida
+
+
+## Con piernas de sobra no se entretiene: en cuanto da, el siguiente toque; y si ya ha caido, lo deja y a por otro
+func _sigue(dt: float, lejos: float) -> void:
+	var r := _rayo()
+	var toque := _toques
+	if r > 0.0 and _plan["hace"] == "ataca":
+		var cae := not is_instance_valid(_a_quien) or not _a_quien.en_pie()
+		_dio_hace += dt
+		if cae or _a_quien.vida < _le_queda - 0.01:
+			_ha_dado = true
+			_dio_hace = 0.0
+		if not cae:
+			_le_queda = _a_quien.vida
+		if _plan["como"] == Tacticas.SERIE:
+			if cae:
+				_toques = maxi(_toques, _plan["toques"])
+			elif _ha_dado and not _usa.activa and randf() < r:
+				_ultimo = minf(_ultimo, _t - float(_plan["ritmo"]))
+		elif cae and _plan["como"] == Tacticas.MANTEN:
+			_suelta_boton()
+	super(dt, lejos)
+	if _toques > toque and _pulsada:
+		_ha_dado = false
+
+
+## Cuantas veces mas deprisa pasa el tiempo para lo que esta usando. Solo se nota con piernas de sobra y cuando ya ha dado: se acorta lo que tarda en recogerse,
+## no el golpe
+func cola(t: Tecnica) -> float:
+	if not puesto or t != _usa or not _ha_dado or _plan["como"] != Tacticas.SERIE and (_pulsada or _dio_hace < CALMA):
+		return 1.0
+	return 1.0 + RECOGE * _rayo()
 
 
 ## Con piernas de sobra casi no descansa, y despues de cada una mira si hay otro al que ir
 func _acaba() -> void:
 	super()
 	var r := _rayo()
-	_pausa /= 1.0 + 2.0 * r
+	_pausa /= 1.0 + 4.0 * r
+	_ha_dado = false
 	if r > 0.0 and _suyo == null:
-		_recien = presa
+		_recien = _a_quien if is_instance_valid(_a_quien) else null
 		_elige_en = 0.0
 
 

@@ -50,7 +50,7 @@ func _corre() -> void:
 	for que: String in TODO:
 		if _toca_hacer(que):
 			await call("_" + que)
-	for que: String in ["traza", "fotos"]:      # estas, solo si se piden
+	for que: String in ["traza", "colas", "fotos"]:      # estas, solo si se piden
 		if que in OS.get_environment("PILOTO").split(","):
 			await call("_" + que)
 
@@ -574,6 +574,8 @@ func _carreras() -> void:
 		seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
 		await _come("panal")
 		_con(v)
+		var hijos := j.get_child_count()
+		var trazos := 0
 		var salto := 0.0
 		var lente := cam.lente.global_position
 		var metros := 0.0
@@ -613,6 +615,7 @@ func _carreras() -> void:
 				giro = maxf(giro, absf(wrapf(cam.guinada - antes, -PI, PI)))
 				antes = cam.guinada
 				hace += p.distance_to(ultimo)
+				trazos += int(j._trazos != null and j._trazos.visible)
 				if k > 30:
 					salto = maxf(salto, cam.lente.global_position.distance_to(lente) - maxf(p.distance_to(ultimo), Jugador.CORRE / 60.0))
 				lente = cam.lente.global_position
@@ -640,9 +643,12 @@ func _carreras() -> void:
 				no_llega.append("%s -> %s, se queda en %s" % [sale.snappedf(0.1), meta.snappedf(0.1), j.global_position.snappedf(0.1)])
 			sale = e.sitio_libre(j.global_position, 0.4)
 		var fondo := Jugador.CORRE * v
-		print("-- carreras x%.1f: %d viajes, %.0f m por el camino mas corto y %.0f andados en %.1f s: %.1f m/s de media (a fondo, %.1f); rozando pared el %.0f %% del tiempo; en un cuadro la camara anda como mucho %.2f m mas que el" % [v, viajes, metros, hace, tarda, metros / tarda, fondo, 100.0 * roza / pasos, salto])
+		print("-- carreras x%.1f: %d viajes, %.0f m por el camino mas corto y %.0f andados en %.1f s: %.1f m/s de media (a fondo, %.1f); rozando pared el %.0f %% del tiempo; con trazos, el %.0f %%" % [v, viajes, metros, hace, tarda, metros / tarda, fondo, 100.0 * roza / pasos, 100.0 * trazos / pasos])
 		_comprueba("a %.1f m/s cruza el pueblo %d veces y llega siempre %s, a %.1f m/s de media y sin dar rodeos (%.0f m de %.0f)" % [fondo, viajes, no_llega, metros / tarda, hace, metros], no_llega.is_empty() and hace < metros * 1.25)
 		_comprueba("   nunca mas de 3 s atascado (%.1f s en %s) y la camara gira %.2f grados por cuadro como mucho" % [peor, donde, rad_to_deg(giro)], peor <= 3.0 and rad_to_deg(giro) < 4.0)
+		_comprueba("   la camara no da saltos ni al doblar las esquinas: en un cuadro anda como mucho %.2f m mas que el" % salto, salto < 1.5)
+		if v >= 3.0:
+			_comprueba("   deja trazos al correr, se apagan al parar y no se cuelga ningun nodo por el camino", trazos > pasos * 0.4 and not j._trazos.visible and j.get_child_count() == hijos)
 	_con(1.0)
 	await _quita_todos()
 
@@ -686,6 +692,63 @@ func _traza() -> void:
 	_toca(3, a.centro(), false)
 	await _espera(10)
 	await _quita_todos()
+
+
+## En que se le va el tiempo con cada fruta: cuanto dura cada habilidad y cuanto de eso es despues de haber dado.
+## PILOTO=colas FRUTAS=panal,nimbo VELOCIDADES=10 SEGUNDOS=40
+func _colas() -> void:
+	if Escenario.actual == null:
+		juego.pon_villa()
+	await _espera(4)
+	var segundos := int(OS.get_environment("SEGUNDOS")) if OS.get_environment("SEGUNDOS") != "" else 40
+	var frutas := Array(OS.get_environment("FRUTAS").split(",")) if OS.get_environment("FRUTAS") != "" else _frutas()
+	for v in OS.get_environment("VELOCIDADES").split(","):
+		var suma := 0.0
+		for id: String in frutas:
+			seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
+			while j.repertorio.en_marcha() != null:      # con algo a medias no se puede comer
+				await _espera(1)
+			await _come(id)
+			_pon_a(j, float(v))
+			_en_su_sitio()
+			j.repertorio.modo = Repertorio.Modo.FRUTA
+			var ellos: Array[Marine] = []
+			for i in 3:
+				ellos.append(juego._marine("", Vector3(3.0 * (i - 1), 0.0, -8.0)))
+				ellos[i].humano = j
+			await _espera(3)
+			_toca(3, a.centro(), true)
+			var por := {}
+			var usa: Tecnica = null
+			var empezo := 0
+			var dio := -1
+			var quedan := []
+			for k in segundos * 60:
+				await get_tree().physics_frame
+				var ahora := ellos.map(func(m: Marine) -> float: return m.vida - 1000.0 * m.muertes)
+				if quedan and range(3).any(func(i: int) -> bool: return ahora[i] < quedan[i] - 0.01):
+					dio = k
+				quedan = ahora
+				var marcha := j.repertorio.en_marcha()
+				if marcha != usa:
+					var cual: Array = por.get_or_add(usa.id if usa != null else "(nada)", [0, 0.0, 0.0, 0])
+					cual[0] += 1
+					cual[1] += (k - empezo) / 60.0
+					if dio >= empezo:
+						cual[2] += (k - dio) / 60.0
+						cual[3] += 1
+					usa = marcha
+					empezo = k
+			_toca(3, a.centro(), false)
+			var bajas: int = ellos.reduce(func(n: int, m: Marine) -> int: return n + m.muertes, 0)
+			suma += bajas * 60.0 / segundos
+			var orden := por.keys()
+			orden.sort_custom(func(x: String, y: String) -> bool: return por[x][1] > por[y][1])
+			print("-- %s x%s: %.1f por minuto; %s" % [id, v, bajas * 60.0 / segundos, "; ".join(orden.map(func(x: String) -> String: return "%s %d x %.2f s (%d dan, y le sobran %.2f)" % [x, por[x][0], por[x][1] / por[x][0], por[x][3], por[x][2] / maxi(1, por[x][3])]))])
+			await _espera(10)
+			await _quita_todos()
+		print("-- x%s, media de %d frutas: %.1f por minuto" % [v, frutas.size(), suma / frutas.size()])
+	_con(1.0)
 
 
 ## Lo que se ve: pruebas/corre.sh piloto <carpeta> 780x1688, con PILOTO=fotos

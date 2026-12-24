@@ -14,6 +14,7 @@ const CABECEO_MAX := 1.05
 const CERCA := 0.74            ## parte de su distancia que guarda siempre...
 const CERCA_MAX := 2.7         ## ...sin pasar de estos metros: mas lejos, el suelo no deja quitar todo lo que hay hasta la pared
 const HONDO := 1.2             ## metros que se mete como mucho mientras se va acercando: si dobla una esquina de golpe, da un salto
+const HONDO_LANZADO := 8.0     ## y los que se mete ademas a toda carrera: las esquinas llegan tan deprisa que todas serian de golpe
 const CERCANO := 0.08          ## desde donde se dibuja cuando no estorba nada
 const SALIENTE := 0.10         ## metros que se quitan ademas de la pared: marcos, faroles y canalones
 const ESPALDA := 0.60          ## y lo que se deja siempre por detras del centro del jugador
@@ -22,6 +23,7 @@ const LANZADO_ABRE := 15.0     ## grados que se abre yendo a todo lo que se pued
 const LANZADO_ALEJA := 2.4     ## ...y metros que se queda atras
 const SE_QUEDA := 8.0          ## con el boton Auto y a esa velocidad, lo que tira de ella quien corre (14 siempre): llega un poco despues que el
 const CORREA := 5.0            ## y metros que se le puede escapar
+const SE_PIERDE := 12.0        ## metros en un cuadro que no son correr: ha aparecido en otro lado
 # Girar sola, con el boton Auto puesto: arranca y frena con suavidad, y nunca de golpe aunque el rival este a la espalda
 const GIRA := 3.3              ## radianes por segundo, como mucho
 const GIRA_ARRANCA := 13.0     ## lo que gana o pierde en un segundo
@@ -51,6 +53,8 @@ var _gira := 0.0            ## radianes por segundo que esta girando sola
 var lanzado := 0.0          ## de 0 a 1, cuanto corre de mas de lo que corre cualquiera: se abre para que se note y se vea venir lo que haya delante
 var suelta := false         ## con el boton Auto: puede llegar despues que el personaje, y entre carrera y carrera no vuelve a cerrarse
 var _lanzado := 0.0
+var _rastro := PackedVector2Array()      ## por donde ha ido pasando quien corre mas que cualquiera, lo ultimo al final
+var _atras := 0.0                        ## y metros que le saca a la camara por ahi
 
 
 func _ready() -> void:
@@ -69,6 +73,7 @@ func medio_ancho() -> float:
 
 
 func coloca() -> void:
+	_rastro.clear()
 	_foco = objetivo.global_position + Vector3.UP * ALTURA
 	_actualiza(0.0)
 
@@ -121,12 +126,12 @@ func _actualiza(dt: float) -> void:
 	if dt > 0.0:
 		_lanzado = lerpf(_lanzado, lanzado, 1.0 - exp(-(4.0 if lanzado > _lanzado else (0.5 if suelta else 2.2)) * dt))
 		var tira := 1.0 - exp(-(lerpf(14.0, SE_QUEDA, _lanzado) if suelta else 14.0) * dt)
-		_foco.x = lerpf(_foco.x, meta.x, tira)
-		_foco.z = lerpf(_foco.z, meta.z, tira)
 		if _lanzado > 0.01:
-			var atras := Vector2(_foco.x - meta.x, _foco.z - meta.z).limit_length(CORREA)
-			_foco.x = meta.x + atras.x
-			_foco.z = meta.z + atras.y
+			_sigue_el_rastro(meta, tira)
+		else:
+			_rastro.clear()
+			_foco.x = lerpf(_foco.x, meta.x, tira)
+			_foco.z = lerpf(_foco.z, meta.z, tira)
 		_foco.y = lerpf(_foco.y, meta.y, 1.0 - exp(-9.0 * dt))
 	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -cabeceo)
 	_aleja = lerpf(_aleja, aleja, 1.0 - exp(-7.0 * dt))
@@ -151,19 +156,53 @@ func _actualiza(dt: float) -> void:
 	lente.v_offset = sin(_reloj * 67.0 + 1.3) * _sacude
 
 
+## A toda carrera no va hacia el en linea recta: al doblar una esquina atravesaria la casa y daria un salto. Va por donde el ha pasado, que siempre hay sitio, a los
+## mismos metros que se habria quedado atras
+func _sigue_el_rastro(meta: Vector3, tira: float) -> void:
+	var p := Vector2(meta.x, meta.z)
+	if _rastro.is_empty():
+		_rastro.append(Vector2(_foco.x, _foco.z))
+		_atras = 0.0
+	var n := _rastro.size()
+	var anda := p.distance_to(_rastro[n - 1])
+	if anda > SE_PIERDE:      # ha aparecido en otro lado
+		_rastro.clear()
+		_foco.x = p.x
+		_foco.z = p.y
+		return
+	_atras = minf((_atras + anda) * (1.0 - tira), CORREA)
+	if n > 1 and _rastro[n - 2].distance_to(p) < 0.10:
+		_rastro[n - 1] = p
+	else:
+		_rastro.append(p)
+	var falta := _atras
+	var i := _rastro.size() - 1
+	while i > 0:
+		var tramo := _rastro[i].distance_to(_rastro[i - 1])
+		if tramo >= falta:
+			break
+		falta -= tramo
+		i -= 1
+	var f := _rastro[0] if i == 0 else _rastro[i].move_toward(_rastro[i - 1], falta)
+	_foco.x = f.x
+	_foco.z = f.y
+	if i > 1:
+		_rastro = _rastro.slice(i - 1)
+
+
 ## Se acerca en cuanto estorba una pared y vuelve despacio, pero sin pasar de CERCA: lo que falte, dentro de ella
 func _sin_paredes(foco: Vector3, pos: Vector3, dt: float) -> Vector3:
 	var e := Escenario.actual
 	var brazo := pos - foco
 	var lejos := brazo.length()
-	var pecho := objetivo.global_position + Vector3.UP * ALTURA
-	if e.tapa(pecho, foco, Escenario.OJO):   # al apartarse a un lado, o al ir muy deprisa, el foco se mete en la casa
+	var pecho := objetivo.global_position + Vector3.UP * ALTURA if _rastro.is_empty() else _foco
+	if (_rastro.is_empty() or absf(_lado) > 0.01) and e.tapa(pecho, foco, Escenario.OJO):   # al apartarse a un lado, o al ir muy deprisa, el foco se mete en la casa
 		var c := e.corta(pecho, foco, Escenario.OJO)
 		foco = c["punto"] + c["normal"] * (Escenario.OJO + 0.01)
 	var v := e.vista(foco, foco + brazo)
 	var cabe := maxf(v.y, minf(lejos * CERCA, CERCA_MAX))
-	_tope = minf(lejos, lerpf(_tope, cabe, 1.0 - exp(-(14.0 if cabe < _tope else 3.5) * dt)) if dt > 0.0 else cabe)
-	_tope = minf(_tope, maxf(cabe, v.x + HONDO))
+	_tope = minf(lejos, lerpf(_tope, cabe, 1.0 - exp(-(lerpf(14.0, 9.0, _lanzado) if cabe < _tope else 3.5) * dt)) if dt > 0.0 else cabe)
+	_tope = minf(_tope, maxf(cabe, v.x + HONDO + HONDO_LANZADO * _lanzado))
 	_sobra = maxf(0.0, _tope - v.x)
 	if lente.current:
 		e.aplasta(e.corta(foco, foco + brazo, Escenario.OJO) if _sobra > 0.0 else {}, smoothstep(0.0, 0.5, _sobra))
