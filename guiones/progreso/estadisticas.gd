@@ -13,9 +13,9 @@ const NOMBRES := {VIDA: "Vida", FUERZA: "Fuerza", VELOCIDAD: "Velocidad"}
 const POR_NIVEL := 3.0
 const FIJA := 0.7              ## parte de lo de cada nivel que va a partes iguales
 const TOPE := 150.0            ## puntos que caben en una; lo que sobre va a la que menos tenga
-## lo que da cada punto: parte de la vida del principio, del dano y de lo que corre
-const DA := {VIDA: 0.036, FUERZA: 0.010, VELOCIDAD: 0.010}
-const PRESTEZA := 0.35         ## de lo que corre de mas, la parte con que tambien pega, apunta y recarga mas deprisa
+## lo que da cada punto: parte de la vida del principio, del dano y de lo que corre. Con los 150, corre diez veces mas que al empezar: 66 m/s
+const DA := {VIDA: 0.036, FUERZA: 0.010, VELOCIDAD: 0.060}
+const PRESTEZA := 0.0035       ## y lo que cada punto de velocidad adelanta los golpes, la punteria y las recargas. Mucho menos: a diez veces no se verian
 
 var puntos := {VIDA: 0.0, FUERZA: 0.0, VELOCIDAD: 0.0}
 
@@ -28,6 +28,11 @@ func veces(cual: StringName) -> float:
 ## Como se ensena: 100 al empezar. La vida, la de verdad, sin contar los talentos
 func ensena(cual: StringName) -> int:
 	return roundi(100.0 * veces(cual))
+
+
+## Lo deprisa que pega, apunta y recarga
+func presteza() -> float:
+	return 1.0 + PRESTEZA * float(puntos[VELOCIDAD])
 
 
 func suma() -> float:
