@@ -12,6 +12,7 @@ const CREMA := Color(0.96, 0.95, 0.91)
 const PAPEL := Color(0.15, 0.17, 0.25, 0.97)
 const HUECO := Color(0.27, 0.30, 0.40)
 const APAGADO := Color(0.58, 0.58, 0.64)
+const ORO := Color(1.0, 0.86, 0.36)
 const LIMA := Color(0.76, 0.86, 0.36)
 const TOCA := 72.0             ## lo menos que mide algo que se toca
 const CERCA := 4.2             ## aumento maximo y...
@@ -23,6 +24,7 @@ enum { NADA, CIERRA, YO, RUMBO, FICHA }
 
 var para := true               ## el juego se detiene mientras esta abierta. En el mar no: el barco sigue su camino
 var abierta := false
+var encargos := {}             ## isla -> renglones de lo que se lleva entre manos en ella (Encargos.por_islas)
 var nivel := 1
 var aqui := ""                 ## la isla en la que se esta, o de la que se ha salido
 var destino := ""
@@ -436,6 +438,12 @@ func _pinta_rotulo(l: Node2D, id: String) -> void:
 	var col: Color = RETOS[reto(id)][0]
 	_pastilla(l, Rect2(-a * 0.5, 13.0, a, 27.0), Color(col, tinta), Color(TINTA, tinta), 13, 3 if hecha else 2)
 	_pon(l, Vector2(-a * 0.5 + 10.0 + ancla, 33.5), n, 20, Color(TINTA, 1.0 if hecha else 0.70))
+	if encargos.has(id):      # un papel clavado junto al nombre
+		var h := Vector2(w * 0.5 + 22.0, -4.0)
+		l.draw_rect(Rect2(h - Vector2(12.0, 14.0), Vector2(24.0, 29.0)), TINTA)
+		l.draw_rect(Rect2(h - Vector2(9.0, 11.0), Vector2(18.0, 23.0)), Color(1.0, 0.86, 0.36))
+		for k in 3:
+			l.draw_line(h + Vector2(-5.0, -4.0 + 5.5 * k), h + Vector2(5.0, -4.0 + 5.5 * k), TINTA, 2.0)
 	if hecha:
 		var c := Vector2(-a * 0.5 + 18.0, 26.5)
 		l.draw_multiline(PackedVector2Array([c + Vector2(0, -6), c + Vector2(0, 8), c + Vector2(-4, -3), c + Vector2(4, -3)]), TINTA, 2.6)
@@ -539,6 +547,13 @@ func _pinta_ficha() -> void:
 	var minutos := m / CartaDatos.BARCO / 60.0
 	var lejos := "%s km · %s" % [String.num(m / 1000.0, 1).replace(".", ","), "menos de un minuto" if minutos < 0.8 else ("un minuto" if minutos < 1.4 else "%d minutos" % roundi(minutos))]
 	_pon(_ficha, Vector2(x, y + 38.0), lejos if m > 60.0 else "Estás aquí", 24, LIMA)
+	if encargos.has(_elegida):
+		var piden := "Encargo: " + " · ".join(encargos[_elegida])
+		if _alta():
+			_pon(_ficha, Vector2(q.end.x - 22.0 - _ancho(piden, 22), y + 38.0), piden, 22, ORO)
+		else:
+			y += 30.0
+			_pon(_ficha, Vector2(x, y + 38.0), piden, 22, ORO)
 	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, 3 if _alta() else 5) + 6.0
 	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), 3 if _alta() else 7) + 6.0
 	var b := caja_rumbo()

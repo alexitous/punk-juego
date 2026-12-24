@@ -284,6 +284,17 @@ static func corto(e: Dictionary) -> String:
 	return "Cofre de %s" % _donde(e)
 
 
+## Isla -> lo que se lleva entre manos en ella, para la carta de navegar
+func por_islas() -> Dictionary:
+	var d := {}
+	for p in cogidos():
+		if p["isla"] == "":
+			continue
+		var que: String = {"llega": "Te esperan", "cofre": "El cofre", "tumba": "Marines", "seguidos": "Seguidos", "rompe": "Rotos", "deprisa": "En %d s" % roundi(SEGUNDOS)}.get(p["tipo"], "")
+		d.get_or_add(p["isla"], []).append(que if p["n"] == 1 else "%s %d/%d" % [que, p["va"], p["n"]])
+	return d
+
+
 # ---------------------------------------------------------------- partida
 
 func a_datos() -> Dictionary:

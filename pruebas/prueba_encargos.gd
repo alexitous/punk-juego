@@ -274,6 +274,16 @@ func _con_el_dedo() -> void:
 	await _foto("7_tablon")
 	p.cierra()
 	await _espera(3)
+	# en la carta de navegar, un papel en las islas donde hay algo que hacer
+	var v: Viaje = juego.viaje
+	v.abre_carta()
+	await _espera(4)
+	v.carta._escoge("migas")
+	await _espera(40)
+	_comprueba("la carta dice que hay que hacer y donde: %s" % v.carta.encargos, v.carta.encargos == {"socaire": ["Seguidos 3/9"], "migas": ["Rotos 11/20"]})
+	await _foto("8_carta")
+	v.carta.cierra()
+	await _espera(3)
 
 
 ## Ningun texto se sale de su papel, ni los botones se pisan, en pantallas de todas las formas y con el encargo mas largo de cada clase

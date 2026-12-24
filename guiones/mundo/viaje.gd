@@ -149,6 +149,7 @@ func abre_carta() -> void:
 	juego.minimapa.abre(false)
 	carta.destino = rumbo
 	carta.barco = Vector2.INF
+	carta.encargos = juego.jugador.progreso.encargos.por_islas() if juego.jugador.progreso != null else {}
 	carta.abre(donde, juego.jugador.progreso.talentos.nivel if juego.jugador.progreso != null else 1)
 
 
