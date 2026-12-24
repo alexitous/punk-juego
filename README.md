@@ -1,7 +1,7 @@
 # Punk
 
-Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: una villa por la que pelear, joystick en pantalla,
-cámara libre, diecisiete frutas con cinco habilidades cada una y marines rasos con sable o fusil.
+Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: un pueblo de cinco barrios por el que pelear, joystick en pantalla,
+cámara libre, minimapa, diecisiete frutas con cinco habilidades cada una y marines rasos con sable o fusil.
 
 **Jugar en el navegador:** <https://alexitous.github.io/punk-juego/>
 
@@ -10,7 +10,8 @@ cámara libre, diecisiete frutas con cinco habilidades cada una y marines rasos 
 ## Controles
 - **Mitad izquierda:** joystick. Un poco, anda; hasta el borde, trota; más allá del borde, corre.
 - **Resto de la pantalla:** arrastra para girar la cámara. Con dos dedos, acerca o aleja.
-- En ordenador: WASD y Mayúsculas para correr.
+- **Minimapa**, arriba a la derecha: al tocarlo se abre el mapa entero y con otro toque se cierra.
+- En ordenador: WASD, Mayúsculas para correr y M para el mapa.
 
 ## Combate
 - El selector cambia entre ataques **físicos** y de **fruta** (solo si el personaje ha comido una fruta prohibida).
@@ -20,18 +21,23 @@ cámara libre, diecisiete frutas con cinco habilidades cada una y marines rasos 
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
 
-## La villa
-Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es plano y está en y = 0.
-- **Plaza** empedrada en el origen (31 x 32 m), **calle** hacia -z (11 m de ancho y 35 de largo), **arboleda** hacia +z (unos 35 x 35 m) y dos **callejones** de 4 m: el oeste une el fondo de la calle con la plaza y el este, la plaza con la arboleda. No hay fondos de saco.
-- `guiones/escenario/escenario.gd`: monta la malla, el suelo, el cielo y las pompas, y responde por las paredes. Se pide con `Escenario.actual`, que es `null` en el plano vacío:
+## El pueblo
+Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es plano y está en y = 0; el agua queda a -1,1 m y no se entra en ella. x crece hacia el este y z hacia el sur.
+- **La villa** (centro, donde empieza la partida): plaza en el origen, calle de casas altas al norte, dos callejones y una arboleda al sur. **El cuartel** (norte): el fuerte de los marines, su plaza, la batería del mar y un arrabal. **El puerto** (oeste): muelles, lonja, astillero, faro y mar abierto. **Los canales** (este): puentes, mercado cubierto, soportales y talleres. **Las huertas** (sur): molinos, cultivos, invernadero y casas de labor.
+- Entre un barrio y otro hay ocho pasos, y todos los sitios tienen al menos dos salidas.
+- **Cómo se carga:** cada barrio es una malla, un mapa de luz y un mapa del suelo (`escenario/<barrio>.glb`, `_luz.png`, `_suelo.png`). En la web, la villa va primero y los demás entran con el juego ya en marcha.
+- **Qué se dibuja:** cada malla va partida en trozos, y `villa_vistas.gd` dice cuáles se ven desde cada casilla de 4 m a tres alturas de cámara. Lo demás se apaga. Así cuesta parecido estar en un pueblo de un barrio que de cinco.
+- **Minimapa** (`guiones/interfaz/minimapa.gd`): gira con la cámara y marca a los rivales; los lejanos, en el borde. No se repinta al andar: el fondo es un sombreador. Prueba: `pruebas/corre.sh minimapa`.
+- Todo sale de un generador que no está en este repositorio (`/root/punk-escenario`: un archivo por barrio, y `todo.sh` los junta, calcula lo que se ve y pinta el mapa).
+- `guiones/escenario/escenario.gd`: monta los barrios, el agua, el cielo y las pompas, mueve lo que se mueve (aspas, barcas) y responde por las paredes. Se pide con `Escenario.actual`, que es `null` en el plano vacío:
   - `corta(a, b, radio)`: primer punto en que un ataque toca una pared, con el mismo formato que `Barrera.corta`. `tapa(a, b)`: si hay pared en medio.
-  - `libre(p, radio)`, `sitio_libre(p, radio)` y `camino(desde, hasta)`, que devuelve el punto hacia el que andar en línea recta (la siguiente esquina).
+  - `libre(p, radio)`, `sitio_libre(p, radio)` y `camino(desde, hasta)`, que devuelve el punto hacia el que andar en línea recta (la siguiente esquina). `barrio(p)`: en cuál cae.
   - Quien acaba dentro de una casa sale solo al sitio libre más cercano.
 - `guiones/escenario/muralla.gd`: las paredes vistas como una barrera más, para que los ataques no las atraviesen. Prueba: `pruebas/seco.sh tapias`.
-- `escenario/`: malla, texturas y mapas de luz. `sombreadores/villa*.gdshader`: casas, suelo, cielo y pompas. `villa_datos.gd` (choques) y `villa_vistas.gd` (qué trozos se ven desde cada casilla) los escribe el generador: no se tocan a mano.
+- `sombreadores/villa*.gdshader`: casas, suelo, agua, cielo y pompas. `villa_datos.gd` (barrios, choques, por dónde se anda) y `villa_vistas.gd` los escribe el generador: no se tocan a mano.
 - **Cámara:** con una pared detrás se acerca un poco y, si no basta, entra en la casa, que por dentro no se ve, y no dibuja lo que hay hasta la pared (`camara_tercera.gd`). Nunca se pega al jugador: dentro de un cuerpo solo se ve su contorno de tinta. Prueba: `pruebas/corre.sh ojo`.
-- Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita la villa y deja los bots.
-- `pruebas/corre.sh villa`: paredes, cámara, caminos, 100 s de pelea y lo que cuesta dibujarla (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes). `pruebas/corre.sh villa_fotos`: cámaras fijas.
+- Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita el pueblo y deja los bots.
+- `pruebas/corre.sh villa`: paredes, cámara, caminos de un barrio a otro, 100 s de pelea y lo que cuesta dibujarlo desde los peores sitios de cada barrio (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes; `BARRIO=puerto`, uno solo). `pruebas/corre.sh villa_fotos`: cámaras fijas (`SOLO=puerto,villa_calle`).
 
 ## Rivales
 En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro sitio con el arma que les toque. El **rival con fruta** está hecho, pero de momento no sale ninguno (`RIVALES` en `principal.gd`); vuelve con otra fruta cada vez.
@@ -97,7 +103,7 @@ Tres causas, todas arregladas. Para buscar más: `node pruebas/negro.mjs <carpet
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
 
 ## Archivos
-- `guiones/principal.gd`: monta la escena (villa o plano, luz, jugador, controles).
+- `guiones/principal.gd`: monta la escena (pueblo o plano, luz, jugador, controles).
 - `guiones/jugador.gd`: movimiento y mezcla de animaciones.
 - `guiones/camara_tercera.gd`, `guiones/entrada_tactil.gd`: cámara y joystick.
 - `guiones/aspecto.gd` y `sombreadores/`: sombreado de dibujo y contorno de tinta.

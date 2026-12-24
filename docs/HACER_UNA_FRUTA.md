@@ -48,11 +48,12 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 - Sombreadores cortos, y como mucho cuatro propios por fruta: cada uno alarga la carga del juego en el móvil. Nada de leer la pantalla ni la profundidad.
 
 ## Sitios con paredes
-El escenario es una villa con casas y calles. Las paredes están en la capa de choque 1 (los personajes chocan solos al andar).
+El escenario es un pueblo con casas, calles, plazas y canales. Las paredes están en la capa de choque 1 (los personajes chocan solos al andar).
 - **Los ataques no atraviesan las casas.** `Muralla` es una barrera más, sin dueño: si preguntas con `Barrera.detiene(...)` o con `Barrera.tapado(quien, a, b)` (solo mira), ya las respetas. Las paredes solo paran el centro del ataque, no su borde.
 - Si tu ataque es ancho y miras varios puntos, pasa `borde = true` en los que no son el centro: pegado a una casa se perdería.
 - Pasa la prueba `FRUTA=<fruta> pruebas/seco.sh tapias`: lanza cada habilidad a la vista, tras una tapia y pegada a una pared.
 - Si llevas a alguien de un sitio a otro asignando `global_position` (lanzarlo, cambiarlo de sitio, tirar de él), mira antes con un rayo contra la capa 1 y para medio metro antes de la pared. Que nadie acabe dentro de una casa.
+- **Agua:** no se entra en ella, la orilla frena a los personajes, pero los ataques pasan por encima. Lo que dibujes en el suelo va a y = 0 y sobre un canal quedaría en el aire: si es grande, mira `libre(p, 0.0)` en los bordes.
 - Lo que cae del cielo o brota a los pies del rival puede dar al otro lado: apúntalo en `SALTAN`, en `pruebas/prueba_tapias.gd`, con su porqué.
 
 ## Trampas conocidas
