@@ -135,11 +135,16 @@ func esquiva(cantidad: float, de: Luchador, direccion: Vector3) -> bool:
 	if Escenario.actual and Escenario.actual.tapa(quien.global_position + Vector3.UP * 0.6, quien.global_position + lado * 1.4 + Vector3.UP * 0.6, 0.3):
 		lado = -lado
 	_lado = -_lado
-	quien.empuje = lado * float(T["paso_salto"]) + va * 1.0
+	quien.empuje = lado * float(T["paso_salto"]) * salta() + va * 1.0
 	quien.ladea(lado)
 	Efectos.humo(quien.get_parent(), quien.global_position + Vector3.UP * 0.15, VERDIN.lightened(0.45), 5, 0.13, 2.0, 0.4, 0.4)
 	_ha_esquivado(de, false)
 	return true
+
+
+## Por cuanto se multiplica lo que salta al apartarse: a quien corre mucho, un paso corto ni se le veria
+func salta() -> float:
+	return 1.0 + float(T["salto_corre"]) * (quien.velocidad - 1.0)
 
 
 ## Un ataque le ha pasado por encima en pleno quiebro
@@ -244,7 +249,7 @@ func paso(dt: float) -> void:
 	aparta -= dt
 	if aparta <= 0.0:
 		quiebro = null
-	espera -= dt * (1.0 + float(T["paso_corre"]) * (quien.velocidad - 1.0))
+	espera -= dt * (1.0 + float(T["paso_corre"]) * (quien.presteza() - 1.0))      # no con lo que corre: a diez veces mas no habria quien le diera
 	_instante_cd -= dt
 	en_sello -= dt
 	_rapido -= dt

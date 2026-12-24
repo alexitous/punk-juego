@@ -300,10 +300,12 @@ func trota() -> float:
 	return TROTA * minf(1.0 + 0.5 * (velocidad - 1.0), AL_TROTE)
 
 
-## Lo que gana en un segundo. Llevado a mano, de ahi para arriba va cogiendo carrera: si saliera disparado no habria quien lo parase. Con el boton Auto, y
-## los rivales, todo de golpe
+## Lo que gana en un segundo. Llevado a mano, de ahi para arriba va cogiendo carrera: si saliera disparado no habria quien lo parase. Con el boton Auto,
+## los rivales y quien acaba de esquivar con Dejar el hueco, todo de golpe
 func _acelera() -> float:
 	var pronto := CORRE * minf(velocidad, DE_PRONTO)
+	if impulso > 1.0:
+		return ACELERA * maxf(velocidad, 2.25)
 	if self is Bot or rapidez < pronto or piloto != null and piloto.puesto:
 		return ACELERA * velocidad
 	return maxf(ACELERA, (CORRE * velocidad - pronto) / SE_LANZA)

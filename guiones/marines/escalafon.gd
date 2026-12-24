@@ -43,6 +43,6 @@ static func _hay_mando(m: Marine) -> bool:
 static func _plan(r: Script, habilidades: bool) -> Array:
 	var plan: Array = r.TALENTOS.keys()
 	if not habilidades:
-		plan = plan.filter(func(id: String) -> bool: return not r.TALENTOS[id].get("tecnica", false))
+		plan = plan.filter(func(id: String) -> bool: return not r.TALENTOS[id].get("tecnica", false) and not r.TALENTOS[id].has("de"))
 	plan.shuffle()
 	return plan

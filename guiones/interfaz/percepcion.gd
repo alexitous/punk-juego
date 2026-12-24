@@ -9,6 +9,8 @@ const MIRA := 0.15             ## segundos entre dos miradas a ver a quien tapa 
 const CABEN := 4               ## marcas a la vez
 const ANTES := 1.1             ## segundos antes de llegar en que ya avisa algo que vuela
 const RADIO := 1.75            ## metros del cuadro de las marcas
+const PIENSA := 0.45           ## segundos antes de que un rival empiece a atacar en que ya se le nota: con el mas rapido, pegar son dos decimas y no da tiempo
+const VIENE := 0.6             ## y segundos antes de tenerlo a tiro, si viene corriendo
 const TINTA := Color(0.06, 0.05, 0.06)
 const VERDIN := RamaTemple.CARDENILLO
 
@@ -51,44 +53,59 @@ func _physics_process(_dt: float) -> void:
 	avisos = _peligros()
 
 
-## Por donde viene cada golpe: lo que ya vuela o ya ha salido, y los rivales que estan a medio ataque de cara a el
+## Por donde viene cada golpe: lo que ya vuela o ya ha salido, los rivales que estan a medio ataque de cara a el y los que ya han decidido atacarlo.
+## Todo se cuenta con lo que corren los dos: a 66 m/s es el quien se mete en el golpe, y en un cuadro anda un metro
 func _peligros() -> Array[Vector3]:
 	var de := {}               # quien lo lanza -> [hacia el, lo cerca que esta]
 	var yo := Vector2(quien.global_position.x, quien.global_position.z)
+	var voy := Vector2(quien.velocity.x, quien.velocity.z)
 	for lista: Array in [Choque._antes, Choque._lista]:
 		for x: Choque.Ataque in lista:
 			if not x.vivo or x.bando == quien.bando or not is_instance_valid(x.quien):
 				continue
-			var cerca := 0.0
-			var desde := x.b if x.forma == Choque.TRAMO else x.a
-			var d := yo - desde
-			if x.forma == Choque.ARCO:
-				if d.length() < x.radio + 0.7 and (x.coseno <= -0.9 or d.normalized().dot(x.b) > x.coseno - 0.2):
-					cerca = 1.0
-			else:
-				var va := (x.b - x.a) * float(Engine.physics_ticks_per_second)
-				if d.length() < x.radio + 0.8:
-					cerca = 1.0
-				elif va.length() > 1.0 and va.normalized().dot(d) > 0.0 and absf(va.normalized().cross(d)) < x.radio + 0.9:
-					cerca = 1.0 - (d.length() - x.radio) / va.length() / ANTES
-			if cerca > 0.0:
-				_apunta(de, x.quien, -d, cerca)
+			var arco := x.forma == Choque.ARCO
+			var d := yo - (x.b if x.forma == Choque.TRAMO else x.a)
+			var va := (Vector2.ZERO if arco else (x.b - x.a) * float(Engine.physics_ticks_per_second)) - voy
+			var falta := _falta(d, va, x.radio + (0.7 if arco else 0.8))
+			if falta > ANTES or (arco and x.coseno > -0.9 and (d - va * falta).normalized().dot(x.b) <= x.coseno - 0.2):
+				continue
+			_apunta(de, x.quien, -d, 1.0 - falta / ANTES)
 	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Jugador
 		if e == null or e.bando == quien.bando or not e.en_pie() or de.has(e):
 			continue
-		var t := e.repertorio.en_marcha()
 		var d := Vector2(e.global_position.x, e.global_position.z) - yo
-		if t == null or d.length() > 16.0 or Vector2(e.global_basis.z.x, e.global_basis.z.z).dot(-d.normalized()) < 0.75:
+		var va_a_por := e is Bot and (e as Bot).presa == quien      # si es a el a quien busca, da igual hacia donde este vuelto: al pegar se gira
+		if not va_a_por and Vector2(e.global_basis.z.x, e.global_basis.z.z).dot(-d.normalized()) < 0.75:
 			continue
-		var plan := Tacticas.de(t.id)
-		if plan["hace"] == "ataca" and d.length() < float(plan["hasta"]) + 2.0:
-			_apunta(de, e, d, 0.35)
+		var cierra := maxf(0.0, (voy - Vector2(e.velocity.x, e.velocity.z)).dot(d.normalized()))      # m/s a los que se acercan los dos
+		var t := e.repertorio.en_marcha()
+		var plan := {}
+		if t != null:
+			plan = Tacticas.de(t.id)
+		elif va_a_por:      # aun no ha empezado, pero se le oye: ya sabe lo que va a hacer, o viene corriendo a por el
+			if (e as Bot)._idea != null and (e as Bot).cabeza._pausa < PIENSA:
+				plan = (e as Bot)._plan
+			elif cierra > 4.0:
+				plan = {"hace": "ataca", "hasta": 2.0}
+		if plan.get("hace", "") != "ataca":
+			continue
+		if d.length() < minf(float(plan["hasta"]) + (2.0 if t != null else 0.5), 16.0) + cierra * (ANTES if t != null else VIENE):
+			_apunta(de, e, d, 0.35 if t != null else 0.2)
 	var r: Array[Vector3] = []
 	for v: Vector3 in de.values():
 		r.append(v)
 	r.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z > b.z)
 	return r.slice(0, CABEN)
+
+
+## Segundos que tarda en alcanzarlo algo que esta a esa distancia y se mueve asi respecto a el. INF: pasa de largo
+static func _falta(d: Vector2, va: Vector2, r: float) -> float:
+	if d.length() < r:
+		return 0.0
+	if va.length() < 1.0 or va.dot(d) <= 0.0 or absf(va.normalized().cross(d)) > r + 0.1:
+		return INF
+	return (d.length() - r) / va.length()
 
 
 func _apunta(de: Dictionary, a: Luchador, hacia: Vector2, cerca: float) -> void:
