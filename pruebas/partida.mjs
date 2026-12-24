@@ -1,5 +1,6 @@
 // La partida guardada en un navegador de verdad: se gana experiencia peleando, se recarga la pagina y sigue ahi; se aprende un talento con el dedo, se recarga
-// y sigue ahi; un archivo roto empieza de cero sin error; y ?nivel, ?talentos=libre y ?borra hacen lo que dicen sin estropear la partida.
+// y sigue ahi; si la pagina se cierra en plena pelea no se pierde nada; un archivo roto empieza de cero sin error; y ?nivel, ?talentos=libre y ?borra hacen lo
+// que dicen sin estropear la partida.
 // uso: node pruebas/partida.mjs [url] [carpeta de capturas]     Sin url (o con -) sirve salida/web
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
@@ -41,6 +42,10 @@ const disco = cambia => p.evaluate(async codigo => {
   }
   return null
 }, cambia ? cambia.toString() : null)
+// Se va del juego a otra pagina del mismo sitio, como quien cierra. Desde ahi se toca lo guardado sin que el juego escriba encima
+const fuera = () => p.goto(`${url}index.icon.png`, { waitUntil: 'load', timeout: 60000 })
+const apunte = texto => p.evaluate(t => t === null ? localStorage.removeItem('punk-partida') : localStorage.setItem('punk-partida', t), texto)
+const edita = async cambia => { await fuera(); await apunte(null); return disco(cambia) }
 
 let e = await abre('', false); await p.screenshot({ path: `${dir}/1_nueva.png` })
 mira(`partida nueva, en el pueblo: nivel ${e.nivel}, ${e.xp} de experiencia y ${e.puntos} puntos`, e.nivel === 1 && e.total === 0 && e.puntos === 0 && e.guarda)
@@ -56,10 +61,18 @@ e = await est(); mira(`peleando se gana experiencia: ${e.total}`, e.total > 0)
 let g = null; for (let k = 0; k < 40 && !(g && JSON.parse(g.texto).total > 0); k++) { await espera(1000); g = await disco() }
 mira(`y se guarda sola en el navegador: ${g?.clave} ${g?.texto}`, !!g && JSON.parse(g.texto).total > 0)
 await p.screenshot({ path: `${dir}/2_pelea.png` })
-const guardada = JSON.parse(g.texto)
-e = await abre(); mira(`al recargar la pagina sigue: ${e.total} de experiencia`, e.total >= guardada.total && e.total > 0)
+// se cierra en plena pelea, con experiencia que aun no ha ido al archivo (va cada 12 s)
+let habia = 0, escrito = 0
+for (const hasta = Date.now() + 180000; Date.now() < hasta && !(habia > escrito + 0.05);) {
+  const b = (await p.evaluate('window.punk.botones')); const [bx, by] = b[n++ % b.length]; await T('touchStart', [2, bx * w, by * h]); await espera(250); await T('touchEnd'); await espera(250)
+  escrito = JSON.parse((await disco()).texto).total; habia = (await est()).total
+}
+await fuera(); e = await abre()
+mira(`si se cierra en plena pelea no se pierde nada: tenia ${habia}, en el archivo solo ${escrito}, y al volver ${e.total}`, habia > escrito + 0.05 && e.total >= habia - 0.02)
+const guardada = { total: e.total }
+await fuera(); e = await abre(); mira(`al recargar la pagina sigue: ${e.total} de experiencia`, e.total >= guardada.total && e.total > 0)
 // una carrera mas larga, para tener puntos que gastar
-await disco(t => JSON.stringify({ ...JSON.parse(t), nivel: 12 })); e = await abre()
+await edita(t => JSON.stringify({ ...JSON.parse(t), nivel: 12 })); e = await abre()
 mira(`con nivel 12 guardado hay ${e.puntos} puntos`, e.nivel === 12 && e.puntos === 11)
 await toca(e.abre); await p.screenshot({ path: `${dir}/3_pantalla.png` }); await toca(e.aprende); await toca(e.aprende); await p.screenshot({ path: `${dir}/4_aprendido.png` })
 g = await disco(); mira(`aprender con el dedo se guarda al momento, con la pantalla abierta: ${JSON.stringify(JSON.parse(g.texto).talentos)}`, Object.keys(JSON.parse(g.texto).talentos).length === 1)
@@ -70,9 +83,11 @@ const antes = JSON.stringify(e.talentos)
 e = await abre('&nivel=40'); mira(`?nivel=40: nivel ${e.nivel}, ${e.puntos} puntos y no se guarda`, e.nivel === 40 && e.puntos === 39 && !e.guarda)
 e = await abre('&talentos=libre'); mira(`?talentos=libre no toca la partida (${e.nivel})`, !e.guarda && Object.keys(e.talentos).length === 0)
 e = await abre(); mira(`y al volver esta la de antes: nivel ${e.nivel}, ${JSON.stringify(e.talentos)}`, e.nivel === 12 && JSON.stringify(e.talentos) === antes)
-await disco(() => '{"nivel": 12, "talen'); e = await abre(); mira(`un archivo roto empieza de cero: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
-await disco(() => '{"version": 1, "nivel": 9, "xp": 3, "total": 900, "talentos": {"pulso": 1, "inventado": 4}}'); e = await abre()
+await edita(() => '{"nivel": 12, "talen'); e = await abre(); mira(`un archivo roto empieza de cero: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
+await edita(() => '{"version": 1, "nivel": 9, "xp": 3, "total": 900, "talentos": {"pulso": 1, "inventado": 4}}'); e = await abre()
 mira(`un talento que ya no existe devuelve sus puntos: ${JSON.stringify(e.talentos)} y ${e.puntos} puntos`, e.nivel === 9 && e.puntos === 7 && Object.keys(e.talentos).length === 1)
+await fuera(); await apunte('{"version": 1, "vez": 100000, "nivel": 7, "xp": 1, "total": 700, "talentos": {}}'); e = await abre()
+mira(`lo apuntado al cerrar manda sobre un archivo anterior: nivel ${e.nivel}`, e.nivel === 7)
 e = await abre('&borra=1'); mira(`?borra=1 empieza de cero: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
 e = await abre(); mira(`y sigue de cero al volver: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
 mira(`sin errores en consola ${[...new Set(errores)].slice(0, 3).join(' | ').slice(0, 400)}`, !errores.length)

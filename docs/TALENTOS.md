@@ -220,7 +220,7 @@ El daño que sale de un talento (sangrado, semillas, salpicaduras) no lo aumenta
 
 ## La partida guardada
 
-`Partida` escribe `user://partida.json`, con su versión: nivel, experiencia y talentos. En la web es IndexedDB y sobrevive a recargar la página (`node pruebas/partida.mjs`). Se guarda al aprender, al subir de nivel y, si solo ha cambiado la experiencia, cada 12 s: al cerrar la página se pierde, como mucho, lo ganado en ese rato. Un archivo roto empieza de cero; un talento que ya no exista devuelve sus puntos.
+`Partida` escribe `user://partida.json`, con su versión: nivel, experiencia y talentos. En la web es IndexedDB y sobrevive a recargar la página (`node pruebas/partida.mjs`). Se guarda al aprender, al subir de nivel y, si solo ha cambiado la experiencia, cada 12 s. Al cerrar la página o pasar a otra aplicación Godot ya no llega a copiar el archivo, así que lo último se apunta en `localStorage` (`Partida.apunta`); al leer manda el que lleve la `vez` más alta. Un archivo roto se lee del apunte y, si tampoco vale, empieza de cero; un talento que ya no exista devuelve sus puntos.
 
 En la dirección de la página: `?nivel=40` empieza con ese nivel y sus puntos, `?talentos=libre` deja aprender y quitar sin límite, y `?borra=1` empieza de cero. Con los dos primeros no se toca la partida guardada (y `?borra=1` no hace nada si va con ellos).
 

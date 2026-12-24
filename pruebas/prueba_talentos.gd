@@ -341,6 +341,18 @@ func _partidas() -> void:
 		q = Progreso.new(j)
 		q.de_datos(Partida.lee())
 		_comprueba("un archivo roto (%s) empieza de cero: nivel %d, %s" % [roto.left(24), q.talentos.nivel, q.talentos.rangos], q.talentos.nivel == 1 and q.talentos.rangos.is_empty())
+	# lo ultimo se apunta en otro sitio al cerrar la pagina: manda el que se guardo despues, y si uno esta roto, el otro
+	var vieja := '{"nivel": 3}'
+	var archivo := '{"nivel": 5, "vez": 7}'
+	var apunte := '{"nivel": 6, "vez": 8}'
+	for c: Array in [[archivo, apunte, 6], [apunte, archivo, 6], [archivo, "", 5], ["", apunte, 6], [vieja, apunte, 6], [vieja, "", 3], ["{\"niv", apunte, 6], [archivo, "nada", 5], [archivo, archivo.replace("5", "4"), 5], ["", "", 0], ['{"nivel": 2, "vez": "x"}', archivo, 5]]:
+		var ultima := int(Partida.la_ultima(c[0], c[1]).get("nivel", 0))
+		_comprueba("entre el archivo %s y el apunte %s, el de nivel %d" % [c[0], c[1], ultima], ultima == c[2])
+	var va: int = Partida.lee().get("vez", 0)
+	Partida.guarda(p.a_datos())
+	var sigue: int = Partida.lee().get("vez", 0)
+	Partida.guarda(p.a_datos())
+	_comprueba("cada guardado cuenta uno mas: %d, %d" % [sigue, int(Partida.lee()["vez"])], sigue > va and int(Partida.lee()["vez"]) == sigue + 1)
 	var d := p.a_datos()
 	d["talentos"]["desaparecido"] = 3
 	q = Progreso.new(j)

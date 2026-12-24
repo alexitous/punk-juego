@@ -3,6 +3,7 @@ extends SceneTree
 ##  - ramas: dos personajes del mismo nivel y la misma fruta que han gastado todos sus puntos en ramas distintas. Cada uno deberia ganar entre el 35 y el 65 %.
 ##    Temple cuenta por cuatro: con los puntos repartidos y con todos en cada una de sus tres ramas (lo que sobre de una llena, en las otras dos).
 ##  - voluntad: lo mismo, pero solo las parejas en que hay alguna de las tres.
+##  - armadura, observacion, conquistador, temple, fuego, espadas o fruta: solo las parejas en que esta esa.
 ##  - doble: el mismo personaje contra otro con el doble de puntuacion. Este deberia ganar mas del 85 %.
 ##  - ritmo: un jugador (llevado por un bot) contra tres marines rasos, para medir la experiencia por minuto. Una persona con el movil tumba menos que el.
 ##  - islas: un jugador del nivel de la isla contra el grupo que le toca en cada zona del mundo (docs/TALENTOS.md, equivalencia).
@@ -83,11 +84,11 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int, solo: String
 	var n := 0
 	var tareas := []
 	for k in cuantos:      # por rondas: si se corta a medias, todas las parejas llevan los mismos
-		if solo in ["", "ramas", "voluntad"]:
+		if solo in ["", "ramas", "voluntad"] or solo in BANDOS:
 			for nivel: int in NIVELES:
 				for x in BANDOS.size():
 					for y in range(x + 1, BANDOS.size()):
-						if solo != "voluntad" or BANDOS[x] in TRES:
+						if solo in ["", "ramas", BANDOS[x], BANDOS[y]] or (solo == "voluntad" and BANDOS[x] in TRES):
 							tareas.append(["ramas", nivel, x, y, k])
 		if solo in ["", "doble"]:
 			for nivel: int in BAJOS:

@@ -130,6 +130,7 @@ func empieza_carrera() -> void:
 			Partida.borra()
 		carrera.de_datos(Partida.lee())
 		carrera.guarda = true
+		Partida.al_irse(carrera.se_va)
 	jugador.progreso = carrera
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)

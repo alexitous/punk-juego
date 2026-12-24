@@ -110,6 +110,12 @@ func escribe() -> void:
 	_sucio = false
 
 
+## La pagina se cierra o se va a otra: no hay tiempo para el archivo. Si vuelve, lo escribira como siempre
+func se_va() -> void:
+	if guarda and _sucio:
+		Partida.apunta(a_datos())
+
+
 func a_datos() -> Dictionary:
 	var d := talentos.a_datos()
 	d["xp"] = snappedf(xp, 0.01)
