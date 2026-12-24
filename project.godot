@@ -12,6 +12,11 @@ boot_splash/bg_color=Color(0.93, 0.91, 0.86, 1)
 boot_splash/show_image=false
 config/icon="res://icono/icono.png"
 
+[audio]
+
+; el juego aun no tiene sonidos y en la web el motor de audio trabaja en el mismo hilo que el juego. Al poner el primero, quitar esta linea
+driver/driver.web="Dummy"
+
 [display]
 
 window/size/viewport_width=1600

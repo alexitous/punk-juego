@@ -62,8 +62,14 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 
 ### Comprobar una fruta
 - `pruebas/corre.sh <habilidad>`: la juega con toques y saca capturas. `pruebas/corre.sh estados`: lo que comparten todas.
-- `pruebas/repaso.sh`: todas las pruebas sin pantalla, en unos dos minutos.
+- `pruebas/repaso.sh`: todas las pruebas sin pantalla.
 - `node pruebas/tirones.mjs - tinta 1`: lanza las cinco en un navegador y falla si alguna no sale, da error o compila un sombreador en pleno combate. Si falla por eso, falta algo en su `muestra()`.
+
+### Que vaya fluido en el móvil
+- **Interfaz:** cada botón, barra y texto es una pieza que solo se repinta cuando cambia (`botonera.gd`, `marcador.gd`, `seleccion.gd`). `pruebas/seco.sh repinta` falla si algo vuelve a repintarse en cada cuadro.
+- **Web:** `exporta_web.sh` cambia una línea del `index.js` del motor para pintar directamente en la página, sin una copia de más ni esperar a la tarjeta gráfica al final de cada cuadro. Con `?copia=1` va como venía, para comparar en un móvil.
+- **Sonido:** la web va con el motor de audio apagado porque aún no hay sonidos y trabaja en el mismo hilo que el juego. Al poner el primero, quitar `driver/driver.web` de `project.godot`; si se olvida, la exportación se para y lo dice.
+- **Medir:** `node pruebas/perfil.mjs <carpeta web>` dice en qué se va el procesador del navegador en una pelea; `QUITA=mente,hud pruebas/seco.sh gasto`, lo que ahorra quitar cada cosa. Sirven para comparar versiones, no son los tiempos de un móvil.
 
 ## Pendiente
 - **Choque de ataques:** el más poderoso anula al otro, según el ranking de cada fruta. La regla está en `docs/CHOQUE_DE_ATAQUES.md`.

@@ -18,7 +18,7 @@ Guía para quien desarrolla las cinco habilidades de una fruta. Léela entera an
 ## Piezas que ya existen
 Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habilidad terminada) y en `pruebas/prueba_estados.gd` y `prueba_transforma.gd`.
 
-**Habilidad** (`Tecnica`): `pulsa(quien)`, `suelta(quien)`, `sigue(quien, dt)` en cada paso de física aunque no esté activa (llama a `super`), `puede()`, `paso()` (multiplica la velocidad), `mueve(quien, v, dt)` (última palabra sobre la velocidad mientras está activa), `muestra(padre)` (dibuja una vez, diminuto, todo lo que saldrá: así se compilan los sombreadores), `icono(lienzo, c, r, col)` (dibuja su icono, legible a 30 px de radio, y devuelve `true`).
+**Habilidad** (`Tecnica`): `pulsa(quien)`, `suelta(quien)`, `sigue(quien, dt)` en cada paso de física aunque no esté activa (llama a `super`), `puede()`, `paso()` (multiplica la velocidad), `mueve(quien, v, dt)` (última palabra sobre la velocidad mientras está activa), `muestra(padre)` (dibuja una vez, diminuto, todo lo que saldrá: así se compilan los sombreadores), `icono(lienzo, c, r, col)` (dibuja su icono, legible a 30 px de radio, y devuelve `true`), `cara()` (solo si el icono cambia según cómo vaya la habilidad: devuelve algo que cambie a la vez, porque el botón se repinta cuando es distinto; mientras está activa ya se repinta diez veces por segundo).
 - `activa` impide lanzar cualquier otra. `espera` es la recarga total y `recarga` lo que falta.
 - `super("id", "Nombre")` deja el hueco abierto; con un `false` detrás sale con candado. Se listan en `fruta_<fruta>.gd`, en orden: el 0 es el botón grande.
 - La botonera llama a `suelta` si la aplicación pierde el foco: nada puede quedarse a medias.
