@@ -8,6 +8,7 @@ const GOLPE := 0.335             ## cuando la hoja barre por delante
 const FRENA := 0.42              ## y cuando se planta
 const ACABA := 0.80
 const METROS := Vector2(1.2, 3.8)
+const METROS_PROPIOS := 5.0      ## quien juega llega mas lejos, y llega justo cuando corta: los marines se quedan cortos a proposito
 const DEJA := 1.0                ## metros a los que se queda de su presa
 const ALCANCE := 1.95
 const COSENO := 0.10
@@ -62,9 +63,12 @@ func sigue(quien: Luchador, dt: float) -> void:
 	elif antes < SALTA:
 		var b := m.blanco(9.0)
 		var lejos := Vector2(b.global_position.x - m.global_position.x, b.global_position.z - m.global_position.z).length() - DEJA if b != null else METROS.x
-		_va = clampf(lejos, METROS.x, METROS.y) / ((FRENA - SALTA) / float(TOMA["ritmo"]))
+		if m is Marine:
+			_va = clampf(lejos, METROS.x, METROS.y) / ((FRENA - SALTA) / float(TOMA["ritmo"]))
+		else:
+			_va = clampf(lejos, METROS.x, METROS_PROPIOS) / ((GOLPE - SALTA) / float(TOMA["ritmo"]))
 		Efectos.humo(m.get_parent(), m.global_position + Vector3.UP * 0.12, Color(0.86, 0.82, 0.76), 5, 0.16, 1.4, 0.5, 0.5)
-	if _s >= FRENA:
+	if _s >= (FRENA if m is Marine else GOLPE):
 		_va = 0.0
 	if not _dado and _s >= GOLPE - 0.10:
 		_ficha.arco(m.global_position, m.global_basis.z, ALCANCE + 0.2, COSENO)
