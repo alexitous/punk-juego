@@ -1,6 +1,6 @@
 class_name Marcador
 extends Control
-## Barras de vida y textos flotantes, dibujados sobre el mundo.
+## Barras de vida y textos flotantes, dibujados sobre el mundo. Si dos rivales se tapan, la barra del de detras sube hasta que se leen las dos.
 
 var jugador: Luchador
 var minimapa: Minimapa    ## los avisos del borde le dejan sitio
@@ -12,6 +12,7 @@ var _vista := {}      ## vida que se ve en la barra (baja con retraso)
 var _chapas := {}     ## luchador -> su barra, su nombre o su ficha del borde: solo se repinta cuando cambia
 var _caras := {}      ## como era cada una la ultima vez
 var _puestas := {}    ## las que se ven en este cuadro
+var _sube := {}       ## luchador -> lo que esta subida su barra para no pisar la de otro
 var _libres: Array[Node2D] = []       ## letreros que ya se han apagado
 var _letra: Font
 var _ficha := StyleBoxFlat.new()
@@ -57,7 +58,7 @@ func _process(dt: float) -> void:
 		_vista[e] = lerpf(_vista.get(e, e.vida), e.vida, 1.0 - exp(-5.0 * dt))
 	var cam := get_viewport().get_camera_3d()
 	if cam != null and jugador != null:
-		_coloca(cam)
+		_coloca(cam, dt)
 
 
 ## La pieza de ese luchador, que se repinta si `cara` no es la de la ultima vez
@@ -76,14 +77,16 @@ func _chapa(e: Luchador, cara: Array) -> Node2D:
 	return c
 
 
-func _coloca(cam: Camera3D) -> void:
+func _coloca(cam: Camera3D, dt: float) -> void:
 	for e: Variant in _chapas.keys():
 		if not is_instance_valid(e):
 			_chapas[e].queue_free()
 			_chapas.erase(e)
 			_caras.erase(e)
 			_vista.erase(e)
+			_sube.erase(e)
 	_puestas.clear()
+	var barras := []
 	var ancho := minf(330.0, size.x * 0.42)
 	_chapa(jugador, ["barra", ancho, 20.0, roundi(ancho * jugador.vida / jugador.vida_maxima), roundi(ancho * _vista[jugador] / jugador.vida_maxima), true, "", 0, ""]).position = Vector2(28.0, 26.0)
 	var puestos := [0, 0]
@@ -102,6 +105,8 @@ func _coloca(cam: Camera3D) -> void:
 		var largo := 92.0 * k
 		var b := e as Bot
 		_chapa(e, ["barra", largo, 9.0 * k, roundi(largo * e.vida / e.vida_maxima), roundi(largo * _vista[e] / e.vida_maxima), e.bando == jugador.bando, b.repertorio.id_fruta if b else "", roundi(maxf(15.0, 21.0 * k)), k, e.poderio() if b else 0, (e as Marine).cargo() if e is Marine else ""]).position = cam.unproject_position(alto)
+		barras.append([roundi(cam.global_position.distance_to(alto)), e.get_instance_id(), e])
+	_separa(barras, dt)
 	# al final y de una vez: Godot repinta lo que pasa de oculto a visible, aunque no haya cambiado
 	for e: Luchador in _chapas:
 		_chapas[e].visible = _puestas.has(e)
@@ -116,6 +121,41 @@ func _coloca(cam: Camera3D) -> void:
 		# los de las peleas lejanas, mas pequenos
 		l.scale = Vector2.ONE * clampf(11.0 / cam.global_position.distance_to(t["donde"]), 0.5, 1.0)
 		l.modulate.a = 1.0 - smoothstep(0.6, 1.0, u)
+
+
+## Lo que ocupa la barra de un rival con lo que lleva escrito, desde su punto
+func _hueco(e: Luchador) -> Rect2:
+	var c: Array = _caras[e]
+	var arriba := 7.0
+	if c[6] != "":
+		arriba = 9.0 * c[8] + c[7]
+	elif c[10] != "":
+		arriba = 14.0 + maxi(20, c[7])
+	var puntos := 6.0 + _letra.get_string_size(str(c[9]), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(maxf(17.0, 19.0 * c[8]))).x if c[9] > 0 else 0.0
+	return Rect2(-c[1] * 0.5 - 3.0, -arriba, c[1] + 6.0 + puntos, arriba + c[2] + 1.0)
+
+
+## La del mas cercano se queda en su sitio; las que se le echan encima suben, poco a poco para que no den saltos
+func _separa(barras: Array, dt: float) -> void:
+	barras.sort()      # por metros enteros y, a igual distancia, siempre en el mismo orden
+	var puestas: Array[Rect2] = []
+	for b: Array in barras:
+		var e: Luchador = b[2]
+		var chapa: Node2D = _chapas[e]
+		var r := _hueco(e)
+		r.position += chapa.position
+		var suyo := r.position.y
+		for vuelta in puestas.size():
+			var pisa := false
+			for otra in puestas:
+				if r.intersects(otra):
+					r.position.y = otra.position.y - r.size.y - 2.0
+					pisa = true
+			if not pisa:
+				break
+		puestas.append(r)
+		_sube[e] = lerpf(_sube.get(e, 0.0), suyo - r.position.y, 1.0 - exp(-12.0 * dt))
+		chapa.position.y -= _sube[e]
 
 
 func _pinta_letrero(l: Node2D) -> void:

@@ -31,6 +31,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_q = SelloTemple._pintura(2.0)
+	_q.render_priority = 5      # por encima de tajos y estelas: es lo que hay que ver
 	_q.set_shader_parameter("golpes", _puestos)
 	_marca.mesh = SelloTemple.cuadro()
 	_marca.material_override = _q

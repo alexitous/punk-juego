@@ -36,4 +36,28 @@ func _corre() -> void:
 	l[2].recibe(999.0, Vector3.BACK)
 	await _espera(50)
 	await _foto("7_uno_caido")
+	# tres en fila: sus barras se pisarian; la del primero no se mueve y las demas suben lo justo
+	for b: Bot in l:
+		juego.bots.erase(b)
+		b.queue_free()
+	juego.camara.guinada -= PI
+	var yo: Vector3 = juego.jugador.global_position
+	var fila: Array[Marine] = []
+	for i in 3:
+		var q: Marine = juego._marine("sable", yo + Vector3(0.12 * i, 0, -5.0 - 1.6 * i))
+		q.pelea = false
+		q.puntos_fijos = [82, 117, 64][i]
+		fila.append(q)
+	await _espera(60)
+	var m: Marcador = juego.marcador
+	var huecos := fila.map(func(q: Marine) -> Rect2: return Rect2(m._hueco(q).position + m._chapas[q].position, m._hueco(q).size))
+	var solas := fila.map(func(q: Marine) -> Rect2: return Rect2(m._hueco(q).position + m._chapas[q].position + Vector2(0.0, m._sube[q]), m._hueco(q).size))
+	var pisan := func(r: Array) -> int: return int(r[0].intersects(r[1])) + int(r[0].intersects(r[2])) + int(r[1].intersects(r[2]))
+	_comprueba("tres rivales en fila: sin apartarse se pisarian %d veces, y ahora %d; suben %s" % [pisan.call(solas), pisan.call(huecos), fila.map(func(q: Marine) -> float: return snappedf(m._sube[q], 0.1))], pisan.call(solas) > 0 and pisan.call(huecos) == 0)
+	_comprueba("   la del mas cercano no se mueve", m._sube[fila[0]] < 0.5)
+	await _foto("8_en_fila")
+	for i in 3:
+		fila[i].global_position = yo + Vector3(2.2 * (i - 1), 0, -6.0)
+	await _espera(60)
+	_comprueba("   y al separarse vuelven todas a su sitio: %s" % [fila.map(func(q: Marine) -> float: return snappedf(m._sube[q], 0.1))], fila.all(func(q: Marine) -> bool: return m._sube[q] < 0.5))
 	_comprueba("fotos hechas", true)
