@@ -52,14 +52,22 @@ func _corre() -> void:
 		await _coste()
 
 
-## Las paredes que pueden quedar a menos de 6 m de ese punto: [cajas, cilindros]. Mirarlas todas cada vez, con cinco barrios, no acaba nunca
+## Las paredes que pueden quedar a menos de 6 m de ese punto: [cajas, cilindros]. Mirarlas todas cada vez, con cinco barrios, no acaba nunca.
+## Lo que se haya roto (Destrozos) ya no cuenta: por ahi se pasa
 func _cercanas(p: Vector3) -> Array:
 	var k := Vector2i(floori(p.x / 8.0), floori(p.z / 8.0))
 	if not _mapa.has(k):
 		var m := (Vector2(k) + Vector2.ONE * 0.5) * 8.0
 		var cabe := func(c: Array, r: float) -> bool: return absf(c[0] - m.x) < 10.0 + r and absf(c[1] - m.y) < 10.0 + r
-		_mapa[k] = [VillaDatos.CAJAS.filter(func(c: Array) -> bool: return cabe.call(c, Vector2(c[2], c[3]).length())), VillaDatos.CILINDROS.filter(func(c: Array) -> bool: return cabe.call(c, c[2]))]
-	return _mapa[k]
+		var ca := range(VillaDatos.CAJAS.size()).filter(func(i: int) -> bool: return cabe.call(VillaDatos.CAJAS[i], Vector2(VillaDatos.CAJAS[i][2], VillaDatos.CAJAS[i][3]).length()))
+		var ci := range(VillaDatos.CILINDROS.size()).filter(func(i: int) -> bool: return cabe.call(VillaDatos.CILINDROS[i], VillaDatos.CILINDROS[i][2]))
+		_mapa[k] = [ca.map(func(i: int) -> Array: return VillaDatos.CAJAS[i]), ci.map(func(i: int) -> Array: return VillaDatos.CILINDROS[i]), ca, ci]
+	var l: Array = _mapa[k]
+	if e.destrozos.rotos.is_empty():
+		return l
+	var n := VillaDatos.CAJAS.size()
+	return [l[2].filter(func(i: int) -> bool: return not e._formas[i].disabled).map(func(i: int) -> Array: return VillaDatos.CAJAS[i]),
+		l[3].filter(func(i: int) -> bool: return not e._formas[n + i].disabled).map(func(i: int) -> Array: return VillaDatos.CILINDROS[i])]
 
 
 ## Metros hasta la pared mas cercana, negativos dentro: como `_despejado`, pero sin su cuadricula. Mas alla de 6 m da 6
@@ -112,12 +120,18 @@ func _cuentas() -> void:
 			t += 0.002
 		if c.is_empty() != (t >= 1.0):
 			# a pasos se puede saltar una esquina que corta si ve: entonces, que de verdad toque ahi
-			fallos += int(t < 0.995 if c.is_empty() else absf(_lejos(c["punto"] + c["normal"] * radio) - radio) > 0.02)
+			var mal: bool = t < 0.995 if c.is_empty() else absf(_lejos(c["punto"] + c["normal"] * radio) - radio) > 0.02
+			fallos += int(mal)
+			if mal:
+				print("      corta falla de ", a, " a ", b, " con radio ", radio, ": dice ", c, "; a pasos toca en ", a.lerp(b, t), " (", t, "), a ", _lejos(a.lerp(b, t)))
 		elif not c.is_empty():
 			tocan += 1
 			var centro: Vector3 = c["punto"] + c["normal"] * radio
 			error = maxf(error, absf(_lejos(centro) - radio))
-			fallos += int(absf(c["normal"].length() - 1.0) > 0.01 or c["normal"].dot(b - a) > 0.0)
+			var vuelta: bool = absf(c["normal"].length() - 1.0) > 0.01 or c["normal"].dot(b - a) > 0.01 * a.distance_to(b)      # de refilon por un canto, casi de lado
+			fallos += int(vuelta)
+			if vuelta:
+				print("      corta da mal la normal de ", a, " a ", b, " con radio ", radio, ": ", c, ", de ", e.cual, " ", e._cajas[e.cual] if e.cual < e._cajas.size() else e._cilindros[e.cual - e._cajas.size()])
 	_comprueba("corta acierta donde toca cada tramo (%d tocan, a %.3f m de la pared como mucho, %d mal)" % [tocan, error, fallos], fallos == 0 and tocan > 150 and error < 0.02)
 	_comprueba("lo que sale de pegado a una pared no choca con ella", not e.corta(Vector3(0.0, 1.0, -15.0), Vector3(0.0, 1.0, 0.0), 0.5) and e.corta(_junto() + Vector3.UP, Vector3.UP, 0.6).is_empty())
 	# caminos: siguiendolos se llega, tambien de un barrio a otro
