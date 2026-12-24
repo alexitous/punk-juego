@@ -16,6 +16,7 @@ func _corre() -> void:
 	await _corriendo()
 	await _pegando()
 	await _paredes()
+	await _arrolla()
 
 
 func _cuentas() -> void:
@@ -212,3 +213,59 @@ func _paredes() -> void:
 			hondo = maxf(hondo, 0.32 - e._despejado(j.global_position, 0.4))
 	juego.entrada.vector = Vector2.ZERO
 	_comprueba("a %.1f m/s contra 60 casas, el cuerpo se mete %.3f m como mucho y nunca acaba dentro ni fuera del mapa (%d)" % [Jugador.CORRE * j.velocidad, hondo, fuera], hondo < 0.06 and fuera == 0)
+
+
+## A mucha velocidad, lo que se puede romper no lo para: lo atraviesa. A la de siempre, si. Y a los animales no les hace nada
+func _arrolla() -> void:
+	var d := Destrozos.actual
+	var e := Escenario.actual
+	var pasa := {}
+	var tarda := 0
+	var pasos := 0
+	for v: float in [6.6, 25.0, 66.0]:
+		_con((v / Jugador.CORRE - 1.0) / 0.06)
+		var bien := 0
+		var todos := 0
+		var animales := 0
+		seed(4)
+		for o in range(0, VillaRompible.CUANTOS, 7):
+			if d._choques[o].is_empty() or d._d[o * d._n + Destrozos.BASE] > 0.6 or not d.entero(o):
+				continue
+			var c := Vector3(d._d[o * d._n], 0.0, d._d[o * d._n + Destrozos.Z])
+			for k in 8:      # un lado por el que se llegue en linea recta y se salga por el otro
+				var va := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 8.0)
+				var a := c - va * 4.5
+				var b := c + va * 3.0
+				if not e.libre(a, 0.5) or not e.libre(b, 0.5):
+					continue
+				if not e.corta(a + Vector3.UP * 0.5, c - va * 1.6 + Vector3.UP * 0.5, 0.4).is_empty() or not e.corta(b + Vector3.UP * 0.5, c + va * 1.6 + Vector3.UP * 0.5, 0.4).is_empty():
+					continue
+				j.global_position = a
+				j.reset_physics_interpolation()
+				j.empuje = Vector3.ZERO
+				j.rumbo = atan2(va.x, va.z)
+				j.rapidez = v
+				juego.camara.guinada = j.rumbo + PI
+				juego.entrada.vector = Vector2(0.0, -1.7)
+				todos += 1
+				for paso in 90:
+					var us := Time.get_ticks_usec()
+					if v > Destrozos.ARROLLA:
+						d._cerca(Vector2(a.x, a.z), Vector2(a.x, a.z) + Vector2(va.x, va.z) * v * 0.05, 0.4, 0.1, 1.8)
+						tarda += Time.get_ticks_usec() - us
+						pasos += 1
+					await _espera(1)
+					if (j.global_position - c).dot(va) > 1.5:
+						bien += 1
+						break
+				if d.nombre(o) in Destrozos.ANIMALES and not d.entero(o):
+					animales += 1
+				break
+			if todos >= 40:
+				break
+		juego.entrada.vector = Vector2.ZERO
+		pasa[v] = [bien, todos]
+		_comprueba("a %.0f m/s atraviesa %d de %d cosas; rotas en el pueblo, %d; animales heridos, %d" % [v, bien, todos, d.rotos.size(), animales], animales == 0 and todos > 20)
+		d.limpia()
+		await _espera(30)
+	_comprueba("   cuanto mas corre, menos lo para: %s; mirarlo cuesta %.0f us por paso" % [pasa, float(tarda) / maxi(1, pasos)], pasa[6.6][0] < pasa[25.0][0] and pasa[25.0][0] <= pasa[66.0][0] and pasa[66.0][0] > pasa[66.0][1] * 0.85)
