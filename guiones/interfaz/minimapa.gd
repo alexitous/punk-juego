@@ -16,6 +16,9 @@ const RIVAL := Color(0.90, 0.24, 0.20)
 const AMIGO := Color(0.30, 0.62, 0.95)
 const MAR := Color(0.16, 0.42, 0.62)
 const NADIE := -1
+const BOTON := Vector2(330.0, 76.0)      ## el de la carta de navegar, con el mapa abierto
+
+signal pide_carta
 
 var jugador: Jugador
 var camara: CamaraTercera
@@ -68,6 +71,7 @@ func pon_isla(d: IslaDatos) -> void:
 	_mapa = load(d.carpeta + "mapa.png")
 	_mat.set_shader_parameter("mapa", _mapa)
 	_barrio = ""
+	_talla = Vector2.ZERO      # el mapa entero de la otra no mide lo mismo
 	_hoja.queue_redraw()
 
 
@@ -85,6 +89,13 @@ func caja() -> Rect2:
 	return Rect2(centro() - Vector2.ONE * r, Vector2(2.0 * r, 2.0 * r + 30.0))
 
 
+## El boton de la carta: encima del mapa o, en horizontal, arriba a su derecha, donde estaba el redondo
+func caja_carta() -> Rect2:
+	var q := caja_abierta()
+	var c := Vector2(size.x * 0.5, q.position.y - 58.0) if size.y >= size.x else Vector2((q.end.x + size.x) * 0.5, 100.0)
+	return Rect2(c - BOTON * 0.5, BOTON)
+
+
 ## Lo que ocupa el mapa entero cuando se abre
 func caja_abierta() -> Rect2:
 	var proporcion := _datos.suelo.size.aspect()
@@ -98,7 +109,11 @@ func _input(e: InputEvent) -> void:
 	if t:
 		var p: Vector2 = make_input_local(e).position
 		if t.pressed and not t.canceled:
-			if _dedo == NADIE and visible and (caja_abierta().has_point(p) if abierto else p.distance_to(centro()) < radio() + 6.0):
+			if abierto and muelle.is_finite() and caja_carta().grow(8.0).has_point(p):
+				_dedo = t.index
+				get_viewport().set_input_as_handled()
+				pide_carta.emit()
+			elif _dedo == NADIE and visible and (caja_abierta().has_point(p) if abierto else p.distance_to(centro()) < radio() + 6.0):
 				_dedo = t.index
 				get_viewport().set_input_as_handled()
 				abre(not abierto)
@@ -227,6 +242,21 @@ func _pinta_rotulo() -> void:
 
 func _pinta_hoja() -> void:
 	var q := caja_abierta()
+	if muelle.is_finite():
+		var b := caja_carta()
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(MAR, 0.96)
+		s.border_color = TINTA
+		s.set_border_width_all(5)
+		s.set_corner_radius_all(24)
+		_hoja.draw_style_box(s, b)
+		var c := Vector2(b.position.x + 44.0, b.get_center().y)      # un mapa doblado en tres, con su ruta
+		for i in 3:
+			var x := -24.0 + 16.0 * i
+			var sube := -4.0 if i % 2 else 4.0
+			_hoja.draw_colored_polygon(PackedVector2Array([c + Vector2(x, -14.0 + sube), c + Vector2(x + 16.0, -14.0 - sube), c + Vector2(x + 16.0, 14.0 - sube), c + Vector2(x, 14.0 + sube)]), CREMA if i % 2 else Color(0.86, 0.84, 0.76))
+		_hoja.draw_dashed_line(c + Vector2(-17.0, 8.0), c + Vector2(12.0, -7.0), RIVAL, 3.0, 5.0)
+		_hoja.draw_string(_letra, Vector2(b.position.x + 80.0, c.y + 9.5), "Carta de navegar", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, CREMA)
 	_hoja.draw_rect(q.grow(9.0), TINTA)
 	_hoja.draw_rect(q.grow(6.0), CREMA)
 	_hoja.draw_texture_rect(_mapa, q, false)

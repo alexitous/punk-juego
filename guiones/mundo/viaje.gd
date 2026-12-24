@@ -21,6 +21,7 @@ var juego: Node3D              ## principal.gd
 var donde := ""                ## la isla en la que se esta, o de la que se ha salido
 var rumbo := ""                ## la que se ha elegido en la carta; "", ninguna
 var mar: Mar                   ## solo mientras se navega
+var carta: Carta               ## la que se mira en tierra; en el mar cada viaje trae la suya
 var ocupado := false           ## con el telon echado o moviendose: nadie toca nada
 var esperan := false           ## los enemigos salen cuando se aleje del muelle
 
@@ -84,7 +85,7 @@ func _process(dt: float) -> void:
 	if esperan and lejos > SE_ALEJA:
 		esperan = false
 		juego.puebla(true)
-	var toca: bool = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso
+	var toca: bool = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto
 	if toca != _boton.visible:
 		_boton.visible = toca
 		_salto = 1.0
@@ -94,7 +95,7 @@ func _process(dt: float) -> void:
 	_boton.position = centro()
 	_salto = maxf(0.0, _salto - dt * 5.0)
 	_boton.scale = Vector2.ONE * (1.0 + 0.16 * sin(_salto * PI)) * lerpf(1.0, 0.6, _salto * _salto)
-	var dice := "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(Islas.ficha(rumbo)["nombre"])
+	var dice := "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(CartaDatos.ISLAS[rumbo]["nombre"])
 	if dice != _dice:
 		_dice = dice
 		_boton.queue_redraw()
@@ -175,8 +176,28 @@ func embarca() -> void:
 	mar.llega.connect(_llega)
 	juego.add_child(mar)
 	mar.zarpa(donde, rumbo)
+	var sin_rumbo := rumbo == ""
 	rumbo = ""
 	await _abre()
+	if sin_rumbo and mar != null and mar.has_method("abre_carta"):      # es el momento de elegir a donde se va
+		mar.call("abre_carta")
+
+
+## La carta de navegar, en tierra: el rumbo que se elija es el del proximo viaje
+func abre_carta() -> void:
+	if ocupado or mar != null or donde == "":
+		return
+	if carta == null:
+		carta = Carta.new()
+		get_parent().add_child(carta)
+		carta.elige.connect(func(isla: String) -> void:
+			rumbo = isla
+			juego.botonera.avisa("Rumbo a %s" % CartaDatos.ISLAS[isla]["nombre"]))
+	_suelta_los_dedos()
+	juego.minimapa.abre(false)
+	carta.destino = rumbo
+	carta.barco = Vector2.INF
+	carta.abre(donde, juego.jugador.progreso.talentos.nivel if juego.jugador.progreso != null else 1)
 
 
 ## Ha atracado en esa isla

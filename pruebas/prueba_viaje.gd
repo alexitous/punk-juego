@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## De isla en isla: el boton sale solo en el muelle y no pisa a ningun otro, se embarca con el dedo, en el mar no queda nada de tierra ni se puede pelear, y al
 ## desembarcar todo esta como recien empezado: con cada fruta, dejando a medias lo que estuviera haciendo. Tampoco se acumula nada de un viaje a otro.
-## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,dedo,demas,frutas,acumula; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
+## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
 
 var j: Jugador
 var v: Viaje
@@ -15,6 +15,7 @@ func _corre() -> void:
 	juego.enemigos.clear()
 	Partida.archivo = "user://prueba_viaje.json"
 	Partida.borra()
+	v.donde = Islas.PRIMERA
 	juego.pon_isla(Islas.PRIMERA)
 	juego.empieza_carrera()
 	j.progreso.guarda = true
@@ -24,13 +25,11 @@ func _corre() -> void:
 		for id: String in r.TALENTOS:
 			j.progreso.talentos.aprende(id)
 	juego.pon_auto()
-	juego.minimapa.muelle = Islas.ficha(Islas.PRIMERA)["muelle"]
-	v.donde = Islas.PRIMERA
 	juego.listo = true
 	juego.puebla()
 	await _espera(10)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["boton", _boton], ["dedo", _con_el_dedo], ["demas", _las_demas], ["frutas", _cada_fruta], ["acumula", _nada_se_acumula]]:
+	for par: Array in [["boton", _boton], ["carta", _con_la_carta], ["dedo", _con_el_dedo], ["demas", _las_demas], ["frutas", _cada_fruta], ["acumula", _nada_se_acumula]]:
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
 	Partida.borra()
@@ -70,7 +69,7 @@ func _viaja(a: String) -> bool:
 
 ## Lo que cuelga del juego y no es de siempre
 func _restos() -> Array:
-	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and n != juego.escenario and n.name != &"Avisos" and not n is PenduloMarca and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
+	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and n != juego.escenario and n.name != &"Avisos" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
 
 
 ## Lo que no esta como en quien acaba de empezar
@@ -135,13 +134,48 @@ func _boton() -> void:
 			await _foto("sitio_%d_%d_%d" % [n[0], n[1], roundi(rad_to_deg(n[2]))])
 	juego.minimapa.abre(true)
 	await _espera(2)
-	await _foto("mapa_con_muelle")
+	var escondido: bool = not v._boton.visible
 	juego.minimapa.abre(false)
+	await _espera(3)
 	_toca(3, q.get_center(), true)
 	await _espera(2)
 	_toca(3, q.get_center() + Vector2(0.0, -260.0), false)
 	await _espera(4)
+	_comprueba("con el mapa abierto no sale por encima", escondido)
 	_comprueba("si se quita el dedo de encima antes de soltar, no se embarca", not v.ocupado and v.mar == null)
+
+
+## En tierra, desde el mapa: se elige a donde ir y el boton del muelle lo sabe
+func _con_la_carta() -> void:
+	var otras := Islas.HECHAS.keys().filter(func(id: String) -> bool: return id != Islas.PRIMERA)
+	var a: String = otras[0] if otras else "socaire"
+	await _al_muelle()
+	var m: Minimapa = juego.minimapa
+	_toca(5, m.centro(), true)
+	await _espera(2)
+	_toca(5, m.centro(), false)
+	await _espera(3)
+	_comprueba("el mapa abierto tiene el boton de la carta, y no pisa el mapa ni se sale", m.abierto and not m.caja_carta().intersects(m.caja_abierta()) and get_viewport().get_visible_rect().encloses(m.caja_carta()))
+	await _foto("mapa_abierto")
+	_toca(5, m.caja_carta().get_center(), true)
+	await _espera(2)
+	_toca(5, m.caja_carta().get_center(), false)
+	await _espera(4)
+	_comprueba("al tocarlo se abre la carta y el mapa se cierra", v.carta != null and v.carta.abierta and not m.abierto and get_tree().paused)
+	await _foto("carta")
+	_toca(5, v.carta.sitio(a), true)
+	await _espera(2)
+	_toca(5, v.carta.sitio(a), false)
+	await _espera(4)
+	_toca(5, v.carta.caja_rumbo().get_center(), true)
+	await _espera(2)
+	_toca(5, v.carta.caja_rumbo().get_center(), false)
+	await _espera(6)
+	_comprueba("se elige %s y se vuelve al juego (%s)" % [a, v.rumbo], v.rumbo == a and not v.carta.abierta and not get_tree().paused)
+	_comprueba("el boton del muelle ya dice a donde: %s" % v._dice, v._dice.contains(CartaDatos.ISLAS[a]["nombre"]))
+	await _foto("con_rumbo")
+	v.rumbo = ""
+	await _espera(3)
 
 
 # ---------------------------------------------------------------- ida y vuelta
