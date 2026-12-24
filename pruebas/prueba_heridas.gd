@@ -17,6 +17,9 @@ const PAREDES := {
 	"fachada_4": [Vector3(9.2, 5.0, -8.0), Vector3(9.2, 5.0, -20.0), 4.0, Vector3(5.0, 1.9, -3.0), Vector3(9.2, 4.6, -16.0), 56.0],
 	"esquina_1": [Vector3(-6.1, 1.6, -12.0), Vector3(-6.1, 1.6, -20.0), 1.0, Vector3(-3.0, 1.8, -12.6), Vector3(-5.8, 1.7, -16.4), 56.0],
 	"torre_1": [Vector3(13.0, 2.4, -9.0), Vector3(15.6, 2.4, -17.0), 1.2, Vector3(11.4, 1.9, -9.4), Vector3(14.8, 2.5, -14.4), 52.0],
+	"piedra_1": [Vector3(3.4, 2.4, -70.0), Vector3(3.4, 2.4, -82.0), 1.2, Vector3(6.2, 1.9, -72.6), Vector3(3.8, 2.3, -78.5), 54.0],
+	"madera_1": [Vector3(-6.6, 1.8, 86.0), Vector3(-6.6, 1.8, 76.0), 1.0, Vector3(-3.4, 1.9, 85.4), Vector3(-6.4, 1.9, 79.4), 54.0],
+	"faro_1": [Vector3(-66.0, 2.8, -27.0), Vector3(-70.0, 2.8, -34.9), 1.2, Vector3(-64.6, 1.9, -26.6), Vector3(-68.6, 3.0, -32.4), 54.0],
 }
 ## nombre: [sitio, radio, ojo, a donde mira, campo]
 const SUELOS := {
