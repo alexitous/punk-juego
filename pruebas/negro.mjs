@@ -14,9 +14,12 @@ const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/r
 const w = 234, h = 506, c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = new Set()
 p.on('console', m => { if (m.type() === 'error') errores.add(m.text().slice(0, 160)) }); p.on('pageerror', e => errores.add('PAGINA ' + String(e).slice(0, 160)))
 await p.addInitScript(() => {
-  const raf = window.requestAnimationFrame, v = window.vigia = { cuadros: 0, malas: [], peor: 0, mira: false }
+  const raf = window.requestAnimationFrame, v = window.vigia = { cuadros: 0, malas: [], peor: 0, mira: false, vacios: 0 }
+  // solo se mira tras los turnos que dibujan o borran algo: web_pereza.js pide el suyo en cada cuadro, antes que el motor, y ahi el lienzo aun esta vacio
+  let pinta = false; const P = WebGL2RenderingContext.prototype
+  for (const n of ['clear', 'clearBufferfv', 'blitFramebuffer', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) { const o = P[n]; P[n] = function (...a) { pinta = true; return o.apply(this, a) } }
   window.requestAnimationFrame = f => raf.call(window, t => {
-    f(t); if (!v.mira) return
+    pinta = false; f(t); if (!v.mira) return; if (!pinta) { v.vacios++; return }
     const l = document.querySelector('canvas'), g = l.getContext('webgl2'), W = l.width, H = l.height, d = new Uint8Array(W * 4); v.cuadros++
     const antes = g.getParameter(g.READ_FRAMEBUFFER_BINDING), pbo = g.getParameter(g.PIXEL_PACK_BUFFER_BINDING); g.bindFramebuffer(g.READ_FRAMEBUFFER, null); if (pbo) g.bindBuffer(g.PIXEL_PACK_BUFFER, null)
     let si = 0, n = 0; for (let k = 0; k < 14; k++) { g.readPixels(0, Math.floor(H * (0.40 + 0.042 * k)), W, 1, g.RGBA, g.UNSIGNED_BYTE, d); for (let x = 0; x < W; x += 3) { n++; if (d[x * 4] < 4 && d[x * 4 + 1] < 4 && d[x * 4 + 2] < 4) si++ } }
@@ -37,6 +40,6 @@ while (Date.now() < fin) {
   const m = await p.evaluate(n => window.vigia.malas.slice(n), guardadas)
   for (const q of m) { guardadas++; if (q.foto) fs.writeFileSync(`${sal}/negro_${String(guardadas).padStart(2, '0')}.png`, Buffer.from(q.foto.split(',')[1], 'base64')); console.log(`NEGRO cuadro ${q.cuadro}: ${(q.parte * 100).toFixed(0)} % | ${q.punk.slice(0, 700)}`) }
 }
-await p.screenshot({ path: `${sal}/ultima.png` }); const v = await p.evaluate('({ c: window.vigia.cuadros, p: window.vigia.peor })')
-console.log(`${v.c} cuadros en ${minutos} min, ${guardadas} con mancha negra (peor ${(v.p * 100).toFixed(1)} %); errores de consola: ${errores.size} ${[...errores].slice(0, 3).join(' | ')}`)
+await p.screenshot({ path: `${sal}/ultima.png` }); const v = await p.evaluate('({ c: window.vigia.cuadros, p: window.vigia.peor, v: window.vigia.vacios })')
+console.log(`${v.c} cuadros en ${minutos} min, ${guardadas} con mancha negra (peor ${(v.p * 100).toFixed(1)} %); errores de consola: ${errores.size} ${[...errores].slice(0, 3).join(' | ')}; ${v.v} turnos sin dibujar`)
 await nav.close(); srv?.close(); process.exit(guardadas ? 1 : 0)
