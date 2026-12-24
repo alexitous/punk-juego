@@ -9,16 +9,17 @@ Antes, lee `HACER_UN_BARRIO.md` (en el generador): estilo, piezas y cómo se jue
 cd <copia del generador>
 export ISLA=<id> VILLA_JUEGO=<copia del juego>/       # sin ISLA, todo es Albada: no se te olvide
 PY="nice -n 10 /root/habitacion-3d/venv/bin/python"
-$PY genera.py boceto          # 7 s. Coloca, hornea deprisa y dice si falta o sobra algo de costa
+$PY genera.py boceto          # 10 a 20 s. Coloca, hornea deprisa y avisa de pasarelas sueltas y sitios a los que no se llega
 $PY comprueba.py              # 5 s. Caminos, agua, paredes fantasma, choques que no se ven, gasto. Deja sal/<id>/<id>/plano.png
-$PY foto.py aerea,planta      # y las VISTAS de tu módulo; foto.py en:x,z,angulo (0 norte, 90 este)
-RAPIDO=1 ./isla.sh boceto     # todo, deprisa, hasta el juego: menos de un minuto
-./isla.sh                     # todo, con la luz buena: para entregar
-cd $VILLA_JUEGO && nice -n 10 godot --headless --import --path .
+$PY foto.py aerea,planta      # y las VISTAS de tu módulo; foto.py en:x,z,angulo en:x,z,angulo (0 norte, 90 este). Con 960x540 al final, a ese tamaño
+$PY flotan.py                 # tras objetos.py: qué se quedaría en el aire al romper lo de debajo
+RAPIDO=1 ./isla.sh boceto     # todo, deprisa, hasta el juego: un minuto
+./isla.sh                     # todo, con la luz buena: 3 minutos. Para entregar
+cd $VILLA_JUEGO && nice -n 10 godot --headless --import --path .      # siempre después: si no, el juego carga lo de antes
 YA=1 TMPDIR=<temporal> pruebas/seco.sh isla                   # con ISLA puesta
 YA=1 pruebas/corre.sh isla <carpeta> 780x1688                 # con dibujo: además, coste y fotos
 ```
-`PARTES=carga,lugares,orilla,paredes,camara,pelea,coste,fotos` elige partes de la prueba; `VISTA=a,b`, fotos sueltas; `PELEA=<segundos>`.
+La prueba en seco tarda medio minuto. `PARTES=carga,lugares,orilla,paredes,camara,romper,pelea,coste,olas,fotos` elige partes; `VISTA=a,b`, fotos sueltas; `PELEA=<segundos>`. Si el módulo tiene una vista `playa` que mire a la orilla, `olas` comprueba que se mueve.
 
 Con `ISLA` puesta no se escribe nada en la carpeta común del pueblo (`/root/punk-escenario-comun`). Para probar Albada sin tocarla: `VILLA_COMUN=<otra carpeta>`.
 
@@ -46,8 +47,8 @@ Ejes: x al este, z al sur, metros, y el (0, 0) de la isla es el de su contorno. 
 Todo sale de un mapa de distancias a la orilla, así que da igual cuántos polígonos haya o qué forma tengan.
 - **0 m**: el agua toca la arena. **1,5 m** tierra adentro la arena llega a y = 0; ahí, y un poco más, está el choque que para al que anda (0,9 m de alto: pasan disparos y cámara). Mar adentro, la arena baja 1,4 m más y el agua se va oscureciendo en 10.
 - La espuma, la arena mojada, la ola que viene y el vaivén los pone `villa_agua.gdshader` con el mapa del suelo. No hay que hacer nada.
-- En el módulo, `import costa`: `costa.dist(x, z)` da los metros hasta la orilla (negativos en el mar) y `costa.altura(x, z)` a qué altura está la arena.
-- Rocas en la orilla: `penasco`. Muelle: una pasarela. Un bote a flote: `barca(..., y=plano.NIVEL + .03)`.
+- En el módulo, `import costa`: `costa.dist(x, z)` da los metros hasta la orilla (negativos en el mar); `costa.libre(x, z)`, los metros por dentro de donde se llega (negativos donde no: el mar y la espesura); `costa.altura(x, z)`, a qué altura está la arena. Valen con números y con matrices.
+- Rocas en el agua: `penasco(..., choque=False, hondo=1.0)`; con el `hondo` de tierra se les ve la base. Muelle: una pasarela. Un bote a flote: `barca(..., y=plano.NIVEL + .03)`.
 
 **Varias islas o bancos** se unen con pasarelas. Cada punta, **3 m tierra adentro** por lo menos: si no, no se une y `genera.py` avisa. Ancho, 3 m o más donde se pelee. Opciones en un `dict`: `postes='todos'` o los números de los que sobresalen, `cada` (metros entre pilotes), `col`, `y`. Una pasarela puede salir de otra (un muelle en T).
 ```
@@ -55,7 +56,7 @@ PASARELAS = [((-59, -36), (-29, -16), 3.0, dict(postes='todos', cada=3.0)), ...]
 ```
 Está probado con el contorno de Las Migas: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás; con `AFINA = (.8, .15, 1.0)` salen bastantes menos.
 
-**Espesura.** Un bosque cerrado, un monte o una duna que se ve y no se pisa: devuelve los metros que se está por dentro (positivo, no se pasa). `d` es la distancia a la orilla. Sirve para que no se vea todo desde todas partes y para no gastar choques en la costa de atrás. Tápalo con `costa.borde(paso, fuera)`, que da sitios por ese borde, donde está el choque. Lo que pongas dentro va sin choque (`choque=False`).
+**Espesura.** Un bosque cerrado, un monte o una duna que se ve y no se pisa: devuelve los metros que se está por dentro (positivo, no se pasa). `d` es la distancia a la orilla. Sirve para que no se vea todo desde todas partes y para no gastar choques en la costa de atrás. Tápalo con `costa.borde(paso, fuera)`, que da sitios por ese borde, donde está el choque: `espesura()` de Socaire lo hace con matas y rocas, y encoge las que asomarían por el otro lado de una franja estrecha. Lo que pongas dentro va sin choque (`choque=False`). Los claros y las sendas se abren restando (`PLAYAS` y `SENDAS` de su plano). No dejes franjas de menos de 3 m entre dos caminos.
 
 ## El módulo
 ```python
@@ -66,9 +67,9 @@ def mascara(X, Z): return senderos(X, Z, [(puntos, medio_ancho), ...])     # 0, 
 VISTAS = dict(llegada=((x, y, z), (mira_x, mira_y, mira_z), 62), ...)      # diez por lo menos; en vertical se ve más estrecho
 def monta(): ...                                                           # coloca todo
 ```
-- `enseres.py` trae además `senderos`, `corros`, `pino`, `penasco`, `matojos`, `farolillos` y `banco`, `barca`, `casa`, etc. de siempre. **No importes `barrios/villa.py`**: al cargarse cambia por dentro cómo se hacen muros y huecos.
+- `enseres.py` trae además `senderos` y `corros` (máscaras de caminos y claros), `pino`, `penasco`, `matojos`, `florido`, `farolillos`, y `letras` y `tablero`: **rótulos a trazos, con cualquier texto en mayúsculas y sin hoja propia**. **No importes `barrios/villa.py`**: al cargarse cambia por dentro cómo se hacen muros y huecos.
 - Hoja propia (rótulos, puertas y carteles tuyos): `islas/<id>/<id>_hoja.py`, y en el plano `HOJAS = ['villa', 'cuartel', 'puerto', 'canales', 'huertas', 'comun', '<id>']`. Entonces la isla lleva su `capas.png`, que son 1 o 2 MB más. Sin hoja usa la de Albada y no pesa nada: es lo que conviene.
-- Se rompe lo que esté en la tabla `ROMPE` de `objetos.py`, por el nombre de la función. `NO_SE_ROMPE = ('pino',)` en el módulo quita algo. Tiene que romperse al menos una cosa.
+- Se rompe lo que esté en la tabla `ROMPE` de `objetos.py`, por el nombre de la función. `NO_SE_ROMPE = ('pino',)` en el módulo quita algo. Tiene que romperse al menos una cosa. Las vallas y demás cosas largas se cortan en tramos y **cada tramo es un choque más** en el juego: `TRAMOS = dict(valla=4.2)` los alarga. Si `flotan.py` saca cosas encima de un objeto, `ADOPTA = dict(bancal='hu_d')` (objeto → grupo de la malla) las hace caer con él. Si una función tuya junta varias piezas, dale nombre en `ROMPE` y se romperán a la vez.
 
 ## En el juego
 1. Ficha en `guiones/mundo/islas.gd`, `HECHAS`: `nombre`, `muelle` (`Vector3` en metros de la isla, con 0,6 m libres), `mira` (radianes hacia el mar, como `Jugador.rumbo`: 0 mira a +z, el sur; `PI / 2`, a +x, el este), `marines` y `nivel`.
@@ -76,7 +77,7 @@ def monta(): ...                                                           # col
 3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`.
 
 ## Límites
-- 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete.
+- 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete (Socaire, unos 2,7: la malla importada, 1,5; el suelo, 0,6; el mapa, 0,4).
 - En la peor vista, 66.000 triángulos y 100 dibujos.
 - Un claro de 9 m de radio y otros dos de 6, aunque no haya enemigos.
 - Ningún sombreador nuevo: cada uno alarga la carga.
@@ -85,6 +86,10 @@ def monta(): ...                                                           # col
 - Si `comprueba.py` dice que a un lugar no se llega, mira `plano.png`: lo verde es lo que se anda y lo rojo, los choques.
 - La costa se lleva de 60 a 130 choques. Antes de quitar muebles, sube `AFINA` o cierra la costa de atrás con `ESPESURA`.
 - Los árboles suman un choque cada uno: los que están donde no se llega, sin choque.
+- Mira el contorno antes de plantar en una playa: la orilla no está donde uno cree, y `costa.dist` lo dice. Tres cosas de Socaire nacieron en el agua.
+- Un poste o un farol en medio de un muelle tapa la vista al llegar. Lo primero que se ve de la isla es lo que hay desde el muelle hacia tierra: cuídalo.
+- `barca` en seco: su choque no sigue la punta. Usa `varada`, del módulo de Socaire.
+- En una hoja de fotos no se ve si la espuma se mueve: el reloj de los sombreadores solo corre mientras se dibuja.
 - Una cara que falta casi siempre es que sus vértices van al revés (antihorario visto desde fuera). Se ve en las fotos, no en las pruebas.
 - `junta.py` sin `rapido` antes de entregar: con `rapido` hay cosas que parpadean al andar.
 - El cielo del sur de Albada es una arboleda; en las islas es luz de tarde sobre el mar. `Escenario.cielo()` da el que toca según la isla en la que se esté: hay que volver a pedirlo al cambiar.

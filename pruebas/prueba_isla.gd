@@ -129,6 +129,18 @@ func _lugares() -> void:
 		_comprueba("del muelle a %s se llega andando: %.0f m en %.0f s" % [n, anda, pasos / 60.0], j.global_position.distance_to(fin) <= 1.2)
 
 
+## Un punto del agua a dos metros de ese, por donde menos tierra queda
+func _agua_cerca(p: Vector3) -> Vector3:
+	var mejor := p
+	var menos := INF
+	for k in 16:
+		var c := p + Vector3(sin(TAU * k / 16.0), 0.0, cos(TAU * k / 16.0)) * 2.0
+		if _a_la_orilla(c) < menos:
+			menos = _a_la_orilla(c)
+			mejor = c
+	return mejor
+
+
 ## Toda la orilla: se corre contra ella, y a un bot se le empuja al agua
 func _orilla() -> void:
 	seed(12)
@@ -148,15 +160,7 @@ func _orilla() -> void:
 						sitios.append(p)
 						break
 	for p in sitios:
-		# hacia el agua: hacia donde menos tierra queda
-		var va := Vector3.ZERO
-		var menos := INF
-		for k in 16:
-			var q := Vector3(sin(TAU * k / 16.0), 0.0, cos(TAU * k / 16.0))
-			var h := _a_la_orilla(p + q * 2.0)
-			if h < menos:
-				menos = h
-				va = q
+		var va := (_agua_cerca(p) - p).normalized()
 		j.global_position = p
 		j.velocity = Vector3.ZERO
 		j.reset_physics_interpolation()
@@ -173,6 +177,30 @@ func _orilla() -> void:
 		fuera += int(not e.libre(j.global_position, 0.0))
 	j.entrada.vector = Vector2.ZERO
 	_comprueba("%d carreras contra la orilla: lo mas cerca del agua que se llega es a %.2f m, en %s, y nadie sale (%d)" % [veces, peor, donde, fuera], veces > 60 and peor > 0.2 and fuera == 0)
+	# lo mismo a toda velocidad, la que se alcanza con el nivel: diez veces mas, cogiendo carrera desde dentro
+	var antes := j.velocidad
+	j.velocidad = 10.0
+	var pasan := 0
+	var punta := 0.0
+	veces = 0
+	for i in range(0, sitios.size(), 3):
+		var hacia := (sitios[i] - e.sitio_libre(sitios[i] + (sitios[i] - _agua_cerca(sitios[i])).normalized() * 9.0, 0.5))
+		if hacia.length() < 4.0:
+			continue
+		j.global_position = sitios[i] - hacia
+		j.velocity = Vector3.ZERO
+		j.reset_physics_interpolation()
+		veces += 1
+		for k in 45:
+			var v := hacia.normalized().rotated(Vector3.UP, -j.camara.guinada)
+			j.entrada.vector = Vector2(v.x, v.z) * 1.6
+			j.camara._sin_tocar = 0.0
+			await get_tree().physics_frame
+			punta = maxf(punta, Vector2(j.velocity.x, j.velocity.z).length())
+		pasan += int(not e.libre(j.global_position, 0.0) or _a_la_orilla(j.global_position) < 0.2)
+	j.velocidad = antes
+	j.entrada.vector = Vector2.ZERO
+	_comprueba("y a toda velocidad (hasta %.0f m/s, %d carreras) tampoco pasa (%d)" % [punta, veces, pasan], veces > 10 and pasan == 0)
 	# empujado al agua, vuelve a tierra
 	j.global_position = ficha["muelle"]
 	juego._bot("", sitios[0])
