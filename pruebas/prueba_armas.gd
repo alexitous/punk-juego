@@ -36,8 +36,8 @@ func _corre() -> void:
 			t.aprende(id)
 	for id in ["compas", "pulso"]:
 		t.aprende(id)
+	m = juego._marine("sable", Vector3(0, 0, -5))      # antes que el nivel: si no, puede tocarle ser un mando y pegar cinco veces mas
 	j.pon_talentos(t)
-	m = juego._marine("sable", Vector3(0, 0, -5))
 	m.pelea = false
 	m.vida_maxima = 2000.0
 	await _espera(30)
