@@ -92,7 +92,7 @@ func _pon_barrio(b: String) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa.gdshader")
 	mat.set_shader_parameter("capas", load("res://escenario/capas.png"))
-	mat.set_shader_parameter("luz", load("res://escenario/%s_luz.png" % b))
+	mat.set_shader_parameter("luz", _luz(b))
 	mat.set_shader_parameter("pared", _pared)
 	mat.set_shader_parameter("pegado", _pegado)
 	_mats.append(mat)
@@ -120,6 +120,13 @@ func _pon_barrio(b: String) -> void:
 		_visto[i] = 0
 	_desde = PackedInt32Array([-2])      # que se vuelva a mirar que se ve
 	add_child(barrio)
+
+
+## El mapa de luz solo usa dos canales (sol y oclusion): con dos ocupa la mitad en la tarjeta, que entre los cinco barrios son 30 MB
+static func _luz(b: String) -> ImageTexture:
+	var i: Image = load("res://escenario/%s_luz.png" % b)
+	i.convert(Image.FORMAT_RG8)
+	return ImageTexture.create_from_image(i)
 
 
 ## Apaga los trozos que tapan otras casas desde donde esta la camara, y mueve lo que se mueve
