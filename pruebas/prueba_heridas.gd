@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## Heridas del pueblo. Sin pantalla (pruebas/seco.sh heridas): crecen, respetan los topes, se curan y devuelven los materiales.
 ## Con pantalla (pruebas/corre.sh heridas <carpeta> 1600x720): ademas, capturas de cada caso y lo que cuesta dibujarlo.
-## SOLO=lisa,torre elige capturas; NADA=1 se salta las comprobaciones
+## SOLO=lisa,torre elige capturas; NADA=1 se salta las comprobaciones. NADA=1 SOLO=tarda pruebas/seco.sh heridas: lo que tarda cada golpe
 
 var casa: Escenario
 var ojo := Camera3D.new()
@@ -50,6 +50,8 @@ func _corre() -> void:
 	await _espera(5)
 	if OS.get_environment("NADA") != "1":
 		await _logica()
+	if "tarda" in _solo:
+		await _tarda()
 	if DisplayServer.get_name() != "headless":
 		if _solo.is_empty() or "precio" in _solo:
 			await _precio()
@@ -212,6 +214,96 @@ func _logica() -> void:
 
 
 # ---------------------------------------------------------------- lo que cuesta y si se nota al curarse
+
+func _reparto(que: String, t: Array) -> String:
+	t.sort()
+	return "%s: la mitad, menos de %.2f ms; 95 de cada 100, menos de %.2f; la peor, %.2f" % [que, t[t.size() / 2] / 1000.0, t[int(t.size() * 0.95)] / 1000.0, t[-1] / 1000.0]
+
+
+## Microsegundos desde `de` ([reloj, procesador], de _ya()). Con la maquina ocupada en otra cosa el reloj engana, y lo que Linux apunta de este hilo va de milisegundo en milisegundo:
+## vale el menor de los dos
+func _ya() -> Array:
+	return [Time.get_ticks_usec(), float(FileAccess.open("/proc/thread-self/schedstat", FileAccess.READ).get_line().get_slice(" ", 0)) / 1000.0]
+
+
+func _van(de: Array) -> float:
+	var a := _ya()
+	return minf(a[0] - de[0], a[1] - de[1] + 1000.0)
+
+
+## Milisegundos de procesador de cada golpe: la llamada, los cuadros siguientes hasta que la herida esta entera, y cuantos pasan. Dos vueltas a los mismos golpes:
+## en la primera hay que preparar los trozos de malla, que es lo caro
+func _tarda() -> void:
+	var h := casa.heridas
+	var caja: Node3D = juego._caja_tibia()
+	h.muestra(caja)      # como en la carga
+	await _espera(10)
+	var golpes := []
+	while golpes.size() < 80:
+		var b: Array = VillaDatos.BARRIOS.values()[golpes.size() % 5]
+		var p := Vector3(randf_range(b[1], b[3]), randf_range(0.8, 5.0), randf_range(b[2], b[4]))
+		var g := randf() * TAU
+		if casa.libre(p, 0.4) and not casa.corta(p, p + Vector3(cos(g), 0.0, sin(g)) * 25.0, 0.1).is_empty():
+			golpes.append([p, p + Vector3(cos(g), 0.0, sin(g)) * 25.0, [0.3, 0.8, 1.5, 3.0].pick_random()])
+	for vuelta in 2:
+		var llama := []
+		var cuadro := []
+		var nuevos := []
+		var sale := []
+		var entera := []
+		for q: Array in golpes:
+			var c := casa.corta(q[0], q[1], 0.1)
+			var t := _ya()
+			h.pared(c["punto"], c["normal"], q[2], q[1] - q[0])
+			llama.append(_van(t))
+			h.set_process(false)
+			var n := 0
+			var vista := -1
+			while h.paredes.any(func(w: Heridas.Herida) -> bool: return not w.asentada or not w.quieta) or not h._por_mirar.is_empty():
+				var habia := h._listos.size()
+				t = _ya()
+				h._process(1.0 / 60.0)
+				(nuevos if h._listos.size() > habia else cuadro).append(_van(t))
+				n += 1
+				if vista < 0 and not h.paredes.is_empty() and h.paredes[0].asentada:
+					vista = n
+			if vista > 0:
+				sale.append(vista)
+				entera.append(n)
+			h.limpia()
+			await _espera(1)
+		sale.sort()
+		entera.sort()
+		print("COSTE vuelta %d, %d golpes. %s" % [vuelta + 1, golpes.size(), _reparto("La llamada a pared()", llama)])
+		print("COSTE   ", _reparto("Cada cuadro siguiente", cuadro))
+		if nuevos:
+			print("COSTE   ", _reparto("Los %d cuadros que preparan un trozo" % nuevos.size(), nuevos))
+		print("COSTE   la herida se ve a los %d cuadros (la que mas, %d) y esta entera a los %d (%d)" % [sale[sale.size() / 2], sale[-1], entera[entera.size() / 2], entera[-1]])
+	var primeros := []
+	var otros := []
+	for vuelta in 6:
+		for b: String in VillaDatos.BARRIOS:
+			var d: Array = VillaDatos.BARRIOS[b]
+			var p := Vector3.INF
+			while p == Vector3.INF or not h._hay_suelo(b, p):
+				p = Vector3(randf_range(d[1], d[3]), 0.0, randf_range(d[2], d[4]))
+			var t := _ya()
+			h.suelo(p, 2.0)
+			(otros if vuelta else primeros).append(_van(t))
+		h.limpia()
+		await _espera(1)
+	h.pared(Vector3(-5.5, 1.8, -20.0), Vector3.RIGHT, 1.0)
+	await _asentadas()
+	var dentro := []
+	for k in 120:      # un rayo mantenido
+		var t := _ya()
+		h.pared(Vector3(-5.5, 1.8, -20.0), Vector3.RIGHT, 0.5)
+		dentro.append(_van(t))
+		await _espera(1)
+	h.limpia()
+	print("COSTE ", _reparto("Golpes dentro de una herida que ya hay", dentro))
+	print("COSTE ", _reparto("La llamada a suelo(), la primera de cada barrio", primeros))
+	print("COSTE ", _reparto("La llamada a suelo(), las demas", otros))
 
 func _dibuja() -> Array:
 	RenderingServer.render_loop_enabled = true
