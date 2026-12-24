@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## Una isla hecha con el generador: ISLA=<id> pruebas/seco.sh isla. Que cargue, que del muelle se llegue andando a cada lugar, que nadie acabe en el agua, que nada
 ## de lo que se ve se atraviese ni haya choques que no se ven, que la camara no se meta en nada y que se pueda pelear.
-## PARTES=carga,lugares,orilla,paredes,camara,pelea,coste,fotos elige algunas. PELEA=<segundos>
+## PARTES=carga,lugares,orilla,paredes,camara,romper,pelea,coste,olas,fotos elige algunas. PELEA=<segundos>
 
 const ENTRA := 0.06            ## metros que se admite que el cuerpo se meta en una pared al empujar
 const TOPE_TRI := 66000
@@ -50,10 +50,14 @@ func _corre() -> void:
 		await _paredes()
 	if _toca_hacer("camara"):
 		await _camara()
+	if _toca_hacer("romper"):
+		await _romper()
 	if _toca_hacer("pelea"):
 		await _pelea()
 	if _toca_hacer("coste"):
 		await _coste()
+	if _toca_hacer("olas"):
+		await _olas()
 	if _toca_hacer("fotos"):
 		await _fotos()
 
@@ -325,6 +329,65 @@ func _camara() -> void:
 	j.set_physics_process(true)
 	c.set_process(true)
 	_comprueba("camara en 500 sitios: %d veces desde dentro de algo, %d sin ver al jugador, %d por debajo del suelo, y no se acerca a menos del %.0f %% de lo normal" % [dentro, tapada, agua, cerca * 100.0], dentro < 10 and tapada <= 1 and agua == 0 and cerca > 0.6)
+
+
+## Lo que se rompe: de cada clase, uno. Se rompe, se puede pisar donde estaba y recompuesto queda como al principio. Y los golpes al suelo, a cada lado de la orilla
+func _romper() -> void:
+	var des := e.destrozos
+	var vistos := {}
+	var mal := []
+	for o in d.cuantos:
+		var n := des.nombre(o)
+		if n in vistos or not des.entero(o):
+			continue
+		vistos[n] = o
+		des.rompe(o, Vector3(1.0, 0.0, 0.3), 2.0)
+	await _espera(30)
+	for n: String in vistos:
+		if des.entero(vistos[n]):
+			mal.append(n)
+		for i in des._choques[vistos[n]]:
+			if not e._formas[i].disabled:
+				mal.append(n + " (choque)")
+	des.limpia()
+	await _espera(3)
+	var faltan := e._formas.filter(func(f: CollisionShape3D) -> bool: return f.disabled).size()
+	_comprueba("se rompen %d clases de cosas (%s) y vuelven enteras (%d choques sin volver) %s" % [vistos.size(), ", ".join(vistos.keys()), faltan, mal], vistos.size() > 0 and mal.is_empty() and faltan == 0)
+
+
+## La espuma y el agua se mueven: fotos de la misma orilla cada segundo y pico
+func _olas() -> void:
+	if DisplayServer.get_name() == "headless" or not plano["vistas"].has("playa"):
+		return
+	_sin_nadie(true)
+	var ojo := Camera3D.new()
+	juego.add_child(ojo)
+	ojo.current = true
+	var v: Array = plano["vistas"]["playa"]
+	ojo.position = Vector3(v[0][0], v[0][1], v[0][2])
+	ojo.look_at(Vector3(v[1][0], v[1][1], v[1][2]))
+	ojo.fov = v[2]
+	var antes: Image = null
+	var menos := INF
+	for k in 4:
+		RenderingServer.render_loop_enabled = true      # el reloj de los sombreadores solo corre mientras se dibuja
+		await _espera(3 if k == 0 else 80)
+		await _foto("olas_%d" % k)
+		var im := get_viewport().get_texture().get_image()
+		im.resize(96, 96, Image.INTERPOLATE_BILINEAR)
+		if antes:
+			var suma := 0.0
+			for y in 96:
+				for x in 96:
+					var a := im.get_pixel(x, y)
+					var b := antes.get_pixel(x, y)
+					suma += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+			menos = minf(menos, suma / 96.0 / 96.0 / 3.0)
+		antes = im
+	_comprueba("la orilla se mueve (%.4f de cambio medio)" % menos, menos > 0.0015)
+	ojo.queue_free()
+	j.camara.lente.current = true
+	_sin_nadie(false)
 
 
 ## Lo que mide de alto el choque en el que cae ese punto
