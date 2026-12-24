@@ -1,14 +1,18 @@
 class_name TecnicaQuiebro
 extends Tecnica
-## Quiebro: un salto corto hacia donde apunte el joystick y, si esta suelto, hacia el lado. Mientras dura, nada le da. Si algo le pasa por encima en ese
-## momento, lo ha clavado: se recarga casi entero y quien ha fallado ensena el punto flaco.
+## Quiebro: un salto corto hacia donde apunte el joystick y, si esta suelto, hacia el lado. Mientras dura, nada le da ni lo atrapa. Si un ataque estaba a
+## punto de alcanzarlo, lo ha clavado: vuelve antes y quien ha fallado ensena el punto flaco. Lo de volver antes no pasa dos veces seguidas, y saltar gasta
+## tambien el paso al lado: si no, clavandolos todos no habria quien le diera (medido en la prueba `temple`, parte esquiva).
 
 const T := RamaTemple.N
-const LEVANTA := 0.30          ## segundos que tarda en poder hacer otra cosa
+const JUSTO := 0.15            ## segundos desde que salta en que un ataque que pase por donde estaba cuenta como clavado
 
 var _t := 0.0
 var _va := Vector3.BACK
 var _clavado := false
+var _premiado := false         ## el anterior ya volvio antes
+var _desde := Vector3.ZERO     ## donde estaba al saltar
+var _de: Jugador
 
 
 func _init() -> void:
@@ -32,17 +36,22 @@ func pulsa(quien: Luchador) -> void:
 	else:
 		_va = -j.global_basis.z
 	espera = float(T["quiebro_recarga"]) * (1.0 - (j.dotes.t.v("calma") if j.dotes != null else 0.0))
+	_de = j
+	_desde = j.global_position
+	j.intocable = true
 	if j.dotes != null:
 		j.dotes.voluntad.aparta = T["quiebro_dura"]
 		j.dotes.voluntad.quiebro = self
+		j.dotes.voluntad.espera = maxf(j.dotes.voluntad.espera, j.dotes.voluntad.cada())
+		_mira_si_justo(j)
 	j.gesto("salto")
 	j.ladea(_va)
 	Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.12, RamaTemple.CARDENILLO.lightened(0.4), 8, 0.17, 2.6, 0.5, 0.5)
 	Efectos.aro(j.get_parent(), j.global_position, 1.1, RamaTemple.CARDENILLO, 0.3)
 
 
-## Algo que le iba a dar le pasa por encima. true: es el primero, y por tanto lo ha hecho en el ultimo momento
-func clava(_j: Jugador, _de: Luchador) -> bool:
+## true: es el primer ataque que le pasa por encima en este salto
+func clava() -> bool:
 	if _clavado or not activa:
 		return false
 	_clavado = true
@@ -59,17 +68,32 @@ func sigue(quien: Luchador, dt: float) -> void:
 	if not activa:
 		return
 	_t += dt
+	if _t <= JUSTO:
+		_mira_si_justo(quien as Jugador)
 	if _t >= float(T["quiebro_dura"]):
 		_acaba(quien as Jugador)
 
 
+## Hay un ataque que ahora mismo le habria dado donde estaba?
+func _mira_si_justo(j: Jugador) -> void:
+	if _clavado or j.dotes == null:
+		return
+	var x := Voluntad.amenaza(_desde, j)
+	if x != null and is_instance_valid(x.quien):
+		j.dotes.voluntad.clavado(x.quien)
+
+
 func _acaba(j: Jugador) -> void:
 	activa = false
-	recarga = espera * (float(T["quiebro_premio"]) if _clavado else 1.0)
+	j.intocable = false
+	_premiado = _clavado and not _premiado
+	recarga = espera * (float(T["quiebro_premio"]) if _premiado else 1.0)
 	j.deja_gesto("salto")
 
 
 func deja() -> void:
+	if activa and is_instance_valid(_de):
+		_de.intocable = false
 	activa = false
 
 

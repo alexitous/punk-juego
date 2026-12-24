@@ -233,7 +233,10 @@ func _esquiva() -> void:
 	m.global_position = Vector3(0, 0, 300)
 	j.golpeado.connect(_le_da)
 	var peor := 0.0
+	var solo := OS.get_environment("CONTRA").split(",", false)      # CONTRA=forja,nimbo y CASO=3: solo esos, para afinar los numeros
 	for contra: String in ["tres marines", "forja", "nimbo"]:
+		if not solo.is_empty() and not contra in solo:
+			continue
 		var suyos: Array[Bot] = []
 		if contra == "tres marines":
 			for i in 3:
@@ -247,6 +250,8 @@ func _esquiva() -> void:
 			b.humano = j
 			b.pelea = true
 		for caso: String in casos:
+			if OS.get_environment("CASO") != "" and casos.keys().find(caso) != int(OS.get_environment("CASO")):
+				continue
 			_con(casos[caso][0], 30)
 			_centra()
 			for b in suyos:
@@ -269,6 +274,9 @@ func _esquiva() -> void:
 				_comprueba("sin aprender a esquivar no evita ninguno", v.evitados == 0)
 			elif caso == "con el quiebro en el último momento":
 				_comprueba("el quiebro bien usado evita alguno", v.evitados > 0)
+		for b in suyos:      # que acaben lo que tengan a medias antes de irse
+			b.pelea = false
+		await _espera(300)
 		for b in suyos:
 			juego.bots.erase(b)
 			b.queue_free()

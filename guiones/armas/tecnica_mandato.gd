@@ -12,6 +12,7 @@ var _t := 0.0
 var _soltado := false
 var _abierto := -1.0           ## segundos desde que ha salido la onda; -1, todavia no
 var _sello: SelloTemple
+var _de: Jugador
 
 
 func _init() -> void:
@@ -23,6 +24,7 @@ func _init() -> void:
 func pulsa(quien: Luchador) -> void:
 	var j := quien as Jugador
 	activa = true
+	_de = j
 	_t = 0.0
 	_soltado = false
 	_abierto = -1.0
@@ -96,7 +98,10 @@ func _acaba(j: Jugador, parte := 1.0) -> void:
 	_sello = null
 
 
+## Se la quitan a medias (cambia de talentos, de fruta o renace): que no se quede cruzado de brazos
 func deja() -> void:
+	if activa and is_instance_valid(_de):
+		_de.postura(false)
 	activa = false
 	if is_instance_valid(_sello):
 		_sello.queue_free()

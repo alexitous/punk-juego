@@ -120,8 +120,8 @@ func esquiva(cantidad: float, de: Luchador, direccion: Vector3) -> bool:
 	if aparta > 0.0:
 		if cantidad >= quien.vida_maxima * float(T["paso_minimo"]):
 			evitados += 1
-			if quiebro != null and quiebro.clava(quien, de):
-				_ha_esquivado(de, true)
+			if quiebro != null:
+				clavado(de)
 		return true
 	if t.rango("reflejo") == 0 or espera > 0.0 or de == null or d.guardia != null or cantidad < quien.vida_maxima * float(T["paso_minimo"]) or not quien.puede_actuar():
 		return false
@@ -140,6 +140,27 @@ func esquiva(cantidad: float, de: Luchador, direccion: Vector3) -> bool:
 	Efectos.humo(quien.get_parent(), quien.global_position + Vector3.UP * 0.15, VERDIN.lightened(0.45), 5, 0.13, 2.0, 0.4, 0.4)
 	_ha_esquivado(de, false)
 	return true
+
+
+## Un ataque le ha pasado por encima en pleno quiebro
+func clavado(de: Luchador) -> void:
+	if quiebro != null and quiebro.clava():
+		_ha_esquivado(de, true)
+
+
+## El ataque de otro bando que alcanzaria en este momento a ese personaje si estuviera ahi; null si no hay ninguno
+static func amenaza(donde: Vector3, j: Luchador) -> Choque.Ataque:
+	var yo := Vector2(donde.x, donde.z)
+	for lista: Array in [Choque._antes, Choque._lista]:
+		for x: Choque.Ataque in lista:
+			if not x.vivo or x.bando == j.bando or x.bajo > donde.y + j.alto or x.alto < donde.y:
+				continue
+			if x.forma == Choque.ARCO:
+				if Choque._en_arco(x, yo, j.radio + 0.1):
+					return x
+			elif Geometry2D.get_closest_point_to_segment(yo, x.a, x.b).distance_to(yo) < x.radio + j.radio + 0.45:
+				return x
+	return null
 
 
 ## Segundos entre dos pasos al lado

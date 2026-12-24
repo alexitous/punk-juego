@@ -39,7 +39,7 @@ const N := {
 	# observacion
 	"paso_cada": 9.0, "paso_menos": 1.1, "paso_dura": 0.30, "paso_minimo": 0.02, "paso_salto": 6.5, "paso_corre": 0.6,
 	"abierto_dura": 2.5, "sabido_veces": 4,
-	"quiebro_dura": 0.34, "quiebro_lejos": 3.0, "quiebro_recarga": 5.5, "quiebro_premio": 0.25,
+	"quiebro_dura": 0.34, "quiebro_lejos": 3.0, "quiebro_recarga": 8.0, "quiebro_premio": 0.4,
 	"nuca_aturde": 0.5,
 	"contra_dano": 15.0, "contra_cerca": 3.4, "contra_aturde": 0.35,
 	"estela_corre": 0.5, "estela_dura": 3.0, "estela_adelanta": 1.5,
@@ -92,7 +92,7 @@ const TALENTOS := {
 	"sabido": {"nombre": "Ya te lo sé", "sitio": Vector2i(5, 2), "rangos": 3, "icono": ["ojo"], "uno": ["reflejo", "ligero"], "da": {"sabido": 0.025},
 		"texto": "Cada vez que un rival te da con la misma habilidad, la siguiente vez te hace menos daño. Se suma hasta {sabido_veces} veces con cada una."},
 	"quiebro": {"nombre": "Quiebro", "sitio": Vector2i(4, 3), "icono": ["quiebro"], "uno": ["flaco", "sabido"], "tecnica": true,
-		"texto": "Habilidad nueva en la postura Físico: te apartas de un salto y, mientras dura, nada te da. Si lo haces en el último momento, se recarga casi entera y el rival te enseña el punto flaco."},
+		"texto": "Habilidad nueva en la postura Físico: te apartas de un salto y, mientras dura, nada te da. Si lo haces en el último momento, el rival te enseña el punto flaco y vuelve antes, aunque no dos veces seguidas."},
 	"nuca": {"nombre": "Ojos en la nuca", "sitio": Vector2i(5, 3), "icono": ["ojo", "mas"], "uno": ["flaco", "sabido"], "da": {"espalda": 0.35, "nuca": 1.0},
 		"texto": "Nada te pilla de sorpresa: lo que viene por la espalda te hace menos daño, y los aturdimientos te duran la mitad."},
 	"contra": {"nombre": "Golpe de vuelta", "sitio": Vector2i(4, 4), "icono": ["contra"], "uno": ["quiebro", "nuca"], "cierra": "estela", "da": {"contra": 1.0},
