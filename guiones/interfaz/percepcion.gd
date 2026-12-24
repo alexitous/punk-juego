@@ -181,7 +181,7 @@ func _pon_pulsos() -> void:
 		# late mas deprisa cuanta menos vida le queda, y dos golpes seguidos como un corazon
 		var u := fposmod(_reloj * lerpf(2.3, 1.1, clampf(l.vida / l.vida_maxima, 0.0, 1.0)), 1.0)
 		var salta := maxf(0.0, sin(u * 14.0)) * step_(0.45, u)
-		p.scale = Vector2.ONE * clampf(9.0 / cam.global_position.distance_to(l.pecho()), 0.55, 1.15) * (1.0 + 0.28 * salta)
+		p.scale = Vector2.ONE * clampf(9.0 / cam.global_position.distance_to(l.pecho()), 0.75, 1.15) * (1.0 + 0.28 * salta)
 		p.modulate.a = 0.62 + 0.38 * salta
 
 
@@ -190,6 +190,6 @@ static func step_(hasta: float, x: float) -> float:
 
 
 func _pinta_pulso(l: Node2D) -> void:
-	for d: Array in [[TINTA, 12.0], [VERDIN.lightened(0.12), 6.0]]:
+	for d: Array in [[TINTA, 12.0], [RamaTemple.GRUPOS["observacion"]["activa"], 6.0]]:
 		l.draw_arc(Vector2.ZERO, 27.0, 0.0, TAU, 36, d[0], d[1], true)
 		l.draw_polyline(PackedVector2Array([Vector2(-20, 2), Vector2(-9, 2), Vector2(-4, -8), Vector2(1, 13), Vector2(7, -15), Vector2(11, 2), Vector2(20, 2)]), d[0], d[1] * 0.85, true)

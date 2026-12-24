@@ -119,7 +119,7 @@ const TALENTOS := {
 	"eco": {"nombre": "Que retumbe", "sitio": Vector2i(2, 4), "icono": ["campana"], "uno": ["distancia", "rodillas"], "cierra": "seco", "de": "mandato", "da": {"eco": 1.0},
 		"texto": "El Mandato llega {eco_lejos} m más lejos y, al momento, suelta una segunda onda con la mitad de fuerza."},
 	"seco": {"nombre": "Sin avisar", "sitio": Vector2i(3, 4), "icono": ["rayo"], "uno": ["distancia", "rodillas"], "cierra": "eco", "de": "mandato", "da": {"seco": 1.0},
-		"texto": "El Mandato se carga entero en {seco_carga} s y se recarga un tercio antes."},
+		"texto": "El Mandato se carga entero en un tercio de segundo y se recarga un tercio antes."},
 	"herido": {"nombre": "Quien sangra, cede", "sitio": Vector2i(2, 5), "rangos": 2, "icono": ["gota", "sello"], "uno": ["eco", "seco"], "da": {"herido": 0.40},
 		"texto": "Para tu voluntad, un rival herido vale menos: cuanta menos vida le queda, menos cuenta su puntuación."},
 	"aire": {"nombre": "Aire de plomo", "sitio": Vector2i(3, 5), "rangos": 3, "icono": ["mazo_aire"], "uno": ["eco", "seco"], "da": {"aire": 0.07},
