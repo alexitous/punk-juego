@@ -16,6 +16,7 @@ var ambiente := Environment.new()
 var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var talentos_boton := BotonTalentos.new()
 var talentos_pantalla := PantallaTalentos.new()
+var auto_boton := BotonAuto.new()   ## pelea solo mientras se pulsa; ni en las pruebas ni en el entrenamiento
 var _empezado := false    ## el jugador ya ha tocado algo
 
 const RIVALES := 0         ## con fruta. De momento no sale ninguno; en la web, ?bots=1&marines=3 pone uno
@@ -55,6 +56,7 @@ func _ready() -> void:
 	capa.add_child(botonera)   # detras del joystick y de la camara: recibe los toques antes que ellos
 	capa.add_child(minimapa)   # y el mapa antes que nadie, porque abierto tapa lo demas
 	capa.add_child(talentos_boton)
+	capa.add_child(auto_boton)
 	_textos(capa)
 	jugador.entrada = entrada
 	jugador.marcador = marcador
@@ -70,6 +72,7 @@ func _ready() -> void:
 	add_child(talentos_pantalla)
 	if not _entrena():      # las pruebas corren sin experiencia ni partida: la que la quiera la pone ella
 		empieza_carrera()
+		pon_auto()
 	choque.jugador = jugador
 	add_child(choque)
 	# empieza de frente a la camara para que se vea el personaje
@@ -84,6 +87,7 @@ func _ready() -> void:
 	entrada.camara_arrastrada.connect(camara.arrastra)
 	entrada.pellizco.connect(camara.acerca)
 	botonera.arrastra_camara.connect(camara.arrastra)
+	auto_boton.arrastra_camara.connect(camara.arrastra)
 	seleccion.quien = jugador
 	jugador.seleccion = seleccion
 	add_child(seleccion)
@@ -128,7 +132,13 @@ func empieza_carrera() -> void:
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)
 	talentos_pantalla.quien = jugador
-	talentos_pantalla.sueltan = [entrada, botonera, minimapa]
+	talentos_pantalla.sueltan = [entrada, botonera, minimapa, auto_boton]
+
+
+## El boton que anda y pelea solo mientras se pulsa
+func pon_auto() -> void:
+	auto_boton.pon(jugador)
+	_encaja()
 
 
 ## Las pruebas necesitan rivales que hagan siempre lo mismo: dos munecos en vez de los bots
@@ -261,6 +271,12 @@ func _encaja() -> void:
 	var ayuda := ["Joystick para moverte", "Arrastra para girar la cámara", "Toca a un enemigo para elegirlo"]
 	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
 		ayuda = ["WASD para moverte", "Q cambia entre físico y fruta", "Del 1 al 5, las habilidades", "E cambia de fruta"]
+	if auto_boton.visible:      # va donde estaba esta ayuda
+		ayuda.append("Mantén Auto y pelea solo")
+		_ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if ancho else Control.PRESET_TOP_WIDE)
+		_ayuda.grow_vertical = Control.GROW_DIRECTION_BEGIN if ancho else Control.GROW_DIRECTION_END
+		_ayuda.offset_top = -186.0 if ancho else 216.0
+		_ayuda.offset_bottom = -152.0 if ancho else 250.0
 	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
 
 

@@ -18,6 +18,10 @@ const CERCANO := 0.08          ## desde donde se dibuja cuando no estorba nada
 const SALIENTE := 0.10         ## metros que se quitan ademas de la pared: marcos, faroles y canalones
 const ESPALDA := 0.60          ## y lo que se deja siempre por detras del centro del jugador
 const ROZA := 0.14             ## holgura de los cuerpos: quien tenga la lente encima no se dibuja
+# Girar sola, con el boton Auto puesto: arranca y frena con suavidad, y nunca de golpe aunque el rival este a la espalda
+const GIRA := 3.3              ## radianes por segundo, como mucho
+const GIRA_ARRANCA := 13.0     ## lo que gana o pierde en un segundo
+const GIRA_LLEGA := 3.8        ## cuanto mas alto, menos se demora al final
 
 var objetivo: Node3D
 var guinada := 0.0
@@ -38,6 +42,8 @@ var _reloj := 0.0
 var _tope := 99.0           ## metros que dejan las paredes de la villa
 var _sobra := 0.0           ## metros que la lente esta metida en una pared
 var _ocultos := {}          ## luchador -> piezas que no se dibujan mientras la lente esta dentro de el
+var busca := NAN            ## guinada hacia la que gira sola; NAN: se queda donde la dejen
+var _gira := 0.0            ## radianes por segundo que esta girando sola
 
 
 func _ready() -> void:
@@ -62,6 +68,7 @@ func coloca() -> void:
 
 func arrastra(d: Vector2) -> void:
 	guinada -= d.x * SENSIBILIDAD
+	_gira = 0.0
 	cabeceo = clampf(cabeceo + d.y * SENSIBILIDAD, CABECEO_MIN, CABECEO_MAX)
 	_sin_tocar = 0.0
 
@@ -87,7 +94,17 @@ func sacude(fuerza: float, dura := 0.3) -> void:
 
 
 func _process(dt: float) -> void:
+	_gira_sola(dt)
 	_actualiza(dt)
+
+
+## Hacia `busca`, por el lado mas corto. Al dejar de buscar acaba de frenar en vez de clavarse
+func _gira_sola(dt: float) -> void:
+	if is_nan(busca) and _gira == 0.0:
+		return
+	var quiere := 0.0 if is_nan(busca) else clampf(wrapf(busca - guinada, -PI, PI) * GIRA_LLEGA, -GIRA, GIRA)
+	_gira = move_toward(_gira, quiere, GIRA_ARRANCA * dt)
+	guinada = wrapf(guinada + _gira * dt, -PI, PI)
 
 
 func _actualiza(dt: float) -> void:

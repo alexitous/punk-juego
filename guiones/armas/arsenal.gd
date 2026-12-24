@@ -123,7 +123,7 @@ func engancha(tree: AnimationTree, propios := false) -> void:
 	arbol.connect_node("output", 0, ultimo)
 	tree.active = true
 	recorta(TecnicaCarga.TOMA)
-	if not propios:
+	if not propios or quien is Marine:      # los tajos de un marine van siempre igual, con los nodos de todos
 		for d in TecnicaSable.TAJOS:
 			recorta(d)
 

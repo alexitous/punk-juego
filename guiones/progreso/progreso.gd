@@ -10,7 +10,7 @@ const GUARDA_CADA := 12.0      ## segundos entre dos guardados si solo ha cambia
 # lo que cuenta cada cosa para repartir las estadisticas al subir de nivel. Medido con `equilibrio ritmo`: en una pelea corriente, las tres parecido
 const PEGAR := 0.5             ## por quitarle toda la vida a un rival
 const ENCAJAR := 6.0           ## por perder la vida entera
-const CORRER := 0.05           ## por metro andado con un rival cerca
+const CORRER := 0.05           ## por metro andado con un rival cerca; quien corre diez veces mas, por cada diez metros
 const RIVAL_CERCA := 14.0      ## metros
 
 var quien: Jugador
@@ -89,7 +89,7 @@ func paso(dt: float) -> void:
 		_mira_t = 0.3
 		_en_pelea = _hay_rival()
 	if _en_pelea and quien.rapidez > 0.5:
-		_usa(Estadisticas.VELOCIDAD, CORRER * quien.rapidez * dt)
+		_usa(Estadisticas.VELOCIDAD, CORRER * quien.rapidez / quien.velocidad * dt)
 	if _sucio and _hace >= GUARDA_CADA:
 		escribe()
 

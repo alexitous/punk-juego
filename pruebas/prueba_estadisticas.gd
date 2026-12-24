@@ -113,6 +113,8 @@ func _con(puntos: float) -> void:
 
 ## Metros por segundo al cabo de dos segundos con el joystick asi
 func _marca(m: float) -> float:
+	j.global_position = Vector3(0.0, 0.0, 150.0)      # a diez veces, en dos segundos se sale del plano
+	j.reset_physics_interpolation()
 	juego.entrada.vector = Vector2(0.0, -m)
 	await _espera(120)
 	var a := j.global_position
@@ -132,11 +134,17 @@ func _corriendo() -> void:
 		_con(p)
 		var va := [await _marca(0.6), await _marca(1.0), await _marca(1.3), await _marca(1.7)]
 		print("-- velocidad %d: joystick a 0,6 %.1f m/s; a 1 %.1f; a 1,3 %.1f; a fondo %.1f" % [roundi(100.0 + p), va[0], va[1], va[2], va[3]])
-		_comprueba("con %d puntos corre x%.2f a fondo" % [p, va[3] / Jugador.CORRE], absf(va[3] - Jugador.CORRE * (1.0 + 0.01 * p)) < 0.1)
+		_comprueba("con %d puntos corre x%.2f a fondo" % [p, va[3] / Jugador.CORRE], absf(va[3] - Jugador.CORRE * (1.0 + 0.06 * p)) < 0.2)
 		_comprueba("   y a medio joystick se queda en %.1f" % va[0], va[0] < antes[0] * 1.6)
 		# frena en lo mismo que antes, en segundos
+		j.global_position = Vector3(0.0, 0.0, 150.0)
+		j.reset_physics_interpolation()
 		juego.entrada.vector = Vector2(0.0, -1.7)
-		await _espera(120)
+		var medio := 0
+		while j.rapidez < Jugador.CORRE * j.velocidad * 0.98 and medio < 200:
+			await _espera(1)
+			medio += 1
+		print("-- a mano tarda %.2f s y %.0f m en ir a fondo" % [medio / 60.0, Vector3(0.0, 0.0, 150.0).distance_to(j.global_position)])
 		juego.entrada.vector = Vector2.ZERO
 		var a := j.global_position
 		var k := 0

@@ -101,7 +101,7 @@ func _coloca(cam: Camera3D) -> void:
 		var k := snappedf(clampf(7.0 / cam.global_position.distance_to(alto), 0.45, 1.2), 0.04)
 		var largo := 92.0 * k
 		var b := e as Bot
-		_chapa(e, ["barra", largo, 9.0 * k, roundi(largo * e.vida / e.vida_maxima), roundi(largo * _vista[e] / e.vida_maxima), e.bando == jugador.bando, b.repertorio.id_fruta if b else "", roundi(maxf(15.0, 21.0 * k)), k, e.poderio() if b else 0]).position = cam.unproject_position(alto)
+		_chapa(e, ["barra", largo, 9.0 * k, roundi(largo * e.vida / e.vida_maxima), roundi(largo * _vista[e] / e.vida_maxima), e.bando == jugador.bando, b.repertorio.id_fruta if b else "", roundi(maxf(15.0, 21.0 * k)), k, e.poderio() if b else 0, (e as Marine).cargo() if e is Marine else ""]).position = cam.unproject_position(alto)
 	# al final y de una vez: Godot repinta lo que pasa de oculto a visible, aunque no haya cambiado
 	for e: Luchador in _chapas:
 		_chapas[e].visible = _puestas.has(e)
@@ -142,6 +142,8 @@ func _pinta_chapa(l: Node2D, e: Luchador) -> void:
 		var pos := p + Vector2(talla.x + 6.0, talla.y * 0.5 + letra * 0.36)
 		l.draw_string_outline(_letra, pos, str(c[9]), HORIZONTAL_ALIGNMENT_LEFT, -1, letra, 6, Color(1.0, 1.0, 0.96))
 		l.draw_string(_letra, pos, str(c[9]), HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(0.06, 0.05, 0.06))
+	if c.size() > 10 and c[10] != "":   # el grado de un mando
+		_centrado(l, Vector2(0.0, -9.0 * c[8]), c[10], c[7], Escalafon.ORO.darkened(0.45), 6)
 	if c[6] != "":   # el nombre de su fruta, con su color
 		var b := e as Bot
 		var t: int = c[7]
@@ -161,7 +163,8 @@ func _se_ve(cam: Camera3D, p: Vector3) -> bool:
 func _avisa_fuera(cam: Camera3D, b: Bot, puestos: Array) -> void:
 	var d := b.global_position - jugador.global_position
 	var der := (b.global_position - cam.global_position).dot(cam.global_basis.x) >= 0.0
-	var que := "%s  %d m" % [b.rotulo(), roundi(Vector2(d.x, d.z).length())]
+	var cargo := (b as Marine).cargo() if b is Marine else ""
+	var que := "%s  %d m" % [cargo if cargo != "" else b.rotulo(), roundi(Vector2(d.x, d.z).length())]
 	var ancho := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 54.0
 	# en vertical, a la altura del horizonte; en horizontal, entre los botones de arriba y los de abajo
 	var y: float = (size.y * 0.26 if size.y > size.x else (108.0 if der else 146.0)) + 50.0 * puestos[int(der)]
