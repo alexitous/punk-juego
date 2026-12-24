@@ -14,6 +14,7 @@ func _corre() -> void:
 	_guardado()
 	await _peleando()
 	await _corriendo()
+	await _pegando()
 	await _paredes()
 
 
@@ -29,7 +30,7 @@ func _cuentas() -> void:
 		for n in range(2, 101):
 			x.sube(uso)
 			bien = bien and absf(x.suma() - Estadisticas.pide(n)) < 0.01
-		bien = bien and Estadisticas.CUALES.all(func(c: StringName) -> bool: return x.puntos[c] >= 49.4 and x.puntos[c] <= Estadisticas.TOPE + 0.01)
+		bien = bien and Estadisticas.CUALES.all(func(c: StringName) -> bool: return x.puntos[c] >= 99.0 * Estadisticas.FIJA - 0.1 and x.puntos[c] <= Estadisticas.TOPE + 0.01)
 		print("-- uso %s: %s" % [uso, x.a_datos()])
 	_comprueba("se use lo que se use, la suma es la de su nivel, ninguna pasa del tope y todas crecen", bien)
 	var t := Talentos.new()
@@ -88,7 +89,7 @@ func _peleando() -> void:
 	juego.entrada.vector = Vector2.ZERO
 	pr.uso = {&"velocidad": 5.0}
 	pr.suma(Experiencia.pide(1) + 0.1)
-	_comprueba("al subir de nivel crece mas la que ha usado: %s" % pr.talentos.cuerpo.a_datos(), pr.talentos.nivel == 2 and absf(pr.talentos.cuerpo.puntos[&"velocidad"] - 2.0) < 0.01 and pr.uso.is_empty())
+	_comprueba("al subir de nivel crece mas la que ha usado: %s" % pr.talentos.cuerpo.a_datos(), pr.talentos.nivel == 2 and absf(pr.talentos.cuerpo.puntos[&"velocidad"] - 3.0 * (Estadisticas.FIJA / 3.0 + 1.0 - Estadisticas.FIJA)) < 0.01 and pr.uso.is_empty())
 	_comprueba("   y ya corre mas: x%.3f" % j.velocidad, j.velocidad > 1.01)
 	j.progreso = null
 	juego.bots.erase(m)
@@ -143,6 +144,37 @@ func _corriendo() -> void:
 			await _espera(1)
 			k += 1
 		_comprueba("   y para en %.2f s y %.1f m" % [k / 60.0, a.distance_to(j.global_position)], k < 40)
+
+
+## Una cadena de cuatro punetazos, con la animacion a la par: segundos que tarda y el brazo estirado en el momento de dar
+func _pegando() -> void:
+	var tarda := []
+	for p: float in [0.0, 99.0]:
+		if p > 0.0:
+			_con(p)
+		else:
+			j.pon_talentos(null)
+		var m: Marine = juego._marine("sable", j.global_position + j.global_basis.z * 1.2)
+		m.pelea = false
+		m.vida_maxima = 100000.0
+		m.vida = m.vida_maxima
+		j.repertorio.cambia(Repertorio.Modo.FISICO)
+		await _espera(20)
+		var golpe := j.repertorio.fisico[0] as Combo
+		var dado := [0]
+		m.golpeado.connect(func(_c: float, _d: Vector3) -> void: dado[0] += 1)
+		var k := 0
+		while dado[0] < 4 and k < 400:
+			juego.botonera._pulsa(0)
+			await _espera(1)
+			k += 1
+		tarda.append(k / 60.0)
+		while golpe.activa:
+			await _espera(1)
+		juego.bots.erase(m)
+		m.queue_free()
+		await _espera(30)
+	_comprueba("cuatro punetazos en %.2f s, y con velocidad 199 en %.2f" % tarda, tarda[1] < tarda[0] * 0.80 and tarda[1] > tarda[0] * 0.62)
 
 
 ## Contra las casas, a lo que mas se puede correr

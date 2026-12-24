@@ -13,6 +13,7 @@ var _dado := false
 var _otro := false
 var _pausa := 0.0
 var _ficha: Choque.Ataque     ## solo choca si quien pega tiene temple: ese es su poder
+var _presto := 1.0            ## lo que annade su velocidad
 
 
 func _init() -> void:
@@ -39,7 +40,8 @@ func _empieza(quien: Luchador, i: int) -> void:
 	activa = true
 	var j := quien as Jugador
 	j.encara(3.0)
-	j.golpea(PASOS[_paso][0])
+	_presto = j.presteza()
+	j.golpea(PASOS[_paso][0], _presto)
 	_ficha = Choque.suelto(j, "golpe", j.temple, _anula.bind(j), Choque.GOLPE)
 
 
@@ -54,7 +56,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 	_pausa = maxf(0.0, _pausa - dt)
 	if not activa:
 		return
-	_t += dt
+	_t += dt * _presto
 	var p: Array = PASOS[_paso]
 	if not _dado and _t >= p[1] - SALE:
 		_ficha.arco(quien.global_position, quien.global_basis.z, ALCANCE + 0.3, 0.35)

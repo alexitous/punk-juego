@@ -228,7 +228,7 @@ func _pelea_con_talentos() -> void:
 	var q := j.repertorio.fruta[0]
 	q.recarga = 5.0
 	await _espera(60)
-	_comprueba("Savia: en un segundo se recargan %.2f" % (5.0 - q.recarga), absf(5.0 - q.recarga - (1.0 + _da("savia", "prisa_fruta")) * (1.0 + Estadisticas.RECARGA * (j.velocidad - 1.0))) < 0.06)
+	_comprueba("Savia: en un segundo se recargan %.2f" % (5.0 - q.recarga), absf(5.0 - q.recarga - (1.0 + _da("savia", "prisa_fruta")) * j.presteza()) < 0.06)
 	_con(["cosecha"])
 	q.recarga = 5.0
 	j.repertorio.fruta[1].recarga = 7.0

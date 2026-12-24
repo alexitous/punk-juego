@@ -374,7 +374,7 @@ func prisa(tec: Tecnica) -> float:
 
 ## Lo rapido que va lo que hace con el sable
 func ritmo_sable() -> float:
-	return 1.0 + t.v("ritmo_espadas") + (float(E["danza_ritmo"]) if danza > 0.0 else 0.0)
+	return (1.0 + t.v("ritmo_espadas") + (float(E["danza_ritmo"]) if danza > 0.0 else 0.0)) * quien.presteza()
 
 
 ## Acaba de empezar una tecnica

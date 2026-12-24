@@ -258,7 +258,7 @@ func _contesta() -> void:
 			continue
 		var hacia: Vector3 = e.global_position - quien.global_position
 		if quien.repertorio.en_marcha() == null:
-			quien.gesto("golpe2")
+			quien.gesto("golpe2", quien.presteza())
 		_pega(e, T["contra_dano"], hacia, "golpe")
 		if is_instance_valid(e) and (e as Luchador).en_pie():
 			(e as Luchador).aturde(T["contra_aturde"])
