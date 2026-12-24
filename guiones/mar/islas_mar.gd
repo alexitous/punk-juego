@@ -153,6 +153,34 @@ func aparta(p: Vector2) -> Vector2:
 	return p
 
 
+## A que altura queda el suelo de una isla
+static func alto_de(id: String) -> float:
+	return (maxf(2.2, float(CartaDatos.ISLAS[id]["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5) + 0.9      # Albada es llana, a un metro del agua
+
+
+## Lo alto que tiene que ponerse quien mira desde `de` para ver el barco, que esta en `a`, por encima de la tierra que haya en medio
+func por_encima(a: Vector2, de: Vector2, mira: float) -> float:
+	var alto := 0.0
+	var largo := a.distance_to(de)
+	for e in _al_lado:
+		var suelo := alto_de(e["id"]) if e["id"] != "" else 2.0
+		var r: float = e["r"]
+		if (e["c"] as Vector2).distance_to(a) > r + largo:
+			continue
+		var playa: float = CartaDatos.ISLAS[e["id"]]["playa"] if e["id"] != "" else 0.0
+		for i in range(1, 9):
+			var p := a.lerp(de, i / 8.0) - (e["c"] as Vector2)
+			if p.length() > r:
+				continue
+			var tierra := p.length() < r - HOLGURA if e["id"] == "" else false
+			for g: PackedVector2Array in e.get("borde", []):
+				if Geometry2D.is_point_in_polygon(p, g) and p.distance_to(_cerca(p, g)) > HOLGURA + playa:
+					tierra = true
+			if tierra:
+				alto = maxf(alto, mira + (suelo + 1.5 - mira) * 8.0 / i)
+	return alto
+
+
 ## Si ese sitio es tierra de verdad, sin holgura. Para las pruebas
 func en_tierra(p: Vector2) -> bool:
 	for e in estorbos:
@@ -507,7 +535,7 @@ static func isla(id: String) -> TallerMar:
 	var arena := TallerMar.color(b[2])
 	var corte := TallerMar.color(b[3])
 	var playa: float = f["playa"]
-	var alto: float = maxf(2.2, float(f["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5      # Albada es llana, a un metro del agua
+	var alto := alto_de(id) - 0.9
 	var suelos: Array[PackedVector2Array] = []
 	for a: PackedVector2Array in contornos(id):
 		if playa > 0.0:

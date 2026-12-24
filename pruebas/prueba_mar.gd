@@ -218,6 +218,10 @@ func _real() -> void:
 	_comprueba("se sale al mar", mar != null and mar.barco != null and juego.escenario == null)
 	if mar == null:
 		return
+	await _espera(4)
+	if mar.carta.abierta:      # sin rumbo elegido se abre sola; el aspa es ir por libre
+		await _pincha(mar.carta.caja_cierra().get_center())
+	await _hasta(func() -> bool: return false, 0.5)
 	await _foto("real_1_zarpa")
 	_pisa = 0
 	var lejos := mar.sitio + mar.origen + Vector2(-420.0, 160.0)
@@ -232,7 +236,42 @@ func _real() -> void:
 	_comprueba("sin pisar tierra con el barco", _pisa == 0)
 	_comprueba("con su figura entera", j._modelo.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> bool: return m.visible) == piezas and j.is_physics_processing())
 	await _foto("real_3_muelle")
+	if Islas.hecha("socaire"):
+		await _de_verdad("albada", "socaire")
+		await _de_verdad("socaire", "albada")
 	Partida.borra()
+
+
+## Embarca en una isla cargada, pone rumbo en la carta que se abre sola, y desembarca en la otra
+func _de_verdad(a: String, b: String) -> void:
+	var v: Viaje = juego.viaje
+	await _espera(20)
+	await _pincha(v.centro())
+	for k in 900:
+		if v.mar != null and not v.ocupado:
+			break
+		await get_tree().process_frame
+	mar = v.mar
+	await _espera(4)
+	_comprueba("al zarpar de %s sin rumbo se abre la carta sola" % a, mar != null and mar.carta.abierta)
+	await _foto("real_%s_carta" % a)
+	await _pincha(mar.carta.sitio(b))
+	await _pincha(mar.carta.caja_rumbo().get_center())
+	_pisa = 0
+	await _hasta(func() -> bool: return false, 1.0)
+	await _foto("real_%s_zarpa" % a)
+	await _hasta(func() -> bool: return false, 3.0)
+	await _foto("real_%s_sale" % a)
+	await _hasta(func() -> bool: return mar._falta() < 70.0, 200.0)
+	await _foto("real_%s_entra" % b)
+	await _hasta(func() -> bool: return mar._falta() < 5.0, 60.0)
+	await _foto("real_%s_atraca" % b)
+	for k in 1800:
+		if v.mar == null and not v.ocupado:
+			break
+		await get_tree().physics_frame
+	_comprueba("y se desembarca en %s" % b, v.mar == null and v.donde == b and not j.de_viaje and Vector2(j.global_position.x, j.global_position.z).distance_to(Vector2(v.muelle().x, v.muelle().z)) < 3.0 and _pisa == 0)
+	await _foto("real_%s_tierra" % b)
 
 
 ## Contra todas las orillas del mar, de frente y a toda velocidad

@@ -67,6 +67,7 @@ var _mejor := INF                   ## ...a menos de esto
 var _antes := {}                    ## como estaban el jugador y la camara en tierra
 var _foco := Vector3.ZERO
 var _abre := 0.0
+var _sube := 0.0                    ## lo que se levanta la vista para ver por encima de la tierra
 var _anda := false
 
 
@@ -480,7 +481,10 @@ func _mira(dt: float) -> void:
 	var lejos := (LEJOS * (1.42 if alta else 1.0) + 2.0 * _abre) * camara.distancia / CamaraTercera.DISTANCIA
 	var giro := Basis(Vector3.UP, camara.guinada) * Basis(Vector3.RIGHT, -camara.cabeceo)
 	var pos := _foco + giro * Vector3(0.0, 0.0, lejos)
-	pos.y = maxf(pos.y, 1.3)
+	# con tierra detras, se sube lo justo para ver por encima
+	var sube := maxf(0.0, minf(islas.por_encima(sitio + origen, Vector2(pos.x, pos.z) + origen, meta.y), lejos * 1.5) - pos.y)
+	_sube = sube if dt <= 0.0 else lerpf(_sube, sube, 1.0 - exp(-2.2 * dt))
+	pos.y = maxf(pos.y + _sube, 1.3)
 	lente.global_transform = Transform3D(Basis.looking_at(_foco + Vector3.UP * (lejos * 0.10) - pos), pos)
 	lente.fov = (64.0 if alta else 50.0) + 8.0 * _abre
 
