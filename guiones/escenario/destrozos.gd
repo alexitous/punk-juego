@@ -27,6 +27,9 @@ const CELDAS := 40            ## las que se miran en cada paso para abrir camino
 const BOLSA := 400            ## celdas que se pueden abrir, como mucho, al romper algo
 const ANCHO := 512
 const POLVO := 40
+const ARROLLA := 13.0         ## metros por segundo a los que quien corre empieza a llevarse por delante lo que le estorba: el doble de lo que corre al empezar
+const EMBISTE := 0.11         ## con esta fuerza por cada metro por segundo
+const ANIMALES := ["gallina", "gato", "gaviota"]     ## de estos, ninguno
 const SUELO := 0.32           ## metros de crater por punto de fuerza
 const SOBRE_SUELO := 1.0      ## por encima de esta altura lo que cae no hunde el suelo
 const RAYOS := 12             ## direcciones en las que se busca una pared alrededor de lo que cae
@@ -270,6 +273,23 @@ func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0
 		golpea(o, f * (1.0 - 0.5 * clampf(fuera.length() / r, 0.0, 1.0)), fuera.normalized())
 	if hunde > 0.0:
 		_retumba(punto, radio, f * hunde)
+
+
+## Alguien pasa corriendo a `va`: lo que haya en su camino en los tres pasos siguientes y no aguante el golpe se rompe antes de que llegue, y no lo para.
+## Devuelve cuantas cosas
+func arrolla(l: Luchador, va: Vector3, dt: float) -> int:
+	var p := l.global_position
+	var a := Vector2(p.x, p.z)
+	var n := 0
+	for o in _cerca(a, a + Vector2(va.x, va.z) * dt * 3.0, l.radio + 0.08, p.y + 0.12, p.y + l.alto):
+		if not nombre(o) in ANIMALES and golpea(o, va.length() * EMBISTE, va, l.get_instance_id()):
+			n += 1
+	return n
+
+
+## Quien vaya a `v` metros por segundo se lleva por delante ese choque del pueblo (Escenario.cual) y no hace falta que lo rodee
+func cede(cual: int, v: float) -> bool:
+	return v > ARROLLA and _duenos.has(cual) and _duenos[cual].all(func(o: int) -> bool: return _estado[o] != ENTERO or _d[o * _n + AGUANTE] <= v * EMBISTE)
 
 
 ## Un ataque ha dado en ese choque del pueblo. Devuelve si lo ha roto y le sobra fuerza para seguir. Lo llama Muralla

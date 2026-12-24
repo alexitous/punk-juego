@@ -268,6 +268,9 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3(0.0, clampf(velocity.y, -4.0, 0.0), 0.0)
 	elif marcha != null and dt > 0.0:   # con su tiempo parado, muchas habilidades dividirian entre cero
 		velocity = marcha.mueve(self, velocity, dt)
+	if rapidez > Destrozos.ARROLLA and Destrozos.actual != null and marcha == null and dt > 0.0:
+		if Destrozos.actual.arrolla(self, velocity, dt) > 0:
+			camara.sacude(0.03, 0.14)
 	var suya := velocity
 	velocity = suya * tempo
 	move_and_slide()
