@@ -19,29 +19,29 @@ const N := {
 	"latidos": 5, "sube_cada": 0.25, "baja": 2.6, "baja_caliente": 6.0,
 	"respuesta": 1.0, "fria_para": 0.5,
 	"resuello_vida": 0.35, "resuello_dura": 3.0, "resuello_cada": 35.0,
-	"remate_radio": 2.8, "remate_parte": 0.6, "remate_aturde": 0.4,
+	"remate_radio": 2.8, "remate_parte": 0.7, "remate_aturde": 0.4,
 	"lluvia_golpes": 2, "lluvia_ritmo": 0.25,
 	"cabezon_vida": 0.5,
-	"corazonada_dura": 6.0, "corazonada_cada": 14.0, "corazonada_dano": 0.30, "corazonada_robo": 0.15,
-	"nimuerto_cada": 60.0, "nimuerto_vida": 0.20, "nimuerto_salvo": 1.5, "nimuerto_radio": 4.0,
+	"corazonada_dura": 6.0, "corazonada_cada": 14.0, "corazonada_dano": 0.20, "corazonada_robo": 0.08,
+	"nimuerto_cada": 60.0, "nimuerto_vida": 0.12, "nimuerto_salvo": 1.5, "nimuerto_radio": 4.0,
 }
 
 const TALENTOS := {
-	"pulso": {"nombre": "Pulso", "sitio": Vector2i(2, 0), "icono": ["latido"], "da": {"latido_dano": 0.055, "temple": 2.0},
+	"pulso": {"nombre": "Pulso", "sitio": Vector2i(2, 0), "icono": ["latido"], "da": {"latido_dano": 0.065, "temple": 2.0},
 		"texto": "Cada golpe que das o que recibes te sube un latido, hasta {latidos}. Cada latido da más daño a tus puños, y tus puñetazos ya chocan con los ataques del rival. Sin pelear, se pierden."},
 
-	"nudillos": {"nombre": "Nudillos", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["puno"], "pide": ["pulso"], "da": {"dano_cuerpo": 0.16},
+	"nudillos": {"nombre": "Nudillos", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["puno"], "pide": ["pulso"], "da": {"dano_cuerpo": 0.18},
 		"texto": "Puñetazos, ganchos y pisotones hacen más daño."},
-	"aguante": {"nombre": "Aguante", "sitio": Vector2i(2, 1), "rangos": 5, "icono": ["corazon"], "pide": ["pulso"], "da": {"vida": 0.06},
+	"aguante": {"nombre": "Aguante", "sitio": Vector2i(2, 1), "rangos": 5, "icono": ["corazon"], "pide": ["pulso"], "da": {"vida": 0.07},
 		"texto": "Aguantas más pelea: más vida."},
 	"firme": {"nombre": "Pies firmes", "sitio": Vector2i(4, 1), "rangos": 2, "icono": ["bota"], "pide": ["pulso"], "da": {"firme": 0.25},
 		"texto": "Los golpes te empujan menos y te dejan aturdido menos tiempo."},
 
-	"caliente": {"nombre": "Sangre caliente", "sitio": Vector2i(0, 2), "icono": ["llama"], "pide": ["nudillos"], "cierra": "fria", "da": {"latido_dano": 0.055},
+	"caliente": {"nombre": "Sangre caliente", "sitio": Vector2i(0, 2), "icono": ["llama"], "pide": ["nudillos"], "cierra": "fria", "da": {"latido_dano": 0.065},
 		"texto": "Cada latido pega el doble y tarda {baja_caliente} s en enfriarse. Con menos de media vida, los latidos suben de dos en dos."},
 	"fria": {"nombre": "Sangre fría", "sitio": Vector2i(1, 2), "icono": ["gota"], "pide": ["nudillos"], "cierra": "caliente", "da": {"fria": 1.0},
 		"texto": "Con todos los latidos, el siguiente golpe que recibas te hace solo la mitad. Gasta los latidos y tu próximo puñetazo pega el doble."},
-	"voluntad": {"nombre": "Voluntad", "sitio": Vector2i(3, 2), "rangos": 4, "icono": ["escudo"], "uno": ["aguante", "firme"], "da": {"temple": 1.5, "menos_dano": 0.025},
+	"voluntad": {"nombre": "Voluntad", "sitio": Vector2i(3, 2), "rangos": 4, "icono": ["escudo"], "uno": ["aguante", "firme"], "da": {"temple": 1.5, "menos_dano": 0.03},
 		"texto": "Recibes menos daño y tus puños pueden con ataques cada vez más fuertes."},
 
 	"gancho": {"nombre": "Gancho hondo", "sitio": Vector2i(0, 3), "icono": ["gancho"], "uno": ["caliente", "fria"], "tecnica": true,
@@ -60,7 +60,7 @@ const TALENTOS := {
 
 	"pisoton": {"nombre": "Pisotón", "sitio": Vector2i(1, 5), "icono": ["onda"], "uno": ["remate", "lluvia"], "tecnica": true,
 		"texto": "Habilidad nueva en la postura Físico: el suelo tiembla a tu alrededor. Hiere, frena y corta lo que estuvieran haciendo."},
-	"contagio": {"nombre": "Pulso contagioso", "sitio": Vector2i(2, 5), "rangos": 3, "icono": ["latido", "mas"], "uno": ["remate", "lluvia", "cabezon"], "da": {"contagio": 0.30},
+	"contagio": {"nombre": "Pulso contagioso", "sitio": Vector2i(2, 5), "rangos": 3, "icono": ["latido", "mas"], "uno": ["remate", "lluvia", "cabezon"], "da": {"contagio": 0.28},
 		"texto": "Los latidos también suben el daño de la espada, las armas de fuego y la fruta."},
 	"hondo": {"nombre": "Pulso hondo", "sitio": Vector2i(3, 5), "rangos": 2, "icono": ["corazon", "mas"], "pide": ["cabezon"], "da": {"latidos": 1.0},
 		"texto": "Un latido más de tope."},

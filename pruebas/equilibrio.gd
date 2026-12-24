@@ -3,7 +3,8 @@ extends SceneTree
 ##  - ramas: dos personajes del mismo nivel y la misma fruta que han gastado todos sus puntos en ramas distintas. Cada uno deberia ganar entre el 35 y el 65 %.
 ##  - doble: el mismo personaje contra otro con el doble de puntuacion. Este deberia ganar mas del 85 %.
 ##  - ritmo: un jugador (llevado por un bot) contra tres marines rasos, para medir la experiencia por minuto. Una persona con el movil tumba menos que el.
-## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [ramas|doble|ritmo]
+##  - islas: un jugador del nivel de la isla contra el grupo que le toca en cada zona del mundo (docs/TALENTOS.md, equivalencia).
+## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [ramas|doble|ritmo|islas]
 ## Con "resumen" en vez del numero de duelos, suma lo escrito. Todo junto: pruebas/equilibrio.sh <carpeta> [duelos]
 
 const TOPE := 75.0            ## segundos: despues gana el que conserve mas parte de su vida
@@ -12,6 +13,8 @@ const LEJOS := 7.0
 const NIVELES := [13, 25, 37]                             ## con uno mas que los puntos que caben en una rama
 const FRUTAS := ["nimbo", "geoda", "zarza", "forja", "tinta", "orbita", "gambito", "eclipse"]
 const BAJOS := [4, 10, 20, 35]                            ## niveles del flojo en los de doble
+## nivel de la isla, rasos a la vez, fruta del mando que va con ellos ("": ninguno) y la del jugador
+const ISLAS := [[3, 2, "", "panal"], [10, 3, "", "forja"], [19, 3, "pliego", "forja"], [27, 4, "", "geoda"], [38, 3, "forja", "geoda"], [48, 4, "nimbo", "nimbo"], [72, 5, "", "tinta"], [85, 4, "eclipse", "tinta"], [98, 5, "panal", "idolo"]]
 const RITMOS := [[1, "panal"], [1, "geoda"], [1, "tinta"], [5, "panal"], [10, "panal"], [10, "zarza"]]      ## con Panal se empieza
 
 var juego: Node
@@ -100,6 +103,13 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int, solo: String
 		d.merge({"que": t[0], "nivel": t[1], "fruta": fruta})
 		f.store_line(JSON.stringify(d))
 		f.flush()
+	if solo == "islas":
+		for k in cuantos:
+			for i in ISLAS.size():
+				n += 1
+				if n % partes == parte:
+					f.store_line(JSON.stringify(await _isla(ISLAS[i], k)))
+					f.flush()
 	if solo in ["", "ritmo"]:
 		for i in RITMOS.size():
 			if i % partes == parte:
@@ -146,6 +156,11 @@ static func _plan(r: Script) -> Array:
 	return plan
 
 
+## Por que lado ha tirado en cada bifurcacion
+static func _caminos(t: Talentos) -> Array:
+	return t.rangos.keys().filter(func(id: String) -> bool: return Ramas.ficha(id).has("cierra"))
+
+
 func puntos(t: Talentos, fruta: String) -> int:
 	var f := FichaPoder.new()
 	f.nivel = t.nivel
@@ -184,7 +199,7 @@ func _duelo(ta: Talentos, tb: Talentos, fruta: String, vuelta: bool) -> Dictiona
 	var vb := b.vida / b.vida_maxima
 	var gana := 0.5 if absf(va - vb) < PARECIDO else float(va > vb)
 	var d := {"gana": gana, "s": snappedf(t / 60.0, 0.1), "pa": a.poderio(), "pb": b.poderio(), "ua": a.usadas.duplicate(), "ub": b.usadas.duplicate(),
-		"va": snappedf(va, 0.01), "vb": snappedf(vb, 0.01), "ha": (a as Duelista).hecho.duplicate(), "hb": (b as Duelista).hecho.duplicate()}
+		"va": snappedf(va, 0.01), "vb": snappedf(vb, 0.01), "ha": (a as Duelista).hecho.duplicate(), "hb": (b as Duelista).hecho.duplicate(), "ca": _caminos(ta), "cb": _caminos(tb)}
 	for q in _dos:      # lo que quede en el aire es de este duelo
 		q.pelea = false
 		q._suelta_boton()
@@ -220,6 +235,62 @@ func _prepara(b: Bot, t: Talentos, fruta: String, donde: Vector3) -> void:
 	(b as Duelista).hecho = {}
 	if b.dotes != null:
 		b.dotes.limpia()
+
+
+## Un jugador de ese nivel, con lo que ha ido aprendiendo, contra el grupo que hay en una isla de su nivel. Lo lleva un bot, pero con el aguante y la
+## regeneracion de quien juega. Gana si los tumba a todos sin caer
+func _isla(d: Array, k: int) -> Dictionary:
+	seed(hash([d, k]))
+	var b := _dos[0]
+	var suyas := Ramas.TODAS.duplicate()
+	suyas.shuffle()
+	_prepara(b, mezcla(d[0], suyas[0], suyas[1]), d[3], Vector3.ZERO)
+	_dos[1].global_position = Vector3(0, 0, 600)
+	b.regenera = 14.0
+	b.aguante = 0.6
+	var ellos: Array[Bot] = []
+	for i in int(d[1]):
+		var m: Marine = juego._marine("", Vector3(2.5 * (i - 1.5), 0, -9))
+		var t := Talentos.new()
+		t.nivel = d[0]
+		m.pon_talentos(t)
+		ellos.append(m)
+	if d[2] != "":
+		var j: Bot = juego._bot(d[2], Vector3(0, 0, -11))
+		j.bando = Marine.BANDO
+		j.pon_talentos(mezcla(d[0], RamaFruta, RamaTemple))
+		j.vida = j.vida_maxima
+		ellos.append(j)
+	var suma := 0
+	for e in ellos:
+		e.humano = b
+		e.vida = e.vida_maxima
+		suma += e.poderio()
+	await process_frame
+	b.pelea = true
+	var t := 0
+	while b.en_pie() and not ellos.is_empty() and t < 120 * 60:
+		await process_frame
+		t += 1
+		for e: Bot in ellos.duplicate():
+			if not e.en_pie():      # no vuelve: el grupo se acaba
+				ellos.erase(e)
+				juego.bots.erase(e)
+				e.queue_free()
+	var r := {"que": "islas", "nivel": d[0], "rasos": d[1], "mando": d[2], "poder": b.poderio(), "suman": suma, "gana": float(ellos.is_empty() and b.en_pie()), "vida": snappedf(b.vida / b.vida_maxima, 0.01), "s": snappedf(t / 60.0, 0.1)}
+	b.pelea = false
+	for e in ellos:
+		juego.bots.erase(e)
+		e.queue_free()
+	b.regenera = 0.0
+	b.aguante = 1.0
+	for i in 3:
+		await process_frame
+	for n in juego.get_children():
+		if not n in _base:
+			n.queue_free()
+	await process_frame
+	return r
 
 
 ## Dos minutos de un jugador de ese nivel, con lo que tendria aprendido, contra tres rasos. Lo lleva un bot, pero recupera vida como un jugador
@@ -269,10 +340,12 @@ func _resume(carpeta: String) -> void:
 	var ramas := {}
 	var doble := {}
 	var ritmo := []
+	var islas := {}
 	var usos := {}
 	var fuente := {}      # rama -> {con que: dano}
 	var segundos := {}
 	var margen := {}
+	var camino := {}
 	for n in DirAccess.get_files_at(carpeta):
 		if not n.ends_with(".jsonl"):
 			continue
@@ -281,6 +354,10 @@ func _resume(carpeta: String) -> void:
 			match d["que"]:
 				"ritmo":
 					ritmo.append(d)
+				"islas":
+					var c: Array = islas.get_or_add("nivel %2d: %d rasos%s" % [d["nivel"], d["rasos"], " y un mando con %s" % d["mando"] if d["mando"] != "" else ""], [0.0, 0, 0.0, 0.0, 0.0, 0.0])
+					for i in 6:
+						c[i] += [d["gana"], 1, d["poder"], d["suman"], d["s"], d["vida"]][i]
 				"doble":
 					var c: Array = doble.get_or_add(int(d["nivel"]), [0.0, 0, 0.0, 0.0, 0.0])
 					c[0] += d["gana"]
@@ -304,6 +381,10 @@ func _resume(carpeta: String) -> void:
 							var s: Dictionary = fuente.get_or_add(par[0], {})
 							s[que] = s.get(que, 0.0) + suyo[0][que]
 						segundos[par[0]] = segundos.get(par[0], 0.0) + d["s"]
+						for id: String in d["ca" if par[4] == "ua" else "cb"]:
+							var q: Array = camino.get_or_add(id, [0.0, 0])
+							q[0] += par[2]
+							q[1] += 1
 						for clave: Array in [[par[0], par[1]], [par[0], int(d["nivel"])]]:
 							var m: Array = margen.get_or_add(clave, [0.0, 0])
 							m[0] += suyo[1]
@@ -319,11 +400,22 @@ func _resume(carpeta: String) -> void:
 			print("%-9s %5d %5.0f%% %6d %5.0fs   %s" % [a, roundi(c[2] / c[1]), 100.0 * c[0] / c[1], c[1], c[3] / c[1], "  ".join(nombres.map(func(b: String) -> String:
 				var x: Array = ramas.get([nivel, a, b], [0.0, 0])
 				return "      ." if x[1] == 0 else "%6.0f%%" % (100.0 * x[0] / x[1])))])
+	if camino:
+		print("\ncada bifurcacion, lo que gana quien va por un lado y por el otro")
+		for id: String in camino:
+			var otro: String = Ramas.ficha(id)["cierra"]
+			if id < otro and camino.has(otro):
+				print("%-9s %3.0f%% de %d    %-9s %3.0f%% de %d" % [id, 100.0 * camino[id][0] / camino[id][1], camino[id][1], otro, 100.0 * camino[otro][0] / camino[otro][1], camino[otro][1]])
 	if doble:
 		print("\nel doble de puntuacion")
 		for nivel: int in doble:
 			var c: Array = doble[nivel]
 			print("nivel %3d: %4d contra %4d, gana el %3.0f%% de %d (%.0f s)" % [nivel, roundi(c[2] / c[1]), roundi(c[3] / c[1]), 100.0 * c[0] / c[1], c[1], c[4] / c[1]])
+	if islas:
+		print("\nun jugador del nivel de la isla contra el grupo que le toca")
+		for que: String in islas:
+			var c: Array = islas[que]
+			print("%-42s %4d contra %4d entre todos: gana el %3.0f%% de %d (%.0f s, acaba con el %.0f%% de la vida)" % [que, c[2] / c[1], c[3] / c[1], 100.0 * c[0] / c[1], c[1], c[4] / c[1], 100.0 * c[5] / c[1]])
 	ritmo.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["nivel"] < y["nivel"])
 	for d: Dictionary in ritmo:
 		print("ritmo con %s, nivel %d (%d de poder): %.0f de experiencia por minuto, %.1f rasos por minuto, %d caidas; el nivel pide %.0f: %.1f minutos" % [d["fruta"], d["nivel"], d["poder"], d["por_minuto"], d["bajas"], d["caidas"], d["pide"], d["pide"] / maxf(0.1, d["por_minuto"])])

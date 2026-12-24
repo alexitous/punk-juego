@@ -34,7 +34,7 @@ func _corre() -> void:
 	_toca(5, Vector2(150, juego.entrada.size.y - 200), true)
 	await _espera(3)
 	await _pulsa(b.caja().get_center())
-	_comprueba("el boton abre la pantalla y el juego se para", p.abierta and get_tree().paused)
+	_comprueba("el boton abre la pantalla y el juego se para", p.abierta and get_tree().paused and not b._aviso.visible)
 	_comprueba("y el joystick queda suelto (%s)" % juego.entrada.vector, juego.entrada.vector == Vector2.ZERO)
 	_toca(5, Vector2(150, juego.entrada.size.y - 200), false)
 	await _espera(3)
@@ -102,6 +102,10 @@ func _estorba(b: BotonTalentos) -> void:
 	for i in 5:
 		otros["habilidad %d" % i] = Rect2(juego.botonera.centro(i) - Vector2.ONE * 75.0, Vector2.ONE * 150.0)
 	var tapa := otros.keys().filter(func(k: String) -> bool: return q.intersects(otros[k]))
+	var largo := 0.0
+	for g: Array in FichaPoder.GRADOS:
+		largo = maxf(largo, b._letra.get_string_size(g[1], HORIZONTAL_ALIGNMENT_LEFT, -1, BotonTalentos.LETRA).x)
+	_comprueba("el grado mas largo cabe en el: %.0f de %.0f" % [largo, q.size.x - 28.0], largo <= q.size.x - 28.0)
 	_comprueba("el boton mide %s y no tapa nada %s" % [q.size, tapa], tapa.is_empty() and q.size.x >= 72.0 and q.size.y >= 72.0 and Rect2(Vector2.ZERO, b.size).encloses(q))
 
 

@@ -14,11 +14,11 @@ const TECNICAS := ["fusil", "culatazo", "perdigones", "petardo", "plomo"]
 
 const N := {
 	"perfora": 2,
-	"rebota_lejos": 8.0, "rebota_parte": 0.7, "rebota_solo": 0.45, "rebota_veces": 2, "rebota_tarda": 0.28,
+	"rebota_lejos": 8.0, "rebota_parte": 0.7, "rebota_solo": 0.60, "rebota_veces": 2, "rebota_tarda": 0.28,
 	"recamara_dano": 1.0, "recamara_menos": 6,
 	"quieto_espera": 0.5, "quieto_metros": 0.6,
 	"enmarcha_paso": 0.55,
-	"salva_tiros": 3, "salva_cada": 0.10, "salva_parte": 0.45,
+	"salva_tiros": 3, "salva_cada": 0.10, "salva_parte": 0.38,
 	"canon_aturde": 0.4,
 	"metralla_radio": 2.2,
 	"alvuelo_prisa": 1.0,
@@ -27,18 +27,18 @@ const N := {
 }
 
 const TALENTOS := {
-	"fusil": {"nombre": "Fusil", "sitio": Vector2i(2, 0), "icono": ["fusil"], "tecnica": true, "da": {"dano_fuego": 3.5, "apunta": 0.6, "poder_fuego": 1.0},
+	"fusil": {"nombre": "Fusil", "sitio": Vector2i(2, 0), "icono": ["fusil"], "tecnica": true, "da": {"dano_fuego": 3.6, "apunta": 0.6, "poder_fuego": 1.0},
 		"texto": "Te da el fusil y una postura nueva en el selector, Fusil: te plantas, apuntas y disparas a donde va a estar el rival. Después hay que accionar el cerrojo."},
 
-	"punteria": {"nombre": "Puntería", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["diana"], "pide": ["fusil"], "da": {"dano_fuego": 0.30, "poder_fuego": 0.6},
-		"texto": "Todas tus armas de fuego hacen más daño."},
+	"punteria": {"nombre": "Puntería", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["diana"], "pide": ["fusil"], "da": {"dano_fuego": 0.28, "poder_fuego": 0.5},
+		"texto": "Todas tus armas de fuego hacen más daño, y tus balas pueden con más ataques del rival."},
 	"culatazo": {"nombre": "Culatazo", "sitio": Vector2i(2, 1), "icono": ["culatazo"], "pide": ["fusil"], "tecnica": true,
 		"texto": "Habilidad nueva en la postura Fusil: a quien se te eche encima lo apartas de un golpe y lo dejas aturdido."},
 	"cerrojo": {"nombre": "Cerrojo engrasado", "sitio": Vector2i(4, 1), "rangos": 4, "icono": ["cerrojo"], "pide": ["fusil"], "da": {"prisa_fuego": 0.10, "apunta": 0.14},
 		"texto": "Apuntas antes y recargas antes."},
 
-	"perfora": {"nombre": "Bala de punta", "sitio": Vector2i(0, 2), "icono": ["bala"], "pide": ["punteria"], "cierra": "rebota", "da": {"perfora": 1.0, "dano_fuego": 0.30, "poder_fuego": 2.0},
-		"texto": "La bala atraviesa a {perfora} rivales más y sigue, y pega más fuerte."},
+	"perfora": {"nombre": "Bala de punta", "sitio": Vector2i(0, 2), "icono": ["bala"], "pide": ["punteria"], "cierra": "rebota", "da": {"perfora": 1.0, "dano_fuego": 0.6, "poder_fuego": 1.5},
+		"texto": "La bala atraviesa a {perfora} rivales más y sigue, pega más fuerte y puede con ataques mejores."},
 	"rebota": {"nombre": "Bala rebotona", "sitio": Vector2i(1, 2), "icono": ["rebote"], "pide": ["punteria"], "cierra": "perfora", "da": {"rebota": 1.0},
 		"texto": "Al dar, la bala salta a otro rival que haya a {rebota_lejos} m, hasta dos veces. Si no hay nadie más, vuelve al mismo con menos fuerza."},
 	"recamara": {"nombre": "Recámara llena", "sitio": Vector2i(3, 2), "rangos": 3, "icono": ["tambor"], "uno": ["culatazo", "cerrojo"], "da": {"recamara": 1.0},
@@ -54,10 +54,10 @@ const TALENTOS := {
 		"texto": "Mientras te mueves recibes menos daño."},
 
 	"salva": {"nombre": "Salva", "sitio": Vector2i(0, 4), "icono": ["salva"], "uno": ["perdigones", "quieto"], "cierra": "canon", "da": {"salva": 1.0},
-		"texto": "El fusil dispara {salva_tiros} balas seguidas, cada una con algo menos de la mitad del daño."},
-	"canon": {"nombre": "Cañón largo", "sitio": Vector2i(1, 4), "icono": ["fusil", "mas"], "uno": ["perdigones", "quieto"], "cierra": "salva", "da": {"dano_fuego": 0.50, "apunta": -0.25, "canon": 1.0},
+		"texto": "El fusil dispara {salva_tiros} balas seguidas, cada una con el {%salva_parte} del daño."},
+	"canon": {"nombre": "Cañón largo", "sitio": Vector2i(1, 4), "icono": ["fusil", "mas"], "uno": ["perdigones", "quieto"], "cierra": "salva", "da": {"dano_fuego": 1.3, "apunta": -0.25, "canon": 1.0},
 		"texto": "Tardas algo más en apuntar, pero la bala pega mucho más y deja aturdido."},
-	"metralla": {"nombre": "Metralla", "sitio": Vector2i(3, 4), "rangos": 4, "icono": ["metralla"], "uno": ["enmarcha", "diana"], "da": {"metralla": 0.12},
+	"metralla": {"nombre": "Metralla", "sitio": Vector2i(3, 4), "rangos": 4, "icono": ["metralla"], "uno": ["enmarcha", "diana"], "da": {"metralla": 0.10},
 		"texto": "La bala revienta al dar: parte del daño alcanza también a los que haya a {metralla_radio} m, y al que la recibe le duele más."},
 
 	"petardo": {"nombre": "Petardo", "sitio": Vector2i(1, 5), "icono": ["petardo"], "uno": ["salva", "canon"], "tecnica": true,

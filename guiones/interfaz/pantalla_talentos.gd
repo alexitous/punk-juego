@@ -9,6 +9,10 @@ const CREMA := Color(0.96, 0.95, 0.91)
 const PAPEL := Color(0.13, 0.115, 0.15, 0.97)
 const HUECO := Color(0.22, 0.20, 0.25)
 const APAGADO := Color(0.50, 0.48, 0.52)
+## los talentos que aun no se pueden aprender: grises, pero que se vean en un movil a pleno sol
+const CERRADO := Color(0.29, 0.27, 0.33)
+const CERRADO_BORDE := Color(0.52, 0.50, 0.56)
+const CERRADO_ICONO := Color(0.78, 0.76, 0.79)
 const LIMA := Color(0.76, 0.84, 0.36)
 const ROJO := Color(0.88, 0.30, 0.24)
 const CUERPO := Color(0.58, 0.55, 0.50)
@@ -90,6 +94,8 @@ func abre() -> void:
 	abierta = true
 	visible = true
 	_seguro = false
+	if juego_boton != null:
+		juego_boton.calla()
 	for n in sueltan:
 		n.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	if _elegido == "":
@@ -260,7 +266,7 @@ func cuentas(t: Talentos) -> Array:
 			["robo_fruta", "Vida que robas con la fruta", "%"], ["corte", "Lo que sangra cada tajo", "%"], ["encadena", "Lo que adelanta cada tajo", "s"],
 			["diana", "En marcha, daño que no te llega", "%"], ["metralla", "Lo que salpica la bala", "%"], ["presa", "Daño de más por marca", "%"], ["cascara", "Cáscara, de tu vida", "%"],
 			["empacho", "Daño de menos del empachado", "%"], ["racimo", "Lo que salta a los de al lado", "%"], ["regusto", "Lo que repite el golpe", "%"],
-			["contagio", "Lo que valen los latidos fuera", "%"], ["poder_espadas", "Fuerza del sable al chocar", "+"], ["poder_fruta", "Fuerza de la fruta al chocar", "+"]]:
+			["contagio", "Lo que valen los latidos fuera", "%"], ["poder_espadas", "Fuerza del sable al chocar", "+"], ["poder_fuego", "Fuerza de la bala al chocar", "+"], ["poder_fruta", "Fuerza de la fruta al chocar", "+"]]:
 		var x := t.v(d[0])
 		r.append([d[1], "%d %%" % roundi(100.0 * x) if d[2] == "%" else ("%s s" % _n(x * float(RamaEspadas.N["encadena_segundos"])) if d[2] == "s" else "+%d" % roundi(x))])
 	if t.tiene("recamara"):
@@ -294,13 +300,13 @@ static func _n(x: float, decimales := 1) -> String:
 	return String.num(x, decimales).trim_suffix(".0").replace(".", ",")
 
 
-## El texto de un talento con los numeros de su rama puestos
+## El texto de un talento con los numeros de su rama puestos: {clave}, tal cual; {%clave}, en tanto por ciento
 static func texto(r: Script, id: String) -> String:
 	var que: String = r.TALENTOS[id]["texto"]
 	for clave: String in r.N:
 		var x: Variant = r.N[clave]
 		if x is float or x is int:
-			que = que.replace("{%s}" % clave, _n(x))
+			que = que.replace("{%s}" % clave, _n(x)).replace("{%%%s}" % clave, "%d %%" % roundi(100.0 * x))
 	return que
 
 
@@ -395,7 +401,7 @@ func _pinta_arbol(l: Control) -> void:
 	for i in range(1, Ramas.FILAS.size()):
 		if t.gastados(r) < Ramas.FILAS[i] and not t.libre:
 			var y := q.position.y + alto * i
-			l.draw_line(Vector2(q.position.x, y), Vector2(q.end.x, y), Color(CREMA, 0.10), 2.0)
+			l.draw_line(Vector2(q.position.x, y), Vector2(q.end.x, y), Color(CREMA, 0.16), 2.0)
 			_ficha_puntos(l, Vector2(q.position.x + 14.0, y + alto * 0.5), str(Ramas.FILAS[i]))
 	for id: String in r.TALENTOS:
 		var f: Dictionary = r.TALENTOS[id]
@@ -404,9 +410,9 @@ func _pinta_arbol(l: Control) -> void:
 			var a := centro(p)
 			var b := centro(id)
 			var d := (b - a).normalized()
-			var col := Color(CREMA, 0.16)
+			var col := CERRADO_BORDE
 			if t.tiene(p):
-				col = Color(r.ACTIVA, 0.85) if t.tiene(id) else Color(CREMA, 0.55)
+				col = r.ACTIVA if t.tiene(id) else Color(CREMA, 0.80)
 			if p in uno:      # a trazos: con uno de los que tiene en puntos basta
 				l.draw_dashed_line(a + d * RADIO, b - d * (RADIO + 4.0), col, 4.0, 9.0)
 			else:
@@ -432,18 +438,18 @@ func _pinta_talento(l: Control, r: Script, id: String) -> void:
 	if f.get("cumbre", false):      # las cumbres llevan un aro de picos
 		for i in 12:
 			var d := Vector2.from_angle(TAU * i / 12.0)
-			l.draw_line(c + d * (RADIO + 1.0), c + d * (RADIO + 9.0), r.ACTIVA if n > 0 else Color(CREMA, 0.35), 5.0, true)
-	l.draw_circle(c, RADIO, r.COLOR.lightened(0.10) if n > 0 else (HUECO.lightened(0.10) if puede else HUECO.darkened(0.25)))
-	l.draw_arc(c, RADIO, 0.0, TAU, 48, LIMA if puede else (TINTA if n == 0 else r.ACTIVA), 5.0, true)
-	IconosTalentos.pinta(l, f["icono"], c, RADIO * 0.62, CREMA if n > 0 else Color(CREMA, 0.85 if puede else 0.32))
+			l.draw_line(c + d * (RADIO + 1.0), c + d * (RADIO + 9.0), r.ACTIVA if n > 0 else CERRADO_BORDE, 5.0, true)
+	l.draw_circle(c, RADIO, r.COLOR.lightened(0.10) if n > 0 else (HUECO.lightened(0.10) if puede else CERRADO))
+	l.draw_arc(c, RADIO, 0.0, TAU, 48, LIMA if puede else (CERRADO_BORDE if n == 0 else r.ACTIVA), 6.0 if puede else (3.0 if n == 0 else 5.0), true)
+	IconosTalentos.pinta(l, f["icono"], c, RADIO * 0.62, CREMA if n > 0 or puede else CERRADO_ICONO)
 	if otro != "" and t.tiene(otro) and not t.libre:      # se eligio el otro camino
-		l.draw_line(c + Vector2(-RADIO, -RADIO) * 0.62, c + Vector2(RADIO, RADIO) * 0.62, Color(ROJO, 0.75), 5.0, true)
+		l.draw_line(c + Vector2(-RADIO, -RADIO) * 0.62, c + Vector2(RADIO, RADIO) * 0.62, ROJO, 6.0, true)
 	if tope > 1:
 		var que := "%d/%d" % [n, tope]
 		var w := _ancho(que, 22) + 14.0
 		var q := Rect2(c + Vector2(RADIO * 0.72 - w * 0.5, RADIO * 0.50), Vector2(w, 27.0))
-		_pastilla(l, q, TINTA, Color(r.ACTIVA, 0.9) if n > 0 else Color(CREMA, 0.35), 13, 3)
-		_pon(l, q.position + Vector2(7.0, 21.0), que, 22, CREMA if n > 0 or puede else Color(CREMA, 0.5))
+		_pastilla(l, q, TINTA, r.ACTIVA if n > 0 else (LIMA if puede else CERRADO_BORDE), 13, 3)
+		_pon(l, q.position + Vector2(7.0, 21.0), que, 22, CREMA if n > 0 or puede else CERRADO_ICONO)
 
 
 func _pinta_ficha(l: Control) -> void:
@@ -526,8 +532,8 @@ func _pastilla(l: Control, q: Rect2, fondo: Color, borde: Color, radio: int, gru
 
 func _ficha_puntos(l: Control, c: Vector2, que: String) -> void:
 	l.draw_circle(c, 15.0, TINTA)
-	l.draw_arc(c, 15.0, 0.0, TAU, 24, Color(CREMA, 0.4), 2.0, true)
-	_pon(l, c + Vector2(-_ancho(que, 22) * 0.5, 7.5), que, 22, Color(CREMA, 0.75))
+	l.draw_arc(c, 15.0, 0.0, TAU, 24, CERRADO_BORDE, 2.0, true)
+	_pon(l, c + Vector2(-_ancho(que, 22) * 0.5, 7.5), que, 22, Color(CREMA, 0.90))
 
 
 func _ancho(que: String, talla: int) -> float:

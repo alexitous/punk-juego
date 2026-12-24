@@ -1,6 +1,6 @@
 #!/bin/bash
 # Equilibrio de los talentos: ramas distintas con la misma puntuacion, el doble de puntuacion contra la mitad y el ritmo de experiencia.
-# pruebas/equilibrio.sh <carpeta> [duelos por pareja] [procesos a la vez] [ramas|doble|ritmo] [usos]
+# pruebas/equilibrio.sh <carpeta> [duelos por pareja] [procesos a la vez] [ramas|doble|ritmo|islas] [usos]
 cd "$(dirname "$0")/.." || exit 1
 SAL="$1"; N="${2:-12}"; P="${3:-2}"; Q="$4"
 mkdir -p "$SAL"; rm -f "$SAL"/*.jsonl "$SAL"/log_*.txt
