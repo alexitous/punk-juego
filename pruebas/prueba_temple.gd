@@ -453,9 +453,12 @@ func _auto() -> void:
 	var usa: Dictionary = j.piloto.usadas.duplicate()
 	var solo := j.dotes.voluntad.evitados
 	_toca(3, donde, false)
-	await _espera(5)
+	var tarda := 0      # si lo suelta a medio quiebro, acaba el salto: un tercio de segundo
+	while tarda < 60 and (tarda < 5 or j.piloto.puesto or j.intocable):
+		await _espera(1)
+		tarda += 1
 	_comprueba("el botón Auto (puesto: %s) usa en un minuto %s y evita %d golpes" % [puesto, usa, solo], puesto and usa.get("quiebro", 0) > 0 and usa.get("mandato", 0) > 0 and usa.get("golpelejos", 0) > 0 and solo > 0)
-	_comprueba("   y al soltarlo no se queda nada puesto", not j.piloto.puesto and not j.intocable)
+	_comprueba("   y al soltarlo no se queda nada puesto (%d cuadros)" % tarda, not j.piloto.puesto and not j.intocable)
 	j.puntos_fijos = 0
 	for b in suyos:
 		b.pelea = false
@@ -622,6 +625,7 @@ func _fotos() -> void:
 
 ## Cortarlas a medias, cambiar de talentos con ellas en marcha o que caiga quien las lanza no deja nada puesto
 func _limpio() -> void:
+	var antes := _fallos
 	for id: String in ["quiebro", "mandato"]:
 		for en: int in [3, 12, 40, 75]:
 			for como: String in ["aturde", "olvida", "suelta"]:
@@ -654,7 +658,7 @@ func _limpio() -> void:
 				for n in juego.get_children():
 					if n is SelloTemple:
 						n.queue_free()
-	_comprueba("quiebro y Mandato, cortados en cuatro momentos de tres maneras, no dejan nada puesto", _fallos == 0)
+	_comprueba("quiebro y Mandato, cortados en cuatro momentos de tres maneras, no dejan nada puesto", _fallos == antes)
 	var pinta: float = 0.0
 	_con({"pulso": 1, "bronce": 4})
 	j.dotes.gana_latidos(5)
