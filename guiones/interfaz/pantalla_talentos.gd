@@ -19,6 +19,12 @@ const CUERPO := Color(0.58, 0.55, 0.50)
 const NADIE := -1
 const RADIO := 36.0            ## de cada talento
 const TOCA := 72.0             ## lo menos que mide algo que se toca
+const DEL_CUERPO := "cuerpo:"  ## y la estadistica, cuando lo elegido no es un talento
+const TEXTO_CUERPO := {
+	&"vida": "Los golpes que aguantas antes de caer. Crece más si los encajas.",
+	&"fuerza": "Todo el daño que haces, sea con lo que sea. Crece más si pegas.",
+	&"velocidad": "Lo que corres y lo pronto que se recargan tus habilidades. Crece más si te mueves con enemigos cerca.",
+}
 
 enum { NADA, CIERRA, REINICIA, APRENDE, QUITA }
 
@@ -119,7 +125,7 @@ func estado() -> Dictionary:
 		return {}
 	var t := _t()
 	var donde := func(q: Rect2) -> Array: return [snappedf(q.get_center().x / _hoja.size.x, 0.0001), snappedf(q.get_center().y / _hoja.size.y, 0.0001)]
-	return {"nivel": t.nivel, "xp": snappedf(quien.progreso.xp, 0.01), "total": snappedf(quien.progreso.total, 0.01), "puntos": t.libres(), "poder": quien.poderio(), "talentos": t.rangos,
+	return {"nivel": t.nivel, "cuerpo": t.cuerpo.a_datos(), "xp": snappedf(quien.progreso.xp, 0.01), "total": snappedf(quien.progreso.total, 0.01), "puntos": t.libres(), "poder": quien.poderio(), "talentos": t.rangos,
 		"guarda": quien.progreso.guarda, "abre": donde.call(juego_boton.caja()) if juego_boton != null else [], "aprende": donde.call(caja_aprende()), "cierra": donde.call(caja_cierra())}
 
 
@@ -131,7 +137,7 @@ func _alta() -> bool:
 
 func caja_arbol() -> Rect2:
 	var s := _hoja.size
-	return Rect2(20.0, 322.0, s.x - 40.0, s.y - 322.0 - 304.0) if _alta() else Rect2(500.0, 104.0, s.x - 960.0, s.y - 116.0)
+	return Rect2(20.0, 394.0, s.x - 40.0, s.y - 394.0 - 304.0) if _alta() else Rect2(500.0, 104.0, s.x - 960.0, s.y - 116.0)
 
 
 func caja_ficha() -> Rect2:
@@ -141,9 +147,17 @@ func caja_ficha() -> Rect2:
 
 func caja_pestanna(i: int) -> Rect2:
 	var n := Ramas.TODAS.size()
-	var todo := Rect2(20.0, 206.0, _hoja.size.x - 40.0, TOCA) if _alta() else Rect2(500.0, 16.0, _hoja.size.x - 960.0, TOCA)
+	var todo := Rect2(20.0, 280.0, _hoja.size.x - 40.0, TOCA) if _alta() else Rect2(500.0, 16.0, _hoja.size.x - 960.0, TOCA)
 	var w := (todo.size.x - 8.0 * (n - 1)) / n
 	return Rect2(todo.position + Vector2((w + 8.0) * i, 0.0), Vector2(w, TOCA))
+
+
+## Vida, fuerza y velocidad: una caja para cada una
+func caja_cuerpo(i: int) -> Rect2:
+	var n := Estadisticas.CUALES.size()
+	var todo := Rect2(20.0, 204.0, _hoja.size.x - 40.0, 66.0) if _alta() else Rect2(24.0, _hoja.size.y - 226.0, 440.0, 76.0)
+	var w := (todo.size.x - 8.0 * (n - 1)) / n
+	return Rect2(todo.position + Vector2((w + 8.0) * i, 0.0), Vector2(w, todo.size.y))
 
 
 func caja_cierra() -> Rect2:
@@ -173,7 +187,7 @@ func centro(id: String) -> Vector2:
 	return q.position + Vector2(34.0 + (q.size.x - 34.0) * (s.x + 0.5) / Ramas.COLUMNAS, q.size.y * (s.y + 0.5) / Ramas.FILAS.size())
 
 
-## Que hay ahi: uno de los botones, ["rama", i], el id de un talento o null
+## Que hay ahi: uno de los botones, ["rama", i], ["cuerpo", i], el id de un talento o null
 func _que_hay(p: Vector2) -> Variant:
 	if caja_cierra().grow(6.0).has_point(p):
 		return CIERRA
@@ -186,6 +200,9 @@ func _que_hay(p: Vector2) -> Variant:
 	for i in Ramas.TODAS.size():
 		if caja_pestanna(i).has_point(p):
 			return ["rama", i]
+	for i in Estadisticas.CUALES.size():
+		if caja_cuerpo(i).grow(3.0).has_point(p):
+			return ["cuerpo", i]
 	for id: String in Ramas.TODAS[_rama].TALENTOS:
 		if p.distance_to(centro(id)) <= maxf(RADIO + 6.0, TOCA * 0.5):
 			return id
@@ -207,6 +224,8 @@ func _toca(que: Variant) -> void:
 	_seguro = false
 	if que is String:
 		_elegido = que
+	elif que is Array and que[0] == "cuerpo":
+		_elegido = DEL_CUERPO + String(Estadisticas.CUALES[que[1]])
 	elif que is Array:
 		_elige_rama(que[1])
 	elif que == CIERRA:
@@ -218,9 +237,9 @@ func _toca(que: Variant) -> void:
 			quien.progreso.escribe()
 		else:
 			_seguro = true
-	elif que == APRENDE and _t().aprende(_elegido):
+	elif que == APRENDE and Ramas.existe(_elegido) and _t().aprende(_elegido):
 		quien.progreso.escribe()      # el juego esta parado: si espera al siguiente paso y se cierra la pagina, se pierde
-	elif que == QUITA and _t().quita(_elegido):
+	elif que == QUITA and Ramas.existe(_elegido) and _t().quita(_elegido):
 		quien.progreso.escribe()
 	_hoja.queue_redraw()
 
@@ -240,8 +259,8 @@ func _elige_rama(i: int) -> void:
 
 ## Como queda el personaje con esos talentos: [que, cuanto]. Comparando dos listas sale lo que cambia un talento
 func cuentas(t: Talentos) -> Array:
-	var n := 1.0 + Talentos.DANO_NIVEL * (t.nivel - 1)
-	var r := [["Vida", "%d" % roundi(quien.vida_base * (1.0 + Talentos.VIDA_NIVEL * (t.nivel - 1)) * (1.0 + t.v("vida")))]]
+	var n := t.cuerpo.veces(Estadisticas.FUERZA)
+	var r := [["Vida", "%d" % roundi(quien.vida_base * t.cuerpo.veces(Estadisticas.VIDA) * (1.0 + t.v("vida")))]]
 	var golpe := 14.0 * n * (1.0 + t.v("dano_cuerpo"))
 	r.append(["Último puñetazo", _n(golpe)])
 	if t.tiene("pulso"):
@@ -317,6 +336,7 @@ func _pinta(l: Control) -> void:
 		return
 	l.draw_rect(Rect2(Vector2.ZERO, l.size), PAPEL)
 	_pinta_poder(l)
+	_pinta_cuerpo(l)
 	_pinta_pestannas(l)
 	_pinta_arbol(l)
 	_pinta_ficha(l)
@@ -360,7 +380,7 @@ func _pinta_poder(l: Control) -> void:
 			_pon(l, q + Vector2(20.0, 25.0), "%d" % roundi(p[1]), 22, Color(CREMA, 0.75))
 	else:
 		_pon(l, Vector2(24.0, 172.0), "De dónde sale tu poder", 24, LIMA)
-		var paso := minf(76.0, (l.size.y - 440.0) / partes.size())
+		var paso := minf(76.0, (l.size.y - 474.0) / partes.size())
 		for i in partes.size():
 			var p: Array = partes[i]
 			var y := 212.0 + paso * i
@@ -372,7 +392,42 @@ func _pinta_poder(l: Control) -> void:
 			l.draw_rect(Rect2(q.position, Vector2(q.size.x * p[1] / p[2], q.size.y)), _color(p[3]))
 	var libres := t.libres()
 	var que := "Modo libre: aprende y quita lo que quieras" if t.libre else ("Tienes %d %s por gastar" % [libres, "punto" if libres == 1 else "puntos"] if libres > 0 else "Sin puntos: pelea para subir de nivel")
-	_pon(l, Vector2(24.0, 308.0 if alta else l.size.y - 108.0), que, 24 if alta else 22, LIMA if libres > 0 or t.libre else APAGADO)
+	_pon(l, Vector2(24.0, 381.0 if alta else l.size.y - 112.0), que, 24 if alta else 22, LIMA if libres > 0 or t.libre else APAGADO)
+
+
+## Vida, fuerza y velocidad. En vertical, en una linea; en horizontal, el nombre encima
+func _pinta_cuerpo(l: Control) -> void:
+	var alta := _alta()
+	for i in Estadisticas.CUALES.size():
+		var cual := Estadisticas.CUALES[i]
+		var q := caja_cuerpo(i)
+		var suya := _elegido == DEL_CUERPO + String(cual)
+		_pastilla(l, q, HUECO, LIMA if suya else TINTA, 16, 4)
+		var que: String = Estadisticas.NOMBRES[cual]
+		var n := str(valor_cuerpo(cual))
+		if alta:
+			var w := _ancho(que, 22) + 10.0 + _ancho(n, 30)
+			var x := q.get_center().x - w * 0.5
+			_pon(l, Vector2(x, q.get_center().y + 9.0), que, 22, Color(CREMA, 0.80))
+			_pon(l, Vector2(x + _ancho(que, 22) + 10.0, q.get_center().y + 11.0), n, 30, CREMA)
+		else:
+			_pon(l, Vector2(q.get_center().x - _ancho(que, 22) * 0.5, q.position.y + 29.0), que, 22, Color(CREMA, 0.80))
+			_pon(l, Vector2(q.get_center().x - _ancho(n, 30) * 0.5, q.position.y + 62.0), n, 30, CREMA)
+
+
+## La vida, la que tiene de verdad; las otras, sobre las 100 con que se empieza
+func valor_cuerpo(cual: StringName) -> int:
+	return roundi(quien.vida_maxima) if cual == Estadisticas.VIDA else _t().cuerpo.ensena(cual)
+
+
+func _pinta_ficha_cuerpo(l: Control, cual: StringName) -> void:
+	var q := caja_ficha()
+	_pastilla(l, q, Color(TINTA, 0.85), CUERPO, 18, 3)
+	var x := q.position.x + 18.0
+	var y := q.position.y + 40.0
+	_pon(l, Vector2(x, y), "%s: %d" % [Estadisticas.NOMBRES[cual], valor_cuerpo(cual)], 32, LIMA)
+	y = _lineas(l, TEXTO_CUERPO[cual], Vector2(x, y + 44.0), q.size.x - 36.0, CREMA, 9) + 8.0
+	_lineas(l, "Las tres suben solas con cada nivel, y más la que más uses para llegar a él.", Vector2(x, y), q.size.x - 36.0, Color(CREMA, 0.75), 4)
 
 
 func _color(id: StringName) -> Color:
@@ -453,6 +508,9 @@ func _pinta_talento(l: Control, r: Script, id: String) -> void:
 
 
 func _pinta_ficha(l: Control) -> void:
+	if _elegido.begins_with(DEL_CUERPO):
+		_pinta_ficha_cuerpo(l, StringName(_elegido.trim_prefix(DEL_CUERPO)))
+		return
 	if not Ramas.existe(_elegido):
 		return
 	var r := Ramas.de(_elegido)

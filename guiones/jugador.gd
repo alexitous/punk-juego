@@ -10,6 +10,8 @@ const CORRE := 6.6
 const ACELERA := 11.0
 const FRENA := 17.0
 const GIRO := 11.0
+const A_FONDO := 1.6           ## parte del joystick con que corre todo lo que puede: entre A_TOPE y aqui va subiendo, para poder ir a medias
+const DE_PRONTO := 1.3         ## al llegar a A_TOPE, como mucho tantas veces CORRE
 
 ## Metros que avanza cada ciclo de dos pasos, medidos en las animaciones (personaje/punk.json).
 var ciclo := {"walk": 1.02, "jog": 4.4, "sprint": 4.5}
@@ -25,6 +27,7 @@ var progreso: Progreso                ## experiencia y partida: solo quien juega
 var arsenal: Arsenal                  ## el sable y el fusil, si los lleva
 var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
 var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
+var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 2,5
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -212,14 +215,14 @@ func _physics_process(dt: float) -> void:
 	var m := v.length()
 	var meta := 0.0
 	if m >= EntradaTactil.A_TOPE:
-		meta = CORRE
+		meta = CORRE * lerpf(minf(velocidad, DE_PRONTO), velocidad, clampf((m - EntradaTactil.A_TOPE) / (A_FONDO - EntradaTactil.A_TOPE), 0.0, 1.0))
 	elif m >= 0.55:
-		meta = remap(minf(m, 1.0), 0.55, 1.0, CAMINA, TROTA)
+		meta = remap(minf(m, 1.0), 0.55, 1.0, CAMINA, trota())
 	elif m > 0.0:
 		meta = remap(m, EntradaTactil.MUERTA, 0.55, 0.8, CAMINA)
 	var marcha := repertorio.en_marcha()
 	if marcha != null:
-		meta = minf(meta, TROTA) * marcha.paso()
+		meta = minf(meta, trota()) * marcha.paso()
 	meta *= freno()
 	var giro := 0.0
 	if not is_nan(apunta):
@@ -239,12 +242,12 @@ func _physics_process(dt: float) -> void:
 		var falta := wrapf(quiere - rumbo, -PI, PI)
 		# en un giro brusco primero frena y luego sale
 		meta *= clampf(0.55 + 0.6 * cos(falta), 0.12, 1.0)
-		giro = clampf(falta * GIRO, -9.0, 9.0)
+		giro = clampf(falta * GIRO, -9.0, 9.0) * sqrt(velocidad)
 		rumbo = wrapf(rumbo + giro * dt, -PI, PI)
 	if is_nan(apunta):
 		_sentido = Vector3(sin(rumbo), 0.0, cos(rumbo))
 		_atras = false
-	rapidez = move_toward(rapidez, meta, (ACELERA if meta > rapidez else FRENA) * dt)
+	rapidez = move_toward(rapidez, meta, (ACELERA if meta > rapidez else FRENA) * velocidad * dt)
 	_frena_empuje(dt)
 	velocity.x = _sentido.x * rapidez + empuje.x
 	velocity.z = _sentido.z * rapidez + empuje.z
@@ -269,7 +272,7 @@ func _physics_process(dt: float) -> void:
 	_modelo.rotation.z = _inclina
 	_modelo.rotation.x = vuelco
 	_modelo.rotation.y = vuelta
-	camara.acompana(clampf(v.x, -1.0, 1.0), rapidez / TROTA, dt)
+	camara.acompana(clampf(v.x, -1.0, 1.0), minf(rapidez, CORRE) / TROTA, dt)
 	for t in repertorio.todas():
 		Autoria.pon(self, t.rama, t.id)
 		t.sigue(self, dt)
@@ -280,6 +283,11 @@ func _physics_process(dt: float) -> void:
 	if _sin_dano > 2.5 and en_pie():
 		vida = minf(vida_maxima, vida + (regenera if dotes == null else regenera * vida_maxima / vida_base) * dt)
 	_anima(dt)
+
+
+## Al trote solo le llega la mitad de lo que corre de mas: con el joystick a medias tiene que poder ir despacio
+func trota() -> float:
+	return TROTA * (1.0 + 0.5 * (velocidad - 1.0))
 
 
 ## Ni preso, ni aturdido, ni con el tiempo parado
@@ -485,7 +493,8 @@ func _con_talentos() -> void:
 		dotes.relee()
 	temple = 0 if nada else clampi(roundi(talentos.v("temple")), 0, 10)
 	var parte := vida / vida_maxima
-	vida_maxima = vida_base if nada else roundf(vida_base * (1.0 + Talentos.VIDA_NIVEL * (talentos.nivel - 1)) * (1.0 + talentos.v("vida")))
+	vida_maxima = vida_base if nada else roundf(vida_base * talentos.cuerpo.veces(Estadisticas.VIDA) * (1.0 + talentos.v("vida")))
+	velocidad = 1.0 if nada else talentos.cuerpo.veces(Estadisticas.VELOCIDAD)
 	vida = vida_maxima * parte
 	_pon_posturas()
 	cambia_poderio()
@@ -550,7 +559,12 @@ func lanza_tercero() -> bool:
 
 
 func prisa(t: Tecnica) -> float:
-	return dotes.prisa(t) if dotes != null else 1.0
+	return (dotes.prisa(t) if dotes != null else 1.0) * (1.0 + Estadisticas.RECARGA * (velocidad - 1.0))
+
+
+func ha_encajado(quita: float) -> void:
+	if progreso != null:
+		progreso.por_encajar(quita)
 
 
 func ha_dado(a: Luchador, quita: float, rama: StringName, id: String) -> void:
@@ -630,7 +644,9 @@ func _anima(dt: float) -> void:
 	elif rapidez <= TROTA:
 		largo = lerpf(ciclo["walk"], ciclo["jog"], (rapidez - CAMINA) / (TROTA - CAMINA))
 	else:
-		largo = lerpf(ciclo["jog"], ciclo["sprint"], (rapidez - TROTA) / (CORRE - TROTA))
+		largo = lerpf(ciclo["jog"], ciclo["sprint"], minf(1.0, (rapidez - TROTA) / (CORRE - TROTA)))
+		if rapidez > CORRE:      # mas deprisa que la animacion: zancadas mas largas, y no los pies como un molinillo
+			largo *= pow(rapidez / CORRE, 0.55)
 	_arbol.set("parameters/marcha/blend_position", clampf(rapidez, CAMINA, CORRE))
 	_arbol.set("parameters/ritmo/scale", rapidez / largo * (-1.0 if _atras else 1.0))
 	_arbol.set("parameters/mezcla/blend_amount", smoothstep(0.05, 0.75, rapidez))

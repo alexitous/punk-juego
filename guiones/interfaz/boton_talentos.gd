@@ -18,7 +18,8 @@ var pantalla: PantallaTalentos
 var _letra: Font
 var _aviso := Node2D.new()
 var _aviso_t := 0.0
-var _dice := ["", ""]
+var _dice := ["", "", ""]
+var _tenia := {}               ## las estadisticas que llevaba, para decir cuanto sube cada una
 var _cara := []
 var _dedo := NADIE
 var _late := 0.0
@@ -40,6 +41,7 @@ func pon(j: Jugador, p: PantallaTalentos) -> void:
 	p.juego_boton = self
 	visible = true
 	j.progreso.sube.connect(_sube)
+	_tenia = _cuerpo()
 
 
 func caja() -> Rect2:
@@ -52,8 +54,19 @@ func calla() -> void:
 	_aviso.visible = false
 
 
+func _cuerpo() -> Dictionary:
+	var c := quien.progreso.talentos.cuerpo
+	return {Estadisticas.VIDA: roundi(quien.vida_maxima), Estadisticas.FUERZA: c.ensena(Estadisticas.FUERZA), Estadisticas.VELOCIDAD: c.ensena(Estadisticas.VELOCIDAD)}
+
+
 func _sube(nivel: int) -> void:
-	_dice = ["¡Nivel %d!" % nivel, "+1 punto de talento"]
+	var tiene := _cuerpo()
+	var suben := []
+	for cual in Estadisticas.CUALES:
+		if tiene[cual] > int(_tenia.get(cual, tiene[cual])):
+			suben.append("%s +%d" % [Estadisticas.NOMBRES[cual], tiene[cual] - int(_tenia[cual])])
+	_tenia = tiene
+	_dice = ["¡Nivel %d!" % nivel, "+1 punto de talento", " · ".join(suben)]
 	_aviso_t = DURA
 	_aviso.queue_redraw()
 	Efectos.aro(quien.get_parent(), quien.global_position + Vector3.UP * 0.03, 2.4, LIMA, 0.7, 0.3)
@@ -132,7 +145,7 @@ func _draw() -> void:
 
 
 func _pinta_aviso() -> void:
-	for i in 2:
+	for i in _dice.size():
 		var que: String = _dice[i]
 		var talla := 46 if i == 0 else 26
 		var w := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x

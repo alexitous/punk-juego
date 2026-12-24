@@ -5,10 +5,12 @@ extends RefCounted
 signal cambia
 
 const NIVEL_MAXIMO := 100
-const VIDA_NIVEL := 0.036       ## parte de la vida del principio que da cada nivel: con 100, 3,6 puntos
-const DANO_NIVEL := 0.010       ## y lo que crece todo el dano que hace
 
-var nivel := 1
+var nivel := 1:
+	set(n):
+		nivel = n
+		cuerpo.al_nivel(n)
+var cuerpo := Estadisticas.new()      ## vida, fuerza y velocidad: suben con el nivel
 var rangos := {}                ## talento -> rangos aprendidos
 var libre := false              ## ?talentos=libre: se aprende y se quita sin puntos ni orden
 
@@ -140,6 +142,7 @@ func sigue_plan(plan: Array, tope := 999) -> int:
 func copia() -> Talentos:
 	var t := Talentos.new()
 	t.nivel = nivel
+	t.cuerpo = cuerpo.copia()
 	t.libre = libre
 	t.rangos = rangos.duplicate()
 	t.rehace()
@@ -149,12 +152,13 @@ func copia() -> Talentos:
 # ---------------------------------------------------------------- guardar
 
 func a_datos() -> Dictionary:
-	return {"nivel": nivel, "talentos": rangos.duplicate()}
+	return {"nivel": nivel, "cuerpo": cuerpo.a_datos(), "talentos": rangos.duplicate()}
 
 
 ## Lee lo guardado. Lo que ya no exista, sobre o no cumpla lo que pide se quita, y sus puntos vuelven solos: libres() se calcula restando
 func de_datos(d: Dictionary) -> void:
 	nivel = clampi(_entero(d.get("nivel", 1), 1), 1, NIVEL_MAXIMO)
+	cuerpo.de_datos(d.get("cuerpo"), nivel)
 	rangos.clear()
 	var suyos: Variant = d.get("talentos", {})
 	var quiere := {}

@@ -1,0 +1,174 @@
+extends "res://pruebas/base_prueba.gd"
+## Vida, fuerza y velocidad: cuanto dan por nivel, como se reparten segun se pelee, que se guardan, lo que corre de verdad y que a toda velocidad ni se
+## atraviesan las paredes ni el joystick a medias se dispara
+
+var j: Jugador
+
+
+func _corre() -> void:
+	j = juego.jugador
+	for m: Enemigo in juego.enemigos:
+		m.queue_free()
+	juego.enemigos.clear()
+	_cuentas()
+	_guardado()
+	await _peleando()
+	await _corriendo()
+	await _paredes()
+
+
+func _cuentas() -> void:
+	var e := Estadisticas.new()
+	_comprueba("a nivel 1, las tres en 100", Estadisticas.CUALES.all(func(c: StringName) -> bool: return e.ensena(c) == 100 and e.veces(c) == 1.0))
+	e.al_nivel(100)
+	print("-- nivel 100 a partes iguales: vida %d, fuerza %d, velocidad %d" % [e.ensena(&"vida"), e.ensena(&"fuerza"), e.ensena(&"velocidad")])
+	_comprueba("a nivel 100 y a partes iguales, 99 puntos en cada una", Estadisticas.CUALES.all(func(c: StringName) -> bool: return absf(e.puntos[c] - 99.0) < 0.01))
+	var bien := true
+	for uso: Dictionary in [{}, {&"vida": 1.0}, {&"fuerza": 3.0, &"velocidad": 1.0}, {&"velocidad": 0.001}, {&"vida": -5.0, &"fuerza": 0.0}]:
+		var x := Estadisticas.new()
+		for n in range(2, 101):
+			x.sube(uso)
+			bien = bien and absf(x.suma() - Estadisticas.pide(n)) < 0.01
+		bien = bien and Estadisticas.CUALES.all(func(c: StringName) -> bool: return x.puntos[c] >= 49.4 and x.puntos[c] <= Estadisticas.TOPE + 0.01)
+		print("-- uso %s: %s" % [uso, x.a_datos()])
+	_comprueba("se use lo que se use, la suma es la de su nivel, ninguna pasa del tope y todas crecen", bien)
+	var t := Talentos.new()
+	t.nivel = 40
+	t.nivel = 10
+	_comprueba("al bajar de nivel (?nivel=) tambien cuadra", absf(t.cuerpo.suma() - Estadisticas.pide(10)) < 0.01)
+
+
+func _guardado() -> void:
+	var t := Talentos.new()
+	for i in 29:
+		t.cuerpo.sube({&"velocidad": 2.0, &"vida": 1.0})
+		t.nivel += 1
+	var d: Dictionary = JSON.parse_string(JSON.stringify(t.a_datos()))
+	var otra := Talentos.new()
+	otra.de_datos(d)
+	_comprueba("lo guardado vuelve igual: %s" % otra.cuerpo.a_datos(), Estadisticas.CUALES.all(func(c: StringName) -> bool: return absf(otra.cuerpo.puntos[c] - t.cuerpo.puntos[c]) < 0.02))
+	d.erase("cuerpo")
+	otra = Talentos.new()
+	otra.de_datos(d)
+	_comprueba("una partida de antes de las estadisticas las recibe a partes iguales", otra.nivel == 30 and Estadisticas.CUALES.all(func(c: StringName) -> bool: return absf(otra.cuerpo.puntos[c] - 29.0) < 0.01))
+	for roto: Variant in ["nada", [1, 2], {"vida": "x", "fuerza": INF, "velocidad": -3}, {"vida": 1e9}]:
+		otra = Talentos.new()
+		otra.de_datos({"nivel": 12, "cuerpo": roto})
+		_comprueba("con datos rotos (%s) cuadra" % str(roto).left(30), absf(otra.cuerpo.suma() - Estadisticas.pide(12)) < 0.01)
+
+
+## Lo que hace durante la pelea decide lo que sube
+func _peleando() -> void:
+	var pr := Progreso.new(j)
+	j.progreso = pr
+	j.pon_talentos(pr.talentos)
+	var m: Marine = juego._marine("sable", Vector3(0, 0, -6))
+	m.pelea = false
+	m.vida_maxima = 100000.0
+	m.vida = 100000.0
+	await _espera(5)
+	Autoria.pon(j, Autoria.CUERPO, "golpe")
+	m.recibe(50000.0, Vector3.BACK, 0.0)
+	Autoria.quita()
+	_comprueba("pegar cuenta para la fuerza", pr.uso.get(&"fuerza", 0.0) > 0.0 and not pr.uso.has(&"vida"))
+	pr.uso.clear()
+	j.recibe(10.0, Vector3.BACK, 0.0)
+	_comprueba("encajar cuenta para la vida", pr.uso.get(&"vida", 0.0) > 0.0 and not pr.uso.has(&"fuerza"))
+	pr.uso.clear()
+	juego.entrada.set_process(false)
+	juego.entrada.vector = Vector2(0.0, -1.0)
+	await _espera(60)
+	_comprueba("correr con un rival cerca cuenta para la velocidad (%.2f)" % pr.uso.get(&"velocidad", 0.0), pr.uso.get(&"velocidad", 0.0) > 0.0)
+	pr.uso.clear()
+	m.global_position = Vector3(0, 0, 200)
+	await _espera(40)
+	pr.uso.clear()
+	await _espera(60)
+	_comprueba("y sin nadie cerca, no", not pr.uso.has(&"velocidad"))
+	juego.entrada.vector = Vector2.ZERO
+	pr.uso = {&"velocidad": 5.0}
+	pr.suma(Experiencia.pide(1) + 0.1)
+	_comprueba("al subir de nivel crece mas la que ha usado: %s" % pr.talentos.cuerpo.a_datos(), pr.talentos.nivel == 2 and absf(pr.talentos.cuerpo.puntos[&"velocidad"] - 2.0) < 0.01 and pr.uso.is_empty())
+	_comprueba("   y ya corre mas: x%.3f" % j.velocidad, j.velocidad > 1.01)
+	j.progreso = null
+	juego.bots.erase(m)
+	m.queue_free()
+	await _espera(5)
+
+
+func _con(puntos: float) -> void:
+	var t := Talentos.new()
+	t.nivel = 100
+	t.cuerpo.puntos[&"velocidad"] = puntos
+	j.pon_talentos(t)
+	j.global_position = Vector3.ZERO
+	j.velocity = Vector3.ZERO
+	j.rapidez = 0.0
+	j.empuje = Vector3.ZERO
+	juego.camara.guinada = 0.0
+	j.rumbo = PI
+	j.reset_physics_interpolation()
+
+
+## Metros por segundo al cabo de dos segundos con el joystick asi
+func _marca(m: float) -> float:
+	juego.entrada.vector = Vector2(0.0, -m)
+	await _espera(120)
+	var a := j.global_position
+	await _espera(30)
+	var v := a.distance_to(j.global_position) * 2.0
+	juego.entrada.vector = Vector2.ZERO
+	await _espera(40)
+	return v
+
+
+func _corriendo() -> void:
+	j.pon_talentos(null)
+	j.global_position = Vector3.ZERO
+	var antes := [await _marca(0.6), await _marca(1.0), await _marca(1.7)]
+	_comprueba("sin estadisticas corre como siempre: %.2f al trote y %.2f a tope" % [antes[1], antes[2]], absf(antes[1] - Jugador.TROTA) < 0.05 and absf(antes[2] - Jugador.CORRE) < 0.05)
+	for p: float in [99.0, 150.0]:
+		_con(p)
+		var va := [await _marca(0.6), await _marca(1.0), await _marca(1.3), await _marca(1.7)]
+		print("-- velocidad %d: joystick a 0,6 %.1f m/s; a 1 %.1f; a 1,3 %.1f; a fondo %.1f" % [roundi(100.0 + p), va[0], va[1], va[2], va[3]])
+		_comprueba("con %d puntos corre x%.2f a fondo" % [p, va[3] / Jugador.CORRE], absf(va[3] - Jugador.CORRE * (1.0 + 0.01 * p)) < 0.1)
+		_comprueba("   y a medio joystick se queda en %.1f" % va[0], va[0] < antes[0] * 1.6)
+		# frena en lo mismo que antes, en segundos
+		juego.entrada.vector = Vector2(0.0, -1.7)
+		await _espera(120)
+		juego.entrada.vector = Vector2.ZERO
+		var a := j.global_position
+		var k := 0
+		while j.rapidez > 0.05 and k < 200:
+			await _espera(1)
+			k += 1
+		_comprueba("   y para en %.2f s y %.1f m" % [k / 60.0, a.distance_to(j.global_position)], k < 40)
+
+
+## Contra las casas, a lo que mas se puede correr
+func _paredes() -> void:
+	juego.pon_villa()
+	await _espera(4)
+	_con(150.0)
+	var e := Escenario.actual
+	var hondo := 0.0
+	var fuera := 0
+	seed(11)
+	for i in 60:
+		var c: Array = VillaDatos.CAJAS.pick_random()
+		var p := e.sitio_libre(Vector3(c[0], 0.0, c[1]), 0.4)
+		j.global_position = p
+		j.velocity = Vector3.ZERO
+		j.rapidez = Jugador.CORRE * j.velocidad
+		var d := Vector3(c[0], 0.0, c[1]) - p
+		j.rumbo = atan2(d.x, d.z)
+		j.reset_physics_interpolation()
+		juego.camara.guinada = j.rumbo + PI + randf_range(-0.6, 0.6)
+		juego.entrada.vector = Vector2(0.0, -1.7)
+		for k in 45:
+			await get_tree().physics_frame
+			if not e.libre(j.global_position, 0.0):
+				fuera += 1
+			hondo = maxf(hondo, 0.32 - e._despejado(j.global_position, 0.4))
+	juego.entrada.vector = Vector2.ZERO
+	_comprueba("a %.1f m/s contra 60 casas, el cuerpo se mete %.3f m como mucho y nunca acaba dentro ni fuera del mapa (%d)" % [Jugador.CORRE * j.velocidad, hondo, fuera], hondo < 0.06 and fuera == 0)

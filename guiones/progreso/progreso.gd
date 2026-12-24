@@ -7,6 +7,11 @@ signal sube(nivel: int)        ## ha subido de nivel
 signal gana                    ## ha ganado experiencia
 
 const GUARDA_CADA := 12.0      ## segundos entre dos guardados si solo ha cambiado la experiencia
+# lo que cuenta cada cosa para repartir las estadisticas al subir de nivel. Medido con `equilibrio ritmo`: en una pelea corriente, las tres parecido
+const PEGAR := 1.0             ## por quitarle toda la vida a un rival
+const ENCAJAR := 4.0           ## por perder la vida entera
+const CORRER := 0.05           ## por metro andado con un rival cerca
+const RIVAL_CERCA := 14.0      ## metros
 
 var quien: Jugador
 var talentos := Talentos.new()
@@ -16,6 +21,9 @@ var guarda := false            ## se guarda la partida. En las pruebas y con ?ni
 var _sucio := false
 var _hace := 0.0
 var _choque_t := 0.0
+var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
+var _en_pelea := false         ## hay un rival cerca
+var _mira_t := 0.0
 
 
 func _init(j: Jugador) -> void:
@@ -34,7 +42,17 @@ func por_dano(e: Luchador, quita: float) -> void:
 	if not e is Bot or quita <= 0.0:
 		return
 	var parte := Experiencia.POR_DANO * quita / e.vida_maxima + (0.0 if e.en_pie() else 1.0 - Experiencia.POR_DANO)
+	_usa(Estadisticas.FUERZA, PEGAR * quita / e.vida_maxima)
 	suma(Experiencia.vale(e.poderio(), quien.poderio()) * parte)
+
+
+## Ha perdido esa vida
+func por_encajar(quita: float) -> void:
+	_usa(Estadisticas.VIDA, ENCAJAR * quita / quien.vida_maxima)
+
+
+func _usa(cual: StringName, cuanto: float) -> void:
+	uso[cual] = uso.get(cual, 0.0) + cuanto
 
 
 func por_choque(otro: Luchador) -> void:
@@ -52,7 +70,9 @@ func suma(cuanta: float) -> void:
 	var antes := talentos.nivel
 	while talentos.nivel < Talentos.NIVEL_MAXIMO and xp >= Experiencia.pide(talentos.nivel):
 		xp -= Experiencia.pide(talentos.nivel)
+		talentos.cuerpo.sube(uso)
 		talentos.nivel += 1
+		uso.clear()
 	if talentos.nivel >= Talentos.NIVEL_MAXIMO:
 		xp = 0.0
 	if talentos.nivel != antes:
@@ -64,8 +84,21 @@ func suma(cuanta: float) -> void:
 func paso(dt: float) -> void:
 	_choque_t -= dt
 	_hace += dt
+	_mira_t -= dt
+	if _mira_t <= 0.0:
+		_mira_t = 0.3
+		_en_pelea = _hay_rival()
+	if _en_pelea and quien.rapidez > 0.5:
+		_usa(Estadisticas.VELOCIDAD, CORRER * quien.rapidez * dt)
 	if _sucio and _hace >= GUARDA_CADA:
 		escribe()
+
+
+func _hay_rival() -> bool:
+	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
+		if n is Bot and n != quien and n.bando != quien.bando and n.en_pie() and n.global_position.distance_squared_to(quien.global_position) < RIVAL_CERCA * RIVAL_CERCA:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- partida

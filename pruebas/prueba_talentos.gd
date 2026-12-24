@@ -180,7 +180,7 @@ func _con(ids: Array) -> Talentos:
 func _pelea_con_talentos() -> void:
 	# el nivel solo
 	var t := _con([])
-	_comprueba("nivel 100: vida %d y dano x%.2f" % [j.vida_maxima, j.dotes._nivel], j.vida_maxima == roundf(100.0 * (1.0 + 99.0 * Talentos.VIDA_NIVEL)) and is_equal_approx(j.dotes._nivel, 1.0 + 99.0 * Talentos.DANO_NIVEL))
+	_comprueba("nivel 100: vida %d y dano x%.2f" % [j.vida_maxima, j.dotes._nivel], j.vida_maxima == roundf(100.0 * (1.0 + 99.0 * Estadisticas.DA[Estadisticas.VIDA])) and is_equal_approx(j.dotes._nivel, 1.0 + 99.0 * Estadisticas.DA[Estadisticas.FUERZA]))
 	t = _con(["nudillos"])
 	_coloca(1.1)
 	var antes := m.vida
@@ -228,7 +228,7 @@ func _pelea_con_talentos() -> void:
 	var q := j.repertorio.fruta[0]
 	q.recarga = 5.0
 	await _espera(60)
-	_comprueba("Savia: en un segundo se recargan %.2f" % (5.0 - q.recarga), absf(5.0 - q.recarga - (1.0 + _da("savia", "prisa_fruta"))) < 0.06)
+	_comprueba("Savia: en un segundo se recargan %.2f" % (5.0 - q.recarga), absf(5.0 - q.recarga - (1.0 + _da("savia", "prisa_fruta")) * (1.0 + Estadisticas.RECARGA * (j.velocidad - 1.0))) < 0.06)
 	_con(["cosecha"])
 	q.recarga = 5.0
 	j.repertorio.fruta[1].recarga = 7.0

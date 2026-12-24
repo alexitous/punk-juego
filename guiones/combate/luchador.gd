@@ -112,6 +112,7 @@ func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 	if de != null:
 		de.ha_dado(self, quita, rama, id)
 		Autoria.pon(de, rama, id)      # el mismo ataque puede estar dando a otros, y lo que hacen sus talentos firma por su cuenta
+	ha_encajado(quita)
 	if dotes != null and en_pie():
 		dotes.tras_recibir(quita)
 
@@ -142,6 +143,11 @@ func desgasta(cantidad: float, color := Color(0.36, 0.32, 0.74)) -> void:
 	if de != null:
 		de.ha_dado(self, quita, rama, id)
 		Autoria.pon(de, rama, id)
+
+
+## Lo que ha perdido de un golpe
+func ha_encajado(_quita: float) -> void:
+	pass
 
 
 ## Lo que le ha quitado a otro

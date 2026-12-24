@@ -19,7 +19,7 @@ var quien: Jugador
 var t: Talentos
 
 # lo fijo, que solo cambia al aprender
-var _nivel := 1.0
+var _nivel := 1.0                 ## su fuerza: por cuanto multiplica todo el dano
 var _dano := {}
 var _prisa := {}
 var _latido := 0.0
@@ -78,7 +78,7 @@ func _init(j: Jugador, talentos: Talentos) -> void:
 
 ## Ha cambiado lo aprendido
 func relee() -> void:
-	_nivel = 1.0 + Talentos.DANO_NIVEL * (t.nivel - 1)
+	_nivel = t.cuerpo.veces(Estadisticas.FUERZA)
 	for r: StringName in [Autoria.CUERPO, Autoria.ESPADAS, Autoria.FUEGO, Autoria.FRUTA]:
 		_dano[r] = 1.0 + t.v("dano_" + r)
 		_prisa[r] = 1.0 + t.v("prisa_" + r)
