@@ -14,6 +14,7 @@ const float CAPA_TABLA = 8.0;
 const vec3 AL_SOL = vec3(-0.3263, 0.8480, 0.4176);
 const float FORJADO = 0.15;             // medio grueso del suelo entre dos pisos
 const float TABIQUE = 0.08;
+const float LADO = 4.4;                 // ancho de las habitaciones
 const vec3 REVOCO = vec3(0.99, 0.95, 0.90);        // el canto del revoque caido, como en los desconchones de las casas
 const vec3 TINTA_HERIDA = vec3(0.24, 0.17, 0.27);
 
@@ -62,9 +63,11 @@ vec3 pinta_ladrillo(vec2 b, vec4 grad) {
 
 // Lo que se ve por el boquete, pasado el grueso del muro. x: metros desde la izquierda de la fachada; y: altura; ritmo: lo que se corre el rayo por metro hacia dentro
 vec3 habitacion(vec2 g, vec2 ritmo, float ancho, float hondo, float azar, vec3 rumbo, float sol, vec2 centro, float r, vec4 tope, vec4 grad, float pixel) {
-	float cuantas = max(1.0, floor(ancho / 4.3 + 0.5));
-	float lado = ancho / cuantas;
-	float n = clamp(floor(g.x / lado), 0.0, cuantas - 1.0);
+	// habitaciones de LADO metros, con el boquete hacia el medio de la suya; las de los extremos acaban con la casa
+	float corre = centro.x - LADO * (0.5 + 0.22 * sin(azar * 3.0));
+	float n = floor((g.x - corre) / LADO);
+	float x0 = corre + n * LADO;
+	float x1 = x0 + LADO;
 	float piso = g.y < 3.42 ? 0.0 : 1.0 + floor((g.y - 3.42) / 3.0);
 	float y0 = piso < 0.5 ? 0.0 : 3.42 + (piso - 1.0) * 3.0;
 	float y1 = 3.42 + piso * 3.0;
@@ -72,7 +75,7 @@ vec3 habitacion(vec2 g, vec2 ritmo, float ancho, float hondo, float azar, vec3 r
 	vec3 madera = vec3(0.60, 0.43, 0.36);
 	// el canto del forjado y el de los tabiques, a ras del muro por dentro
 	float f = min(piso < 0.5 ? 9.0 : g.y - y0, y1 - g.y);
-	float t = min(n < 0.5 ? 9.0 : g.x - n * lado, n > cuantas - 1.5 ? 9.0 : (n + 1.0) * lado - g.x);
+	float t = min(x0 < 0.9 ? 9.0 : g.x - x0, x1 > ancho - 0.9 ? 9.0 : x1 - g.x);
 	if (f < FORJADO) {
 		vec3 c = textureGrad(capas, vec3(g.x / 2.4, g.y / 2.4 + 0.31, CAPA_TABLA), grad.xy / 2.4, grad.zw / 2.4).rgb * madera * vec3(0.84, 0.80, 0.92);
 		return mix(c, c * TINTA_HERIDA, 1.0 - smoothstep(trazo * 0.5, trazo * 1.5, FORJADO - f));
@@ -81,8 +84,8 @@ vec3 habitacion(vec2 g, vec2 ritmo, float ancho, float hondo, float azar, vec3 r
 		vec3 c = vec3(0.66, 0.60, 0.70);
 		return mix(c, c * TINTA_HERIDA, 1.0 - smoothstep(trazo * 0.5, trazo * 1.5, TABIQUE - t));
 	}
-	vec2 a = vec2(n * lado + (n < 0.5 ? 0.0 : TABIQUE), y0 + (piso < 0.5 ? 0.0 : FORJADO));
-	vec2 b = vec2((n + 1.0) * lado - (n > cuantas - 1.5 ? 0.0 : TABIQUE), y1 - FORJADO);
+	vec2 a = vec2(x0 < 0.9 ? 0.0 : x0 + TABIQUE, y0 + (piso < 0.5 ? 0.0 : FORJADO));
+	vec2 b = vec2(x1 > ancho - 0.9 ? ancho : x1 - TABIQUE, y1 - FORJADO);
 	vec2 v = abs(ritmo) + 1e-4;
 	vec2 falta = mix(g - a, b - g, step(0.0, ritmo)) / v;
 	float z = min(hondo, min(falta.x, falta.y));
@@ -254,7 +257,7 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 				float da = lado < 1.5 ? -va.x * rumbo.x : -va.y;      // le da la luz del cielo o del sol
 				dentro = pinta_ladrillo(lado < 1.5 ? vec2(t + m * 0.16, h.y) : vec2(h.x, t * 0.98 + 0.01), grad);
 				vec3 tono = da > 0.0 ? mix(vec3(0.86, 0.86, 0.98), vec3(1.10, 1.08, 1.04), sol) : (lado > 1.5 ? vec3(0.50, 0.46, 0.66) : vec3(0.66, 0.62, 0.80));
-				dentro = mix(dentro, REVOCO * 0.92, smoothstep(fondo - 0.050, fondo - 0.040, t)) * tono;
+				dentro = mix(dentro, REVOCO * 0.80, smoothstep(fondo - 0.050, fondo - 0.040, t)) * tono;
 				float corrido = lado < 1.5 ? abs(ritmo.x) : abs(ritmo.y);
 				dentro = mix(dentro, dentro * TINTA_HERIDA, 1.0 - smoothstep(trazo * 0.5, trazo * 1.3, (fondo - t) * corrido));
 			} else if (que.w > 0.0) {
@@ -272,14 +275,18 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 			float ruido = textureLod(grietas, b * 0.55, 0.0).b - 0.5;
 			float f = mancha(e, que.y, azar + 1.3, tope, 0.05) + ruido * (0.10 + 0.16 * que.y);
 			if (q.z < RELIEVE) {
-				float s = mancha(e + rumbo.xy / max(rumbo.z, 0.45) * 0.030, que.y, azar + 1.3, tope, 0.05) + ruido * (0.10 + 0.16 * que.y);
-				vec3 l = pinta_ladrillo(b, grad) * bano;
-				l *= mix(vec3(1.0), vec3(0.70, 0.66, 0.84), smoothstep(-pixel, pixel, s));
 				vec3 filo = REVOCO * bano;
 				float ancho = 0.030 + 0.02 * ruido;
 				vec3 enlucido = mix(filo, c, smoothstep(ancho - pixel, ancho + pixel, f));
 				enlucido = mix(enlucido, enlucido * vec3(0.62, 0.56, 0.70), (1.0 - smoothstep(trazo * 0.35, trazo * 0.35 + pixel * 1.2, abs(f - ancho))) * 0.75);
-				c = mix(l, enlucido, smoothstep(-pixel, pixel, f));
+				if (f < pixel) {
+					float s = mancha(e + rumbo.xy / max(rumbo.z, 0.45) * 0.030, que.y, azar + 1.3, tope, 0.05) + ruido * (0.10 + 0.16 * que.y);
+					vec3 l = pinta_ladrillo(b, grad) * bano;
+					l *= mix(vec3(1.0), vec3(0.70, 0.66, 0.84), smoothstep(-pixel, pixel, s));
+					c = mix(l, enlucido, smoothstep(-pixel, pixel, f));
+				} else {
+					c = enlucido;
+				}
 				c = mix(c, c * TINTA_HERIDA * 1.35, 1.0 - smoothstep(trazo * 0.6 - pixel * 0.5, trazo * 0.6 + pixel * 0.5, abs(f)));
 				// polvo que ha dejado el golpe alrededor
 				c *= mix(vec3(0.90, 0.87, 0.92), vec3(1.0), smoothstep(0.0, 0.10 + 0.35 * que.y, f + ruido * 0.5 * que.y));

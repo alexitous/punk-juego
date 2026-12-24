@@ -1,5 +1,5 @@
 shader_type spatial;
-// Cascotes: el mismo canto de veinte caras deformado de mil maneras, con su contorno. Los mueve el sombreador con una formula cerrada: vuelo, dos botes y quieto.
+// Cascotes: el mismo bloque de ocho picos deformado de mil maneras, con su contorno. Los mueve el sombreador con una formula cerrada: vuelo, dos botes y quieto.
 // La matriz de cada uno no es una matriz: columna 0, velocidad de salida; columna 1, talla, cuando nace y cuanto dura; columna 2, azar; columna 3, de donde sale.
 // COLOR: el suyo. INSTANCE_CUSTOM: cuatro numeros al azar. UV.y: 1 en la copia del reves, que hinchada hace de contorno.
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled, skip_vertex_transform;
@@ -28,13 +28,14 @@ void vertex() {
 	vec4 azar = INSTANCE_CUSTOM;
 	float t = reloj - que.y;
 	float talla = que.x * smoothstep(0.0, 0.05, t + 0.02) * (1.0 - smoothstep(que.z - 1.6 - azar.x, que.z - 0.2, t));
-	// la forma: alargado o plano, y cada pico a su aire
-	vec3 p = NORMAL;
-	float pico = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)) + azar.y * 91.0) * 437.585);
-	p *= 0.72 + 0.42 * pico;
-	p *= vec3(1.0 + 0.35 * azar.z, 0.52 + 0.30 * azar.w, 0.72 + 0.25 * azar.y);
+	// la forma: un ladrillo o un trozo de losa, con los picos corridos y alguno roto
+	vec3 p = VERTEX;
+	vec3 pico = fract(sin(vec3(dot(p, vec3(12.9898, 78.233, 37.719)), dot(p, vec3(39.346, 11.135, 83.155)), dot(p, vec3(73.156, 52.235, 9.151))) + azar.y * 91.0) * 437.585);
+	p *= 1.0 - 0.30 * pico;
+	p *= pico.x * pico.y > 0.42 ? 0.62 : 1.0;
+	p *= vec3(1.0, 0.42 + 0.30 * azar.w, 0.58 + 0.34 * azar.z);
 	// vuelo, bote, bote y quieto
-	float suelo = que.x * 0.36;
+	float suelo = que.x * (0.30 + 0.20 * azar.w);
 	float alto = max(de.y - suelo, 0.0);
 	float choca = sqrt(max(v.y * v.y + 2.0 * peso * alto, 0.0));
 	float t0 = (v.y + choca) / peso;
@@ -53,7 +54,7 @@ void vertex() {
 	vec3 eje = normalize(vec3(azar.x - 0.5, 0.0, azar.w - 0.5) + vec3(1e-3, 0.0, 0.0));
 	mat3 m = gira(eje, 6.28318 * floor(1.0 + (t0 + t1) * (1.6 + 1.6 * azar.y)) * (1.0 - anda)) * gira(vec3(0.0, 1.0, 0.0), azar.z * 6.28318);
 	float lejos = distance(centro, CAMERA_POSITION_WORLD);
-	float gordo = UV.y * min(0.0075 * clamp(lejos / 3.6, 0.7, 4.0), talla * 0.22) * step(0.001, talla);
+	float gordo = UV.y * min(0.0056 * clamp(lejos / 3.6, 0.7, 4.0), talla * 0.16) * step(0.001, talla);
 	vec3 sitio = centro + m * (p * talla + NORMAL * gordo);
 	v_sitio = sitio;
 	VERTEX = (VIEW_MATRIX * vec4(sitio, 1.0)).xyz;

@@ -19,6 +19,7 @@ struct Crater {
 	vec4 que;          // altura (-1 a 1), distancia a la tinta en metros, de que es, fuerza de la tinta
 	float radio;       // 0, aqui no hay ninguno
 	float luz;         // 1 al sol, 0 en sombra
+	float corte;       // 1 en el costado de una losa o de un terron
 };
 
 vec4 lee_lamina(vec2 q, float cual, float nivel) {
@@ -33,6 +34,7 @@ Crater busca_crater(vec2 p, vec3 ojo, float pixel, float piedra) {
 	k.que = vec4(0.0, 9.0, 0.75, 0.0);
 	k.radio = 0.0;
 	k.luz = 1.0;
+	k.corte = 0.0;
 	vec3 d = vec3(p.x, 0.0, p.y) - ojo;
 	vec2 ritmo = d.xz / max(-d.y, 0.05);      // lo que avanza el rayo por metro que baja
 	float largo = length(ritmo);
@@ -87,6 +89,16 @@ Crater busca_crater(vec2 p, vec3 ojo, float pixel, float piedra) {
 		k.radio = r;
 		k.sitio = p - ritmo * fin;
 		k.que = vec4(l.r * 2.0 - 1.0, l.g * TINTA_LEJOS * r, l.b, l.a);
+		// si un poco mas adelante sigue subiendo, esto es el costado de lo que hay detras: ahi la tinta solo va en el canto de arriba
+		vec4 tras = lee_lamina(q + normalize(paso + vec2(1e-5)) * 0.017, cual, nivel);
+		float sube = tras.r * 2.0 - 1.0;
+		sube = (sube < 0.0 ? sube * que.x : sube * que.y) - fin;
+		k.corte = smoothstep(0.012, 0.022, sube - pixel * 0.5);
+		if (k.corte > 0.0) {
+			k.que.y = mix(k.que.y, max(sube - 0.012, 0.0) * 0.8, k.corte);
+			k.que.z = tras.b;
+			k.que.w = mix(k.que.w, 0.8, k.corte);
+		}
 		// dos tonos: si hacia el sol el terreno sube, esta cara le da la espalda
 		vec2 rumbo = g * normalize(AL_SOL.xz);
 		float a = lee_lamina(q + rumbo * 0.05, cual, nivel).r - l.r;
@@ -109,7 +121,8 @@ vec3 pinta_crater(vec3 c, Crater k, vec2 dx, vec2 dy, float pixel, float piedra)
 	t *= mix(vec3(0.80, 0.68, 0.62), vec3(0.62, 0.50, 0.50), smoothstep(0.55, 0.62, hondo + 0.25 * (t.g - 0.75)));
 	float es_tierra = 1.0 - smoothstep(0.20, 0.40, k.que.z);
 	vec3 r = mix(c * mix(vec3(1.0), vec3(0.94, 0.92, 0.95), step(k.que.z, 0.74) + step(0.76, k.que.z)), t, es_tierra);
-	r *= mix(vec3(0.60, 0.56, 0.74), vec3(1.0), min(k.luz, 1.0)) * (1.0 + 0.10 * max(k.luz - 1.0, 0.0));
+	r = mix(r, mix(vec3(0.80, 0.79, 0.86), t, es_tierra), k.corte);
+	r *= mix(vec3(0.60, 0.56, 0.74), vec3(1.0), min(k.luz, 1.0) * (1.0 - 0.72 * k.corte)) * (1.0 + 0.10 * max(k.luz - 1.0, 0.0));
 	// polvo alrededor, a manchas
 	float sucio = 1.0 - smoothstep(1.05, 1.60, rho + 0.9 * (t.g - 0.78));
 	r *= mix(vec3(1.0), vec3(0.90, 0.865, 0.88), sucio * (1.0 - es_tierra));

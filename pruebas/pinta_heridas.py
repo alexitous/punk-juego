@@ -109,7 +109,7 @@ class Lamina:
             s.tapa(e < 1, np.clip(base + .20 + .10 * r.random() + tx * X + ty * Y, -1, 1), .55 + .40 * r.random() if losa else 0.0); s.raya(np.abs(e - 1) * min(w, h), .9 if losa else .7, np.abs(e - 1) < 1.2)
 
     def fin(s):
-        e = suave(ANCHO * .93, ANCHO * .985, np.maximum(np.abs(s.x), np.abs(s.y)))[..., None]; q = np.stack([np.clip(s.H, -1, 1) * .5 + .5, np.clip(s.d / LEJOS, 0, 1), s.mat, np.clip(s.f, 0, 1)], -1); return q * (1 - e) + np.array([.5, 1, .75, 0]) * e
+        e = suave(ANCHO * .93, ANCHO * .985, np.maximum(np.abs(s.x), np.abs(s.y)))[..., None]; q = np.stack([np.clip(nd.gaussian_filter(s.H, .75), -1, 1) * .5 + .5, np.clip(s.d / LEJOS, 0, 1), s.mat, np.clip(s.f, 0, 1)], -1); return q * (1 - e) + np.array([.5, 1, .75, 0]) * e
 
 
 def rajada(n):      # las losas se hunden un poco y se rajan
@@ -125,7 +125,7 @@ def grande(n):
 
 
 def tierra(n):      # sin losas: un caballon de tierra alrededor y terrones
-    s = Lamina(n, 5, .26); r = s.r; s.grietas(8, .98, .50, .8); alto = np.exp(-((s.rho - 1.04) / .12) ** 2) * (.42 + .70 * s.bola); borde = 1.18 + .34 * (s.bola - .5) + .10 * (s.grumo - .5); m = (s.rho < borde) & (s.rho > .86); s.tapa(m, np.maximum(alto, .02), 0.0); s.taza(.90); H = s.H
+    s = Lamina(n, 5, .26); r = s.r; s.grietas(8, .98, .50, .8); alto = np.exp(-((s.rho - 1.04) / .12) ** 2) * (.42 + .70 * s.bola); borde = 1.18 + .22 * (s.bola - .5) + .10 * (s.grumo - .5); m = (s.rho < borde) & (s.rho > .86); s.tapa(m, np.maximum(alto, .02), 0.0); s.taza(.90); H = s.H
     s.H = np.where(s.rho < .90, np.maximum(H, H + alto * suave(.82, .92, s.rho)), H); s.raya(np.abs(s.rho - borde), .75 * suave(.30, .6, ruido(n, 9, 14, 2)), np.abs(s.rho - borde) < .06); s.piedras(16, .05, .80, (.03, .075), False); s.piedras(20, 1.05, 1.60, (.018, .050), False); return s.fin()
 
 

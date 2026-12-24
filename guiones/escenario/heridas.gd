@@ -27,7 +27,7 @@ const POR_CUADRO := 700       ## microsegundos por cuadro para mirar a que trozo
 const DESAJUSTE := 0.32       ## lo que puede estar la pared que se ve delante o detras de la de los choques
 const DE_TIERRA := ["hierba", "tierra"]
 
-const LADRILLO := Color(0.80, 0.47, 0.35)
+const LADRILLO := Color(0.82, 0.52, 0.40)
 const YESO := Color(0.95, 0.90, 0.84)
 const PIEDRA := Color(0.80, 0.81, 0.88)
 const TIERRA := Color(0.64, 0.50, 0.40)
@@ -646,15 +646,15 @@ func _efectos_pared(h: Herida, punto: Vector3, radio: float, hacia: Vector3) -> 
 	if hacia != Vector3.ZERO:      # rebota: por donde venia, pero de vuelta
 		sale = (n * 1.4 + hacia.normalized().bounce(n) * 0.6).normalized()
 	var abre := h.radio > SOLO_GRIETAS
-	cascotes.suelta(punto + n * 0.08, sale, clampi(roundi(3.0 + radio * 9.0), 3, 34), clampf(0.05 + radio * 0.055, 0.05, 0.26), LADRILLO if abre else YESO, 2.2 + radio * 1.5)
+	cascotes.suelta(punto + n * 0.08, sale, clampi(roundi(3.0 + radio * 9.0), 3, 36), clampf(0.05 + radio * 0.045, 0.05, 0.15), LADRILLO if abre else YESO, 2.2 + radio * 1.2)
 	if abre:
-		cascotes.suelta(punto + n * 0.08, sale, clampi(roundi(2.0 + radio * 5.0), 3, 18), clampf(0.05 + radio * 0.045, 0.05, 0.22), YESO, 2.6 + radio * 1.6)
+		cascotes.suelta(punto + n * 0.08, sale, clampi(roundi(2.0 + radio * 6.0), 3, 22), clampf(0.05 + radio * 0.035, 0.05, 0.13), YESO, 2.6 + radio * 1.3)
 	_nube(punto + n * 0.15, sale, radio, Color(0.93, 0.89, 0.86), Color(0.76, 0.71, 0.76))
 
 
 func _efectos_suelo(p: Vector3, radio: float, b: String) -> void:
 	var dura := _de_piedra(b, p)
-	cascotes.suelta(p + Vector3.UP * 0.12, Vector3.UP, clampi(roundi(4.0 + radio * 5.0), 4, 36), clampf(0.05 + radio * 0.045, 0.05, 0.30), PIEDRA if dura else TIERRA, 3.0 + radio * 0.9)
+	cascotes.suelta(p + Vector3.UP * 0.12, Vector3.UP, clampi(roundi(4.0 + radio * 6.0), 4, 40), clampf(0.05 + radio * 0.040, 0.05, 0.26), PIEDRA if dura else TIERRA, 3.0 + radio * 0.9)
 	if radio > 0.8:
 		cascotes.suelta(p + Vector3.UP * 0.12, Vector3.UP, clampi(roundi(2.0 + radio * 3.0), 3, 20), clampf(0.05 + radio * 0.035, 0.05, 0.22), TIERRA, 3.0 + radio * 0.8)
 	_nube(p + Vector3.UP * 0.15, Vector3.UP, radio, Color(0.89, 0.85, 0.82) if dura else Color(0.80, 0.70, 0.58), Color(0.72, 0.67, 0.72) if dura else Color(0.60, 0.49, 0.45))
