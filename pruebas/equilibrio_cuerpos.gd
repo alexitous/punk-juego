@@ -3,10 +3,13 @@ extends "res://pruebas/equilibrio.gd"
 ##  - cuerpos: dos personajes iguales en todo (nivel, talentos y fruta) menos en a que se han ido sus puntos: vida, fuerza, velocidad o a partes iguales.
 ##    Ninguno deberia ganar menos del 35 % ni mas del 65 %.
 ##  - uso: cuanto cuenta cada cosa en dos minutos contra tres rasos. Deberian salir parecidas (Progreso.PEGAR, ENCAJAR y CORRER).
-## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio_cuerpos.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [cuerpos|uso]
+##  - relevos: dos minutos contra los tres marines del pueblo, que vuelven a la altura de quien juega (Escalafon). A cualquier nivel deberia tumbar parecido y
+##    caer poco.
+## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio_cuerpos.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [cuerpos|uso|relevos]
 
 const REPARTOS := {"igual": {}, "vida": {&"vida": 1.0}, "fuerza": {&"fuerza": 1.0}, "velocidad": {&"velocidad": 1.0}}
 const A_NIVEL := [15, 40, 90]
+const RELEVOS := [1, 4, 7, 12, 20, 32, 50, 75, 100]
 
 
 ## La carrera de siempre, que ademas no olvida lo que se ha usado al subir de nivel
@@ -80,7 +83,62 @@ func _corre(_carpeta: String, cuantos: int, parte: int, partes: int, solo: Strin
 	if solo in ["", "uso"]:
 		for d: Array in [[1, "panal"], [1, "geoda"], [10, "tinta"], [10, "forja"], [30, "nimbo"], [60, "idolo"]]:
 			await _usos(d[0], d[1])
+	if solo in ["", "relevos"]:
+		for nivel: int in RELEVOS:
+			for k in maxi(1, cuantos):
+				n += 1
+				if n % partes == parte:
+					await _relevos(nivel, k)
 	quit()
+
+
+func _relevos(nivel: int, k: int) -> void:
+	seed(hash([nivel, k]))
+	var b := _dos[0]
+	var suyas := Ramas.TODAS.duplicate()
+	suyas.shuffle()
+	var t := mezcla(nivel, suyas[0], suyas[1])
+	var fruta: String = FRUTAS[(k * 3 + nivel) % FRUTAS.size()]
+	_prepara(b, t, fruta, Vector3.ZERO)
+	_dos[1].global_position = Vector3(0, 0, 600)
+	b.regenera = 14.0
+	b.aguante = 0.6
+	var pr := Cuenta.new(b)
+	pr.talentos = t
+	b.progreso = pr
+	b.pelea = true
+	var suyos: Array[Marine] = []
+	for i in 3:
+		var m: Marine = juego._marine("", Vector3(3.0 * (i - 1), 0, -8))
+		m.humano = b
+		m._estrena(m._sortea(""))
+		suyos.append(m)
+	var cae := 0
+	var tumba := [0, 0]
+	var antes := [0, 0, 0]
+	var menos := 1.0
+	for f in 60 * 120:
+		await process_frame
+		menos = minf(menos, b.vida / b.vida_maxima)
+		for i in 3:
+			if suyos[i].muertes != antes[i]:
+				antes[i] = suyos[i].muertes
+				tumba[int(suyos[i].mando)] += 1
+		if not b.en_pie():
+			cae += 1
+			b.vida = b.vida_maxima
+			b._caido_t = -1.0
+			b._limpia()
+	print("RELEVO nivel %3d (%s, %s y %s, poder %d): tumba %.1f rasos y %.1f mandos por minuto, cae %.1f; %.0f de experiencia por minuto, %.1f minutos por nivel" % [nivel, fruta, suyas[0].CORTO, suyas[1].CORTO,
+		b.poderio(), tumba[0] / 2.0, tumba[1] / 2.0, cae / 2.0, pr.total / 2.0, Experiencia.pide(nivel) / maxf(1.0, pr.total / 2.0)])
+	for m in suyos:
+		juego.bots.erase(m)
+		m.queue_free()
+	b.progreso = null
+	b.regenera = 0.0
+	b.aguante = 1.0
+	b.pelea = false
+	await process_frame
 
 
 func _usos(nivel: int, fruta: String) -> void:
