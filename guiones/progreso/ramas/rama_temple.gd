@@ -77,7 +77,7 @@ const TALENTOS := {
 		"texto": "La dureza pasa a lo que llevas en la mano: los latidos suben también el daño del sable y de las balas, que chocan con más fuerza."},
 	"cincel": {"nombre": "Punta de cincel", "sitio": Vector2i(1, 5), "rangos": 3, "icono": ["cincel"], "uno": ["pisoton", "plantar"], "da": {"atraviesa": 0.15, "dano_cuerpo": 0.12},
 		"texto": "Parte de todo tu daño, sea con lo que sea, atraviesa guardias, corazas y cualquier otra defensa del rival."},
-	"nimuerto": {"nombre": "Ni un paso atrás", "sitio": Vector2i(1, 6), "cumbre": true, "icono": ["bota", "escudo"], "uno": ["prestado", "cincel"], "da": {"nimuerto": 1.0},
+	"nimuerto": {"nombre": "Ni un paso atrás", "sitio": Vector2i(0, 6), "cumbre": true, "icono": ["bota", "escudo"], "uno": ["prestado", "cincel"], "da": {"nimuerto": 1.0},
 		"texto": "El golpe que te iba a tumbar no te tumba: recuperas vida, apartas a todos y te vuelves de bronce {bronce_dura} s. Nada te aturde, te llega la mitad y pegas más. Una vez cada {nimuerto_cada} s."},
 
 	# ------------------------------------------------ observacion
@@ -103,7 +103,7 @@ const TALENTOS := {
 		"texto": "Quien está en medio de un ataque no puede cubrirse, y tú sabes cuándo es: le haces más daño, sea con lo que sea."},
 	"calma": {"nombre": "Pulso bajo", "sitio": Vector2i(5, 5), "rangos": 2, "icono": ["latido", "gota"], "uno": ["contra", "estela"], "da": {"calma": 0.18},
 		"texto": "Esquivar te cuesta menos: el paso al lado y el quiebro vuelven antes."},
-	"instante": {"nombre": "El instante", "sitio": Vector2i(4, 6), "cumbre": true, "icono": ["reloj", "ojo"], "uno": ["contrapie", "calma"], "da": {"instante": 1.0},
+	"instante": {"nombre": "El instante", "sitio": Vector2i(5, 6), "cumbre": true, "icono": ["reloj", "ojo"], "uno": ["contrapie", "calma"], "da": {"instante": 1.0},
 		"texto": "Al esquivar {instante_golpes} golpes, o al clavar un quiebro en el último momento, los demás se quedan a cámara lenta {instante_dura} s. Tú no. Una vez cada {instante_cada} s."},
 
 	# ------------------------------------------------ conquistador

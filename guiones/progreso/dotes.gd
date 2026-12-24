@@ -83,7 +83,7 @@ func relee() -> void:
 		_dano[r] = 1.0 + t.v("dano_" + r)
 		_prisa[r] = 1.0 + t.v("prisa_" + r)
 	_latido = t.v("latido_dano")
-	tope = int(T["latidos"]) + int(t.v("latidos")) if t.tiene("pulso") else 0
+	tope = int(T["latidos"]) if t.tiene("pulso") else 0
 	latidos = mini(latidos, tope)
 	voluntad.pon_ojos()
 

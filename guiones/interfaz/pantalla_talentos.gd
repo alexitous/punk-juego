@@ -282,8 +282,7 @@ func cuentas(t: Talentos) -> Array:
 	var golpe := 14.0 * n * (1.0 + t.v("dano_cuerpo"))
 	r.append(["Último puñetazo", _n(golpe)])
 	if t.tiene("pulso"):
-		var tope := int(RamaTemple.N["latidos"]) + int(t.v("latidos"))
-		r.append(["Con todos los latidos", _n(golpe * (1.0 + tope * t.v("latido_dano")))])
+		r.append(["Con todos los latidos", _n(golpe * (1.0 + int(RamaTemple.N["latidos"]) * t.v("latido_dano")))])
 		r.append(["Fuerza al chocar", "%d" % clampi(roundi(t.v("temple")), 0, 10)])
 	if t.tiene("sable"):
 		var tajo := 9.0 * n * (1.0 + t.v("dano_espadas"))
@@ -562,7 +561,7 @@ func _pinta_talento(l: Control, r: Script, id: String) -> void:
 	if f.get("cumbre", false):      # las cumbres llevan un aro de picos
 		for i in 12:
 			var d := Vector2.from_angle(TAU * i / 12.0)
-			l.draw_line(c + d * (RADIO + 1.0), c + d * (RADIO + 9.0), activa if n > 0 else CERRADO_BORDE, 5.0, true)
+			l.draw_line(c + d * (RADIO + 1.0), c + d * (RADIO + 7.5), activa if n > 0 else CERRADO_BORDE, 5.0, true)
 	l.draw_circle(c, RADIO, color.lightened(0.10) if n > 0 else (HUECO.lightened(0.10) if puede else CERRADO))
 	l.draw_arc(c, RADIO, 0.0, TAU, 48, LIMA if puede else (CERRADO_BORDE if n == 0 else activa), 6.0 if puede else (3.0 if n == 0 else 5.0), true)
 	IconosTalentos.pinta(l, f["icono"], c, RADIO * 0.62, CREMA if n > 0 or puede else CERRADO_ICONO)
