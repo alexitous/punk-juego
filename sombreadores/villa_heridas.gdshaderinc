@@ -10,6 +10,7 @@ const float MURO = 0.35;                // grueso de la pared
 const float RELIEVE = 0.036;            // lo que puede estar delante del plano y seguir siendo pared
 const float CAPA_TABLA = 8.0;
 const float ANCHO_TABLA = 0.20;
+const float GRANDE = 1.4;               // radio del boquete desde el que las grietas se reparten por el borde
 const vec3 AL_SOL = vec3(-0.3263, 0.8480, 0.4176);
 const float FORJADO = 0.15;             // medio grueso del suelo entre dos pisos
 const float TABIQUE = 0.08;
@@ -231,10 +232,16 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 		}
 		float azar = que.x;
 		float r = donde.w;
+		Obra obra = obra_de(herida_color[i]);
+		vec2 mide = obra.pieza;
+		vec2 origen = vec2(azar * 5.0, donde.y);
 		if (q.z > RELIEVE) {
-			// marcos, balcones, toldos: fuera lo que caiga dentro del boquete. A ras de calle solo lo que esta pegado a la pared
-			if (r > 0.0 && q.z < (p.y < 1.05 ? 0.16 : 1.75) && mancha(q.xy, r, azar, tope, 0.30) < 0.02) {
-				return false;
+			// marcos, aros y cornisas se van con los ladrillos que tienen detras; de balcones y toldos, lo que caiga dentro del boquete. A ras de calle, solo lo pegado a la pared
+			if (r > 0.0 && q.z < (p.y < 1.05 ? 0.16 : 1.75) && length(q.xy) < r * 1.45 + 0.3) {
+				float fila = floor((q.y + origen.y) / mide.y);
+				if (q.z < 0.30 ? ladrillo(fila, medio(q.x + origen.x, fila, mide), mide, origen, r, azar, tope) <= 0.0 : mancha(q.xy, r, azar, tope, 0.30) < 0.02) {
+					return false;
+				}
 			}
 			if (q.z > 0.13) {
 				continue;
@@ -247,9 +254,6 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 		}
 		vec2 ritmo = v.xy / -v.z;
 		vec2 e = q.xy + ritmo * q.z;      // por donde cruza el rayo el plano de la pared
-		Obra obra = obra_de(herida_color[i]);
-		vec2 mide = obra.pieza;
-		vec2 origen = vec2(azar * 5.0, donde.y);
 		vec2 b = e + origen;
 		// lo que se mueve ese punto al pasar al pixel de al lado y al de arriba, para elegir el tamano de las texturas
 		vec3 px = (ojo_x - mira * dot(ojo_x, n) / v.z) * pixel;
@@ -353,9 +357,14 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 			vec2 gira = vec2(cos(azar * 2.4), sin(azar * 2.4));
 			vec2 g = vec2(e.x * gira.x - e.y * gira.y, e.x * gira.y + e.y * gira.x) / que.z;
 			if ((f > 0.0 || herida_color[i].w > 0.5) && dot(g, g) < 1.0) {
+				float mide_g = que.z;      // metros por unidad de la lamina
+				if (r > GRANDE) {      // en los grandes, casi todas se quedarian dentro del boquete. Elevada al cuadrado (como un numero complejo) no se deforma, salen el doble y nacen en el borde
+					mide_g = que.z / max(2.0 * length(g), 0.1);
+					g = vec2(g.x * g.x - g.y * g.y, 2.0 * g.x * g.y);
+				}
 				vec3 k = textureLod(grietas, g * 0.5 + 0.5, 0.0).rgb;
-				float gordo = (0.0065 + 0.0030 * que.z) * pow(max(1.0 - k.g, 0.001), 0.7);
-				float raya = (1.0 - smoothstep(gordo - pixel * 0.4, gordo + pixel * 0.9, k.r * 0.10 * que.z)) * step(0.0005, gordo);
+				float gordo = (0.0065 + (r > GRANDE ? 0.0050 : 0.0030) * que.z) * pow(max(1.0 - k.g, 0.001), 0.7);
+				float raya = (1.0 - smoothstep(gordo - pixel * 0.4, gordo + pixel * 0.9, k.r * 0.10 * mide_g)) * step(0.0005, gordo);
 				c = mix(c, c * TINTA_HERIDA * 1.25, raya * 0.92);
 			}
 		}

@@ -103,7 +103,7 @@ Crater busca_crater(vec2 p, vec3 ojo, float pixel, float piedra) {
 		vec2 rumbo = g * normalize(AL_SOL.xz);
 		float a = lee_lamina(q + rumbo * 0.05, cual, nivel).r - l.r;
 		float b = lee_lamina(q + rumbo * 0.15, cual, nivel).r - l.r;
-		k.luz = 1.0 - max(smoothstep(0.030, 0.055, a), smoothstep(0.16, 0.22, b));
+		k.luz = 1.0 - max(smoothstep(0.022, 0.068, a), smoothstep(0.16, 0.22, b));
 		k.luz += 0.35 * smoothstep(0.03, 0.06, -a);
 	}
 	return k;
