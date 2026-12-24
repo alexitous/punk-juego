@@ -1,6 +1,6 @@
 extends "res://pruebas/base_prueba.gd"
-## Los marines: la malla encaja en el esqueleto del personaje, cambia de color con la fruta y las habilidades la encuentran por su nombre.
-## Con pantalla deja fotos: los tres juntos, uno por los cuatro lados, de cerca y con sus posturas.
+## El cuerpo de los marines: la malla encaja en el esqueleto del personaje, las habilidades la encuentran por su nombre, va de rojo y lleva sus armas.
+## Con pantalla deja fotos: los tres juntos, uno por los cuatro lados, de cerca y con sus posturas. Las de cada arma, en prueba_poses.
 
 const TOPE := 6500            ## triangulos de cada uno
 
@@ -22,34 +22,30 @@ func _corre() -> void:
 	juego.enemigos.clear()
 	await _espera(5)
 	juego.jugador.global_position = Vector3(0, 0, 60)
-	var frutas := ["idolo", "panal", "nimbo"]
-	var grupo: Array[Bot] = []
+	var grupo: Array[Marine] = []
 	for i in 3:
-		var b := Bot.new()
-		b.humano = juego.jugador
-		b.primera = frutas[i]
+		var b: Marine = juego._marine(["fusil", "sable", "fusil"][i], Vector3((i - 1) * 1.1, 0, 0))
 		b.pelea = false
-		juego.add_child(b)
-		b.global_position = Vector3((i - 1) * 1.1, 0, 0)
 		grupo.append(b)
 	await _espera(60)
 	var tri := 0
 	for b in grupo:
 		var esq: Skeleton3D = b._modelo.find_children("*", "Skeleton3D", true, false)[0]
 		var m := esq.get_node_or_null("Sombra") as MeshInstance3D
-		_comprueba("%s: las habilidades encuentran su malla" % b.repertorio.id_fruta, m != null and m.skin != null)
+		_comprueba("%s: las habilidades encuentran su malla" % b.rotulo(), m != null and m.skin != null)
 		var faltan := range(m.skin.get_bind_count()).filter(func(i: int) -> bool: return esq.find_bone(m.skin.get_bind_name(i)) < 0)
-		_comprueba("%s: sus %d huesos estan en el esqueleto" % [b.repertorio.id_fruta, m.skin.get_bind_count()], faltan.is_empty())
+		_comprueba("%s: sus %d huesos estan en el esqueleto" % [b.rotulo(), m.skin.get_bind_count()], faltan.is_empty())
 		tri = 0
 		for i in m.mesh.get_surface_count():
 			tri += m.mesh.surface_get_array_index_len(i) / 3
-		_comprueba("%s: lleva el color de su fruta" % b.repertorio.id_fruta, (b._piel.get_shader_parameter("color_zona") as Color).is_equal_approx(b.color()))
+		var suya: Node3D = b._fusil if b.arma == Marine.Arma.FUSIL else b._sable
+		var otra: Node3D = b._sable if b.arma == Marine.Arma.FUSIL else b._fusil
+		var mano := esq.global_transform * esq.get_bone_global_pose(esq.find_bone("hand_r"))
+		var lejos := (suya.global_position - mano * (PosesFusil.PALMA * Vector3(-1, 1, 1))).length()
+		_comprueba("%s: lleva solo su arma y la empuna (a %.0f mm de la palma)" % [b.rotulo(), lejos * 1000.0], suya.is_visible_in_tree() and not otra.is_visible_in_tree() and lejos < 0.03)
 	_comprueba("%d triangulos cada uno" % tri, tri > 1000 and tri <= TOPE)
-	var antes := grupo[0].color()
-	grupo[0]._estrena("abismo")
-	_comprueba("al volver con otra fruta cambia de color", not antes.is_equal_approx(grupo[0]._piel.get_shader_parameter("color_zona")))
 	Tintero.tizna(grupo[0], 0.0)
-	_comprueba("y no lo pierde si se mete en la tinta", (grupo[0]._piel.get_shader_parameter("color_zona") as Color).is_equal_approx(grupo[0].color()))
+	_comprueba("el rojo no se pierde si se mete en la tinta", (grupo[0]._piel.get_shader_parameter("color_zona") as Color).is_equal_approx(Marine.ROJO))
 	if DisplayServer.get_name() == "headless":
 		return
 	_cam = Camera3D.new()

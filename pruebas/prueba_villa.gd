@@ -271,7 +271,7 @@ func _camara() -> void:
 	_comprueba("andando pegado a las casas no se dibuja desde dentro de ellas (%d), y la camara se acerca y vuelve sin saltos (%.2f y %.2f m por cuadro)" % [dentro, brusco, salto], dentro == 0 and salto < 0.35 and brusco < 0.35)
 
 
-## Tres bots y el jugador, que pasea por todo el mapa. Mide quien se atasca y quien aparece donde no debe
+## Los rivales de una partida y el jugador, que pasea por todo el mapa. Mide quien se atasca y quien aparece donde no debe
 func _pelea() -> void:
 	var segundos := int(OS.get_environment("PELEA")) if OS.get_environment("PELEA") != "" else 100
 	seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
@@ -328,7 +328,7 @@ func _pelea() -> void:
 			quieto[b] += 1.0 / 60.0
 			if quieto[b] > peor:
 				peor = quieto[b]
-				quien = "%s en (%.1f, %.1f)" % [b.repertorio.id_fruta, p.x, p.z]
+				quien = "%s en (%.1f, %.1f)" % [b.rotulo(), p.x, p.z]
 			var total: int = b.usadas.values().reduce(func(x: int, y: int) -> int: return x + y, 0)
 			if total > usos.get(b, 0):
 				usos[b] = total

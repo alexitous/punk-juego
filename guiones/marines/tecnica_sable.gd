@@ -1,0 +1,184 @@
+class_name TecnicaSable
+extends Tecnica
+## Tajos de sable de un marine: hasta tres seguidos, y el ultimo cae desde arriba y empuja. Van mas despacio que los de una fruta: se ven venir.
+
+const ALCANCE := 1.80            ## metros, de centro a centro
+const COSENO := 0.42             ## el de medio arco: barre 130 grados
+const BUSCA := 3.2
+const PODER := 1                 ## acero corriente: casi cualquier ataque de fruta puede con el
+const PASO := 0.30
+const SALE := 0.10               ## segundos antes del golpe en que la hoja ya puede chocar
+const ESPERA := 1.2              ## al acabar la cadena
+
+## Como los de TecnicaFilo: segundos de la animacion en que da, en que se ve la estela, en que vale el siguiente toque y en que se corta
+const TAJOS: Array[Dictionary] = [
+	{"toma": "tajo1", "desde": 0.0, "ritmo": 0.70, "golpe": 0.228, "estela": [0.170, 0.305], "encadena": 0.350, "acaba": 0.43, "dano": 5.0, "empuje": 1.8, "lado": 0.8},
+	{"toma": "tajo2", "desde": 0.0, "ritmo": 0.74, "golpe": 0.243, "estela": [0.192, 0.312], "encadena": 0.370, "acaba": 0.48, "dano": 5.0, "empuje": 1.8, "lado": -0.8},
+	{"toma": "tajo3", "desde": 0.06, "ritmo": 1.15, "golpe": 0.660, "estela": [0.600, 0.750], "encadena": 9.0, "acaba": 1.02, "dano": 9.0, "empuje": 6.5, "lado": 0.2},
+]
+
+static var _caminos := {}
+
+var _paso := 0
+var _s := 0.0                    ## segundo de la animacion
+var _cola := 0
+var _dado := false
+var _ficha: Choque.Ataque
+
+
+func _init() -> void:
+	super("sable", "Sable")
+	espera = ESPERA
+
+
+func puede() -> bool:
+	return lista and recarga <= 0.0      # en medio de un tajo guarda el toque para el siguiente
+
+
+func pulsa(quien: Luchador) -> void:
+	if activa:
+		_cola = mini(_cola + 1, TAJOS.size() - 1 - _paso)
+	else:
+		_cola = 0
+		_empieza(quien as Marine, 0)
+
+
+func suelta(quien: Luchador) -> void:
+	if activa and not (quien as Jugador).puede_actuar():
+		_acaba(quien as Marine)
+
+
+func _empieza(m: Marine, i: int) -> void:
+	if activa:
+		m.deja_gesto(TAJOS[_paso]["toma"])
+	activa = true
+	_paso = i
+	_dado = false
+	var d := TAJOS[i]
+	_s = float(d["desde"]) - float(d["ritmo"]) / Engine.physics_ticks_per_second      # la animacion sale un paso despues
+	_ficha = Choque.suelto(m, "sable", PODER, _anula.bind(m), Choque.GOLPE)
+	m.encara(BUSCA)
+	m.gesto(d["toma"])
+	estela(m, d, self)
+
+
+func _anula(punto: Vector3, _por: Choque.Ataque, m: Marine) -> void:
+	_dado = true
+	_cola = 0
+	Choque.recula(m, punto)
+
+
+func sigue(quien: Luchador, dt: float) -> void:
+	super(quien, dt)
+	if not activa:
+		return
+	var m := quien as Marine
+	var d := TAJOS[_paso]
+	var antes := _s
+	_s += dt * float(d["ritmo"])
+	var golpe: float = d["golpe"]
+	if not _dado and _s >= golpe - SALE:
+		if antes < golpe - SALE:
+			m.empuje += m.global_basis.z * 2.6      # un paso con cada tajo
+		_ficha.arco(m.global_position, m.global_basis.z, ALCANCE + 0.2, COSENO)
+	if not _dado and _s >= golpe:
+		_dado = true
+		if _ficha.ahora():
+			_ficha.vivo = false
+			m.camara.sacude(0.012, 0.15)
+			pega(m, ALCANCE, COSENO, d["dano"], d["empuje"], _ficha, Callable(), float(d["lado"]))
+	if _cola > 0 and _s >= d["encadena"]:
+		_cola -= 1
+		_empieza(m, _paso + 1)
+	elif _s >= d["acaba"]:
+		_acaba(m)
+
+
+func _acaba(m: Marine) -> void:
+	activa = false
+	_cola = 0
+	m.deja_gesto(TAJOS[_paso]["toma"])
+	recarga = ESPERA if _paso == TAJOS.size() - 1 else 0.35
+
+
+func paso() -> float:
+	return PASO
+
+
+## Hiere a los que haya delante, salvo a los que tapa una pared o una barrera. Lo usan todos sus golpes
+static func pega(m: Marine, alcance: float, coseno: float, dano: float, fuerza: float, ficha: Choque.Ataque, y_ademas := Callable(), lado := 0.0) -> int:
+	var dados := 0
+	for e in Cuchillas.al_alcance(m, alcance + 0.1, coseno):
+		if Barrera.detiene(m.get_tree(), m.pecho(), e.pecho(), 0.0, m, 1.0, ficha) != null:
+			continue
+		var hacia := e.global_position - m.global_position
+		hacia.y = 0.0
+		hacia = hacia.normalized() if hacia.length() > 0.05 else m.global_basis.z
+		e.recibe(dano, hacia + m.global_basis.x * lado, fuerza)
+		Efectos.chispas(m.get_parent(), e.pecho() - hacia * e.radio * 0.8, (Vector3.UP * 0.4 - hacia).normalized(), Color(1.0, 0.93, 0.72), 9)
+		if y_ademas.is_valid():
+			y_ademas.call(e)
+		dados += 1
+	return dados
+
+
+# ---------------------------------------------------------------- la estela
+
+## El camino de la hoja en esa toma: sale de las curvas de los huesos, como la del Filo
+static func camino(m: Marine, d: Dictionary) -> Dictionary:
+	if not _caminos.has(d["toma"]):
+		var arbol := m._arbol.tree_root as AnimationNodeBlendTree
+		var repro: AnimationPlayer = m._modelo.find_children("*", "AnimationPlayer", true, false)[0]
+		_caminos[d["toma"]] = {"malla": TecnicaFilo._pincelada(Hoja.new(m, repro.get_animation((arbol.get_node(d["toma"]) as AnimationNodeAnimation).animation), "hand_r"), d)}
+	return _caminos[d["toma"]]
+
+
+static func estela(m: Marine, d: Dictionary, de: Tecnica) -> void:
+	var e := Estela.new()
+	e.quien = m
+	e.tecnica = de
+	e.dato = d
+	e.camino = camino(m, d)
+	m.get_parent().add_child(e)
+
+
+## Un punto de la hoja en cada momento. Las medidas llegan en largos de la cuchilla de Forja
+class Hoja:
+	extends TecnicaFilo.Brazo
+
+	func punta(t: float, y := Cuchillas.LARGO) -> Vector3:
+		var u := y / Cuchillas.LARGO
+		return en(t) * (Marine.en_mano() * Vector3(Armeria._eje(minf(u, 1.0)), Armeria.GUARDA + Armeria.HOJA * u, 0.0))
+
+
+## La pincelada del Filo, de acero en vez de al rojo
+class Estela:
+	extends TecnicaFilo.Estela
+
+	var tecnica: Tecnica
+
+	## Si lo matan o lo aturden a medio tajo, la animacion no llega nunca al final: la estela se apaga por su cuenta, o se quedaria colgada en el aire
+	func _process(dt: float) -> void:
+		if _fin < 0.0 and (not is_instance_valid(quien) or not tecnica.activa):
+			if not visible or not is_instance_valid(quien):
+				queue_free()
+				return
+			_fin = 0.0
+		super(dt)
+
+	func _ready() -> void:
+		super()
+		for c: Array in [["tinta", Color(0.10, 0.13, 0.24)], ["rojo", Color(0.30, 0.42, 0.70)], ["naranja", Color(0.66, 0.79, 0.95)], ["amarillo", Color(0.97, 0.99, 1.0)]]:
+			_pintura.set_shader_parameter(c[0], c[1])
+
+
+## Durante la carga no hay ningun marine todavia: vale cualquier malla con la misma pintura
+static func ensena(padre: Node3D) -> void:
+	for n in padre.get_tree().get_nodes_in_group(Luchador.GRUPO):
+		if n is Jugador:
+			var e := Estela.new()
+			e.camino = TecnicaFilo.camino(n, 0)
+			padre.add_child(e)
+			e.set_process(false)
+			e.visible = true
+			return

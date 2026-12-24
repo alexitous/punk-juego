@@ -13,6 +13,11 @@ const BASE := {"desde": 0.0, "hasta": 12.0, "como": TOQUE, "dura": Vector2(0.5, 
 
 const PLAN := {
 	"golpe": {"hasta": 1.5, "como": SERIE, "toques": 4, "peso": 0.45, "mueve": "persigue"},
+	# marines
+	"sable": {"hasta": 1.7, "como": SERIE, "ritmo": 0.42, "peso": 1.5, "mueve": "persigue"},
+	"carga": {"desde": 2.6, "hasta": 5.2, "peso": 1.5, "mueve": "quieto"},
+	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
+	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},
 	# Panal
 	"domo": {"hasta": 6.0, "como": MANTEN, "dura": Vector2(1.3, 2.3), "hace": "defiende"},
 	"muro": {"desde": 2.5, "hasta": 14.0, "como": MANTEN, "dura": Vector2(1.0, 1.8), "hace": "defiende", "mueve": "quieto"},

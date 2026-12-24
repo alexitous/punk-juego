@@ -15,7 +15,8 @@ var ambiente := Environment.new()
 var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var _empezado := false    ## el jugador ya ha tocado algo
 
-const BOTS := 3
+const RIVALES := 1         ## con fruta
+const MARINES := 3         ## con sable o fusil
 const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
 const ESPERA_MAXIMA := 900 ## cuadros que se le dan como mucho al navegador para compilar lo que falte
 const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los bots.
@@ -109,7 +110,7 @@ func _pedido(que: String) -> String:
 	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true)) if OS.has_feature("web") else ""
 
 
-## Un bot puede salir con cualquier fruta, asi que antes se preparan todas, de una en una, para que no haya tirones en plena pelea
+## El rival puede salir con cualquier fruta, asi que antes se preparan todas, de una en una, para que no haya tirones en plena pelea
 func _salen_los_bots() -> void:
 	var aviso := Label.new()
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -130,9 +131,13 @@ func _salen_los_bots() -> void:
 		await _preparado()
 	aviso.queue_free()
 	Bot.mesa = mesa
-	var cuantos := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else BOTS
+	# en la web, ?bots=2&marines=0 pone esos; con solo ?bots, ningun marine
+	var rivales := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else RIVALES
+	var marines := clampi(int(_pedido("marines")), 0, 6) if _pedido("marines") != "" else (MARINES if _pedido("bots") == "" else 0)
+	var cuantos := rivales + marines
 	for i in cuantos:
-		_bot("", _salida(i, cuantos)).pelea = _empezado
+		var b: Bot = _marine("", _salida(i, cuantos)) if i < marines else _bot("", _salida(i, cuantos))
+		b.pelea = _empezado
 
 
 ## La del jugador y, al azar, las que caben. En la web, ?frutas=idolo,azar pone esas
@@ -199,6 +204,19 @@ func _bot(fruta := "", donde := Vector3.ZERO) -> Bot:
 	b.reset_physics_interpolation()
 	bots.append(b)
 	return b
+
+
+## Marine raso con esa arma ("sable" o "fusil"), o con la que le toque. Entre ellos no se pegan
+func _marine(arma := "", donde := Vector3.ZERO) -> Marine:
+	var m := Marine.new()
+	m.humano = jugador
+	m.marcador = marcador
+	m.primera = arma
+	m.position = donde
+	add_child(m)
+	m.reset_physics_interpolation()
+	bots.append(m)
+	return m
 
 
 ## En el navegador el movil puede estar en vertical: cambia la medida de referencia para que el joystick no encoja.
@@ -313,6 +331,7 @@ func _precalienta() -> void:
 	Choque.muestra(caja)
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
+	Marine.muestra(caja)
 	if escenario:
 		escenario.muestra(caja)
 
@@ -438,7 +457,7 @@ func _estado() -> Dictionary:
 	var e := jugador.estado()
 	e["enemigos"] = enemigos.map(func(q: Enemigo) -> Array: return [snappedf(q.vida, 0.1), snappedf(q.global_position.distance_to(jugador.global_position), 0.01)])
 	e["lanzadas"] = botonera.lanzadas
-	e["bots"] = bots.map(func(b: Bot) -> Dictionary: return {"fruta": b.repertorio.id_fruta, "vida": roundi(b.vida), "muertes": b.muertes, "usa": b.repertorio.en_marcha().id if b.repertorio.en_marcha() else "", "lanza": b.usadas.values().reduce(func(a: int, c: int) -> int: return a + c, 0), "va_a_por": bots.find(b.presa) if b.presa is Bot else -1, "x": snappedf(b.global_position.x, 0.1), "z": snappedf(b.global_position.z, 0.1)})
+	e["bots"] = bots.map(func(b: Bot) -> Dictionary: return {"fruta": b.repertorio.id_fruta, "arma": b.rotulo().to_lower() if b is Marine else "", "vida": roundi(b.vida), "muertes": b.muertes, "usa": b.repertorio.en_marcha().id if b.repertorio.en_marcha() else "", "lanza": b.usadas.values().reduce(func(a: int, c: int) -> int: return a + c, 0), "va_a_por": bots.find(b.presa) if b.presa is Bot else -1, "x": snappedf(b.global_position.x, 0.1), "z": snappedf(b.global_position.z, 0.1)})
 	e["recargas"] = jugador.repertorio.actuales().map(func(t: Tecnica) -> float: return snappedf(t.recarga, 0.01))
 	e["elegido"] = enemigos.find(seleccion.elegido) if seleccion.elegido is Enemigo else -1   # buscar a un bot en la lista de munecos escribe un error
 	e["botones"] = range(jugador.repertorio.actuales().size()).map(func(i: int) -> Array: return [botonera.centro(i).x / botonera.size.x, botonera.centro(i).y / botonera.size.y])

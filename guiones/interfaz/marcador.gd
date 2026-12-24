@@ -151,11 +151,11 @@ func _se_ve(cam: Camera3D, p: Vector3) -> bool:
 	return q.x > 6.0 and q.x < size.x - 6.0 and q.y > 0.0 and q.y < size.y
 
 
-## Ficha pegada al borde del lado hacia el que hay que girar, con la fruta, los metros y la vida. puestos: cuantas hay ya a cada lado
+## Ficha pegada al borde del lado hacia el que hay que girar, con la fruta o el arma, los metros y la vida. puestos: cuantas hay ya a cada lado
 func _avisa_fuera(cam: Camera3D, b: Bot, puestos: Array) -> void:
 	var d := b.global_position - jugador.global_position
 	var der := (b.global_position - cam.global_position).dot(cam.global_basis.x) >= 0.0
-	var que := "%s  %d m" % [b.repertorio.nombre_fruta, roundi(Vector2(d.x, d.z).length())]
+	var que := "%s  %d m" % [b.rotulo(), roundi(Vector2(d.x, d.z).length())]
 	var ancho := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 54.0
 	# en vertical, a la altura del horizonte; en horizontal, entre los botones de arriba y los de abajo
 	var y: float = (size.y * 0.26 if size.y > size.x else (108.0 if der else 146.0)) + 50.0 * puestos[int(der)]

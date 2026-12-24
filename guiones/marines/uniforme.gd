@@ -1,7 +1,7 @@
 class_name Uniforme
 extends RefCounted
-## La ropa de los bots: marines rasos. Una sola malla, con el esqueleto y las animaciones del personaje.
-## El panuelo y la cinta de la gorra llevan el color de la fruta: en la textura son grises y con un cuarto de opacidad.
+## La ropa de los marines rasos. Una sola malla, con el esqueleto y las animaciones del personaje.
+## El panuelo, la borla y la cinta de la gorra se tinen aparte (`color_zona`): en la textura son grises y con un cuarto de opacidad.
 
 const MALLA := "res://personaje/marine.glb"
 const TEXTURA := "res://personaje/marine.png"

@@ -24,6 +24,9 @@ var pelea := true                     ## false: se queda quieto (pruebas)
 var presa: Luchador:                  ## a quien ataca
 	get:
 		return presa if is_instance_valid(presa) else null
+var salud := VIDA                     ## la vida con que sale
+var cede := PREFIERE_BOTS             ## metros de ventaja que le da al jugador al elegir presa
+var respiro := RESPIRO
 var muertes := 0
 var usadas := {}                      ## id de habilidad -> veces que la ha lanzado
 
@@ -58,6 +61,7 @@ var _suelta_t := 0.0                  ## segundos que le quedan andando hacia `_
 var _salida := Vector3.ZERO
 
 
+static var _lienzo: ImageTexture
 static var mesa: Array = []           ## frutas con las que salen los bots en esta partida; vacia, cualquiera
 
 
@@ -79,10 +83,10 @@ func _ready() -> void:
 	add_child(camara)
 	add_child(seleccion)
 	super()
-	vida_maxima = VIDA
-	vida = VIDA
+	vida_maxima = salud
+	vida = salud
 	_propios.assign(get_children())
-	_estrena(primera if primera != "" else frutas().pick_random())
+	_estrena(primera if primera != "" else _sortea(""))
 
 
 func _notification(que: int) -> void:
@@ -90,13 +94,27 @@ func _notification(que: int) -> void:
 		entrada.free()   # nunca entra en la escena: solo presta su `vector`
 
 
+## Del modelo del personaje, solo la malla sencilla que en el jugador proyecta la sombra, entera del color de su fruta:
+## mismo esqueleto y animaciones con la decima parte de triangulos
 func _carga_modelo() -> void:
-	_piel = Uniforme.pintura()
-	_modelo = Uniforme.viste(_piel)
+	if _lienzo == null:      # con un cuarto de opacidad en todas partes: es lo que el sombreador tine con `color_zona`
+		var im := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		im.fill(Color(1.0, 1.0, 1.0, 0.25))
+		_lienzo = ImageTexture.create_from_image(im)
+	_modelo = load("res://personaje/punk.glb").instantiate()
+	_piel = Aspecto.liso(Color.WHITE, 0.0034)
+	_piel.set_shader_parameter("textura", _lienzo)
+	for n in _modelo.find_children("*", "MeshInstance3D", true, false):
+		var malla := n as MeshInstance3D
+		if not malla.name.begins_with("Sombra"):
+			malla.free()
+			continue
+		malla.extra_cull_margin = 1.0
+		malla.material_override = _piel
 	_pinturas = [_piel]
 
 
-## El uniforme no lleva nada que cuelgue
+## No lleva nada que cuelgue
 func _prepara_muelles() -> void:
 	pass
 
@@ -105,13 +123,27 @@ func avisa(_que: String) -> void:
 	pass
 
 
-## Con esa fruta y su color, entre humo
-func _estrena(id: String) -> void:
-	_suelta_boton()
-	_usa = null       # lo que pensaba hacer era con la otra fruta
-	_idea = null
+## Con que vuelve: una fruta que no sea la que tenia
+func _sortea(tenia: String) -> String:
+	return frutas().filter(func(f: String) -> bool: return f != tenia).pick_random()
+
+
+func _equipa(id: String) -> void:
 	repertorio.come(id)
 	_piel.set_shader_parameter("color_zona", color())
+
+
+## Lo que se lee de el en el borde de la pantalla
+func rotulo() -> String:
+	return repertorio.nombre_fruta
+
+
+## Con lo que le ha tocado, entre humo
+func _estrena(id: String) -> void:
+	_suelta_boton()
+	_usa = null       # lo que pensaba hacer era con lo de antes
+	_idea = null
+	_equipa(id)
 	_nace = 0.0
 	_pausa = randf_range(0.5, 1.0)
 	_memoria.clear()
@@ -188,7 +220,7 @@ func _vuelve() -> void:
 	_caido_t = -1.0
 	_elige_en = 0.0
 	presa = null
-	_estrena(frutas().filter(func(f: String) -> bool: return f != repertorio.id_fruta).pick_random())
+	_estrena(_sortea(repertorio.id_fruta))
 
 
 ## Como nuevo: sin nada de lo que le hubieran puesto las habilidades, suyas o ajenas
@@ -342,7 +374,7 @@ func _elige_presa() -> void:
 		if e == presa:
 			v -= 2.0
 		if e == humano:
-			v += PREFIERE_BOTS
+			v += cede
 		if Escenario.actual and Escenario.actual.tapa(pecho(), e.pecho()):
 			v += 5.0
 		for b in get_tree().get_nodes_in_group(GRUPO):
@@ -593,4 +625,4 @@ func _suelta_boton() -> void:
 func _acaba() -> void:
 	_suelta_boton()
 	_usa = null
-	_pausa = randf_range(RESPIRO.x, RESPIRO.y)
+	_pausa = randf_range(respiro.x, respiro.y)

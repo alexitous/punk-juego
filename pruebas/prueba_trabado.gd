@@ -187,7 +187,7 @@ func _corre() -> void:
 			_vigila(n, "aturdido", u._aturdido > 0.0, suyo, d)
 			_vigila(n, "intocable sin habilidad", u.intocable and m == null, suyo, d)
 			_vigila(n, "invisible sin habilidad", not u._modelo.visible and m == null, suyo, d)
-			_vigila(n, "apuntando sin habilidad", not is_nan(u.apunta) and m == null, suyo, d)
+			_vigila(n, "apuntando sin habilidad", not is_nan(u.apunta) and m == null and not u is Marine, suyo, d)      # el del fusil no le quita ojo a su presa
 			_vigila(n, "en el aire sin habilidad", u._aire_meta > 0.5 and m == null and not _flota(u), suyo, d)
 			_vigila(n, "oculto", u.oculto, dt, d)
 			_vigila(n, "fuera de tempo", absf(u.tempo - 1.0) > 0.01, dt, d)

@@ -1,7 +1,7 @@
 # Punk
 
 Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: una villa por la que pelear, joystick en pantalla,
-cámara libre, siete frutas con cinco habilidades cada una y tres bots que pelean contra todos.
+cámara libre, diecisiete frutas con cinco habilidades cada una, marines rasos con sable o fusil y un rival con fruta.
 
 **Jugar en el navegador:** <https://alexitous.github.io/punk-juego/>
 
@@ -33,15 +33,24 @@ Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es pla
 - Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita la villa y deja los bots.
 - `pruebas/corre.sh villa`: paredes, cámara, caminos, 100 s de pelea y lo que cuesta dibujarla (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes). `pruebas/corre.sh villa_fotos`: cámaras fijas.
 
-## Bots
-Tres rivales con una fruta al azar cada uno. Pelean entre ellos y contra el jugador, y al morir vuelven a los 3 s, en otro sitio y con otra fruta. Encima llevan su nombre.
-- `guiones/bots/bot.gd`: hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira.
+## Rivales
+En cada partida, tres **marines rasos** y un **rival con fruta**. Al morir vuelven a los 3 s en otro sitio: el rival, con otra fruta; el marine, con el arma que le toque.
+- `guiones/bots/bot.gd`: el rival con fruta. Hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira. De cuerpo, la malla sencilla del personaje teñida del color de su fruta.
 - Rodean las paredes, no atacan a través de ellas y aparecen siempre en sitio libre.
 - `guiones/bots/tacticas.gd`: a qué distancia y cómo usa cada habilidad. Una habilidad nueva necesita ahí su línea.
-- `guiones/bots/uniforme.gd`: su ropa, la de un marine raso. Una sola malla (`personaje/marine.glb`, unos 5.500 triángulos) sobre el esqueleto y las animaciones de `punk.glb`. En `marine.png`, el pañuelo, la borla y la cinta de la gorra son grises y con un cuarto de opacidad: el sombreador los tiñe con el color de la fruta (`color_zona`). `pruebas/corre.sh marine` lo comprueba y saca fotos.
-- En la web, `?bots=1` (de 0 a 6) cambia cuántos salen y `?entrena=1` pone los dos muñecos de entrenamiento, que son los que usan las pruebas.
-- Antes de que salgan se preparan las siete frutas, para que no haya tirones en plena pelea.
-- `pruebas/corre.sh bots`: las siete frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: lo mismo en un navegador.
+- En la web, `?bots=1` (de 0 a 6) pone esos rivales con fruta y ningún marine; `?marines=3` (de 0 a 6), esos marines. `?entrena=1` pone los dos muñecos de entrenamiento, que son los que usan las pruebas.
+- Antes de que salgan se preparan siete frutas, para que no haya tirones en plena pelea.
+- `pruebas/corre.sh bots`: las frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: la partida de verdad en un navegador.
+
+## Marines rasos
+Nunca tienen fruta y no se pegan entre ellos. Tienen 45 de vida; un rival, 100. `guiones/marines/`:
+- `marine.gd`: hereda de `Bot` y cambia el cuerpo, las armas y cómo se mueve con cada una. Lleva siempre las dos y se ve una. Nunca salen los tres con la misma.
+- **Sable** (`tecnica_sable.gd`, `tecnica_carga.gd`): hasta tres tajos seguidos y una embestida para acortar distancia.
+- **Fusil de cerrojo** (`tecnica_fusil.gd`, `bala.gd`): se planta, apunta 0,95 s y dispara a donde va a estar su presa. Una línea (`mira_marine.gd`) avisa al jugador: a rayas mientras lo sigue, entera cuando ya no; quien cambia de rumbo entonces se libra. Un golpe de 8 o más le quita la puntería. Entre tiro y tiro acciona el cerrojo. De cerca, culatazo (`tecnica_culatazo.gd`).
+- `armeria.gd`: las dos armas, construidas por código; una sola malla y una sola pintura cada una.
+- `poses_fusil.gd`: la biblioteca de animaciones no tiene ninguna de fusil, así que se calculan: cada toma dice dónde está el arma y cómo se vuelve el pecho, y de ahí salen los codos.
+- `uniforme.gd`: la ropa. Una sola malla (`personaje/marine.glb`, 6.000 triángulos) sobre el esqueleto y las animaciones de `punk.glb`. En `marine.png`, el pañuelo, la borla y la cinta de la gorra son grises y con un cuarto de opacidad: el sombreador los tiñe de `color_zona`.
+- Pruebas: `marines` (cómo pelean), `marines_frutas` (cada fruta contra tres), `marine` (el cuerpo), `poses`, `tiro`, `armeria` y `enpelea` (fotos).
 
 ## Fruta Forja
 Partes del cuerpo que se vuelven armas de metal al rojo. En el entrenamiento se cambia de fruta con el botón «Fruta: …» (tecla E) o con `?fruta=forja` en la web.

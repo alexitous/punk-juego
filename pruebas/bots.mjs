@@ -1,6 +1,6 @@
-// El juego de verdad en un navegador: tres bots con fruta que pelean entre ellos y con el jugador, mueren y vuelven con otra.
+// El juego de verdad en un navegador: tres marines con sable o fusil y un rival con fruta, que pelean entre ellos y con el jugador, mueren y vuelven.
 // uso: node pruebas/bots.mjs [url] [segundos] [carpeta de capturas]     Sin url (o con -) sirve salida/web
-// Comprueba que pelean, que cambian de fruta al morir, que no se compila nada en plena pelea y que no hay errores en la consola
+// Comprueba que pelean, que el rival cambia de fruta al morir y los marines nunca tienen, que no se compila nada en plena pelea y que no hay errores en la consola
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' }
@@ -31,25 +31,26 @@ await p.addInitScript(() => {
 const t0 = Date.now(), van = () => ((Date.now() - t0) / 1000).toFixed(1)
 await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.5', { waitUntil: 'commit', timeout: 90000 })
 await p.waitForFunction('window.punk', null, { timeout: 200000 }); const base = await p.evaluate('window.que.length'); console.log(`-- el jugador ya se ve a los ${van()} s (${base} compilaciones)`)
-await p.waitForFunction('window.punk.bots.length >= 3', null, { timeout: 200000 }); await espera(2500)
+await p.waitForFunction('window.punk.bots.length >= 4', null, { timeout: 200000 }); await espera(2500)
 const todo = await p.evaluate('window.que.length'); console.log(`-- los bots salen a los ${van()} s (${todo} compilaciones)`)
 const est = () => p.evaluate('window.punk'), s = await c.newCDPSession(p)
 const T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
-let e = await est(); const primeras = e.bots.map(b => b.fruta); mira(`tres bots con frutas distintas: ${primeras.join(', ')}`, new Set(primeras).size === 3)
+let e = await est(); const lleva = b => b.arma || b.fruta, primeras = e.bots.map(lleva), marines = e.bots.filter(b => b.arma).length; let conFruta = 0
+mira(`tres marines y un rival con fruta: ${primeras.join(', ')}`, marines === 3 && e.bots.length === 4 && e.bots.every(b => !b.arma !== !b.fruta))
 await p.evaluate('window.que.length = 0'); await p.screenshot({ path: `${dir}/1_salen.png` })
 await T('touchStart', [1, w * .2, h * .75]); await T('touchMove', [1, w * .2, h * .75 - 25]); await espera(600); await T('touchEnd')
 const frutas = primeras.map(f => [f]), fps = [], tri = [], dib = []; let entre = 0, muestras = 0, minima = 100, n = 1
 const fin = Date.now() + segundos * 1000
 while (Date.now() < fin) {
   await espera(500); e = await est(); muestras++; fps.push(e.fps); tri.push(e.triangulos); dib.push(e.dibujos); minima = Math.min(minima, e.vida)
-  e.bots.forEach((b, i) => { if (b.fruta !== frutas[i].at(-1)) frutas[i].push(b.fruta); if (b.va_a_por >= 0) entre++ })
+  e.bots.forEach((b, i) => { if (lleva(b) !== frutas[i].at(-1)) frutas[i].push(lleva(b)); if (b.arma && b.fruta) conFruta++; if (b.va_a_por >= 0) entre++ })
   if (muestras % 60 === 0) await p.screenshot({ path: `${dir}/${++n}_pelea.png` })
   if (e.bots.reduce((a, b) => a + b.muertes, 0) >= 4 && muestras > 120) break
 }
 const muertes = e.bots.map(b => b.muertes), lanza = e.bots.map(b => b.lanza), max = a => Math.max(...a), media = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length)
 mira(`usan habilidades: ${lanza.join(', ')}`, lanza.every(x => x >= 2))
-mira(`mueren (${muertes.join(', ')}) y vuelven con otra fruta: ${frutas.map(f => f.join('>')).join(' | ')}`, muertes.reduce((a, b) => a + b) >= 1 && frutas.every((f, i) => f.length - 1 >= muertes[i] - 1))
-mira(`pelean entre ellos el ${Math.round(entre / muestras / 3 * 100)} % del tiempo; el jugador baja hasta ${minima} de vida`, entre > 0)
+mira(`mueren (${muertes.join(', ')}) y vuelven: ${frutas.map(f => f.join('>')).join(' | ')}; el rival, con otra fruta, y los marines, sin ella (${conFruta})`, muertes.reduce((a, b) => a + b) >= 1 && !conFruta && frutas.every((f, i) => e.bots[i].arma || f.length - 1 >= muertes[i] - 1))
+mira(`pelean entre ellos el ${Math.round(entre / muestras / e.bots.length * 100)} % del tiempo; el jugador baja hasta ${minima} de vida`, entre > 0)
 const que = await p.evaluate('window.que'); mira(`en plena pelea no se compila nada (${que.length})`, que.length === 0); for (const x of new Set(que)) console.log('    compila:', x)
 mira(`sin errores en consola ${[...new Set(errores)].slice(0, 3).join(' | ').slice(0, 400)}`, !errores.length)
 console.log(`-- triangulos: media ${media(tri)}, maximo ${max(tri)}; dibujos: media ${media(dib)}, maximo ${max(dib)}; fps aqui (sin tarjeta grafica) ${media(fps)}`)

@@ -239,7 +239,7 @@ func _pon_flecha() -> void:
 		return
 	var k := clampf(7.0 / cam.global_position.distance_to(alto), 0.62, 1.2)
 	var baila := (3.0 + 3.0 * sin(_reloj * 5.0)) * k if _firme else 0.0
-	var nombre := maxf(15.0, 21.0 * k) + 3.0 if _visto is Bot else 0.0   # los bots llevan escrita su fruta encima de la barra
+	var nombre := maxf(15.0, 21.0 * k) + 3.0 if _visto is Bot and not _visto is Marine else 0.0   # los que tienen fruta la llevan escrita encima de la barra
 	_flecha.position = cam.unproject_position(alto) - Vector2(0.0, 15.0 + nombre + baila + 26.0 * _salto * _salto)
 	_flecha.scale = Vector2.ONE * k
 	_flecha.modulate.a = 1.0 - 0.6 * _salto

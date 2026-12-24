@@ -24,19 +24,20 @@ func _corre() -> void:
 	await _espera(40)
 	var vistos: int = juego.bots.filter(func(b: Bot) -> bool: return _dentro(b.pecho())).size()
 	await _foto("1_salen")
-	_comprueba("salen %d bots y se ven %d" % [juego.bots.size(), vistos], juego.bots.size() == 3 and vistos == 3)
+	var todos: int = juego.RIVALES + juego.MARINES
+	_comprueba("salen %d rivales y se ven %d" % [juego.bots.size(), vistos], juego.bots.size() == todos and vistos == todos)
 	_comprueba("ninguno avisado en el borde (%d)" % juego.marcador.fuera, juego.marcador.fuera == 0)
 	j.camara.guinada = PI
 	await _espera(6)
 	await _foto("2_de_espaldas")
-	_comprueba("de espaldas a ellos, los tres se avisan en el borde (%d)" % juego.marcador.fuera, juego.marcador.fuera == 3)
+	_comprueba("de espaldas a ellos, todos se avisan en el borde (%d)" % juego.marcador.fuera, juego.marcador.fuera == todos)
 	j.camara.guinada = 0.7
 	await _espera(6)
 	await _foto("3_a_un_lado")
 	j.camara.guinada = 0.0
 	var cerca := 0
 	for k in 40:
-		var b: Bot = juego.bots[k % 3]
+		var b: Bot = juego.bots[k % todos]
 		b.global_position = b._sitio()
 		await _espera(2)
 		cerca += int(_dentro(b.pecho()))
@@ -48,6 +49,11 @@ func _corre() -> void:
 func _negro(j: Jugador) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	for b: Bot in juego.bots:      # los que tapan la pantalla son los efectos de las frutas: tres con fruta
+		b.queue_free()
+	juego.bots.clear()
+	for i in 3:
+		juego._bot()
 	var segundos := int(OS.get_environment("NEGRO")) if OS.get_environment("NEGRO") != "" else 12
 	var malas := 0
 	var peor := 0.0
