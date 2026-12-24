@@ -410,6 +410,7 @@ func _armas() -> void:
 	_comprueba("la habilidad que ya tenia un dedo sigue al pulsar Auto y acaba al levantarlo", sigue and not j.repertorio.fruta[i].activa and j.piloto.puesto)
 	var posturas := {}
 	var mal := 0
+	var colgada := 0
 	for k in 60 * 60:
 		await get_tree().process_frame
 		var marcha := j.repertorio.en_marcha()
@@ -418,7 +419,9 @@ func _armas() -> void:
 			posturas[j.repertorio.nombre_modo(suya)] = posturas.get(j.repertorio.nombre_modo(suya), 0) + 1
 			mal += int(j.repertorio.modo != suya)
 		mal += int(b._modo() != Repertorio.Modo.FRUTA)
+		colgada += int(marcha == null and j._postura_meta != 0.0 and j.arsenal.arma != Arsenal.SABLE)
 	_comprueba("usa las cuatro posturas %s, cada habilidad con su arma en la mano y los botones quietos (%d mal): %s" % [posturas, mal, j.piloto.usadas], posturas.size() == 4 and mal == 0)
+	_comprueba("   y no se queda con la guardia del sable en alto al cambiar de arma (%d cuadros)" % colgada, colgada < 5)
 	_toca(3, a.centro(), false)
 	for k in 600:
 		await _espera(1)
@@ -571,6 +574,8 @@ func _carreras() -> void:
 		seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
 		await _come("panal")
 		_con(v)
+		var salto := 0.0
+		var lente := cam.lente.global_position
 		var metros := 0.0
 		var tarda := 0.0
 		var hace := 0.0
@@ -608,6 +613,9 @@ func _carreras() -> void:
 				giro = maxf(giro, absf(wrapf(cam.guinada - antes, -PI, PI)))
 				antes = cam.guinada
 				hace += p.distance_to(ultimo)
+				if k > 30:
+					salto = maxf(salto, cam.lente.global_position.distance_to(lente) - maxf(p.distance_to(ultimo), Jugador.CORRE / 60.0))
+				lente = cam.lente.global_position
 				ultimo = p
 				pasos += 1
 				roza += int(e._despejado(p, 0.6) < 0.345 and j.rapidez > 1.0)
@@ -632,7 +640,7 @@ func _carreras() -> void:
 				no_llega.append("%s -> %s, se queda en %s" % [sale.snappedf(0.1), meta.snappedf(0.1), j.global_position.snappedf(0.1)])
 			sale = e.sitio_libre(j.global_position, 0.4)
 		var fondo := Jugador.CORRE * v
-		print("-- carreras x%.1f: %d viajes, %.0f m por el camino mas corto y %.0f andados en %.1f s: %.1f m/s de media (a fondo, %.1f); rozando pared el %.0f %% del tiempo" % [v, viajes, metros, hace, tarda, metros / tarda, fondo, 100.0 * roza / pasos])
+		print("-- carreras x%.1f: %d viajes, %.0f m por el camino mas corto y %.0f andados en %.1f s: %.1f m/s de media (a fondo, %.1f); rozando pared el %.0f %% del tiempo; en un cuadro la camara anda como mucho %.2f m mas que el" % [v, viajes, metros, hace, tarda, metros / tarda, fondo, 100.0 * roza / pasos, salto])
 		_comprueba("a %.1f m/s cruza el pueblo %d veces y llega siempre %s, a %.1f m/s de media y sin dar rodeos (%.0f m de %.0f)" % [fondo, viajes, no_llega, metros / tarda, hace, metros], no_llega.is_empty() and hace < metros * 1.25)
 		_comprueba("   nunca mas de 3 s atascado (%.1f s en %s) y la camara gira %.2f grados por cuadro como mucho" % [peor, donde, rad_to_deg(giro)], peor <= 3.0 and rad_to_deg(giro) < 4.0)
 	_con(1.0)
@@ -719,13 +727,31 @@ func _fotos() -> void:
 	_toca(3, a.centro(), true)
 	for k in 200:
 		await _espera(1)
-		if k in [36, 90, 150]:
+		if k in [14, 30, 60, 100, 150]:
 			await _foto("4_corre_%d" % k)
 	for k in 400:
 		await _espera(1)
 		if j.repertorio.postura() in ["espada", "fusil"] and j.repertorio.en_marcha() != null:
 			await _foto("5_armas_%s" % j.repertorio.postura())
 			break
+	_toca(3, a.centro(), false)
+	await _espera(10)
+	await _quita_todos()
+	# de uno a otro, a diez veces
+	_con(10.0)
+	_en_su_sitio()
+	for i in 3:
+		juego._marine(["sable", "fusil", "sable"][i], [Vector3(-7.0, 0.0, -9.0), Vector3(6.0, 0.0, 5.0), Vector3(3.0, 0.0, -13.0)][i])
+	await _espera(10)
+	_toca(3, a.centro(), true)
+	n = 0
+	var ultima := -99
+	for k in 60 * 14:
+		await _espera(1)
+		if n < 6 and k > ultima + 45 and (j.rapidez > 20.0 if n % 2 == 0 else j.piloto._pulsada):
+			n += 1
+			ultima = k
+			await _foto("6_rayo_%d" % n)
 	_toca(3, a.centro(), false)
 	await _espera(10)
 	await _quita_todos()

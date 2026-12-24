@@ -10,8 +10,9 @@ cámara libre, minimapa, diecisiete frutas con cinco habilidades cada una y mari
 ## Controles
 - **Mitad izquierda:** joystick. Un poco, anda; hasta el borde, trota; más allá del borde, corre.
 - **Resto de la pantalla:** arrastra para girar la cámara. Con dos dedos, acerca o aleja.
+- **Auto**, abajo en el centro: mientras se mantiene pulsado, el personaje va a por los rivales y pelea solo. Los dedos siguen mandando: el joystick lleva los pies, una habilidad pulsada sale y la cámara arrastrada se queda un rato donde se deje. Al soltarlo, se para.
 - **Minimapa**, arriba a la derecha: al tocarlo se abre el mapa entero y con otro toque se cierra.
-- En ordenador: WASD, Mayúsculas para correr y M para el mapa.
+- En ordenador: WASD, Mayúsculas para correr, M para el mapa y la barra espaciadora para Auto.
 
 ## Combate
 - El selector cambia entre ataques **físicos** y de **fruta** (solo si el personaje ha comido una fruta prohibida).
@@ -53,12 +54,21 @@ Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es pla
 
 ## Rivales
 En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro sitio con el arma que les toque. El **rival con fruta** está hecho, pero de momento no sale ninguno (`RIVALES` en `principal.gd`); vuelve con otra fruta cada vez.
-- `guiones/bots/bot.gd`: el rival con fruta. Hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira. De cuerpo, la malla sencilla del personaje teñida del color de su fruta.
+- `guiones/bots/bot.gd`: el rival con fruta. Hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza (`cabeza.gd`; la de los marines, `guiones/marines/cabeza_marine.gd`) elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira. De cuerpo, la malla sencilla del personaje teñida del color de su fruta.
 - Rodean las paredes, no atacan a través de ellas y aparecen siempre en sitio libre.
 - `guiones/bots/tacticas.gd`: a qué distancia y cómo usa cada habilidad. Una habilidad nueva necesita ahí su línea.
 - En la web, `?bots=1` (de 0 a 6) pone esos rivales con fruta y ningún marine; `?marines=3` (de 0 a 6), esos marines. `?entrena=1` pone los dos muñecos de entrenamiento, que son los que usan las pruebas.
 - Antes de que salgan se preparan siete frutas, para que no haya tirones en plena pelea.
 - `pruebas/corre.sh bots`: las frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: la partida de verdad en un navegador.
+
+## Botón Auto
+Está para cuando el personaje corre tanto que con el joystick no hay quien lo lleve. Lo pone `principal.pon_auto()`; sin esa llamada (las pruebas de siempre y `?entrena=1`) no existe y `jugador.piloto` es `null`.
+- `guiones/bots/piloto.gd` (`Piloto`): la misma cabeza de los rivales puesta en el jugador. Va al elegido o, si no hay, al que tenga más a mano; si no hay nadie cerca, lo busca por las calles. Usa fruta, golpes, sable, fusil y talentos cambiando de postura, y al soltar vuelve a la que tenía. Los botones de ataque enseñan siempre la de quien juega.
+- **La velocidad no pasa por el joystick:** `Piloto.mps` son los metros por segundo a los que quiere ir. Ningún número da por hecho cuánto se puede correr: lo que frena antes de un rival, de una esquina o de una pared, hasta dónde mira y cada cuánto salen de `Jugador.velocidad` y de lo que corre en ese momento. A más de 13 m/s cruza por en medio de lo que se rompe (`Destrozos.cede`).
+- De 1 a 5 veces la velocidad del principio va cambiando de manera de pelear (`Piloto._rayo()`): acaba plantándose a poco más de un metro, da un par de golpes y sale a por otro.
+- **Dos guiñadas:** durante el paso de física del personaje, `camara.guinada` es la de su cabeza, clavada en el rival; al acabar vuelve la de verdad, que gira poco a poco hacia él (`CamaraTercera.busca`). Así apunta bien y la pantalla no da saltos.
+- **Que se note que corre:** la cámara se abre y se queda atrás (`CamaraTercera.lanzado`; con Auto, más suelta), y los pies levantan polvo (`guiones/combate/polvareda.gd`): un nodo que se cuelga una vez y no compila nada nuevo.
+- Prueba: `pruebas/seco.sh piloto`, con dedos de verdad; `PILOTO=basico,medidas,sueltos,cada_fruta,armas,pueblo,carreras` elige partes. `pueblo` compara lo que tumba por minuto con la cabeza de un rival y con alguien que juega bien; `carreras` cruza el pueblo de punta a punta. Capturas: `PILOTO=fotos pruebas/corre.sh piloto <carpeta> 780x1688`. En un navegador, `node pruebas/auto.mjs`.
 
 ## Marines
 Nunca tienen fruta y no se pegan entre ellos. Un raso tiene 45 de vida; un rival, 100. `guiones/marines/`:

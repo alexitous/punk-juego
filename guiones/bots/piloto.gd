@@ -329,8 +329,12 @@ func _marca() -> void:
 
 
 func _empunna(t: Tecnica) -> void:
-	if quien.repertorio.en_marcha() == null:
-		quien.repertorio.modo = quien.repertorio.modo_de(t)
+	var modo := quien.repertorio.modo_de(t)
+	if modo == quien.repertorio.modo or quien.repertorio.en_marcha() != null:
+		return
+	quien.repertorio.modo = modo
+	if quien.arsenal != null:      # la lanza en este mismo paso: si no baja antes la guardia del sable, se le quedan asi los brazos
+		quien.arsenal.con_la_postura(0.0)
 
 
 func _empieza(lejos: float) -> void:
