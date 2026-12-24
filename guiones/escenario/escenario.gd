@@ -349,11 +349,18 @@ func muestra(padre: Node3D) -> void:
 	heridas.muestra(padre)
 
 
-## Material del cielo, para el entorno de la escena
+## Material del cielo de la isla en la que se esta, para el entorno de la escena: hay que volver a pedirlo al cambiar de isla
 static func cielo() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_cielo.gdshader")
-	mat.set_shader_parameter("fondo", load(IslaDatos.COMUN + "fondo.png"))
+	if actual == null or actual.datos.id == Islas.PRIMERA:
+		mat.set_shader_parameter("fondo", load(IslaDatos.COMUN + "fondo.png"))
+		return mat
+	# en las islas no hay arboleda al sur: con troncos y copas lisos, ese lado es luz de tarde sobre el mar
+	mat.set_shader_parameter("fondo", load("res://islas/cielo.png"))
+	mat.set_shader_parameter("claro", Color(1.0, 0.95, 0.84))
+	mat.set_shader_parameter("tronco", Color(1.0, 0.95, 0.84))
+	mat.set_shader_parameter("copa", Color(0.50, 0.78, 0.98))
 	return mat
 
 
