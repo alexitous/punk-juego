@@ -1,6 +1,6 @@
 shader_type spatial;
 // Casas, torres y arboles de la villa: acuarela por color de vertice, dos tonos de sombra horneados y linea fina de color.
-// UV: textura. UV2: mapa de luz (r: 1 al sol, 0.5 de espaldas a el, 0 en la sombra de otra cosa; g: oclusion). CUSTOM0: xy distancia a los cantos de la cara (0 y 1 en el borde), z capa, w fuerza de la linea.
+// UV: textura. UV2: mapa de luz (r: 1 al sol, 0.5 de espaldas a el, 0 en la sombra de otra cosa; g: oclusion). CUSTOM0: xy distancia a los cantos de la cara (0 y 1 en el borde), z capa (mas 64 por el numero de pieza, en lo que se rompe), w fuerza de la linea.
 render_mode unshaded, shadows_disabled, fog_disabled;
 
 uniform sampler2DArray capas : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -21,7 +21,7 @@ varying float lejos;
 varying float niebla;
 
 void vertex() {
-	capa = CUSTOM0.zw;
+	capa = vec2(CUSTOM0.z - 64.0 * floor(CUSTOM0.z / 64.0), CUSTOM0.w);
 	canto = CUSTOM0.xy;
 	vec3 sitio = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float sale = dot(pared.xyz, sitio) - pared.w;

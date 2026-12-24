@@ -10,6 +10,7 @@ static var actual: Escenario = null
 
 const CASILLA := 4.0          ## lado de las casillas en las que se buscan los choques
 const HOLGURA := 0.42         ## hueco que se deja con las paredes al andar: el cuerpo mide 0.32
+const HUECO := 0.5            ## el que dejan los caminos. El mismo que en /root/punk-escenario/datos.py
 const POMPAS := 26
 const DETALLE := 38.0         ## metros a los que se dejan de dibujar los adornos
 const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve media villa a la vez
@@ -24,10 +25,18 @@ const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
 var _cilindros: Array[PackedFloat32Array] = []   ## x, z, radio, alto
 var _vuelos: Array[AABB] = []
+var _formas: Array[CollisionShape3D] = []        ## las de fisica, con el mismo numero que en _indice
+var _zonas: Array[Rect2] = []                    ## lo que ocupa cada choque en el suelo
+var _sobran := PackedByteArray()                 ## 1 los choques de lo que se ha roto en este paso: se van al acabarlo
+var _hay_sobras := false
+var cual := -1                                   ## numero del choque con que ha dado el ultimo `corta`
 var _nadie := PackedInt32Array()
 var _indice := {}                                ## casilla -> numeros de caja; los cilindros, a partir de _cajas.size()
 var _ruta := AStarGrid2D.new()
 var _dentro := PackedByteArray()                 ## 1 si desde esa celda se llega andando a la plaza
+var _dentro0 := PackedByteArray()                ## como era con todo entero
+var _anda0 := PackedByteArray()
+var destrozos: Destrozos
 var _rutas := {}
 var _trozos: Array[MeshInstance3D] = []          ## en el orden de VillaVistas.TROZOS; null mientras no se carga su barrio
 var _visto := PackedByteArray()                  ## 1 los que se dibujan ahora
@@ -58,6 +67,9 @@ func _ready() -> void:
 	_choques()
 	_caminos()
 	_suelta_pompas()
+	destrozos = Destrozos.new()
+	destrozos.casa = self
+	add_child(destrozos)
 
 
 # ---------------------------------------------------------------- lo que se ve
@@ -118,6 +130,8 @@ func _pon_barrio(b: String) -> void:
 		m.visible = false
 		_trozos[i] = m
 		_visto[i] = 0
+		if destrozos:      # se ha roto algo suyo antes de que cargara
+			destrozos.al_cargar(i)
 	_desde = PackedInt32Array([-2])      # que se vuelva a mirar que se ve
 	add_child(barrio)
 
@@ -352,15 +366,44 @@ func _forma(cuerpo: StaticBody3D, f: Shape3D, donde: Transform3D) -> void:
 	c.shape = f
 	c.transform = donde
 	cuerpo.add_child(c)
+	_formas.append(c)
 
 
 func _apunta(i: int, r: Rect2) -> void:
+	if i >= _zonas.size():
+		_zonas.append(r)
+		_sobran.append(0)
 	for x in range(floori(r.position.x / CASILLA), floori(r.end.x / CASILLA) + 1):
 		for z in range(floori(r.position.y / CASILLA), floori(r.end.y / CASILLA) + 1):
 			var k := Vector2i(x, z)
 			if not _indice.has(k):
 				_indice[k] = PackedInt32Array()
 			_indice[k].append(i)
+
+
+## Lo han roto en este paso: los ataques que atraviesan ya no cuentan con el. Para lo demas sigue ahi hasta que acabe
+func sobra(i: int) -> void:
+	_sobran[i] = 1
+	_hay_sobras = true
+
+
+## Ese choque desaparece: ni para, ni tapa, ni se rodea
+func quita_choque(i: int) -> void:
+	_sobran[i] = 0
+	_formas[i].disabled = true
+	var r := _zonas[i]
+	for x in range(floori(r.position.x / CASILLA), floori(r.end.x / CASILLA) + 1):
+		for z in range(floori(r.position.y / CASILLA), floori(r.end.y / CASILLA) + 1):
+			var l: PackedInt32Array = _indice[Vector2i(x, z)]
+			var k := l.find(i)
+			if k >= 0:
+				l.remove_at(k)
+				_indice[Vector2i(x, z)] = l
+
+
+func pon_choque(i: int) -> void:
+	_formas[i].disabled = false
+	_apunta(i, _zonas[i])
 
 
 ## Numeros de los obstaculos que hay en ese rectangulo, sin repetir
@@ -382,8 +425,8 @@ func _cercanos(x0: float, z0: float, x1: float, z1: float) -> PackedInt32Array:
 
 ## Primer punto en que algo de ese radio que va de `a` a `b` toca una pared: {} o {"punto", "normal"}, como en Barrera.corta.
 ## `punto` esta en la pared; el centro de lo que choca queda en punto + normal * radio. Lo que sale de pegado a una pared no choca con ella
-func corta(a: Vector3, b: Vector3, radio: float) -> Dictionary:
-	var c := _choque(a, b, radio)
+func corta(a: Vector3, b: Vector3, radio: float, sin_sobras := false) -> Dictionary:
+	var c := _choque(a, b, radio, sin_sobras)
 	if c.w > 1.0:
 		return {}
 	var n := Vector3(c.x, c.y, c.z)
@@ -396,12 +439,16 @@ func tapa(a: Vector3, b: Vector3, radio := 0.1) -> bool:
 
 
 ## Normal en xyz y, en w, la parte del tramo recorrida hasta tocar (2 si no toca nada)
-func _choque(a: Vector3, b: Vector3, radio: float) -> Vector4:
+func _choque(a: Vector3, b: Vector3, radio: float, sin_sobras := false) -> Vector4:
 	var mejor := Vector4(0.0, 0.0, 0.0, 2.0)
+	sin_sobras = sin_sobras and _hay_sobras
 	for i: int in _cercanos(minf(a.x, b.x) - radio, minf(a.z, b.z) - radio, maxf(a.x, b.x) + radio, maxf(a.z, b.z) + radio):
+		if sin_sobras and _sobran[i] == 1:
+			continue
 		var c := _con_caja(_cajas[i], a, b, radio) if i < _cajas.size() else _con_cilindro(_cilindros[i - _cajas.size()], a, b, radio)
 		if c.w < mejor.w:
 			mejor = c
+			cual = i
 	return mejor
 
 
@@ -572,8 +619,10 @@ func _celda(p: Vector3) -> Vector2i:
 
 
 func _caminos() -> void:
-	_dentro = Marshalls.base64_to_raw(VillaDatos.DENTRO).decompress(_celdas.x * _celdas.y, FileAccess.COMPRESSION_DEFLATE)
+	_dentro0 = Marshalls.base64_to_raw(VillaDatos.DENTRO).decompress(_celdas.x * _celdas.y, FileAccess.COMPRESSION_DEFLATE)
+	_dentro = _dentro0.duplicate()
 	var anda := Marshalls.base64_to_raw(VillaDatos.ANDA).decompress(_celdas.x * _celdas.y, FileAccess.COMPRESSION_DEFLATE)
+	_anda0 = anda
 	_ruta.region = Rect2i(Vector2i.ZERO, _celdas)
 	_ruta.cell_size = Vector2.ONE * VillaDatos.CELDA
 	_ruta.offset = Vector2(VillaDatos.SUELO[0], VillaDatos.SUELO[1]) + Vector2.ONE * VillaDatos.CELDA * 0.5
@@ -590,6 +639,59 @@ func _caminos() -> void:
 			if anda[fila + x] == 0:
 				_ruta.fill_solid_region(Rect2i(x, z, fin - x, 1))
 			x = fin
+
+
+## Falta un choque: ya se puede pisar donde estaba (o, con `si` a false, vuelve a ser como era). Los caminos se abren luego, celda a celda (abre_celda)
+func pisa(i: int, si := true) -> void:
+	var r := _zonas[i].grow(0.75)
+	var a := _celda(Vector3(r.position.x, 0.0, r.position.y)).clamp(Vector2i.ZERO, _celdas - Vector2i.ONE)
+	var b := _celda(Vector3(r.end.x, 0.0, r.end.y)).clamp(Vector2i.ZERO, _celdas - Vector2i.ONE)
+	for z in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			_dentro[z * _celdas.x + x] = 1 if si else _dentro0[z * _celdas.x + x]
+
+
+## Celdas que ocupaba ese choque con su holgura y por las que antes no se andaba
+func celdas_de(i: int) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	var r := _zonas[i].grow(HUECO)
+	var a := _celda(Vector3(r.position.x, 0.0, r.position.y)).clamp(Vector2i.ZERO, _celdas - Vector2i.ONE)
+	var b := _celda(Vector3(r.end.x, 0.0, r.end.y)).clamp(Vector2i.ZERO, _celdas - Vector2i.ONE)
+	for z in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if _anda0[z * _celdas.x + x] == 0:
+				l.append(z * _celdas.x + x)
+	return l
+
+
+## Si ahora cabe alguien ahi, los caminos pueden pasar. Devuelve si la ha abierto
+func abre_celda(k: int) -> bool:
+	var q := Vector2i(k % _celdas.x, k / _celdas.x)
+	if _anda0[k] == 1 or not _ruta.is_point_solid(q):
+		return false
+	var p := _ruta.get_point_position(q)
+	if _despejado(Vector3(p.x, 0.0, p.y), HUECO + 0.01) < HUECO:
+		return false
+	_ruta.set_point_solid(q, false)
+	for z in range(maxi(q.y - 1, 0), mini(q.y + 2, _celdas.y)):
+		for x in range(maxi(q.x - 1, 0), mini(q.x + 2, _celdas.x)):
+			_dentro[z * _celdas.x + x] = 1
+	_rutas.clear()
+	return true
+
+
+func vecinas(k: int) -> PackedInt32Array:
+	return PackedInt32Array([k - 1, k + 1, k - _celdas.x, k + _celdas.x])
+
+
+## Esas celdas, como el primer dia
+func cierra_celdas(l: PackedInt32Array) -> void:
+	for k in l:
+		_ruta.set_point_solid(Vector2i(k % _celdas.x, k / _celdas.x), _anda0[k] == 0)
+		for z in range(maxi(k / _celdas.x - 1, 0), mini(k / _celdas.x + 2, _celdas.y)):
+			for x in range(maxi(k % _celdas.x - 1, 0), mini(k % _celdas.x + 2, _celdas.x)):
+				_dentro[z * _celdas.x + x] = _dentro0[z * _celdas.x + x]
+	_rutas.clear()
 
 
 ## Celda por la que se puede andar mas cercana a ese punto

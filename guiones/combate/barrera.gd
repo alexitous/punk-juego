@@ -82,6 +82,8 @@ static func detiene(arbol: SceneTree, a: Vector3, b: Vector3, radio_: float, de:
 		if q.duenno == de or not q.bloquea() or (ficha != null and ficha.poder > 0 and q.es_ataque()) or (borde and q is Muralla):
 			continue
 		var c := q.corta(a, b, radio_)
+		if not c.is_empty() and q is Muralla:
+			c = (q as Muralla).encaja(c, a, b, de, ficha)
 		if not c.is_empty():
 			q.impacto(c["punto"], fuerza)
 			return q

@@ -48,6 +48,8 @@ func _ready() -> void:
 ## Hace el dano y suelta los efectos. Llamar una vez, ya colocada
 func estalla() -> void:
 	_dana()
+	if Destrozos.actual:
+		Destrozos.actual.estalla(global_position, radio, de)
 	_fuego()
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.get_parent() is CamaraTercera:

@@ -69,6 +69,7 @@ class Ataque:
 	var haz := 0               ## numero comun de los que van juntos (los carriles de una ola): lo ancho que los corta, los corta a la vez
 	var vivo := true
 	var corte := Vector3.ZERO  ## donde lo han anulado
+	var rompio := -9           ## paso en que se miro por ultima vez que rompia del escenario (Destrozos)
 
 	# por donde ha pasado en este paso, en planta
 	var paso := -9
@@ -137,6 +138,8 @@ class Ataque:
 	func ahora() -> bool:
 		if vivo and poder > 0 and Choque.activo:
 			Choque._al_instante(self)
+		if vivo and Destrozos.actual:
+			Destrozos.actual.hiere(self)
 		return vivo
 
 	## Contra otro, seguiria intacto
@@ -211,6 +214,8 @@ func _physics_process(_dt: float) -> void:
 			_antes.clear()
 		return
 	_cruza()
+	if Destrozos.actual:      # lo que ha volado en este paso y no se ha anulado
+		Destrozos.actual.pasan(_lista)
 	var l := _antes
 	_antes = _lista
 	_lista = l

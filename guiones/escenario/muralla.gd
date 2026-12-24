@@ -9,3 +9,16 @@ var casa: Escenario
 
 func corta(a: Vector3, b: Vector3, _radio: float) -> Dictionary:
 	return casa.corta(a, b, 0.0)
+
+
+## Un ataque de `de` va de `a` a `b` y ha dado en `c`: rompe lo que pueda y, si le sobra fuerza, sigue. Devuelve lo que lo para de verdad, o {}
+func encaja(c: Dictionary, a: Vector3, b: Vector3, de: Luchador, ficha: Choque.Ataque) -> Dictionary:
+	var hacia := (b - a).normalized()
+	for vez in 4:
+		var pasa := casa.destrozos.da_en(casa.cual, c, hacia, de, ficha)
+		if not pasa:
+			return c
+		c = casa.corta(a, b, 0.0, true)
+		if c.is_empty():
+			break
+	return c
