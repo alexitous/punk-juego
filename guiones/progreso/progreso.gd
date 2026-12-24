@@ -110,9 +110,9 @@ func escribe() -> void:
 	_sucio = false
 
 
-## La pagina se cierra o se va a otra: no hay tiempo para el archivo. Si vuelve, lo escribira como siempre
+## La pagina se cierra o se va a otra: no hay tiempo para el archivo. Aunque ya este escrito, puede que aun no haya llegado al disco. Si vuelve, seguira como siempre
 func se_va() -> void:
-	if guarda and _sucio:
+	if guarda:
 		Partida.apunta(a_datos())
 
 

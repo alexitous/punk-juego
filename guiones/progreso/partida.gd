@@ -77,11 +77,11 @@ static func _que_vez(d: Dictionary) -> int:
 
 
 static func borra() -> void:
+	lee()      # para saber por que vez va
 	for a: String in [archivo, archivo + ".nueva"]:
 		if FileAccess.file_exists(a):
 			DirAccess.remove_absolute(a)
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("try { localStorage.removeItem('%s') } catch (e) {}" % APUNTE, true)
+	apunta({})      # quitar el archivo tarda en llegar a IndexedDB y, si la pagina se cierra antes, volveria: una en blanco, posterior, manda sobre el
 
 
 ## Pasa una partida vieja a como se guardan ahora. De una version posterior a esta se lee lo que se entienda

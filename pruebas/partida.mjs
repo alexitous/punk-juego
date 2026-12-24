@@ -47,6 +47,16 @@ const disco = cambia => p.evaluate(async codigo => {
 const fuera = () => p.goto(`${url}index.icon.png`, { waitUntil: 'load', timeout: 60000 })
 const apunte = texto => p.evaluate(t => t === null ? localStorage.removeItem('punk-partida') : localStorage.setItem('punk-partida', t), texto)
 const edita = async cambia => { await fuera(); await apunte(null); return disco(cambia) }
+// Pone ese archivo en IndexedDB, como si lo ultimo que hizo el juego no hubiera llegado
+const mete = texto => p.evaluate(async t => {
+  for (const { name } of await indexedDB.databases()) {
+    const bd = await new Promise((o, x) => { const r = indexedDB.open(name); r.onsuccess = () => o(r.result); r.onerror = () => x(r.error) })
+    if (![...bd.objectStoreNames].includes('FILE_DATA')) { bd.close(); continue }
+    await new Promise((o, x) => { const r = bd.transaction('FILE_DATA', 'readwrite').objectStore('FILE_DATA').put({ timestamp: new Date(), mode: 33206, contents: new TextEncoder().encode(t) }, '/userfs/godot/app_userdata/Punk/partida.json'); r.onsuccess = o; r.onerror = () => x(r.error) })
+    bd.close(); return true
+  }
+  return false
+}, texto)
 
 let e = await abre('', false); await p.screenshot({ path: `${dir}/1_nueva.png` })
 mira(`partida nueva, en el pueblo: nivel ${e.nivel}, ${e.xp} de experiencia y ${e.puntos} puntos`, e.nivel === 1 && e.total === 0 && e.puntos === 0 && e.guarda)
@@ -80,6 +90,9 @@ g = await disco(); mira(`aprender con el dedo se guarda al momento, con la panta
 await p.reload({ waitUntil: 'commit' }); await p.waitForFunction('window.punk && window.punk.carrera', null, { timeout: 240000 }); e = await est()
 mira(`y al recargar sin haberla cerrado sigue aprendido: ${JSON.stringify(e.talentos)}, ${e.puntos} puntos y ${e.poder} de poder`, Object.keys(e.talentos).length === 1 && e.puntos === 10)
 const antes = JSON.stringify(e.talentos)
+// el archivo tarda un momento en llegar al disco: si se cierra antes, lo salva el apunte
+const viejo = JSON.stringify({ ...JSON.parse(g.texto), talentos: {}, vez: 1 }); await fuera(); mira('se pone un archivo de antes de aprenderlo', await mete(viejo)); e = await abre()
+mira(`y si se cierra antes de que el archivo llegue al disco, tampoco se pierde: ${JSON.stringify(e.talentos)}`, JSON.stringify(e.talentos) === antes)
 // los parametros de la direccion
 e = await abre('&nivel=40'); mira(`?nivel=40: nivel ${e.nivel}, ${e.puntos} puntos y no se guarda`, e.nivel === 40 && e.puntos === 39 && !e.guarda)
 e = await abre('&talentos=libre'); mira(`?talentos=libre no toca la partida (${e.nivel})`, !e.guarda && Object.keys(e.talentos).length === 0)
@@ -91,5 +104,7 @@ await fuera(); await apunte('{"version": 1, "vez": 100000, "nivel": 7, "xp": 1, 
 mira(`lo apuntado al cerrar manda sobre un archivo anterior: nivel ${e.nivel}`, e.nivel === 7)
 e = await abre('&borra=1'); mira(`?borra=1 empieza de cero: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
 e = await abre(); mira(`y sigue de cero al volver: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
+await fuera(); await mete('{"version": 1, "vez": 90000, "nivel": 9, "xp": 3, "total": 900, "talentos": {}}'); e = await abre()
+mira(`tambien si se cerro antes de que el archivo se borrara del todo: nivel ${e.nivel}`, e.nivel === 1 && e.total === 0)
 mira(`sin errores en consola ${[...new Set(errores)].slice(0, 3).join(' | ').slice(0, 400)}`, !errores.length)
 console.log(fallos ? `RESULTADO ${fallos} FALLOS` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(fallos ? 1 : 0)
