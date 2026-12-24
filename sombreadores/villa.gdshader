@@ -25,7 +25,7 @@ void vertex() {
 	canto = CUSTOM0.xy;
 	vec3 sitio = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float sale = dot(pared.xyz, sitio) - pared.w;
-	VERTEX -= pared.xyz * sale * pegado.w * step(-0.15, sale) * step(sale, 0.45) * (1.0 - smoothstep(5.0, 8.0, distance(sitio, pegado.xyz)));   // los trozos no estan girados ni a escala
+	VERTEX -= pared.xyz * sale * pegado.w * step(-0.5, sale) * step(sale, 0.45) * (1.0 - smoothstep(5.0, 8.0, distance(sitio, pegado.xyz)));   // los trozos no estan girados ni a escala
 	vec3 d = sitio - CAMERA_POSITION_WORLD;
 	lejos = length(d);
 	float bosque = smoothstep(-0.2, 0.5, d.z / lejos);

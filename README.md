@@ -29,6 +29,7 @@ Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es pla
   - Quien acaba dentro de una casa sale solo al sitio libre más cercano.
 - `guiones/escenario/muralla.gd`: las paredes vistas como una barrera más, para que los ataques no las atraviesen. Prueba: `pruebas/seco.sh tapias`.
 - `escenario/`: malla, texturas y mapas de luz. `sombreadores/villa*.gdshader`: casas, suelo, cielo y pompas. `villa_datos.gd` (choques) y `villa_vistas.gd` (qué trozos se ven desde cada casilla) los escribe el generador: no se tocan a mano.
+- **Cámara:** con una pared detrás se acerca un poco y, si no basta, entra en la casa, que por dentro no se ve, y no dibuja lo que hay hasta la pared (`camara_tercera.gd`). Nunca se pega al jugador: dentro de un cuerpo solo se ve su contorno de tinta. Prueba: `pruebas/corre.sh ojo`.
 - Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita la villa y deja los bots.
 - `pruebas/corre.sh villa`: paredes, cámara, caminos, 100 s de pelea y lo que cuesta dibujarla (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes). `pruebas/corre.sh villa_fotos`: cámaras fijas.
 
@@ -71,8 +72,14 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 - **Sonido:** la web va con el motor de audio apagado porque aún no hay sonidos y trabaja en el mismo hilo que el juego. Al poner el primero, quitar `driver/driver.web` de `project.godot`; si se olvida, la exportación se para y lo dice.
 - **Medir:** `node pruebas/perfil.mjs <carpeta web>` dice en qué se va el procesador del navegador en una pelea; `QUITA=mente,hud pruebas/seco.sh gasto`, lo que ahorra quitar cada cosa. Sirven para comparar versiones, no son los tiempos de un móvil.
 
+### Manchas negras
+Tres causas, todas arregladas. Para buscar más: `node pruebas/negro.mjs <carpeta web> <minutos> <carpeta>`, que mira todos los cuadros de una pelea.
+- **El navegador dibuja un `MultiMesh` con los datos de otra cosa.** Lo evita `web_refresco.js`, que `exporta_web.sh` mete en la página. Con `?sinrefresco=1` va como venía.
+- **Lo que se prepara antes de usar una fruta se veía un instante a tamaño enorme.** Ahora se dibuja aparte, en un hueco que no sale en pantalla (`_caja_tibia` en `principal.gd`). Prueba: `pruebas/corre.sh tibia`.
+- **La cámara acababa dentro del jugador** con una pared detrás. Prueba: `pruebas/corre.sh ojo`.
+- La rama `caza17` lleva un buscador: con `?caza=1`, al ver negro para el juego y va apagando piezas hasta dar con la culpable.
+
 ## Pendiente
-- **Choque de ataques:** el más poderoso anula al otro, según el ranking de cada fruta. La regla está en `docs/CHOQUE_DE_ATAQUES.md`.
 - **Nombre del personaje:** no tiene uno fijo. Lo elegirá el jugador al crear una partida nueva; hasta entonces, no ponerle nombre en pantalla ni en los textos.
 
 ## Archivos
@@ -81,7 +88,7 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 - `guiones/camara_tercera.gd`, `guiones/entrada_tactil.gd`: cámara y joystick.
 - `guiones/aspecto.gd` y `sombreadores/`: sombreado de dibujo y contorno de tinta.
 - `personaje/`: modelo, texturas y velocidad de cada animación. Cambiar el modelo es sustituir estos archivos.
-- `exporta.sh`: genera los APK. `publica_web.sh`: exporta y publica la versión web. `pruebas/`: prueba automática en el servidor, en un navegador y en un emulador de Android.
+- `exporta.sh`: genera los APK. `publica_web.sh`: exporta y publica la versión web. `pruebas/publica_sola.sh`: lo repasa todo y publica solo si pasa. `pruebas/`: prueba automática en el servidor, en un navegador y en un emulador de Android.
 
 ## Créditos
 - Animaciones: Universal Animation Library de Quaternius (CC0).

@@ -1,0 +1,36 @@
+#!/bin/bash
+# Publicacion completa y sin nadie delante: repasa todo, busca llamadas a nodos borrados, exporta, prueba en el navegador y publica solo si pasa. Una media hora
+# uso: [REPASO="solo estas pruebas"|nada] [SEMILLAS="5 11 12 13"] pruebas/publica_sola.sh <nombre> [frutas para medir tirones... | todas]
+# Desde una copia del proyecto con todo guardado, que nadie toque mientras tanto. Lo que va saliendo queda en $TMPDIR/publica/<nombre>
+cd "$(dirname "$0")/.." || exit 1; P=$PWD; T=${TMPDIR:-/tmp}/publica/${1:?falta el nombre}; shift; TIR="$*"; mkdir -p "$T"
+[ "$TIR" = todas ] && TIR=$(for d in guiones/frutas/*/; do n=$(basename "$d"); [ -f "$d/fruta_$n.gd" ] && echo "$n"; done | tr '\n' ' ')
+[ -z "$(git status --porcelain)" ] || { echo "cambios sin guardar"; git status --short | head; exit 1; }
+C=$(git rev-parse HEAD); echo "probando $(git log -1 --format='%h %s' | cut -c1-100)"; PEOR=""
+pruebas/compila.sh | tail -1 | grep -q "TODO BIEN" || { echo "NO COMPILA"; exit 1; }
+# lo que mas depende del azar, lo primero: si no, un caso con mala suerte tira media hora
+if [ -n "$SEMILLAS" ]; then
+  pruebas/bots_semillas.sh "$T/semillas" $SEMILLAS > "$T/bots.txt" 2>&1; cut -c1-240 "$T/bots.txt"; grep -q "^$(echo $SEMILLAS | wc -w) de .*; 0 errores" "$T/bots.txt" || PEOR="$PEOR bots"
+fi
+rm -rf "$T/r"; [ "$REPASO" = nada ] || SAL=$T/r nice -n -4 pruebas/repaso.sh $REPASO > "$T/repaso.txt" 2>&1
+if [ "$REPASO" != nada ]; then
+  echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
+  for n in $(grep -E '^[a-z_]+: [0-9]+ bien' "$T/repaso.txt" | grep -v ' 0 fallos, 0 errores, salida 0' | cut -d: -f1); do   # las que solo valen con dibujo
+    YA=1 pruebas/corre.sh $n "$T/$n" > "$T/$n.txt" 2>&1
+    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: con pantalla, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
+  done
+fi
+: > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; cut -c1-240 "$T/caza.txt"
+[ "$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt")" = 4 ] || PEOR="$PEOR pelea-en-la-villa"
+date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
+nice -n -5 ./exporta_web.sh | tail -1
+nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1; cut -c1-300 "$T/web.txt" | tail -12
+grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"; date +%T; exit 1; }
+# media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
+timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza,nimbo,geoda,tinta,forja" > "$T/negro.txt" 2>&1; N=$(tail -1 "$T/negro.txt" | cut -c1-160); echo "manchas negras: $N"
+[ "$(echo "$N" | grep -oE 'peor [0-9]+' | tr -dc 0-9)" -lt 40 ] 2>/dev/null || PEOR="$PEOR manchas-negras"
+for f in $TIR; do timeout 900 node pruebas/tirones.mjs - $f 1 > "$T/tirones_$f.txt" 2>&1; echo "tirones $f: $(tail -1 "$T/tirones_$f.txt" | cut -c1-120)"; grep -q "TODO BIEN" "$T/tirones_$f.txt" || PEOR="$PEOR tirones-$f"; done
+if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; date +%T; exit 1; fi
+cd /root/punk-juego && { git merge -q --ff-only $C 2>/dev/null || git merge -q --no-ff -X theirs -m "Une la version que se publica: $(git log -1 --format=%h $C) [skip ci]" $C; } && [ -z "$(git diff $C HEAD -- guiones sombreadores escenas project.godot)" ] && git push -q origin main || echo "AVISO: main no se ha actualizado"; cd "$P"; YA=1 ./publica_web.sh
+L=$(stat -c %s salida/web/index.pck)
+for i in $(seq 1 60); do R=$(curl -sI "https://alexitous.github.io/punk-juego/index.pck?h=$i$L" | grep -i '^content-length' | tr -dc 0-9); [ "$R" = "$L" ] && break; sleep 5; done
+echo "index.pck local $L remoto $R"; date +%T
