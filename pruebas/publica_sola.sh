@@ -42,3 +42,5 @@ L=$(stat -c %s salida/web/index.pck)
 for i in $(seq 1 60); do R=$(curl -sI "https://alexitous.github.io/punk-juego/index.pck?h=$i$L" | grep -i '^content-length' | tr -dc 0-9); [ "$R" = "$L" ] && break; sleep 5; done
 echo "index.pck local $L remoto $R"
 for f in salida/web/islas/*.pck; do n=$(basename "$f"); echo "isla $n local $(stat -c %s "$f") remoto $(curl -sI "https://alexitous.github.io/punk-juego/islas/$n?h=$L" | grep -i '^content-length' | tr -dc 0-9)"; done; date +%T
+# y se navega de verdad en la pagina publicada: GitHub comprime lo que manda y tiene su cache, y eso aqui no se ve
+IDA=1 timeout 600 node pruebas/viaje.mjs https://alexitous.github.io/punk-juego/ "$T/publica" > "$T/publica.txt" 2>&1; echo "en la pagina publicada: $(grep -c '^OK' "$T/publica.txt") bien; $(tail -1 "$T/publica.txt" | cut -c1-120)"; grep "^FALLO" "$T/publica.txt" | cut -c1-200; date +%T
