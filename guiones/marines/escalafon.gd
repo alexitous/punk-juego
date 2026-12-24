@@ -19,6 +19,10 @@ const ORO := Color(0.90, 0.62, 0.12)      ## el panuelo de un mando
 ## Le pone a ese marine el nivel y lo aprendido con que vuelve. Se llama con el arma ya en la mano
 static func prepara(m: Marine) -> void:
 	var suyo := m.humano.talentos.nivel if m.humano != null and m.humano.talentos != null else 1
+	var de_aqui: Vector2i = Islas.ficha(Escenario.actual.datos.id)["nivel"] if Escenario.actual != null else Vector2i.ZERO
+	if de_aqui != Vector2i.ZERO:      # fuera de Albada la tropa es la del sitio, llegue quien llegue
+		_de_la_isla(m, randi_range(de_aqui.x, de_aqui.y))
+		return
 	if suyo <= 1 and m.talentos == null:
 		return
 	m.mando = suyo >= DESDE and not _hay_mando(m) and randf() < TOCA
@@ -32,6 +36,18 @@ static func prepara(m: Marine) -> void:
 		t.sigue_plan(_plan(RamaTemple, false))
 		var clave := "dano_" + String(suya.ID)
 		t._suma[clave] = t.v(clave) - float(suya.TALENTOS[suya.TECNICAS[0]]["da"][clave]) * (1.0 - MANO) * (1.0 - clampf(t.nivel / MANO_ENTERA, 0.0, 1.0))
+	m.pon_talentos(t)
+
+
+## Raso de ese nivel
+static func _de_la_isla(m: Marine, nivel: int) -> void:
+	m.mando = false
+	m.corpulencia = Marine.CORPULENCIA
+	m.vida_base = Marine.RASO
+	if nivel <= 1 and m.talentos == null:
+		return
+	var t := Talentos.new()
+	t.pon_nivel(nivel)
 	m.pon_talentos(t)
 
 

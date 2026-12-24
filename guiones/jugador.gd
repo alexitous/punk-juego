@@ -79,6 +79,8 @@ var _encogido := false         ## agachado porque el techo de su encierro no le 
 var _de_talento := {}          ## id -> tecnica que le ha dado un talento: siempre la misma, para que no pierda su recarga
 var _fruta_vista := ""
 var _ritmos := {}              ## gesto -> a que velocidad va, si no es la suya
+var de_viaje := false          ## entre isla e isla: ni habilidades, ni experiencia, ni boton Auto
+var _propios: Array[Node] = []  ## lo que cuelga de el siempre; lo demas se lo han puesto las habilidades
 
 
 func _ready() -> void:
@@ -101,6 +103,7 @@ func _ready() -> void:
 	_prepara_animacion()
 	_prepara_muelles()
 	_modelo.find_children("*", "Skeleton3D", true, false)[0].add_child(transforma)
+	_propios.assign(get_children())
 	if talentos != null:
 		_con_talentos.call_deferred()
 
@@ -212,11 +215,11 @@ func _prepara_muelles() -> void:
 
 func _physics_process(dt: float) -> void:
 	dt *= tempo   # su propio tiempo: lento en un remanso, parado en una pausa
-	if piloto != null:
+	if piloto != null and not de_viaje:
 		piloto.paso(dt)
 	if dotes != null:
 		dotes.paso(dt)
-	if progreso != null:
+	if progreso != null and not de_viaje:
 		progreso.paso(dt)
 	_aturdido = maxf(0.0, _aturdido - dt)
 	suelto_hace = 0.0 if preso else suelto_hace + dt
@@ -288,12 +291,13 @@ func _physics_process(dt: float) -> void:
 	_modelo.rotation.x = vuelco
 	_modelo.rotation.y = vuelta
 	camara.acompana(clampf(v.x, -1.0, 1.0) if piloto == null or not piloto.puesto else 0.0, minf(rapidez, CORRE) / TROTA, dt)
-	for t in repertorio.todas():
-		Autoria.pon(self, t.rama, t.id)
-		t.sigue(self, dt if piloto == null or not t.activa else dt * piloto.cola(t))
-	Autoria.quita()
-	if piloto != null:
-		piloto.acaba_paso()
+	if not de_viaje:
+		for t in repertorio.todas():
+			Autoria.pon(self, t.rama, t.id)
+			t.sigue(self, dt if piloto == null or not t.activa else dt * piloto.cola(t))
+		Autoria.quita()
+		if piloto != null:
+			piloto.acaba_paso()
 	if _polvo != null:      # corre mas que cualquiera: que se note
 		camara.lanzado = clampf(log(maxf(rapidez / CORRE, 1.0)) / log(10.0), 0.0, 1.0)      # el doble ya se nota; diez veces, tres veces mas que el doble
 		camara.suelta = piloto != null and piloto.puesto
@@ -481,6 +485,81 @@ func come(id: String) -> bool:
 	return true
 
 
+## Como nuevo: sin nada de lo que le hubieran puesto las habilidades, suyas o ajenas
+func _limpia() -> void:
+	for n in get_children():
+		if not n in _propios:
+			n.queue_free()
+	for h: String in transforma._partes.keys():
+		transforma.quita(h)
+	preso = false
+	intocable = false
+	oculto = false
+	retiene = false
+	retenido = 0.0
+	encaja = 1.0
+	aplomo = 1.0
+	techo = INF
+	_encogido = false
+	empuje = Vector3.ZERO
+	velocity = Vector3.ZERO
+	apunta = NAN
+	_encarar = NAN
+	vuelco = 0.0
+	vuelta = 0.0
+	_aturdido = 0.0
+	_freno_t = 0.0
+	_flojo_t = 0.0
+	_flojo = 1.0
+	if dotes != null:
+		dotes.limpia()
+	_modelo.position = Vector3.ZERO
+	postura(false)
+	en_aire(false)
+	esconde(false)
+
+
+## Se va de esta isla: suelta lo que tenga entre manos, se quita lo que lleve puesto y descansa. Las dotes vuelven al desembarcar (`_con_talentos`)
+func se_embarca() -> void:
+	de_viaje = true
+	if piloto != null:
+		piloto.suelta()
+	for t in repertorio.todas():
+		if t.activa:
+			t.suelta(self)
+		t.deja()
+		t.activa = false
+		t.recarga = 0.0
+	Autoria.quita()
+	_limpia()
+	if arsenal != null:
+		arsenal.limpia()
+	if dotes != null:
+		dotes.deja()
+		dotes = null
+	tempo = 1.0
+	rapidez = 0.0
+	_sube = 0.0
+	_chafado = 0.0
+	_sin_dano = 99.0
+	vida = vida_maxima
+	if progreso != null:
+		progreso.escribe()
+
+
+## Pone el pie en ese sitio, mirando hacia ahi y con la camara a su espalda
+func desembarca(donde: Vector3, hacia: float) -> void:
+	de_viaje = false
+	global_position = donde
+	velocity = Vector3.ZERO
+	rumbo = hacia
+	rotation.y = hacia
+	reset_physics_interpolation()
+	camara.guinada = wrapf(hacia + PI, -PI, PI)
+	_con_talentos()
+	camara.coloca()
+
+
 ## Hace desaparecer el cuerpo y su sombra (bajo el suelo, convertido en otra cosa)
 func esconde(si: bool) -> void:
 	_modelo.visible = not si
@@ -557,6 +636,7 @@ func _prepara_carrera() -> void:
 		add_child(_polvo)
 		_trazos = Trazos.new(self)
 		add_child(_trazos)
+		_propios.append_array([_polvo, _trazos])
 
 
 ## Las habilidades de los talentos: unas van con los golpes fisicos y otras traen su propia postura

@@ -39,6 +39,7 @@ func _ready() -> void:
 	_marca.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_marca.scale = Vector3(RADIO, 1.0, RADIO)
 	_marca.visible = false
+	_marca.name = "Avisos"
 	quien.get_parent().add_child.call_deferred(_marca)
 
 

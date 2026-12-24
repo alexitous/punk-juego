@@ -29,6 +29,7 @@ var _vy := 0.0
 var _buzo: TintaBuzo
 var _ficha: Choque.Ataque     ## la columna con que sale
 var _pie := Vector3.ZERO
+var _j: Jugador
 
 
 func _init() -> void:
@@ -37,6 +38,7 @@ func _init() -> void:
 
 func pulsa(quien: Luchador) -> void:
 	var j := quien as Jugador
+	_j = j
 	activa = true
 	_puesto = true
 	_soltado = false
@@ -155,6 +157,11 @@ func mueve(quien: Luchador, v: Vector3, dt: float) -> Vector3:
 ## Hay estados suyos en el personaje
 func puesto() -> bool:
 	return _puesto
+
+
+func deja() -> void:
+	if _puesto:
+		_limpia(_j)
 
 
 ## Deja al personaje como estaba, sin columna ni golpe

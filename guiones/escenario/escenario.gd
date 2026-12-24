@@ -108,6 +108,11 @@ func _pon_los_demas() -> void:
 		_pon_barrio(b)
 
 
+## Ya estan puestos todos sus barrios
+func entera() -> bool:
+	return not _trozos.has(null)
+
+
 func _pon_barrio(b: String) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa.gdshader")

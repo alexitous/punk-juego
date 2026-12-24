@@ -14,6 +14,7 @@ const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
 const RIVAL := Color(0.90, 0.24, 0.20)
 const AMIGO := Color(0.30, 0.62, 0.95)
+const MAR := Color(0.16, 0.42, 0.62)
 const NADIE := -1
 
 var jugador: Jugador
@@ -33,6 +34,8 @@ var _dedo := NADIE
 var _letra: Font
 var _mapa: Texture2D
 var _datos: IslaDatos
+var _ancla := Node2D.new()    ## el muelle: de lejos, en el borde
+var muelle := Vector3.INF     ## donde esta; INF, no se ensena
 
 
 func _ready() -> void:
@@ -40,7 +43,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
 	_mat.shader = load("res://sombreadores/minimapa.gdshader")
-	pon_isla(IslaDatos.de(Islas.PRIMERA))
+	if _datos == null:
+		pon_isla(IslaDatos.de(Islas.PRIMERA))
 	_redondo.material = _mat
 	_redondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_redondo)
@@ -51,6 +55,9 @@ func _ready() -> void:
 	add_child(_norte)
 	_rotulo.draw.connect(_pinta_rotulo)
 	add_child(_rotulo)
+	_ancla.draw.connect(_pinta_ancla)
+	_ancla.visible = false
+	add_child(_ancla)
 	_flecha.draw.connect(_pinta_flecha)
 	add_child(_flecha)
 
@@ -151,6 +158,10 @@ func _process(_dt: float) -> void:
 		_norte.position = centro() + Vector2(0.0, -1.0).rotated(camara.guinada) * radio() * 0.95
 	_flecha.position = sitio(p)
 	_flecha.rotation = (0.0 if abierto else camara.guinada) + PI - jugador.rotation.y
+	_ancla.visible = muelle.is_finite()
+	if _ancla.visible:
+		var s := sitio(muelle)
+		_ancla.position = s if abierto else centro() + (s - centro()).limit_length(radio() * (LLENO - 0.10))
 	_pon_puntos()
 
 
@@ -187,6 +198,15 @@ func _pon_puntos() -> void:
 func _pinta_punto(l: Node2D) -> void:
 	l.draw_circle(Vector2.ZERO, PUNTO + 2.5, TINTA)
 	l.draw_circle(Vector2.ZERO, PUNTO, AMIGO if l.get_meta(&"amigo", false) else RIVAL)
+
+
+func _pinta_ancla() -> void:
+	_ancla.draw_circle(Vector2.ZERO, 14.0, TINTA)
+	_ancla.draw_circle(Vector2.ZERO, 11.5, MAR)
+	_ancla.draw_arc(Vector2(0.0, -5.0), 2.2, 0.0, TAU, 12, CREMA, 1.8, true)
+	_ancla.draw_line(Vector2(0.0, -2.8), Vector2(0.0, 7.0), CREMA, 2.2, true)
+	_ancla.draw_line(Vector2(-3.8, -0.4), Vector2(3.8, -0.4), CREMA, 2.0, true)
+	_ancla.draw_arc(Vector2(0.0, 1.0), 6.0, 0.25, PI - 0.25, 14, CREMA, 2.2, true)
 
 
 func _pinta_flecha() -> void:
