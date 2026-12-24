@@ -89,7 +89,9 @@ func _rueda(dt: float) -> void:
 	var b := a + dir * RAPIDEZ * (1.0 - 0.35 * _hecho / ALCANCE) * dt
 	if dt > 0.0:
 		var alto := Vector3.UP * 0.5
-		if Barrera.detiene(get_tree(), a + alto, b + alto, ANCHO, quien, 1.0, ficha) != null or not AzarPiezas.pared(self, a + alto, b + alto + dir * ANCHO).is_empty():
+		var hasta := b + alto + dir * ANCHO
+		if Barrera.detiene(get_tree(), a + alto, b + alto, ANCHO, quien, 1.0, ficha) != null or not AzarPiezas.pared(self, a + alto, hasta).is_empty():
+			Destrozos.topa(a + alto, hasta, quien, ficha)
 			_bota(null, a - dir * 0.7)
 			return
 		ficha.tramo(a + alto, b + alto, ANCHO)

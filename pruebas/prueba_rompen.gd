@@ -8,7 +8,11 @@ const ALTOS := ["puesto", "farola", "arbol", "carro", "frutal", "tendedero"]    
 const TRASTOS := ["barril", "cajon", "macetero", "tina", "cesta", "cesto", "saco", "barrica", "velador", "valla", "carretilla", "maceta", "bolardo"]
 
 ## Las que no tienen por que romper, y por que
-const NADA := {}
+const NADA := {
+	"domo": "protege", "muro": "protege", "aureola": "protege", "remanso": "protege", "remiendo": "protege", "caja": "esconde", "doble": "un senuelo",
+	"manta": "cura", "jardin": "cura y frena", "pinata": "distrae y cura", "globos": "vuela", "cambiazo": "cambia de sitio", "rebobina": "vuelve atras", "pausa": "para el tiempo",
+	"charco": "tinta en el suelo", "matasuegras": "soplidos",
+}
 
 var casa: Escenario
 var des: Destrozos

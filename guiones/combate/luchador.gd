@@ -30,6 +30,7 @@ var tempo := 1.0               ## velocidad de su tiempo: 0.25 a camara lenta, 0
 var retiene := false           ## guarda el dano en `retenido` en vez de perder vida
 var retenido := 0.0
 var temple := 0                ## de 0 a 10: energia de voluntad con que refuerza los golpes. Con 0 un golpe es corriente y no choca con nada
+var puntos_fijos := 0          ## para probar (en la web, ?puntos=900): su puntuacion de poder es esta y no la que le toca
 var _freno := 1.0
 var _freno_t := 0.0
 
@@ -49,7 +50,7 @@ func en_pie() -> bool:
 ## Puntuacion de poder del personaje, de 1 a 1000: un soldado raso, 5-10; un almirante, 700-800; un emperador pirata, 800-950; un dios, 950-1000.
 ## Resume lo que sabe hacer (cuerpo, temple, espada, armas de fuego y fruta). Con el nivel de la habilidad decide cuanto rompe el escenario
 func poderio() -> int:
-	return 10
+	return puntos_fijos if puntos_fijos > 0 else 10
 
 
 func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:

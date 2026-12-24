@@ -74,6 +74,7 @@ func _ready() -> void:
 		var pedida := _pedido("fruta")
 		if pedida in Frutas.TODAS:
 			jugador.come(pedida)
+		jugador.puntos_fijos = clampi(int(_pedido("puntos")), 0, 1000)
 	entrada.camara_arrastrada.connect(camara.arrastra)
 	entrada.pellizco.connect(camara.acerca)
 	botonera.arrastra_camara.connect(camara.arrastra)

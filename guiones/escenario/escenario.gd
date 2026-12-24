@@ -37,6 +37,7 @@ var _dentro := PackedByteArray()                 ## 1 si desde esa celda se lleg
 var _dentro0 := PackedByteArray()                ## como era con todo entero
 var _anda0 := PackedByteArray()
 var destrozos: Destrozos
+var muralla: Muralla
 var _rutas := {}
 var _trozos: Array[MeshInstance3D] = []          ## en el orden de VillaVistas.TROZOS; null mientras no se carga su barrio
 var _visto := PackedByteArray()                  ## 1 los que se dibujan ahora
@@ -361,6 +362,7 @@ func _choques() -> void:
 	m.name = "Muralla"
 	m.casa = self
 	add_child(m)
+	muralla = m
 	for v: Array in VillaDatos.VUELOS:
 		_vuelos.append(AABB(Vector3(v[0] - v[2], v[4], v[1] - v[3]), Vector3(v[2] * 2.0, v[5] - v[4], v[3] * 2.0)).grow(OJO * 0.7))
 

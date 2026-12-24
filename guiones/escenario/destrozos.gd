@@ -172,6 +172,12 @@ static func sacude(punto: Vector3, radio: float, de: Luchador, id := "", hunde :
 		actual.estalla(punto, radio, de, hunde, fuerza(Frutas.poder(id), de.poderio()) if Frutas.ATAQUES.has(id) else fuerza_de(de))
 
 
+## Lo que lleva ficha y mira por su cuenta donde esta la pared: lo que haya de `a` a `b` encaja el ataque
+static func topa(a: Vector3, b: Vector3, de: Luchador, ficha: Choque.Ataque) -> void:
+	if actual and is_instance_valid(de):
+		actual.casa.muralla.alcanza(a, b, de, ficha)
+
+
 func nombre(o: int) -> String:
 	return VillaRompible.NOMBRES[int(_d[o * _n + NOMBRE])]
 
