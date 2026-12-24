@@ -40,7 +40,7 @@ func _ready() -> void:
 	collision_mask = 0
 	_q = Tintero.pintura("cuerpo")
 	_q.set_shader_parameter("forma", 0.0)
-	var m := _cuerpo(_q)
+	var m := Uniforme.viste(_q) if quien is Bot else _cuerpo(_q)   # si la deja un marine, es un marine
 	add_child(m)
 	var repro: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]
 	repro.get_animation("idle").loop_mode = Animation.LOOP_LINEAR

@@ -90,18 +90,15 @@ func _notification(que: int) -> void:
 		entrada.free()   # nunca entra en la escena: solo presta su `vector`
 
 
-## Del modelo del personaje, solo la malla sencilla que en el jugador proyecta la sombra: mismo esqueleto y animaciones con la decima parte de triangulos
 func _carga_modelo() -> void:
-	_modelo = load("res://personaje/punk.glb").instantiate()
-	_piel = Aspecto.liso(Color.WHITE, 0.0034)
-	for n in _modelo.find_children("*", "MeshInstance3D", true, false):
-		var malla := n as MeshInstance3D
-		if not malla.name.begins_with("Sombra"):
-			malla.free()
-			continue
-		malla.extra_cull_margin = 1.0
-		malla.material_override = _piel
+	_piel = Uniforme.pintura()
+	_modelo = Uniforme.viste(_piel)
 	_pinturas = [_piel]
+
+
+## El uniforme no lleva nada que cuelgue
+func _prepara_muelles() -> void:
+	pass
 
 
 func avisa(_que: String) -> void:
@@ -114,7 +111,7 @@ func _estrena(id: String) -> void:
 	_usa = null       # lo que pensaba hacer era con la otra fruta
 	_idea = null
 	repertorio.come(id)
-	_piel.set_shader_parameter("tinte", color())
+	_piel.set_shader_parameter("color_zona", color())
 	_nace = 0.0
 	_pausa = randf_range(0.5, 1.0)
 	_memoria.clear()

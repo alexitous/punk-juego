@@ -38,6 +38,7 @@ Tres rivales con una fruta al azar cada uno. Pelean entre ellos y contra el juga
 - `guiones/bots/bot.gd`: hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira.
 - Rodean las paredes, no atacan a través de ellas y aparecen siempre en sitio libre.
 - `guiones/bots/tacticas.gd`: a qué distancia y cómo usa cada habilidad. Una habilidad nueva necesita ahí su línea.
+- `guiones/bots/uniforme.gd`: su ropa, la de un marine raso. Una sola malla (`personaje/marine.glb`, unos 5.500 triángulos) sobre el esqueleto y las animaciones de `punk.glb`. En `marine.png`, el pañuelo, la borla y la cinta de la gorra son grises y con un cuarto de opacidad: el sombreador los tiñe con el color de la fruta (`color_zona`). `pruebas/corre.sh marine` lo comprueba y saca fotos.
 - En la web, `?bots=1` (de 0 a 6) cambia cuántos salen y `?entrena=1` pone los dos muñecos de entrenamiento, que son los que usan las pruebas.
 - Antes de que salgan se preparan las siete frutas, para que no haya tirones en plena pelea.
 - `pruebas/corre.sh bots`: las siete frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: lo mismo en un navegador.
