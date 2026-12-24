@@ -1,8 +1,9 @@
 // Navegar de una isla a otra en un navegador de verdad, en vertical y con el dedo: del muelle de Albada al mar, se elige Socaire en la carta, el barco va solo y se
 // desembarca; se recarga la pagina y la partida sigue en Socaire; y de vuelta. En el mar y al llegar no se puede compilar nada ni quedar errores en la consola.
 // Cada isla va en su paquete (islas/<id>.pck): se baja al ponerle rumbo y no antes; y si no hay conexion, el barco vuelve al muelle del que salio.
+// IDA=1: solo hasta Socaire. LLANO=1: sin comprimir lo que se manda
 // uso: [PRISA=6] node pruebas/viaje.mjs [url] [carpeta de capturas]     Sin url (o con -) sirve salida/web
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
+import http from 'node:http'; import zlib from 'node:zlib'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' }
 let url = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null, srv
@@ -11,7 +12,9 @@ if (!url) {
   srv = http.createServer((q, r) => {
     const f = path.join(raiz, q.url.split('?')[0].replace(/\/$/, '/index.html'))
     if (!f.startsWith(raiz) || !fs.existsSync(f)) { r.writeHead(404); return r.end() }
-    r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r)
+    // comprimido, como lo manda GitHub Pages: sin esto los paquetes de las islas llegaban bien aqui y mal en la pagina de verdad
+    const zip = /gzip/.test(q.headers['accept-encoding'] || '') && !process.env.LLANO, datos = fs.readFileSync(f)
+    r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream', ...(zip ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : {}) }); r.end(zip ? zlib.gzipSync(datos, { level: 1 }) : datos)
   }).listen(0, '127.0.0.1')
   await new Promise(o => srv.once('listening', o)); url = `http://127.0.0.1:${srv.address().port}/`
 }
@@ -61,6 +64,7 @@ async function navega(de, a, n, llega = a) {
 }
 let v = await abre(`&isla=albada&barco=${prisa}`); mira(`en el muelle de Albada hay boton de embarcar, y no se ha bajado ninguna otra isla (${bajadas})`, !!v && v.isla === 'albada' && !bajadas.length)
 if (v) await navega('albada', 'socaire', 'ida')
+if (process.env.IDA) { console.log(fallos ? `RESULTADO ${fallos} FALLOS` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(fallos ? 1 : 0) }
 await espera(1500); v = await abre(`&barco=${prisa}`); mira(`al recargar la partida sigue en Socaire (${v?.isla})`, v?.isla === 'socaire')
 if (v) await navega('socaire', 'albada', 'vuelta')
 const antes = errores.length
