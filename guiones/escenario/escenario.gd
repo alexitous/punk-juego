@@ -41,6 +41,7 @@ var _pared := Vector4.ZERO
 var _pegado := Vector4.ZERO
 var _piso := 0                                   ## altura de la camara, segun VillaVistas.ALTURAS
 var _celdas := Vector2i(int(VillaDatos.SUELO[2] / VillaDatos.CELDA), int(VillaDatos.SUELO[3] / VillaDatos.CELDA))
+var heridas := Heridas.new()                     ## grietas, boquetes y crateres, y los cascotes que saltan
 
 
 func _enter_tree() -> void:
@@ -58,6 +59,8 @@ func _ready() -> void:
 	_choques()
 	_caminos()
 	_suelta_pompas()
+	heridas.casa = self
+	add_child(heridas)
 
 
 # ---------------------------------------------------------------- lo que se ve
@@ -307,6 +310,7 @@ func muestra(padre: Node3D) -> void:
 	agua.material_override = _mat_agua("")
 	agua.rotation.x = PI * 0.5
 	padre.add_child(agua)
+	heridas.muestra(padre)
 
 
 ## Material del cielo, para el entorno de la escena
