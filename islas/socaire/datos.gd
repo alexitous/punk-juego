@@ -12,6 +12,8 @@ const BARRIOS := {
 const FUERA := []
 const MAR := [[-996.0, -992.0, -96.0, 992.0], [96.0, -992.0, 996.0, 992.0], [-96.0, -992.0, 96.0, -92.0], [-96.0, 92.0, 96.0, 992.0]]
 const NIVEL_DEL_MAR := -0.25
+## sitios con nombre: x, z. El primero, el muelle
+const LUGARES := {"muelle": [7.0, -23.6], "posada": [-4.0, -54.0], "tablon": [8.4, -47.0], "hoguera": [-32.0, -35.4], "huerto": [-53.6, -25.5], "claro": [-62.0, 2.0], "pinar": [-44.0, 44.0], "punta_sur": [11.0, 57.0], "casa_redes": [50.0, -35.0], "punta_este": [62.0, -9.0], "playa_norte": [30.5, -66.0], "playa_oeste": [-73.8, -23.5], "trasera": [-10.0, -70.4]}
 ## lo que se mueve: trozo -> [eje, radianes por segundo, metros que se mece]
 const MOVILES := {
 	"socaire_movil0": [[0.000, 1.000, 0.000], 0.000, 0.050],
