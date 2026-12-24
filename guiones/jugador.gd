@@ -27,6 +27,7 @@ var progreso: Progreso                ## experiencia y partida: solo quien juega
 var arsenal: Arsenal                  ## el sable y el fusil, si los lleva
 var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
 var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
+var impulso := 1.0                    ## lo que corre de mas un momento: tras esquivar, con Dejar el hueco
 var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 2,5
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
@@ -223,7 +224,7 @@ func _physics_process(dt: float) -> void:
 	var marcha := repertorio.en_marcha()
 	if marcha != null:
 		meta = minf(meta, trota()) * marcha.paso()
-	meta *= freno()
+	meta *= freno() * impulso
 	var giro := 0.0
 	if not is_nan(apunta):
 		if m > 0.0:
@@ -306,7 +307,7 @@ func aturde(dura: float) -> void:
 	if preso or intocable or not en_pie():
 		return
 	if dotes != null:
-		dura *= dotes.firme()
+		dura *= dotes.aturdible()
 		if dura <= 0.02:
 			return
 	_aturdido = maxf(_aturdido, dura * aguante)
@@ -315,7 +316,7 @@ func aturde(dura: float) -> void:
 
 
 func eleva(v: float) -> void:
-	if preso or intocable or aplomo <= 0.0:
+	if preso or intocable or aplomo <= 0.0 or (dotes != null and dotes.firme() <= 0.0):
 		return
 	_sube = v * aplomo
 	global_position.y += 0.03
@@ -460,6 +461,11 @@ func encara(hasta: float) -> void:
 			_encarar = atan2(d.x, d.z)
 
 
+## Echa el cuerpo hacia ese lado; el mismo se endereza
+func ladea(hacia: Vector3) -> void:
+	_inclina = -0.75 * signf(hacia.dot(global_basis.x))
+
+
 func golpea(toma: String) -> void:
 	gesto(toma)
 	empuje += Vector3(sin(_encarar), 0.0, cos(_encarar)) * 2.2
@@ -472,7 +478,7 @@ func pon_talentos(t: Talentos) -> void:
 	if talentos != null and talentos.cambia.is_connected(_con_talentos):
 		talentos.cambia.disconnect(_con_talentos)
 	if t != talentos and dotes != null:
-		dotes.limpia()
+		dotes.deja()
 		dotes = null
 	talentos = t
 	if t != null:
@@ -486,6 +492,8 @@ func _con_talentos() -> void:
 		return
 	var nada := talentos == null or talentos.vacio()
 	if nada:
+		if dotes != null:
+			dotes.deja()
 		dotes = null
 	elif dotes == null:
 		dotes = Dotes.new(self, talentos)
@@ -494,7 +502,7 @@ func _con_talentos() -> void:
 	temple = 0 if nada else clampi(roundi(talentos.v("temple")), 0, 10)
 	var parte := vida / vida_maxima
 	vida_maxima = vida_base if nada else roundf(vida_base * talentos.cuerpo.veces(Estadisticas.VIDA) * (1.0 + talentos.v("vida")))
-	velocidad = 1.0 if nada else talentos.cuerpo.veces(Estadisticas.VELOCIDAD)
+	velocidad = 1.0 if nada else talentos.cuerpo.veces(Estadisticas.VELOCIDAD) * (1.0 + talentos.v("ligero"))
 	vida = vida_maxima * parte
 	_pon_posturas()
 	cambia_poderio()
@@ -517,6 +525,8 @@ func _pon_posturas() -> void:
 		if r.POSTURA.is_empty():
 			continue
 		if r.POSTURA["id"] == "fisico":
+			if repertorio.fisico and repertorio.fisico[0] is Combo:      # con Sin tocar los punnetazos llegan lejos, y un rival tiene que saberlo (Tacticas)
+				repertorio.fisico[0].id = "golpelejos" if talentos != null and talentos.tiene("distancia") else "golpe"
 			if suyas or repertorio.fisico.size() > 1 and repertorio.fisico[0] is Combo:
 				var golpes: Array[Tecnica] = [repertorio.fisico[0]]
 				repertorio.fisico = golpes + suyas

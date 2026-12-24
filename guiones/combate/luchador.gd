@@ -90,12 +90,15 @@ func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 			cantidad = de.dotes.dano(self, cantidad, rama, id)
 			fuerza *= de.dotes.empuja(rama)
 		cantidad *= de._flojo
+	var entero := cantidad
 	if dotes != null:
 		cantidad = dotes.encaja(cantidad, de, direccion)
 		fuerza *= dotes.firme()
 		if cantidad <= 0.0:
 			return
 	cantidad *= encaja
+	if de != null and de.dotes != null:
+		cantidad = de.dotes.atraviesa(entero, cantidad)
 	golpeado.emit(cantidad, direccion)
 	if retiene:
 		retenido += cantidad

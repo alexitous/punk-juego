@@ -10,6 +10,7 @@ const F := RamaFuego.N
 const P := RamaFruta.N
 
 const ROJO := Color(0.80, 0.18, 0.14)
+const BRONCE := RamaTemple.BRONCE
 const FRIO := Color(0.20, 0.42, 0.66)
 const ORO := Color(0.86, 0.58, 0.10)
 const VERDE := Color(0.24, 0.52, 0.20)
@@ -25,17 +26,15 @@ var _prisa := {}
 var _latido := 0.0
 var tope := 0                     ## latidos que caben; 0 sin el talento
 
-# temple
+# temple: la Armadura. Las otras dos ramas, en Voluntad
+var voluntad: Voluntad
 var latidos := 0
 var _sin_latir := 0.0
 var _sube := 0.0
 var _respuesta := false           ## el proximo punetazo contesta
-var _resuello_queda := 0.0
-var _resuello_cd := 0.0
-var _corazon := 0.0
-var _corazon_cd := 0.0
-var _salvo := 0.0
+var _bronce := 0.0                ## segundos que sigue de bronce, tras no caer
 var _nimuerto_cd := 0.0
+var _piel := 0.0                  ## cuanto bronce se le ve ahora, de 0 a 1
 var guardia: TecnicaGuardia       ## la que tiene levantada
 
 # espadas
@@ -73,6 +72,7 @@ var _ecos: Array[Dictionary] = []
 func _init(j: Jugador, talentos: Talentos) -> void:
 	quien = j
 	t = talentos
+	voluntad = Voluntad.new(self)
 	relee()
 
 
@@ -85,6 +85,13 @@ func relee() -> void:
 	_latido = t.v("latido_dano")
 	tope = int(T["latidos"]) + int(t.v("latidos")) if t.tiene("pulso") else 0
 	latidos = mini(latidos, tope)
+	voluntad.pon_ojos()
+
+
+## Ya no los tiene: nada de lo suyo sigue puesto en el personaje
+func deja() -> void:
+	limpia()
+	voluntad.quita_ojos()
 
 
 # ---------------------------------------------------------------- pegar
@@ -94,19 +101,18 @@ func dano(e: Luchador, cantidad: float, rama: StringName, id: String) -> float:
 	if id == Autoria.ECO:
 		return cantidad
 	var m: float = _nivel * float(_dano.get(rama, 1.0))
-	if latidos > 0:
+	if latidos > 0 and rama != Autoria.FRUTA:      # al sable y a las balas les pasa lo que diga Dureza prestada
 		m *= 1.0 + latidos * _latido * (1.0 if rama == Autoria.CUERPO else t.v("contagio"))
-	if _corazon > 0.0:
-		m *= 1.0 + float(T["corazonada_dano"])
-	if quien.vida < quien.vida_maxima * float(T["cabezon_vida"]):
-		m *= 1.0 + t.v("cabezon")
+	if _bronce > 0.0:
+		m *= 1.0 + float(T["bronce_dano"])
+	m *= voluntad.dano(e)
 	var mas := 0.0
 	match rama:
 		Autoria.CUERPO:
 			if _respuesta:
 				_respuesta = false
 				m *= 1.0 + float(T["respuesta"])
-				_dice("¡Respuesta!", FRIO)
+				dice("¡Respuesta!", FRIO)
 		Autoria.ESPADAS:
 			if e.vida < e.vida_maxima * float(E["puntilla_vida"]):
 				m *= 1.0 + t.v("puntilla")
@@ -151,13 +157,18 @@ func empuja(rama: StringName) -> float:
 	return 1.0 + t.v("empuje_" + rama)
 
 
+## Lo que llega de un golpe suyo despues de pasar por las defensas del otro: con Punta de cincel, una parte no hace caso de ellas
+func atraviesa(entero: float, llega: float) -> float:
+	return lerpf(llega, entero, t.v("atraviesa")) if llega < entero and Autoria.id != Autoria.ECO else llega
+
+
 ## Le ha quitado esa vida. Lo que pasa despues de acertar
 func ha_dado(e: Luchador, quita: float, rama: StringName, id: String) -> void:
 	if id == Autoria.ECO or quita <= 0.0:
 		return
 	var cae := not e.en_pie()
 	_late()
-	var roba := t.v("robo_" + rama) + (float(T["corazonada_robo"]) if _corazon > 0.0 else 0.0)
+	var roba := t.v("robo_" + rama)
 	if roba > 0.0:
 		quien.cura(quita * roba)
 	match rama:
@@ -175,13 +186,13 @@ func _tras_un_tajo(e: Luchador, quita: float, id: String, cae: bool) -> void:
 	if t.tiene("pesada") and id == "sable" and quien.lanza_tercero() and not cae:
 		e.aturde(E["pesada_aturde"])
 	if t.tiene("encadena"):
-		_adelanta(t.v("encadena") * float(E["encadena_segundos"]), quien.repertorio.en_marcha())
+		adelanta(t.v("encadena") * float(E["encadena_segundos"]), quien.repertorio.en_marcha())
 	if t.tiene("danza") and id in ["sable", "remolino"] and danza <= 0.0:
 		_tajos.append(0.0)
 		if _tajos.size() >= int(E["danza_tajos"]):
 			_tajos.clear()
 			danza = E["danza_dura"]
-			_dice("¡DANZA DE ACERO!", RamaEspadas.COLOR)
+			dice("¡DANZA DE ACERO!", RamaEspadas.COLOR)
 			Efectos.aro(quien.get_parent(), quien.global_position, 2.4, RamaEspadas.ACTIVA.darkened(0.2), 0.5)
 
 
@@ -256,25 +267,28 @@ func _eco(e: Luchador, cuanto: float, rama: StringName, fuerza := 0.0) -> void:
 
 ## Lo que le llega de un golpe. 0: nada, como si no se lo hubieran dado
 func encaja(cantidad: float, de: Luchador, direccion: Vector3) -> float:
-	if _salvo > 0.0:
+	if voluntad.esquiva(cantidad, de, direccion):
 		return 0.0
+	var entero := cantidad
+	if t.v("yunque") > 0.0 and is_instance_valid(de) and Autoria.id != Autoria.ECO and de.global_position.distance_to(quien.global_position) < float(T["yunque_cerca"]):
+		_ecos.append({"e": de, "falta": 0.0, "dano": cantidad * t.v("yunque"), "rama": Autoria.CUERPO, "color": BRONCE.darkened(0.2)})
 	if guardia != null:
 		cantidad = guardia.para(self, cantidad, de, direccion)
 		if cantidad <= 0.0:
 			return 0.0
-	var m := 1.0 - t.v("menos_dano")
-	if quien.vida < quien.vida_maxima * float(T["cabezon_vida"]):
-		m *= 1.0 - t.v("cabezon_para")
+	var m := (1.0 - t.v("menos_dano")) * voluntad.encaja(de, direccion)
 	if t.v("guardia") > 0.0 and quien.empunna(Arsenal.SABLE):
 		m *= 1.0 - t.v("guardia")
 	if t.v("diana") > 0.0 and quien.rapidez > 1.0:
 		m *= 1.0 - t.v("diana")
 	m = maxf(m, TOPE_AGUANTA)
+	if _bronce > 0.0:
+		m *= 1.0 - float(T["bronce_para"])
 	if t.tiene("fria") and latidos >= tope and tope > 0:
 		latidos = 0
 		m *= 1.0 - float(T["fria_para"])
 		_respuesta = true
-		_dice("Sangre fría", FRIO)
+		dice("Sangre fría", FRIO)
 	cantidad *= m
 	if _cascara > 0.0:
 		var para := minf(_cascara, cantidad)
@@ -283,19 +297,24 @@ func encaja(cantidad: float, de: Luchador, direccion: Vector3) -> float:
 		Efectos.chispas(quien.get_parent(), quien.pecho(), Vector3.UP, RamaFruta.COLOR, 7)
 		if cantidad <= 0.0:
 			return 0.0
-	if t.tiene("nimuerto") and _nimuerto_cd <= 0.0 and cantidad * quien.encaja >= quien.vida and not quien.retiene:
-		_no_cae()
-		return 0.0
+	if t.tiene("nimuerto") and _nimuerto_cd <= 0.0 and not quien.retiene:
+		var llega := cantidad * quien.encaja
+		if de != null and de.dotes != null:
+			llega = de.dotes.atraviesa(entero, llega)
+		if llega >= quien.vida:
+			_no_cae()
+			return 0.0
 	return cantidad
 
 
 func _no_cae() -> void:
 	_nimuerto_cd = T["nimuerto_cada"]
-	_salvo = T["nimuerto_salvo"]
+	_bronce = T["bronce_dura"]
 	quien.cura(quien.vida_maxima * float(T["nimuerto_vida"]))
 	latidos = tope
-	_dice("¡NI UN PASO ATRÁS!", ROJO)
-	Efectos.aro(quien.get_parent(), quien.global_position, T["nimuerto_radio"], RamaTemple.COLOR, 0.5, 0.3)
+	dice("¡NI UN PASO ATRÁS!", BRONCE.darkened(0.25))
+	Efectos.aro(quien.get_parent(), quien.global_position, T["nimuerto_radio"], BRONCE, 0.5, 0.3)
+	Efectos.chispas(quien.get_parent(), quien.pecho(), Vector3.UP, RamaTemple.GRUPOS["armadura"]["activa"], 22)
 	for e in Cuchillas.al_alcance(quien, T["nimuerto_radio"]):
 		var d := e.global_position - quien.global_position
 		d.y = 0.0
@@ -305,28 +324,24 @@ func _no_cae() -> void:
 ## Ha perdido vida
 func tras_recibir(_quita: float) -> void:
 	_late()
-	if t.v("resuello") > 0.0 and _resuello_cd <= 0.0 and quien.vida < quien.vida_maxima * float(T["resuello_vida"]):
-		_resuello_cd = T["resuello_cada"]
-		_resuello_queda = T["resuello_dura"]
-		_dice("Segundo resuello", VERDE)
 
 
-## Parte de un empujon o de un aturdimiento que le llega
+## Parte de un empujon que le llega. 0: ni se mueve, porque es de bronce, se esta apartando o esta en su sello
 func firme() -> float:
-	return 0.0 if _corazon > 0.0 or _salvo > 0.0 else 1.0 - t.v("firme")
+	return 0.0 if _bronce > 0.0 or voluntad.aparta > 0.0 or voluntad.en_sello > 0.0 else 1.0 - t.v("firme")
+
+
+## Y de un aturdimiento
+func aturdible() -> float:
+	return firme() * (1.0 - (float(T["nuca_aturde"]) if t.tiene("nuca") else 0.0))
 
 
 func _late() -> void:
-	if tope == 0 or _sube > 0.0 or _corazon > 0.0:
+	if tope == 0 or _sube > 0.0:
 		return
 	_sube = T["sube_cada"]
 	_sin_latir = 0.0
 	latidos = mini(tope, latidos + (2 if t.tiene("caliente") and quien.vida < quien.vida_maxima * 0.5 else 1))
-	if latidos >= tope and t.tiene("corazonada") and _corazon_cd <= 0.0:
-		_corazon = T["corazonada_dura"]
-		_corazon_cd = T["corazonada_cada"]
-		_dice("¡CORAZONADA!", ROJO)
-		Efectos.aro(quien.get_parent(), quien.global_position, 2.2, ROJO, 0.5, 0.3)
 
 
 func gana_latidos(n: int) -> void:
@@ -341,8 +356,8 @@ func quite_hecho() -> void:
 	danza = maxf(danza, 0.0)
 
 
-func en_corazonada() -> bool:
-	return _corazon > 0.0
+func de_bronce() -> bool:
+	return _bronce > 0.0
 
 
 # ---------------------------------------------------------------- lanzar, recargar y chocar
@@ -379,12 +394,12 @@ func lanzada(tec: Tecnica) -> void:
 	_lanzadas += 1
 	if t.tiene("doble") and _lanzadas % int(P["doble_cada"]) == 0:
 		_gratis = tec
-		_dice("Doble fruto", VERDE)
+		dice("Doble fruto", VERDE)
 	if t.tiene("prohibida") and tec.id == _la_lenta():
 		var cuesta := quien.vida_maxima * float(P["prohibida_vida"])
 		if quien.vida > cuesta + 1.0:
 			quien.vida -= cuesta
-			_dice("-%d" % roundi(cuesta), Color(0.50, 0.16, 0.40))
+			dice("-%d" % roundi(cuesta), Color(0.50, 0.16, 0.40))
 	if t.tiene("arbol"):
 		_usadas[tec.id] = 0.0
 		if _arbol <= 0.0 and _usadas.size() >= quien.repertorio.fruta.size():
@@ -394,7 +409,7 @@ func lanzada(tec: Tecnica) -> void:
 				if q != tec:
 					q.recarga = 0.0
 			_gratis = tec
-			_dice("¡ÁRBOL ENTERO!", VERDE)
+			dice("¡ÁRBOL ENTERO!", VERDE)
 			Efectos.aro(quien.get_parent(), quien.global_position, 3.0, VERDE, 0.6, 0.3)
 
 
@@ -410,7 +425,7 @@ func _la_lenta() -> String:
 
 
 ## Quita segundos de recarga a todas menos a esa
-func _adelanta(segundos: float, menos: Tecnica) -> void:
+func adelanta(segundos: float, menos: Tecnica) -> void:
 	for q in quien.repertorio.todas():
 		if q != menos:
 			q.recarga = maxf(0.0, q.recarga - segundos)
@@ -418,7 +433,7 @@ func _adelanta(segundos: float, menos: Tecnica) -> void:
 
 ## Poder con que choca un ataque suyo
 func poder(rama: StringName, base: int) -> int:
-	return base + roundi(t.v("poder_" + rama)) if base > 0 else base
+	return base + roundi(t.v("poder_" + rama)) + (int(T["bronce_poder"]) if _bronce > 0.0 and rama == Autoria.CUERPO else 0) if base > 0 else base
 
 
 ## Un ataque suyo se ha encontrado con otro
@@ -432,7 +447,7 @@ func ha_chocado(id: String, rama: StringName, gana: bool) -> void:
 					q.recarga = 0.0
 				else:
 					q.recarga = maxf(0.0, q.recarga - float(P["cosecha_resto"]))
-			_dice("¡Cosecha!", VERDE)
+			dice("¡Cosecha!", VERDE)
 
 
 # ---------------------------------------------------------------- armas de fuego
@@ -444,13 +459,13 @@ func carga_tiro() -> Array:
 	var cada := int(F["recamara_menos"]) - int(t.v("recamara"))
 	if t.tiene("recamara") and tiros % cada == 0:
 		m += float(F["recamara_dano"])
-		_dice("Recámara llena", ORO)
+		dice("Recámara llena", ORO)
 	var persigue := false
 	if t.tiene("connombre") and _connombre <= 0.0:
 		_connombre = F["connombre_cada"]
 		m *= 1.0 + float(F["connombre_dano"])
 		persigue = true
-		_dice("¡Esta lleva tu nombre!", ORO)
+		dice("¡Esta lleva tu nombre!", ORO)
 	return [m, persigue]
 
 
@@ -462,17 +477,10 @@ func paso(dt: float) -> void:
 	if latidos > 0 and _sin_latir > (float(T["baja_caliente"]) if t.tiene("caliente") else float(T["baja"])):
 		_sin_latir = 0.0
 		latidos -= 1
-	_salvo -= dt
+	_bronce -= dt
 	_nimuerto_cd -= dt
-	_resuello_cd -= dt
-	_corazon_cd -= dt
-	if _corazon > 0.0:
-		_corazon -= dt
-		if _corazon <= 0.0:
-			latidos = 0
-	if _resuello_queda > 0.0 and quien.en_pie():
-		_resuello_queda -= dt
-		quien.vida = minf(quien.vida_maxima, quien.vida + quien.vida_maxima * t.v("resuello") * dt / float(T["resuello_dura"]))
+	_endurece(1.0 if _bronce > 0.0 else 0.2 * t.rango("bronce") * latidos / maxi(1, tope), dt)
+	voluntad.paso(dt)
 	sin_sable += dt
 	danza -= dt
 	_connombre -= dt
@@ -508,6 +516,15 @@ func paso(dt: float) -> void:
 	_repiten(dt)
 
 
+## La piel se le va haciendo de bronce con los latidos
+func _endurece(meta: float, dt: float) -> void:
+	if is_equal_approx(_piel, meta):
+		return
+	_piel = move_toward(_piel, meta, dt * 2.5)
+	for p in quien._pinturas:
+		p.set_shader_parameter("bronce", _piel)
+
+
 func _sangran(dt: float) -> void:
 	for i in range(_cortes.size() - 1, -1, -1):
 		var c := _cortes[i]
@@ -534,7 +551,7 @@ func _repiten(dt: float) -> void:
 		_ecos.remove_at(i)
 		if is_instance_valid(c["e"]) and c["e"].en_pie():
 			Autoria.pon(quien, c["rama"], Autoria.ECO)
-			(c["e"] as Luchador).desgasta(c["dano"], VERDE)
+			(c["e"] as Luchador).desgasta(c["dano"], c.get("color", VERDE))
 			Autoria.quita()
 
 
@@ -542,12 +559,10 @@ func _repiten(dt: float) -> void:
 func limpia() -> void:
 	latidos = 0
 	_respuesta = false
-	_corazon = 0.0
-	_corazon_cd = 0.0
-	_salvo = 0.0
+	_bronce = 0.0
 	_nimuerto_cd = 0.0
-	_resuello_cd = 0.0
-	_resuello_queda = 0.0
+	_endurece(0.0, 1.0)
+	voluntad.limpia()
 	guardia = null
 	danza = 0.0
 	_quite = false
@@ -567,6 +582,6 @@ func limpia() -> void:
 	_presa = null
 
 
-func _dice(que: String, color: Color) -> void:
+func dice(que: String, color: Color) -> void:
 	if quien.marcador:
 		quien.marcador.texto(quien.global_position + Vector3.UP * (quien.alto + 0.35), que, color)

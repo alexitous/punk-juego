@@ -39,10 +39,10 @@ func puntos() -> int:
 	return nivel - 1
 
 
-func gastados(rama: Script = null) -> int:
+func gastados(rama: Script = null, grupo := "") -> int:
 	var n := 0
 	for id: String in rangos:
-		if rama == null or Ramas.de(id) == rama:
+		if rama == null or Ramas.de(id) == rama and (grupo == "" or Ramas.grupo(id) == grupo):
 			n += rangos[id]
 	return n
 
@@ -73,9 +73,15 @@ func pega(id: String) -> String:
 	var uno: Array = f.get("uno", [])
 	if uno and not uno.any(func(p: String) -> bool: return tiene(p)):
 		return "Antes tienes que aprender %s" % " o ".join(uno.map(func(p: String) -> String: return r.TALENTOS[p]["nombre"]))
-	var faltan: int = Ramas.FILAS[f["sitio"].y] - gastados(r)
+	var suyo := Ramas.ficha_grupo(id)
+	var otros: Dictionary = suyo.get("pide", {})
+	for g: String in otros:
+		var hacen: int = otros[g] - gastados(r, g)
+		if hacen > 0:
+			return "Gasta %d %s más en %s" % [hacen, "punto" if hacen == 1 else "puntos", Ramas.grupos(r)[g]["nombre"]]
+	var faltan: int = suyo["filas"][f["sitio"].y] - gastados(r, Ramas.grupo(id))
 	if faltan > 0:
-		return "Gasta %d %s más en esta rama" % [faltan, "punto" if faltan == 1 else "puntos"]
+		return "Gasta %d %s más en %s" % [faltan, "punto" if faltan == 1 else "puntos", suyo["nombre"] if suyo["nombre"] != "" else "esta rama"]
 	if libres() <= 0:
 		return "No te quedan puntos: pelea para subir de nivel"
 	return ""

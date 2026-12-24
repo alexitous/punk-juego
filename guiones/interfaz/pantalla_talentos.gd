@@ -19,6 +19,9 @@ const CUERPO := Color(0.58, 0.55, 0.50)
 const NADIE := -1
 const RADIO := 36.0            ## de cada talento
 const TOCA := 72.0             ## lo menos que mide algo que se toca
+const MARGEN := 34.0           ## a la izquierda del arbol, para los puntos que pide cada fila
+const SEPARA := 14.0           ## entre las ramas de una misma pestanna
+const ROTULO := 27.0           ## lo que ocupan sus nombres
 const DEL_CUERPO := "cuerpo:"  ## y la estadistica, cuando lo elegido no es un talento
 const TEXTO_CUERPO := {
 	&"vida": "Los golpes que aguantas antes de caer. Crece más si los encajas.",
@@ -182,9 +185,24 @@ func caja_quita() -> Rect2:
 
 
 func centro(id: String) -> Vector2:
-	var q := caja_arbol()
 	var s: Vector2i = Ramas.ficha(id)["sitio"]
-	return q.position + Vector2(34.0 + (q.size.x - 34.0) * (s.x + 0.5) / Ramas.COLUMNAS, q.size.y * (s.y + 0.5) / Ramas.FILAS.size())
+	return Vector2(_x(Ramas.de(id), s.x + 0.5), _y(Ramas.de(id), s.y + 0.5))
+
+
+## Donde cae esa columna; con decimales, dentro de ella. Entre las ramas de Temple queda un hueco
+func _x(r: Script, columna: float) -> float:
+	var q := caja_arbol()
+	var g := Ramas.grupos(r)
+	var antes := 0
+	for cual: String in g:
+		antes += int(columna > g[cual]["columnas"][-1] + 1.0)
+	return q.position.x + MARGEN + (q.size.x - MARGEN - SEPARA * (g.size() - 1)) * columna / Ramas.columnas(r) + SEPARA * antes
+
+
+func _y(r: Script, fila: float) -> float:
+	var q := caja_arbol()
+	var baja := ROTULO if Ramas.grupos(r).size() > 1 else 0.0
+	return q.position.y + baja + (q.size.y - baja) * fila / Ramas.FILAS.size()
 
 
 ## Que hay ahi: uno de los botones, ["rama", i], ["cuerpo", i], el id de un talento o null
@@ -280,14 +298,24 @@ func cuentas(t: Talentos) -> Array:
 	r.append(["Daño de la fruta", "+%d %%" % roundi(100.0 * (n * (1.0 + t.v("dano_fruta")) - 1.0))])
 	# [clave, que se lee, forma]: "%" es una parte, "s" son segundos y "+" un numero entero de mas
 	for d: Array in [["prisa_fruta", "Recarga de la fruta más rápida", "%"], ["prisa_espadas", "Recarga del sable más rápida", "%"], ["prisa_fuego", "Recarga del fusil más rápida", "%"],
-			["menos_dano", "Daño que no te llega", "%"], ["firme", "Empujones que aguantas", "%"], ["cabezon", "Daño de más con media vida", "%"], ["resuello", "Vida que recuperas", "%"],
+			["menos_dano", "Daño que no te llega", "%"], ["firme", "Empujones que aguantas", "%"], ["yunque", "Lo que devuelves de cerca", "%"], ["atraviesa", "Daño que atraviesa defensas", "%"],
+			["enmovimiento", "En marcha, daño que no te llega", "%"], ["flaco", "Daño de más al punto flaco", "%"], ["sabido", "Menos daño por cada vez que te da", "%"],
+			["espalda", "Por la espalda, daño que no te llega", "%"], ["contrapie", "Daño de más a quien ataca", "%"], ["calma", "Esquivar vuelve antes", "%"],
+			["lejos", "Daño de lejos del puñetazo", "%"], ["rodillas", "Peso de tu voluntad", "%"], ["herido", "Lo que descuenta un rival sin vida", "%"], ["plomo", "Daño de más a quien doblas", "%"],
+			["tributo", "Vida que te da cada uno", "%"],
 			["puntilla", "Daño de más al rematar", "%"], ["guardia", "Con el sable, daño que no te llega", "%"], ["robo_espadas", "Vida que robas al cortar", "%"],
 			["robo_fruta", "Vida que robas con la fruta", "%"], ["corte", "Lo que sangra cada tajo", "%"], ["encadena", "Lo que adelanta cada tajo", "s"],
 			["diana", "En marcha, daño que no te llega", "%"], ["metralla", "Lo que salpica la bala", "%"], ["presa", "Daño de más por marca", "%"], ["cascara", "Cáscara, de tu vida", "%"],
 			["empacho", "Daño de menos del empachado", "%"], ["racimo", "Lo que salta a los de al lado", "%"], ["regusto", "Lo que repite el golpe", "%"],
-			["contagio", "Lo que valen los latidos fuera", "%"], ["poder_espadas", "Fuerza del sable al chocar", "+"], ["poder_fuego", "Fuerza de la bala al chocar", "+"], ["poder_fruta", "Fuerza de la fruta al chocar", "+"]]:
+			["contagio", "Lo que valen los latidos en tus armas", "%"], ["poder_espadas", "Fuerza del sable al chocar", "+"], ["poder_fuego", "Fuerza de la bala al chocar", "+"], ["poder_fruta", "Fuerza de la fruta al chocar", "+"]]:
 		var x := t.v(d[0])
-		r.append([d[1], "%d %%" % roundi(100.0 * x) if d[2] == "%" else ("%s s" % _n(x * float(RamaEspadas.N["encadena_segundos"])) if d[2] == "s" else "+%d" % roundi(x))])
+		r.append([d[1], "%s %%" % _n(100.0 * x) if d[2] == "%" else ("%s s" % _n(x * float(RamaEspadas.N["encadena_segundos"])) if d[2] == "s" else "+%d" % roundi(x))])
+	if t.v("ligero") > 0.0:
+		r.append(["Velocidad", "%d" % roundi(100.0 * t.cuerpo.veces(Estadisticas.VELOCIDAD) * (1.0 + t.v("ligero")))])
+	if t.tiene("reflejo"):
+		r.append(["Te apartas solo", "cada %s s" % _n((float(RamaTemple.N["paso_cada"]) - float(RamaTemple.N["paso_menos"]) * (t.rango("reflejo") - 1)) * (1.0 - t.v("calma")))])
+	if t.tiene("presencia"):
+		r.append(["Tu presencia llega a", "%s m" % _n(float(RamaTemple.N["presencia_radio"]) + t.rango("presencia"))])
 	if t.tiene("recamara"):
 		r.append(["Tiro doble", "cada %d" % (int(RamaFuego.N["recamara_menos"]) - int(t.v("recamara")))])
 	var f := quien.ficha()
@@ -450,14 +478,9 @@ func _pinta_pestannas(l: Control) -> void:
 func _pinta_arbol(l: Control) -> void:
 	var r := Ramas.TODAS[_rama]
 	var t := _t()
-	var q := caja_arbol()
-	var alto := q.size.y / Ramas.FILAS.size()
-	# las filas que aun no se han abierto, con los puntos que piden
-	for i in range(1, Ramas.FILAS.size()):
-		if t.gastados(r) < Ramas.FILAS[i] and not t.libre:
-			var y := q.position.y + alto * i
-			l.draw_line(Vector2(q.position.x, y), Vector2(q.end.x, y), Color(CREMA, 0.16), 2.0)
-			_ficha_puntos(l, Vector2(q.position.x + 14.0, y + alto * 0.5), str(Ramas.FILAS[i]))
+	var grupos := Ramas.grupos(r)
+	for cual: String in grupos:
+		_pinta_grupo(l, r, cual, grupos[cual])
 	for id: String in r.TALENTOS:
 		var f: Dictionary = r.TALENTOS[id]
 		var uno: Array = f.get("uno", [])
@@ -467,7 +490,7 @@ func _pinta_arbol(l: Control) -> void:
 			var d := (b - a).normalized()
 			var col := CERRADO_BORDE
 			if t.tiene(p):
-				col = r.ACTIVA if t.tiene(id) else Color(CREMA, 0.80)
+				col = Ramas.activa(id) if t.tiene(id) else Color(CREMA, 0.80)
 			if p in uno:      # a trazos: con uno de los que tiene en puntos basta
 				l.draw_dashed_line(a + d * RADIO, b - d * (RADIO + 4.0), col, 4.0, 9.0)
 			else:
@@ -480,22 +503,68 @@ func _pinta_arbol(l: Control) -> void:
 			_ficha_puntos(l, (centro(id) + centro(otro)) * 0.5, "o")
 
 
+## Una de las ramas de la pestanna: su nombre, las filas que aun no se han abierto, con los puntos que piden, y de cuales cuelga
+func _pinta_grupo(l: Control, r: Script, cual: String, g: Dictionary) -> void:
+	var t := _t()
+	var de: float = _x(r, g["columnas"][0] + 0.001)
+	var a: float = _x(r, g["columnas"][-1] + 1.0)
+	var primera := 99
+	for id: String in r.TALENTOS:
+		if Ramas.grupo(id) == cual:
+			primera = mini(primera, r.TALENTOS[id]["sitio"].y)
+	if g["nombre"] != "":
+		var activa: Color = g["activa"]
+		var n := "%d/%d" % [t.gastados(r, cual), Ramas.caben(r, cual)]
+		var ancho := _ancho(g["nombre"], 24) + 8.0 + _ancho(n, 20)
+		var y := _y(r, primera) - (6.0 if primera == 0 else 8.0)
+		var pide: Dictionary = g.get("pide", {})
+		if not pide.is_empty():      # cuelga de las otras: de cada una le llega un trazo, encendido cuando ya tiene los puntos
+			var falta := false
+			for otro: String in pide:
+				var suyo: Dictionary = Ramas.grupos(r)[otro]
+				var hay := t.gastados(r, otro) >= int(pide[otro])
+				falta = falta or not hay
+				var izquierda: bool = suyo["columnas"][0] < g["columnas"][0]
+				var sale := Vector2(_x(r, suyo["columnas"][-1] + 0.5) + RADIO if izquierda else _x(r, suyo["columnas"][0] + 0.5) - RADIO, _y(r, primera - 0.5))
+				var llega := Vector2((de + a) * 0.5 + (-ancho * 0.5 - 4.0 if izquierda else ancho * 0.5 + 4.0), y - 9.0)
+				var col: Color = suyo["activa"] if hay or t.libre else CERRADO_BORDE
+				l.draw_line(sale, Vector2(sale.x + (llega.x - sale.x) * 0.35, llega.y), col, 5.0, true)
+				l.draw_line(Vector2(sale.x + (llega.x - sale.x) * 0.35, llega.y), llega, col, 5.0, true)
+			if falta and not t.libre:
+				var alto := _y(r, 1.0) - _y(r, 0.0)
+				for i in 2:
+					var que: String = ["Se abre con %d puntos" % pide.values()[0], "en cada una de las otras"][i]
+					_pon(l, Vector2((de + a) * 0.5 - _ancho(que, 20) * 0.5, _y(r, primera - 1.0) - alto * 0.32 + 25.0 * i), que, 20, Color(CREMA, 0.85))
+		_pon(l, Vector2((de + a - ancho) * 0.5, y), g["nombre"], 24, activa)
+		_pon(l, Vector2((de + a - ancho) * 0.5 + ancho - _ancho(n, 20), y), n, 20, Color(CREMA, 0.75))
+	if t.libre:
+		return
+	for i in range(maxi(1, primera), Ramas.FILAS.size()):
+		var hacen: int = g["filas"][i]
+		if t.gastados(r, cual) < hacen:
+			var y := _y(r, i)
+			l.draw_line(Vector2(de + 4.0 if g["nombre"] != "" else caja_arbol().position.x, y), Vector2(a - 4.0 if g["nombre"] != "" else a, y), Color(CREMA, 0.16), 2.0)
+			_ficha_puntos(l, Vector2(caja_arbol().position.x + 14.0 if g["columnas"][0] == 0 else de - SEPARA * 0.5, _y(r, i + 0.5)), str(hacen))
+
+
 func _pinta_talento(l: Control, r: Script, id: String) -> void:
 	var t := _t()
 	var f: Dictionary = r.TALENTOS[id]
+	var color := Ramas.color(id)
+	var activa := Ramas.activa(id)
 	var c := centro(id)
 	var n := t.rango(id)
 	var tope := Ramas.rangos(id)
 	var puede := t.pega(id) == ""
 	var otro: String = f.get("cierra", "")
 	if id == _elegido:
-		l.draw_circle(c, RADIO + 10.0, Color(r.ACTIVA, 0.35))
+		l.draw_circle(c, RADIO + 10.0, Color(activa, 0.35))
 	if f.get("cumbre", false):      # las cumbres llevan un aro de picos
 		for i in 12:
 			var d := Vector2.from_angle(TAU * i / 12.0)
-			l.draw_line(c + d * (RADIO + 1.0), c + d * (RADIO + 9.0), r.ACTIVA if n > 0 else CERRADO_BORDE, 5.0, true)
-	l.draw_circle(c, RADIO, r.COLOR.lightened(0.10) if n > 0 else (HUECO.lightened(0.10) if puede else CERRADO))
-	l.draw_arc(c, RADIO, 0.0, TAU, 48, LIMA if puede else (CERRADO_BORDE if n == 0 else r.ACTIVA), 6.0 if puede else (3.0 if n == 0 else 5.0), true)
+			l.draw_line(c + d * (RADIO + 1.0), c + d * (RADIO + 9.0), activa if n > 0 else CERRADO_BORDE, 5.0, true)
+	l.draw_circle(c, RADIO, color.lightened(0.10) if n > 0 else (HUECO.lightened(0.10) if puede else CERRADO))
+	l.draw_arc(c, RADIO, 0.0, TAU, 48, LIMA if puede else (CERRADO_BORDE if n == 0 else activa), 6.0 if puede else (3.0 if n == 0 else 5.0), true)
 	IconosTalentos.pinta(l, f["icono"], c, RADIO * 0.62, CREMA if n > 0 or puede else CERRADO_ICONO)
 	if otro != "" and t.tiene(otro) and not t.libre:      # se eligio el otro camino
 		l.draw_line(c + Vector2(-RADIO, -RADIO) * 0.62, c + Vector2(RADIO, RADIO) * 0.62, ROJO, 6.0, true)
@@ -503,7 +572,7 @@ func _pinta_talento(l: Control, r: Script, id: String) -> void:
 		var que := "%d/%d" % [n, tope]
 		var w := _ancho(que, 22) + 14.0
 		var q := Rect2(c + Vector2(RADIO * 0.72 - w * 0.5, RADIO * 0.50), Vector2(w, 27.0))
-		_pastilla(l, q, TINTA, r.ACTIVA if n > 0 else (LIMA if puede else CERRADO_BORDE), 13, 3)
+		_pastilla(l, q, TINTA, activa if n > 0 else (LIMA if puede else CERRADO_BORDE), 13, 3)
 		_pon(l, q.position + Vector2(7.0, 21.0), que, 22, CREMA if n > 0 or puede else CERRADO_ICONO)
 
 
@@ -522,7 +591,7 @@ func _pinta_ficha(l: Control) -> void:
 	var pega := t.pega(_elegido)
 	var b := caja_aprende()
 	var avisa := pega != "" and t.rango(_elegido) < rangos
-	_pastilla(l, q, Color(TINTA, 0.85), r.COLOR.lightened(0.2), 18, 3)
+	_pastilla(l, q, Color(TINTA, 0.85), Ramas.color(_elegido).lightened(0.2), 18, 3)
 	var x := q.position.x + 18.0
 	var ancho := q.size.x - 36.0
 	var y := q.position.y + 40.0
@@ -530,7 +599,7 @@ func _pinta_ficha(l: Control) -> void:
 	var talla := 32
 	while talla > 22 and _ancho(f["nombre"], talla) > sitio:
 		talla -= 1
-	_pon(l, Vector2(x, y), f["nombre"], talla, r.ACTIVA)
+	_pon(l, Vector2(x, y), f["nombre"], talla, Ramas.activa(_elegido))
 	_pon(l, Vector2(x, y + 30.0), "Rango %d de %d" % [t.rango(_elegido), rangos] if rangos > 1 else ("Aprendido" if t.tiene(_elegido) else ("Cumbre de la rama" if f.get("cumbre", false) else "Cuesta un punto")), 22, Color(CREMA, 0.75))
 	y += 70.0
 	# por que no se puede: en vertical, antes del texto; en horizontal, encima del boton
