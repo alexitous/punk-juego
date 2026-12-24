@@ -83,6 +83,7 @@ func _ready() -> void:
 	add_child(camara)
 	add_child(seleccion)
 	super()
+	vida_base = salud
 	vida_maxima = salud
 	vida = salud
 	_propios.assign(get_children())
@@ -161,7 +162,8 @@ func color() -> Color:
 
 # ---------------------------------------------------------------- vida y muerte
 
-func _al_recibir(_cantidad: float) -> void:
+func _al_recibir(cantidad: float) -> void:
+	_descoloca(cantidad)
 	_sin_dano = 0.0
 	_destello = 1.0
 	if vida > 0.0:
@@ -247,6 +249,10 @@ func _limpia() -> void:
 	vuelta = 0.0
 	_aturdido = 0.0
 	_freno_t = 0.0
+	_flojo_t = 0.0
+	_flojo = 1.0
+	if dotes != null:
+		dotes.limpia()
 	_modelo.position = Vector3.ZERO
 	postura(false)
 	en_aire(false)
@@ -490,8 +496,12 @@ func _ten_una_idea(lejos: float) -> void:
 	var total := 0.0
 	var pesos := []
 	var lista := repertorio.fruta + repertorio.fisico
+	for p in repertorio.posturas:
+		lista.append_array(p["tecnicas"])
 	for t in lista:
 		var peso := _cuanto_apetece(t, Tacticas.de(t.id), lejos)
+		if dotes != null:      # le gusta mas lo que mejor sabe hacer
+			peso *= dotes.confia(t)
 		pesos.append(peso)
 		total += peso
 	if total <= 0.0:
@@ -567,6 +577,8 @@ func _pisa(lejos: float) -> void:
 
 func _empieza(lejos: float) -> void:
 	_pisa(lejos)
+	if repertorio.posturas and repertorio.en_marcha() == null:      # con el arma que toque en la mano
+		repertorio.modo = repertorio.modo_de(_idea)
 	if not repertorio.lanza(_idea, self):
 		_idea = null
 		return

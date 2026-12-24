@@ -18,6 +18,16 @@ const PLAN := {
 	"carga": {"desde": 2.6, "hasta": 5.2, "peso": 1.5, "mueve": "quieto"},
 	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
 	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},
+	# las que dan los talentos
+	"gancho": {"hasta": 2.4, "peso": 1.6, "mueve": "persigue"},
+	"plantar": {"hasta": 5.0, "hace": "defiende", "mueve": "quieto"},
+	"pisoton": {"hasta": 2.8, "peso": 1.8, "mueve": "quieto"},
+	"quite": {"hasta": 4.0, "hace": "defiende", "mueve": "quieto"},
+	"remolino": {"hasta": 2.0, "peso": 1.8, "mueve": "persigue"},
+	"tajofinal": {"desde": 0.5, "hasta": 8.0, "peso": 2.0, "mueve": "quieto"},
+	"perdigones": {"hasta": 3.6, "peso": 1.8, "mueve": "persigue"},
+	"petardo": {"desde": 2.5, "hasta": 10.0, "peso": 1.4, "mueve": "quieto"},
+	"plomo": {"desde": 1.5, "hasta": 13.0, "peso": 2.4, "mueve": "quieto"},
 	# Panal
 	"domo": {"hasta": 6.0, "como": MANTEN, "dura": Vector2(1.3, 2.3), "hace": "defiende"},
 	"muro": {"desde": 2.5, "hasta": 14.0, "como": MANTEN, "dura": Vector2(1.0, 1.8), "hace": "defiende", "mueve": "quieto"},

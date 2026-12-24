@@ -14,6 +14,8 @@ var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas 
 var bots: Array[Bot] = []
 var ambiente := Environment.new()
 var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
+var talentos_boton := BotonTalentos.new()
+var talentos_pantalla := PantallaTalentos.new()
 var _empezado := false    ## el jugador ya ha tocado algo
 
 const RIVALES := 0         ## con fruta. De momento no sale ninguno; en la web, ?bots=1&marines=3 pone uno
@@ -52,6 +54,7 @@ func _ready() -> void:
 	capa.add_child(entrada)
 	capa.add_child(botonera)   # detras del joystick y de la camara: recibe los toques antes que ellos
 	capa.add_child(minimapa)   # y el mapa antes que nadie, porque abierto tapa lo demas
+	capa.add_child(talentos_boton)
 	_textos(capa)
 	jugador.entrada = entrada
 	jugador.marcador = marcador
@@ -64,6 +67,9 @@ func _ready() -> void:
 	camara.objetivo = jugador
 	add_child(jugador)
 	add_child(camara)
+	add_child(talentos_pantalla)
+	if not _entrena():      # las pruebas corren sin experiencia ni partida: la que la quiera la pone ella
+		empieza_carrera()
 	choque.jugador = jugador
 	add_child(choque)
 	# empieza de frente a la camara para que se vea el personaje
@@ -102,6 +108,27 @@ func _ready() -> void:
 				var p: Node = load("res://pruebas/%s.gd" % n).new()
 				p.set("juego", self)
 				add_child(p)
+
+
+## La experiencia y los talentos de quien juega. En la web, ?nivel=40 empieza con ese nivel y sus puntos y ?talentos=libre deja aprender y quitar sin
+## limite; con cualquiera de los dos no se toca la partida guardada. ?borra=1 empieza de cero
+func empieza_carrera() -> void:
+	var carrera := Progreso.new(jugador)
+	var libre := _pedido("talentos") == "libre"
+	var nivel := int(_pedido("nivel"))
+	if nivel > 0 or libre:
+		carrera.talentos.nivel = clampi(maxi(1, nivel), 1, Talentos.NIVEL_MAXIMO)
+		carrera.talentos.libre = libre
+	else:
+		if _pedido("borra") == "1":
+			Partida.borra()
+		carrera.de_datos(Partida.lee())
+		carrera.guarda = true
+	jugador.progreso = carrera
+	jugador.pon_talentos(carrera.talentos)
+	talentos_boton.pon(jugador, talentos_pantalla)
+	talentos_pantalla.quien = jugador
+	talentos_pantalla.sueltan = [entrada, botonera, minimapa]
 
 
 ## Las pruebas necesitan rivales que hagan siempre lo mismo: dos munecos en vez de los bots
@@ -471,6 +498,7 @@ func _estado() -> Dictionary:
 	e["botones"] = range(jugador.repertorio.actuales().size()).map(func(i: int) -> Array: return [botonera.centro(i).x / botonera.size.x, botonera.centro(i).y / botonera.size.y])
 	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
+	e["carrera"] = talentos_pantalla.estado()
 	e["fps"] = Engine.get_frames_per_second()
 	e["escala"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
 	e["triangulos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)

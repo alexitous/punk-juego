@@ -18,11 +18,12 @@ var _ficha: Choque.Ataque
 
 func _init() -> void:
 	super("culatazo", "Culatazo")
+	rama = Autoria.FUEGO
 	espera = RECARGA
 
 
 func pulsa(quien: Luchador) -> void:
-	var m := quien as Marine
+	var m := quien as Jugador
 	activa = true
 	_t = 0.0
 	_dado = false
@@ -31,7 +32,7 @@ func pulsa(quien: Luchador) -> void:
 	_ficha = Choque.suelto(m, "culatazo", PODER, _anula.bind(m), Choque.GOLPE)
 
 
-func _anula(punto: Vector3, _por: Choque.Ataque, m: Marine) -> void:
+func _anula(punto: Vector3, _por: Choque.Ataque, m: Jugador) -> void:
 	_dado = true
 	Choque.recula(m, punto)
 
@@ -45,7 +46,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
 	if not activa:
 		return
-	var m := quien as Marine
+	var m := quien as Jugador
 	_t += dt
 	if not _dado and _t >= PosesFusil.DA - 0.10:
 		_ficha.arco(m.global_position, m.global_basis.z, ALCANCE + 0.2, COSENO)
@@ -61,3 +62,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 
 func paso() -> float:
 	return 0.25
+
+
+func icono(l: CanvasItem, p: Vector2, r: float, col: Color) -> bool:
+	return IconosTalentos.pinta(l, ["culatazo"], p, r, col)

@@ -10,6 +10,15 @@ const LARGO := 0.80            ## lo que mide el trazo
 static var _traza: ArrayMesh
 static var _tinte: ShaderMaterial
 
+# lo que le ponen los talentos de quien dispara
+var nombre := "bala"           ## con que choca: "bala" o "perdigon"
+var atraviesa := 0             ## a cuantos mas puede pasar de largo
+var rebotes := 0               ## a cuantos mas salta al dar
+var gorda := 1.0
+var lejos := ALCANCE           ## metros que llega
+var persigue: Luchador         ## tuerce hacia el
+
+var _dados: Array[Luchador] = []
 var _lleva := 0.0
 
 
@@ -31,12 +40,15 @@ static func malla() -> ArrayMesh:
 
 
 ## desde: el pecho de quien dispara, para que nadie quede a salvo por estar mas cerca que la boca del fusil
-static func dispara(quien: Luchador, desde: Vector3, boca: Vector3, hacia: Vector3, dano_: float) -> Bala:
+## arregla: se llama con la bala antes de que salga, para lo que le pongan los talentos
+static func dispara(quien: Luchador, desde: Vector3, boca: Vector3, hacia: Vector3, dano_: float, arregla := Callable()) -> Bala:
 	var b := Bala.new()
 	b.de = quien
 	b.dano = dano_
 	b.velocidad = (hacia - boca).normalized() * RAPIDEZ
 	b.position = boca
+	if arregla.is_valid():
+		arregla.call(b)
 	quien.get_parent().add_child(b)
 	b.reset_physics_interpolation()
 	b._vuela(desde, boca)
@@ -49,6 +61,8 @@ func _ready() -> void:
 	m.material_override = _tinte
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
+	if gorda != 1.0:
+		m.scale = Vector3(gorda, gorda, minf(gorda, 1.3))
 	_endereza()
 
 
@@ -66,11 +80,14 @@ func rompe() -> void:
 func devuelve(nuevo: Luchador, hacia: Vector3) -> void:
 	super(nuevo, hacia)
 	_lleva = 0.0
+	_dados.clear()
+	persigue = null
+	rebotes = 0
 	_endereza()
 
 
 func _hace_ficha() -> Choque.Ataque:
-	return Choque.suelto(de, "bala", Choque.SUELTO, _anula)
+	return Choque.suelto(de, nombre, Choque.SUELTO, _anula)
 
 
 func _physics_process(dt: float) -> void:
@@ -78,12 +95,15 @@ func _physics_process(dt: float) -> void:
 		queue_free()
 		return
 	dt *= tempo
+	if persigue != null and is_instance_valid(persigue) and persigue.en_pie():
+		velocidad = velocidad.lerp((persigue.pecho() - global_position).normalized() * RAPIDEZ, 1.0 - exp(-14.0 * dt))
+		_endereza()
 	var a := global_position
 	var b := a + velocidad * dt
 	_lleva += a.distance_to(b)
 	if _vuela(a, b):
 		global_position = b
-		if _lleva > ALCANCE:
+		if _lleva > lejos:
 			queue_free()
 
 
@@ -95,7 +115,7 @@ func _vuela(a: Vector3, b: Vector3) -> bool:
 	var quien: Luchador = null
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e == de or e.bando == de.bando or not e.en_pie():
+		if e == de or e.bando == de.bando or not e.en_pie() or e in _dados:
 			continue
 		var k := _toca(a, b - a, e)
 		if k < u:
@@ -112,14 +132,61 @@ func _vuela(a: Vector3, b: Vector3) -> bool:
 	if quien != null:
 		if not ficha.ahora():      # otro ataque se la ha llevado: `_anula` ya la ha deshecho
 			return false
-		ficha.vivo = false
+		ficha.vivo = atraviesa > 0
 		quien.recibe(dano, velocidad, 3.0)
+		if atraviesa > 0:      # sigue, y al siguiente le da tambien
+			atraviesa -= 1
+			_dados.append(quien)
+			Efectos.chispas(get_parent(), fin, velocidad.normalized(), Color(1.0, 0.72, 0.30), 6)
+			return true
+		if rebotes > 0:
+			_rebota(quien, fin)
 		_muere(fin, a - b)
 		return false
 	if u < 1.0:
 		_muere(fin, Vector3.UP)
 		return false
 	return true
+
+
+## Salta a otro que haya cerca. Si no queda nadie mas, da en lo que haya detras y vuelve al mismo, con menos fuerza
+func _rebota(a_quien: Luchador, donde: Vector3) -> void:
+	if not is_instance_valid(de):
+		return
+	var otro: Luchador = null
+	var cuanto: float = RamaFuego.N["rebota_lejos"]
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if e == a_quien or e.bando == de.bando or not e.en_pie() or e in _dados or Barrera.tapado(de, donde, e.pecho()):
+			continue
+		var d := e.global_position.distance_to(a_quien.global_position)
+		if d < cuanto:
+			cuanto = d
+			otro = e
+	var b := Bala.new()
+	b.de = de
+	b.nombre = nombre
+	b.gorda = gorda
+	if otro != null:
+		b.dano = dano * float(RamaFuego.N["rebota_parte"])
+		b.rebotes = rebotes - 1
+		b._dados.assign(_dados + [a_quien])
+		b.position = donde
+		b.velocidad = (otro.pecho() - donde).normalized() * RAPIDEZ
+	else:
+		if not a_quien.en_pie():
+			b.free()
+			return
+		b.dano = dano * float(RamaFuego.N["rebota_solo"])
+		b.persigue = a_quien
+		var lejos_ := RAPIDEZ * float(RamaFuego.N["rebota_tarda"]) * 0.5
+		var va := Vector3(velocidad.x, 0.0, velocidad.z).normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5))
+		var c := Escenario.actual.corta(donde, donde + va * lejos_, GRUESA) if Escenario.actual else {}
+		b.position = donde + va * (maxf(0.6, donde.distance_to(c["punto"]) - 0.2) if not c.is_empty() else lejos_)
+		b.velocidad = (a_quien.pecho() - b.position).normalized() * RAPIDEZ
+		Efectos.chispas(get_parent(), b.position, -va, Armeria.COLORES["laton"], 5)
+	get_parent().add_child(b)
+	b.reset_physics_interpolation()
 
 
 func _muere(donde: Vector3, hacia: Vector3) -> void:
