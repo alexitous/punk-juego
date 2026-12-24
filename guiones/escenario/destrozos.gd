@@ -40,6 +40,7 @@ const HUNDE := {
 }
 
 static var actual: Destrozos
+static var forzado := 0               ## pruebas: todos atacan con esta puntuacion (0, cada uno con la suya)
 
 var casa: Escenario
 var rotos: Array[int] = []            ## los que ahora no estan enteros
@@ -139,6 +140,7 @@ func _lee() -> void:
 ## Cuanto rompe un ataque segun su poder (0 un golpe corriente, 12 lo mejor de la mejor fruta) y la puntuacion de quien lo lanza (1 a 1000).
 ## Un punetazo de raso, 1; lo mas fuerte de una fruta 10 recien comida, 12; en manos de un almirante, 22; de un dios, 23
 static func fuerza(poder: int, poderio: int) -> float:
+	poderio = forzado if forzado > 0 else poderio
 	return (1.5 + maxi(poder, 0)) * (0.35 + 0.45 * log(maxf(poderio, 1.0)) / log(10.0))
 
 
