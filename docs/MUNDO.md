@@ -89,7 +89,7 @@ Bases seguras: Socaire (Nácar), Candil y Víspera (Cobre), Rescoldo y Penúltim
 | Isla | Nivel | Metros | Se reconoce por | Manda | Para qué ir |
 |---|---|---|---|---|---|
 | **Albada** ✔ | 1–2 | 210 x 265 | El monte verde al norte y los árboles gigantes al sur, con las casas de colores en medio | sin mando | Aquí empieza la partida: aprender a moverse y a pelear, y conseguir el primer bote. |
-| **Socaire** | 1–3 | 170 x 160 | Una posada hecha con el casco de un barco volcado, con farolillos en la quilla | **base segura**, sin enemigos | Base segura: dormir, guardar lo ganado, comprar y coger encargos. |
+| **Socaire** | 1–3 | 170 x 160 | Una posada hecha con el casco de un barco volcado, con farolillos en la quilla | **base segura**, sin enemigos | Base segura, sin enemigos. En el tablón de la posada esperan los encargos. |
 | **Las Migas** | 2–3 | 190 x 135 | Pasarelas de tablas de un islote a otro y una caseta con bandera | sin mando | Primer cofre y primeros saltos de isla en isla, con peleas de dos en dos. |
 | **Sombrilla** | 2–4 | 130 x 122 | Un solo pino con la copa tan ancha que da sombra a toda la isla | sin mando | Desde la copa se ve medio Mar de Nácar: de aquí sale el catalejo. |
 | **Tendal** | 3–5 | 185 x 128 | Telas teñidas de veinte metros, tendidas entre dos peñas | sin mando | La velera te cose la primera vela: el bote deja de ir a remo y llega a todo el mar. |

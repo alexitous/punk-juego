@@ -196,12 +196,13 @@ func _jugando() -> void:
 	_comprueba("lo que rompe el cuenta (%d) y lo que rompe un marine no (%d)" % [suyo, e["va"] - suyo], suyo > 0 and e["va"] == suyo and x.cuenta > con)
 	e = _pon("seguidos", "albada", 9)
 	e["va"] = 4
+	juego.derrota.pon(j)      # sin esto no se le puede tumbar
 	Autoria.pon(m, Autoria.ESPADAS, "sable")
 	j.recibe(99999.0, Vector3.FORWARD, 1.0)
 	await _espera(2)
 	_comprueba("si lo tumban a el, los seguidos a cero (%d; le quedan %.0f de vida, intocable %s)" % [e["va"], j.vida, j.intocable], e["va"] == 0 and not j.en_pie())
 	m.queue_free()
-	await _hasta(func() -> bool: return j.en_pie())
+	await _hasta(func() -> bool: return j.en_pie() and not juego.viaje.ocupado)
 	x.limpia()
 
 

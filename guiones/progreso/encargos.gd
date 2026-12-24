@@ -254,15 +254,15 @@ static func texto(e: Dictionary) -> String:
 		"tumba":
 			return "Tumba a %d marines en %s." % [e["n"], _donde(e)]
 		"seguidos":
-			return "Tumba a %d marines seguidos en %s. Si te tumban a ti, vuelta a empezar." % [e["n"], _donde(e)]
+			return "Tumba a %d marines en %s sin que te tumben a ti." % [e["n"], _donde(e)]
 		"manera":
-			return "Tumba a %d marines %s, en la isla que quieras." % [e["n"], RAMAS[e["rama"]][1]]
+			return "Tumba a %d marines %s. Vale en cualquier isla." % [e["n"], RAMAS[e["rama"]][1]]
 		"deprisa":
 			return "Tumba a %d marines en %d segundos en %s." % [e["n"], roundi(SEGUNDOS), _donde(e)]
 		"rompe":
-			return "Rompe %d cosas en %s: cajas, barriles, vallas… Lo que pilles." % [e["n"], _donde(e)]
+			return "Rompe %d cosas en %s: cajas, barriles, vallas…" % [e["n"], _donde(e)]
 		"mando":
-			return "Tumba a un mando de la Marina, en la isla que quieras. Llevan el pañuelo dorado."
+			return "Tumba a un mando de la Marina. Llevan el pañuelo dorado."
 	return "Busca el cofre de %s y ábrelo." % _donde(e)
 
 
