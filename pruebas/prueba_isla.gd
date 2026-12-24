@@ -203,14 +203,17 @@ func _orilla() -> void:
 ## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego
 func _hondo(p: Vector3) -> float:
 	var peor := 6.0
-	for c: Array in d.cajas:
-		if absf(c[0] - p.x) > 9.0 + c[2] + c[3] or absf(c[1] - p.z) > 9.0 + c[2] + c[3]:
+	for i in d.cajas.size():
+		var c: Array = d.cajas[i]
+		if e._formas[i].disabled or absf(c[0] - p.x) > 9.0 + c[2] + c[3] or absf(c[1] - p.z) > 9.0 + c[2] + c[3]:      # lo que se ha roto ya no choca
 			continue
 		var q := (Vector3(p.x - c[0], 0.0, p.z - c[1])).rotated(Vector3.UP, -c[4])
 		var f := Vector2(absf(q.x) - c[2], absf(q.z) - c[3])
 		peor = minf(peor, f.max(Vector2.ZERO).length() + minf(maxf(f.x, f.y), 0.0))
-	for c: Array in d.cilindros:
-		peor = minf(peor, Vector2(p.x - c[0], p.z - c[1]).length() - c[2])
+	for i in d.cilindros.size():
+		var c: Array = d.cilindros[i]
+		if not e._formas[d.cajas.size() + i].disabled:
+			peor = minf(peor, Vector2(p.x - c[0], p.z - c[1]).length() - c[2])
 	return peor
 
 
@@ -360,6 +363,7 @@ func _pelea() -> void:
 	var quien := ""
 	var dentro := 0
 	var mojado := 0
+	var donde := []      ## quien se mete donde no debe, y que hacia
 	var recorre := 0.0
 	var ultimo := j.global_position
 	var golpes := 0
@@ -384,8 +388,12 @@ func _pelea() -> void:
 			if not b.en_pie():
 				quieto[b] = 0.0
 				continue
-			dentro += int(_hondo(p) < 0.1 and not b.preso)
-			mojado += int(not e.libre(p, 0.1) and not b.preso)
+			var mal := _hondo(p) < 0.1 and not b.preso
+			var agua := not e.libre(p, 0.1) and not b.preso
+			dentro += int(mal)
+			mojado += int(agua)
+			if (mal or agua) and donde.size() < 6:
+				donde.append("%s en (%.2f, %.2f, %.2f) a %.2f, %s, %s" % [b.rotulo(), p.x, p.y, p.z, _hondo(p), b._usa.id if b._usa != null else "sin habilidad", "aturdido" if not b.puede_actuar() else "suelto"])
 			var quiere := b.entrada.vector.length() > 0.5 and b.puede_actuar() and b.freno() > 0.5 and (b._usa == null or b._usa.paso() > 0.5)
 			if not quiere or p.distance_to(sitio.get(b, Vector3.INF)) > 0.5:
 				sitio[b] = p
@@ -396,7 +404,7 @@ func _pelea() -> void:
 				quien = "%s en (%.1f, %.1f)" % [b.rotulo(), p.x, p.z]
 	_comprueba("%d s de pelea con %d marines: el jugador anda %.0f m" % [segundos, juego.bots.size(), recorre], juego.bots.size() >= 3 and recorre > segundos)
 	_comprueba("ninguno pasa mas de 3 s atascado (el peor, %.1f s: %s)" % [peor, quien], peor <= 3.0)
-	_comprueba("nadie se queda dentro de una pared ni en el agua (%d, %d)" % [dentro, mojado], dentro == 0 and mojado == 0)
+	_comprueba("nadie se queda dentro de una pared ni en el agua (%d, %d) %s" % [dentro, mojado, donde], dentro == 0 and mojado == 0)
 	for b: Bot in juego.bots:
 		b.queue_free()
 	juego.bots.clear()
