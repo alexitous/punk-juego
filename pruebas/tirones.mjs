@@ -1,6 +1,7 @@
 // Busca tirones: cuenta lo que el navegador compila o reserva en cada lanzamiento de cada habilidad. Debe salir 0 en todos.
 // uso: node pruebas/tirones.mjs [url] [fruta] [veces]     Sin url sirve salida/web. SOLO=1,2 prueba solo esos botones (desde 0)
-// JUGANDO=1: empieza con otra y elige esa en la lista, ya jugando: se prepara sin parar el juego, por otro camino que en la carga
+// JUGANDO=1: empieza con otra y elige esa en la lista, ya jugando: se prepara sin parar el juego, por otro camino que en la carga. En la mesa solo hay otra
+// fruta mas: con las siete, las que aun se esten preparando saldrian aqui como tirones de esta
 // Si algo se compila escribe sus variables, para saber que sombreador falta en muestra()
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
@@ -17,12 +18,12 @@ await p.addInitScript(() => {
   mira('compileShader', 'compila', a => { const t = fuente.get(a[0]) || ''; que.push([...new Set(t.match(/\bm_[a-z_0-9]+/g) || ['(sin variables)'])].slice(0, 7).join(' ') + (/#define USE_INSTANCING/.test(t) ? ' +instancias' : '') + (/#define MODE_RENDER_DEPTH/.test(t) ? ' +sombra' : '')) }); mira('linkProgram', 'enlaza'); mira('texImage2D', 'texturas'); mira('texStorage2D', 'texturas'); mira('renderbufferStorage', 'lienzos'); mira('deleteProgram', 'borra')
   mira('bufferData', 'mallas', a => { const t = typeof a[1] === 'number' ? a[1] : (a[4] || a[1]?.byteLength || 0); n.kb += t / 1024 })
 })
-await p.goto(url + (url.includes('?') ? '&' : '?') + `fruta=${process.env.JUGANDO ? (fruta === 'panal' ? 'geoda' : 'panal') : fruta}&escala=0.5&${process.env.JUGANDO ? 'bots=0&plano=1' : 'entrena=1'}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
+await p.goto(url + (url.includes('?') ? '&' : '?') + `fruta=${process.env.JUGANDO ? (fruta === 'panal' ? 'geoda' : 'panal') : fruta}&escala=0.5&${process.env.JUGANDO ? 'bots=0&plano=1&frutas=' + (fruta === 'siesta' ? 'pliego' : 'siesta') : 'entrena=1'}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) }), espera = ms => new Promise(o => setTimeout(o, ms)), est = () => p.evaluate('window.punk'), cu = () => p.evaluate('({...window.cuenta})')
 const hasta = async (f, ms) => { const t = Date.now(); let e = await est(); while (!f(e) && Date.now() - t < ms) { await espera(200); e = await est() } return e }
 if (process.env.JUGANDO) {   // la lista, en horizontal: Botonera.caja_fruta() y caja_opcion() en tres columnas, con la pantalla a 1557 x 720
   const TODAS = ['idolo', 'panal', 'eclipse', 'pendulo', 'abismo', 'tinta', 'nimbo', 'orbita', 'zarza', 'gambito', 'geoda', 'azar', 'forja', 'hilvan', 'pliego', 'siesta', 'verbena'], i = TODAS.indexOf(fruta), k = 296 / 720, toca = async (x, y) => { await T('touchStart', [1, x * k, y * k]); await espera(120); await T('touchEnd') }
-  await espera(3000); await toca(147, 111); await espera(1500); await toca(147 + (i % 3) * 258, 169 + Math.floor(i / 3) * 56); const d = await hasta(e => e.fruta === fruta, 90000); if (d.fruta !== fruta) { console.log(`RESULTADO la fruta ${fruta} no llega: sigue con ${d.fruta}`); process.exit(1) }
+  await p.waitForFunction('!window.pereza || !window.pereza.faltan', null, { timeout: 60000 }); await espera(5000); if ((await est()).fruta === fruta) { console.log('RESULTADO ya la llevaba'); process.exit(1) }; await toca(147, 111); await espera(1500); await toca(147 + (i % 3) * 258, 169 + Math.floor(i / 3) * 56); const d = await hasta(e => e.fruta === fruta, 90000); if (d.fruta !== fruta) { console.log(`RESULTADO la fruta ${fruta} no llega: sigue con ${d.fruta}`); process.exit(1) }
 }
 await espera(4000); const dif = (a, b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v - a[k])])); console.log('en la carga', JSON.stringify(await cu())); let q = await cu(); await espera(3000); console.log('3 s en reposo', JSON.stringify(dif(q, await cu())))
 const solo = process.env.SOLO?.split(',').map(Number); let mal = 0; let e = await est(); const w = 640, h = 296

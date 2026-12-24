@@ -29,7 +29,7 @@ for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_AR
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
 timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza,nimbo,geoda,tinta,forja" > "$T/negro.txt" 2>&1; N=$(tail -1 "$T/negro.txt" | cut -c1-160); echo "manchas negras: $N"
 [ "$(echo "$N" | grep -oE 'peor [0-9]+' | tr -dc 0-9)" -lt 40 ] 2>/dev/null || PEOR="$PEOR manchas-negras"
-for f in $TIR; do timeout 900 node pruebas/tirones.mjs - $f 1 > "$T/tirones_$f.txt" 2>&1; echo "tirones $f: $(tail -1 "$T/tirones_$f.txt" | cut -c1-120)"; grep -q "TODO BIEN" "$T/tirones_$f.txt" || PEOR="$PEOR tirones-$f"; done
+for f in $TIR; do JUGANDO=$([ $f = panal ] || echo 1) timeout 900 node pruebas/tirones.mjs - $f 1 > "$T/tirones_$f.txt" 2>&1; echo "tirones $f: $(tail -1 "$T/tirones_$f.txt" | cut -c1-120)"; grep -q "TODO BIEN" "$T/tirones_$f.txt" || PEOR="$PEOR tirones-$f"; done
 if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; date +%T; exit 1; fi
 cd /root/punk-juego && { git merge -q --ff-only $C 2>/dev/null || git merge -q --no-ff -X theirs -m "Une la version que se publica: $(git log -1 --format=%h $C) [skip ci]" $C; } && [ -z "$(git diff $C HEAD -- guiones sombreadores escenas project.godot)" ] && git push -q origin main || echo "AVISO: main no se ha actualizado"; cd "$P"; YA=1 ./publica_web.sh
 L=$(stat -c %s salida/web/index.pck)
