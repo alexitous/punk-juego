@@ -46,7 +46,7 @@ const N := {
 	"instante_golpes": 3, "instante_dura": 2.5, "instante_tiempo": 0.35, "instante_radio": 14.0, "instante_cada": 15.0,
 	# conquistador
 	"presencia_radio": 4.5, "presencia_cae": 8.0,
-	"mandato_cae": 4.0, "mandato_carga": 1.0, "mandato_radio": 7.0, "mandato_dano": 27.0, "mandato_recarga": 11.0, "mandato_dura": 3.5,
+	"mandato_cae": 4.0, "mandato_carga": 1.0, "mandato_radio": 7.0, "mandato_dano": 32.0, "mandato_recarga": 9.0, "mandato_dura": 3.5,
 	"lejos_metros": 4.6,
 	"eco_lejos": 5.0, "eco_tarda": 0.6, "eco_parte": 0.5,
 	"seco_carga": 0.35, "seco_recarga": 0.35,

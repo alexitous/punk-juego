@@ -360,6 +360,9 @@ class Estela:
 			_fin += dt
 			if _fin > APAGA + RESTO:
 				queue_free()
+		elif not is_instance_valid(quien):      # se han llevado a quien daba el tajo
+			queue_free()
+			return
 		else:
 			var s := TecnicaFilo.segundo(quien, dato)
 			var de: float = dato["estela"][0]

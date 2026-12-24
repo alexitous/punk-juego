@@ -57,8 +57,9 @@ void fragment() {
 	} else if (modo < 1.5) {
 		float fuera = max(0.04, t) * (0.955 + onda(a) * 0.9);
 		float grosor = 0.05 + 0.16 * (1.0 - t);
+		float filo = 0.016 * clamp(t * 2.2, 0.18, 1.0);              // la tinta crece con ella: recien nacida seria un aro negro mas gordo que la propia onda
 		float banda = smoothstep(fuera, fuera - f, r) * smoothstep(fuera - grosor - f, fuera - grosor, r);
-		float borde = smoothstep(fuera + 0.016 + f, fuera + 0.016, r) * smoothstep(fuera - grosor - 0.016 - f, fuera - grosor - 0.016, r);
+		float borde = smoothstep(fuera + filo + f, fuera + filo, r) * smoothstep(fuera - grosor - filo - f, fuera - grosor - filo, r);
 		// lo que va dejando detras: goterones que apuntan hacia fuera
 		float rayo = smoothstep(0.55, 0.75, sin(a * 11.0 + azar * 9.0) * 0.5 + 0.5) * smoothstep(fuera - grosor * 3.4, fuera - grosor, r) * step(r, fuera - grosor);
 		c = mix(tinta, mix(color * 0.9, color * 1.25, step(fuera - grosor * 0.35, r)), max(banda, rayo));

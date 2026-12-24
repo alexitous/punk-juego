@@ -73,17 +73,17 @@ Temple es la voluntad. En la pantalla de talentos es una sola pestaña con tres 
 | Tu puntuación frente a la suya | Peso | El Mandato con la carga entera |
 |---|---|---|
 | la mitad o menos | 0 | un golpe flojo y nada más |
-| la misma | 0,33 | aturdido 0,73 s, anda al 80 %, pega al 83 %, pierde 19 de vida |
-| el doble | 0,67 | entre lo de un igual y lo de quien vale el triple: aturdido 1,50 s, anda al 48 %, pega al 57 %, pierde 35 de vida |
+| la misma | 0,33 | aturdido 0,73 s, anda al 80 %, pega al 83 %, pierde 23 de vida |
+| el doble | 0,67 | entre lo de un igual y lo de quien vale el triple: aturdido 1,50 s, anda al 48 %, pega al 57 %, pierde 42 de vida |
 | cuatro veces o más | 1 | se desploma |
 
 Medido en `pruebas/seco.sh temple`, sin ningún otro talento:
 
 | Quien lo lanza | contra 7 | contra 60 | contra 300 | contra 900 |
 |---|---|---|---|---|
-| **69** | se desploma | aturdido 0,83 s, anda al 76 %, pega al 80 %, pierde 21 de vida | aturdido 0,00 s, anda al 100 %, pega al 100 %, pierde 9 de vida | aturdido 0,00 s, anda al 100 %, pega al 100 %, pierde 9 de vida |
-| **300** | se desploma | se desploma | aturdido 0,73 s, anda al 80 %, pega al 83 %, pierde 19 de vida | aturdido 0,00 s, anda al 100 %, pega al 100 %, pierde 9 de vida |
-| **900** | se desploma | se desploma | aturdido 1,50 s, anda al 48 %, pega al 57 %, pierde 35 de vida | aturdido 0,73 s, anda al 80 %, pega al 83 %, pierde 19 de vida |
+| **69** | se desploma | aturdido 0,83 s, anda al 76 %, pega al 80 %, pierde 25 de vida | aturdido 0,00 s, anda al 100 %, pega al 100 %, pierde 11 de vida | aturdido 0,00 s, anda al 100 %, pega al 100 %, pierde 11 de vida |
+| **300** | se desploma | se desploma | aturdido 0,73 s, anda al 80 %, pega al 83 %, pierde 23 de vida | aturdido 0,00 s, anda al 100 %, pega al 100 %, pierde 11 de vida |
+| **900** | se desploma | se desploma | aturdido 1,50 s, anda al 48 %, pega al 57 %, pierde 42 de vida | aturdido 0,73 s, anda al 80 %, pega al 83 %, pierde 23 de vida |
 
 La Presencia con sus tres rangos, a tres metros:
 
@@ -130,13 +130,13 @@ Duelos entre rivales llevados por el juego, con el mismo nivel, la misma fruta y
 |---|---|---|---|---|
 | Armadura | 54 % (90) | 53 % (30) | 63 % (30) | 45 % (30) |
 | Observación | 57 % (90) | 68 % (30) | 52 % (30) | 50 % (30) |
-| Conquistador | 38 % (90) | 38 % (30) | 33 % (30) | 43 % (30) |
+| Conquistador | 52 % (180) | 53 % (60) | 43 % (60) | 58 % (60) |
 | Temple repartido | 49 % (90) | 57 % (30) | 35 % (30) | 57 % (30) |
 | Armas de fuego | 48 % (89) | 33 % (30) | 50 % (30) | 62 % (29) |
 | Espadas | 47 % (89) | 52 % (30) | 53 % (30) | 34 % (29) |
 | Fruta | 57 % (88) | 48 % (30) | 63 % (30) | 59 % (28) |
 
-Con noventa duelos, un porcentaje puede bailar unos diez puntos arriba o abajo solo por azar. Conquistador es la que va más justa: depende de abrir antes las otras dos y luce contra quien vale menos, y aquí todos valen lo mismo.
+Con noventa duelos, un porcentaje puede bailar unos diez puntos arriba o abajo solo por azar. La fila de Conquistador es posterior, con el Mandato en 32 de daño y 9 s de recarga (`pruebas/equilibrio.sh <carpeta> 10 1 conquistador`). Con los 27 y 11 s de antes ganaba el 47 % de 180: la diferencia cabe en el azar, y subirlo más (36 y 8 s) dio lo mismo, el 53 %. Depende de abrir antes las otras dos y luce contra quien vale menos, y aquí todos valen lo mismo.
 
 Con el doble de puntuación gana el fuerte: 39 de 40 duelos (contra uno de nivel 4, 10 de 10, contra uno de nivel 10, 10 de 10, contra uno de nivel 20, 9 de 10, contra uno de nivel 35, 10 de 10).
 
