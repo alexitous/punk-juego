@@ -75,7 +75,7 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 ### Manchas negras
 Tres causas, todas arregladas. Para buscar más: `node pruebas/negro.mjs <carpeta web> <minutos> <carpeta>`, que mira todos los cuadros de una pelea.
 - **El navegador dibuja un `MultiMesh` con los datos de otra cosa.** Lo evita `web_refresco.js`, que `exporta_web.sh` mete en la página. Con `?sinrefresco=1` va como venía.
-- **Lo que se prepara antes de usar una fruta se veía un instante a tamaño enorme.** Ahora se dibuja aparte, en un hueco que no sale en pantalla (`_caja_tibia` en `principal.gd`). Prueba: `pruebas/corre.sh tibia`.
+- **Lo que se prepara antes de usar una fruta se veía un instante a tamaño enorme.** Ahora se dibuja aparte, en un hueco que no sale en pantalla (`_caja_tibia` en `principal.gd`). Prueba: `pruebas/corre.sh tibia`. Tiene que dibujar igual que el juego (misma escala 3D y el sol en su capa): si no, Godot compila otra variante de cada sombreador y hay un tirón en cada lanzamiento. Eso solo lo ve `node pruebas/tirones.mjs - <fruta> 1`; hay que pasarla siempre que se toque.
 - **La cámara acababa dentro del jugador** con una pared detrás. Prueba: `pruebas/corre.sh ojo`.
 - La rama `caza17` lleva un buscador: con `?caza=1`, al ver negro para el juego y va apagando piezas hasta dar con la culpable.
 

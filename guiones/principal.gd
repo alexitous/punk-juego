@@ -233,6 +233,7 @@ func _mundo() -> void:
 	sol.directional_shadow_max_distance = 9.0
 	sol.shadow_bias = 0.03
 	sol.shadow_blur = 0.6
+	sol.layers = 1 | 1 << (CAPA_TIBIA - 1)      # solo alumbra a las camaras que ven su capa, y lo que se prepara tiene la suya
 	add_child(sol)
 
 
@@ -323,6 +324,7 @@ func _caja_tibia() -> Node3D:
 	hueco.size = Vector2i(32, 32)
 	hueco.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	hueco.msaa_3d = get_viewport().msaa_3d
+	hueco.scaling_3d_scale = get_viewport().scaling_3d_scale      # a escala 1 Godot usa otra variante de cada sombreador: se prepararian las que no son
 	var ojo := Camera3D.new()
 	ojo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ojo.transform = lente.global_transform

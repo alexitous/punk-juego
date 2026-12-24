@@ -6,6 +6,7 @@ extends Node
 
 const PIXELES := 1100000.0   ## tope de partida: pixeles que se dibujan en 3D
 const MINIMA := 0.45
+const MAXIMA := 0.99         ## nunca 1: a esa escala Godot usa otra variante de cada sombreador, y al bajar de ahi habria que compilarlos todos en plena pelea
 const META := 60.0
 const SE_NOTA := 0.82        ## con la escala por debajo de esta parte de la de partida ya se puede juzgar si sirve de algo
 const GANA := 1.10           ## lo que tienen que haber subido entonces los fps para que compense; si se baja mas, mas
@@ -23,8 +24,8 @@ var _espera := 2.5           ## segundos sin medir tras arrancar o cambiar algo
 var _malas := 0
 var _buenas := 0
 var _suma := 0.0
-var _techo := 1.0            ## escala mas alta que no ha dado problemas
-var _maxima := 1.0
+var _techo := MAXIMA         ## escala mas alta que no ha dado problemas
+var _maxima := MAXIMA
 var _antes := 0.0            ## fps cuando empezo a bajar; 0 si no esta bajando
 var _partida := 1.0          ## y la escala que habia
 var _calma := 0.0
@@ -57,7 +58,7 @@ func _reinicia() -> void:
 
 
 func _pon(e: float) -> void:
-	_vista.scaling_3d_scale = snappedf(e, 0.01)
+	_vista.scaling_3d_scale = minf(snappedf(e, 0.01), MAXIMA)
 	_espera = 1.2
 	_malas = 0
 	_buenas = 0

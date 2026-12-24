@@ -64,6 +64,9 @@ func _corre() -> void:
 	_comprueba("%d preparaciones y no se ve nada (la peor, el %.2f %% de la pantalla)" % [_frutas().size() * PASOS.size(), peor * 100.0], malas.is_empty())
 	# y se dibuja de verdad: si no, los sombreadores se compilarian en plena pelea. Tambien con la camara recortada por una pared
 	var secas := []
+	var otras := 0
+	var sol := juego.find_children("*", "DirectionalLight3D", true, false)[0] as DirectionalLight3D
+	get_viewport().scaling_3d_scale = 0.6
 	for id: String in _frutas():
 		juego.camara.lente.near = 2.1
 		juego._tibias.erase(id)
@@ -74,6 +77,7 @@ func _corre() -> void:
 		var dibujos := 0
 		for n in juego.get_children():
 			if n is SubViewport and n not in ya:
+				otras += int(is_equal_approx((n as SubViewport).scaling_3d_scale, 1.0) != is_equal_approx(get_viewport().scaling_3d_scale, 1.0) or sol.layers & (n as SubViewport).get_camera_3d().cull_mask == 0)
 				RenderingServer.render_loop_enabled = true
 				for k in 2:
 					await get_tree().process_frame
@@ -85,3 +89,5 @@ func _corre() -> void:
 			secas.append("%s %d" % [id, dibujos])
 		await _espera(8)
 	_comprueba("y todas se dibujan en su hueco, aunque la camara este metida en una pared (sin dibujar: %s)" % [secas], secas.is_empty())
+	_comprueba("en las mismas condiciones que el juego, que si no prepara otra variante de cada sombreador (%d mal)" % otras, otras == 0)
+	get_viewport().scaling_3d_scale = 1.0
