@@ -17,13 +17,13 @@ La puntuación **resume, no multiplica**. Los talentos mejoran el daño, el agua
 | Grado | Puntuación | Ejemplo, con esta fórmula |
 |---|---|---|
 | Raso | 5–10 | el marine de hoy, con sable o con fusil: **7** |
-| Cabo | 11–70 | nivel 6 y algo de sable: **47** · el jugador al empezar: **24** con Verbena, **54** con Zarza, **69** con Panal |
-| Sargento | 71–150 | nivel 15: **112** · el jugador a nivel 10: **120** |
-| Capitán | 151–300 | nivel 32 con fruta 5: **264** · el jugador a nivel 25: **231** |
-| Comandante | 301–499 | nivel 55 con fruta 6: **476** · el jugador a nivel 50: **415** |
-| Mariscal | 500–699 | nivel 72 con fruta 7: **668** · el jugador a nivel 75: **591** |
-| Almirante | 700–799 | nivel 80 con fruta 8: **763** |
-| Emperador pirata | 800–949 | nivel 95 con fruta 9: **913** · el jugador al máximo con fruta 10: **825** |
+| Cabo | 11–70 | nivel 6 y algo de sable: **45** · el jugador al empezar: **24** con Verbena, **54** con Zarza, **69** con Panal |
+| Sargento | 71–150 | nivel 15: **114** · el jugador a nivel 10: **119** |
+| Capitán | 151–300 | nivel 32 con fruta 5: **277** · el jugador a nivel 25: **228** |
+| Comandante | 301–499 | nivel 55 con fruta 6: **497** · el jugador a nivel 50: **409** |
+| Mariscal | 500–699 | nivel 72 con fruta 7: **690** · el jugador a nivel 75: **585** |
+| Almirante | 700–799 | nivel 80 con fruta 8: **778** |
+| Emperador pirata | 800–949 | nivel 95 con fruta 9: **927** · el jugador al máximo con fruta 10: **803** |
 | Dios | 950–1000 | todo lleno, con fruta 10: **1000** |
 
 Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no se tocan; los de en medio son relleno. **El jugador no llega a dios:** tiene 99 puntos y las cuatro ramas suman 172. Los grados sin personaje en el juego son fichas inventadas en `pruebas/prueba_poderio.gd`.
@@ -153,6 +153,8 @@ Te la comiste un día. Desde entonces crece. 18 talentos, 36 puntos para llenarl
 
 `pruebas/equilibrio.sh <carpeta> [duelos] [procesos] [ramas|doble|ritmo|islas] [usos]` enfrenta bots sin pantalla. Con `usos` dice también cuánto daño hace cada rama por segundo y qué lanza. Los personajes de una rama gastan en ella todos sus puntos; la mitad aprende fila a fila y la otra mitad a salto de mata, y en cada bifurcación tiran por un lado al azar.
 
+**Con las tres ramas de Temple y la velocidad de hasta diez veces se ha vuelto a medir: está en `docs/TEMPLE.md`.** Lo que sigue es de antes, con el Temple de una sola rama; vale para ver cómo se comparan las otras tres entre sí.
+
 **Misma puntuación, distinta rama.** 540 duelos, 90 por cruce: con esos, un porcentaje puede bailar unos 11 puntos arriba o abajo solo por azar. Niveles 13, 25, 37 (142, 231, 320 de puntuación), ocho frutas. Cada fila dice lo que gana esa rama.
 
 | Rama | Contra todas | contra Temple | contra Armas de fuego | contra Espadas | contra Fruta prohibida | a nivel 13 | a nivel 25 | a nivel 37 |
@@ -173,7 +175,7 @@ Un duelo dura de media 10 s.
 | 393 | 195 (nivel 20) | 100 % de 30 |
 | 614 | 305 (nivel 35) | 100 % de 30 |
 
-**Un cruce se sale de lo pedido (entre el 35 y el 65 %): Temple contra Armas de fuego, 68 a 32.** No se ha retocado más porque Temple se va a sustituir; al cambiarla hay que repetir `pruebas/equilibrio.sh <carpeta> 30 2 ramas`.
+El cruce que se salía de lo pedido (Temple contra Armas de fuego, 68 a 32) era con el Temple anterior.
 
 Dónde se ajusta: los números de cada rama (`N` y `da`) en su archivo, y lo que da el nivel. Lo aprendido al hacerlo:
 - El sable y el fusil llevan de salida mucho daño de más (`dano_espadas` 3,8 y `dano_fuego` 3,6, sumados al ×1 de siempre): los de los marines pegan menos que los puños del jugador, y con menos no compensaba usarlos.
@@ -226,6 +228,8 @@ Propuesta para `docs/MUNDO.md` (rama del mundo), donde cada isla tiene un nivel 
 | Cobre | 25–50 | 28–50 · vida 84–124 · disparo 15–18 | nivel 17–33: 140–285 | 195–410 | 195–450 |
 | Tizón | 70–96 | 68–91 · vida 157–199 · disparo 20–23 | nivel 46–63: 395–545 | 575–795 | 575–795 |
 | Luna Tizón | 97–100 | 91–94 · vida 201–205 · disparo 24 | nivel 64–66: 530–570 | 950–1000, el dios | 775–825 |
+
+Estas cifras son de antes de Temple en tres ramas. Con la fórmula de ahora, un raso de nivel 100 vale 117 en vez de 94 y el jugador al máximo 803 en vez de 825; lo demás se mueve menos de un 5 %.
 
 - **El mando que va con tropa tiene dos tercios del nivel de la isla.** Con el nivel entero, y de tres a cinco rasos al lado, el jugador de ese nivel solo ganaba 3 de 15.
 - **El dueño de una isla tiene el nivel de la isla y pelea solo.** El jugador, que recupera vida y aguanta más que un rival, lo gana más veces de las que lo pierde.
