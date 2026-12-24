@@ -35,12 +35,13 @@ const T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints
 let e = await est(); mira(`hay boton Auto: ${JSON.stringify(e.auto)}`, !!e.auto && !e.auto[2])
 const cae = e => e.bots.reduce((a, b) => a + b.muertes, 0), antes = cae(e), [ax, ay] = e.auto || [.5, .93]
 await p.evaluate('window.que.length = 0'); await T('touchStart', [1, ax * w, ay * h])
-let rapido = 0, puesto = 0, n = 0, fps = [], sitios = new Set(), usa = new Set(); const fin = Date.now() + segundos * 1000
-while (Date.now() < fin) {
+let rapido = 0, puesto = 0, n = 0, fps = [], sitios = new Set(), usa = new Set(); const fin = Date.now() + segundos * 1000, r0 = e.reloj || 0
+// con la maquina cargada va a 2 fps y el juego avanza la cuarta parte: se sigue hasta que haya jugado un rato de verdad
+while (Date.now() < fin || (Date.now() < fin + segundos * 3000 && e.reloj - r0 < segundos * .5)) {
   await espera(700); e = await est(); n++; rapido = Math.max(rapido, e.corrio || e.rapidez || 0); puesto += e.auto[2] ? 1 : 0; fps.push(e.fps); if (e.tecnica) usa.add(e.tecnica)
   sitios.add(`${Math.round(e.x / 2)},${Math.round(e.z / 2)}`); if (n % 40 === 5) await p.screenshot({ path: `${dir}/${n}_auto.png` })
 }
-mira(`con el dedo puesto tumba a ${cae(e) - antes} en ${segundos} s de reloj (aqui va a ${Math.round(fps.reduce((a, b) => a + b, 0) / fps.length)} fps)`, cae(e) - antes >= 2 && puesto > n * .8)
+mira(`con el dedo puesto tumba a ${cae(e) - antes} en ${((Date.now() - fin) / 1000 + segundos).toFixed(0)} s de reloj y ${(e.reloj - r0).toFixed(0)} de juego (aqui va a ${Math.round(fps.reduce((a, b) => a + b, 0) / fps.length)} fps)`, cae(e) - antes >= 2 && puesto > n * .8)
 mira(`corre hasta a ${rapido.toFixed(1)} m/s, pasa por ${sitios.size} sitios y usa ${[...usa].join(', ')}`, (veces < 3 || rapido > 12) && sitios.size > 5 && usa.size > 1)
 const que = await p.evaluate('window.que'); mira(`en plena pelea no se compila nada (${que.length})`, que.length === 0); for (const x of new Set(que)) console.log('    compila:', x)
 await T('touchEnd'); await espera(3500); e = await est(); mira(`al soltarlo se para (${e.rapidez} m/s) y se apaga`, !e.auto[2] && e.rapidez < .3)

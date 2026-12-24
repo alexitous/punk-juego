@@ -631,6 +631,7 @@ func _estado() -> Dictionary:
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()
+	e["reloj"] = snappedf(Engine.get_physics_frames() / 60.0, 0.1)      # segundos de juego: a pocos fps corren menos que los de verdad
 	e["escala"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
 	e["triangulos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	e["dibujos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
