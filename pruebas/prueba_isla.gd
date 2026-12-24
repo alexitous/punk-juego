@@ -288,7 +288,7 @@ func _orilla() -> void:
 	b.queue_free()
 
 
-## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego
+## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego. Lo que este roto no cuenta: por ahi se pasa
 func _hondo(p: Vector3) -> float:
 	var peor := 6.0
 	for i in d.cajas.size():
