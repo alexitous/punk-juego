@@ -66,7 +66,7 @@ Las tres empiezan en 100 y crecen con cada nivel (`guiones/progreso/estadisticas
 - A más de 13 m/s se lleva por delante lo que se puede romper (`Destrozos.arrolla`): a 25, vallas, toneles y puestos; los animales se libran. A 66 m/s contra 60 casas, el cuerpo no entra nunca en una pared.
 - Las tienen todos los que lleven `Talentos`, también los mandos: `talentos.cuerpo.reparte(nivel, {&"fuerza": 1.0})` hace uno que pega fuerte y corre poco.
 - Una partida guardada de antes de que existieran las recibe a partes iguales.
-- Pruebas: `pruebas/seco.sh estadisticas`, y peleando, `pruebas/equilibrio_cuerpos.gd`. Con 108 duelos por fila entre personajes iguales en todo lo demás, el que lo ha llevado todo a la vida gana el 69 %; por igual, el 51; a la fuerza, el 46; a la velocidad, el 34. Los bots no usan la velocidad para esquivar, y una persona sí.
+- Pruebas: `pruebas/seco.sh estadisticas`, y peleando, `pruebas/equilibrio_cuerpos.gd`. Con 81 duelos por fila entre personajes iguales en todo lo demás, el que lo ha llevado todo a la vida gana el 63 %; a la fuerza, el 51; por igual, el 47; a la velocidad, el 40. Los bots no usan la velocidad para esquivar, y una persona sí.
 
 ## Las ramas
 
