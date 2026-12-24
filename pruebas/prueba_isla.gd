@@ -232,17 +232,20 @@ func _orilla() -> void:
 	b.queue_free()
 
 
-## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego
+## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego. Lo que este roto no cuenta: por ahi se pasa
 func _hondo(p: Vector3) -> float:
 	var peor := 6.0
-	for c: Array in d.cajas:
-		if absf(c[0] - p.x) > 9.0 + c[2] + c[3] or absf(c[1] - p.z) > 9.0 + c[2] + c[3]:
+	for i in d.cajas.size():
+		var c: Array = d.cajas[i]
+		if absf(c[0] - p.x) > 9.0 + c[2] + c[3] or absf(c[1] - p.z) > 9.0 + c[2] + c[3] or e._formas[i].disabled:
 			continue
 		var q := (Vector3(p.x - c[0], 0.0, p.z - c[1])).rotated(Vector3.UP, -c[4])
 		var f := Vector2(absf(q.x) - c[2], absf(q.z) - c[3])
 		peor = minf(peor, f.max(Vector2.ZERO).length() + minf(maxf(f.x, f.y), 0.0))
-	for c: Array in d.cilindros:
-		peor = minf(peor, Vector2(p.x - c[0], p.z - c[1]).length() - c[2])
+	for i in d.cilindros.size():
+		var c: Array = d.cilindros[i]
+		if not e._formas[d.cajas.size() + i].disabled:
+			peor = minf(peor, Vector2(p.x - c[0], p.z - c[1]).length() - c[2])
 	return peor
 
 
