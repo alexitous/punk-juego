@@ -1,6 +1,6 @@
 class_name Destrozos
 extends Node3D
-## Lo que se rompe del pueblo. Cada barril, puesto, farola o valla es un objeto de VillaRompible, con su aguante. Si a un ataque le llega la fuerza, el objeto
+## Lo que se rompe del pueblo. Cada barril, puesto, farola o valla es un objeto de rompible.gd (IslaDatos), con su aguante. Si a un ataque le llega la fuerza, el objeto
 ## salta en sus piezas y deja el paso libre; al rato, cuando nadie lo mira, vuelve a estar como nuevo. Las paredes y el suelo no se rompen de verdad:
 ## quedan heridos (Heridas), y siguen parando lo mismo.
 ## Los objetos no son nodos: estan en la malla del pueblo, y sus piezas las mueve el sombreador (villa_piezas.gdshaderinc) con dos imagenes, una fija con
@@ -11,7 +11,7 @@ signal roto(objeto: int)
 
 enum De { BARRO, MADERA, TELA, HIERRO, PIEDRA, PLANTA, SACO, HUYE }
 enum { ENTERO, ROTO, REHACIENDO }
-enum { X, Z, EX, EZ, RADIO, BASE, ALTO, AGUANTE, DE, TROZO, PIEZA, PIEZAS, SECO, NOMBRE, COLOR }     ## los campos de VillaRompible.OBJETOS
+enum { X, Z, EX, EZ, RADIO, BASE, ALTO, AGUANTE, DE, TROZO, PIEZA, PIEZAS, SECO, NOMBRE, COLOR }     ## los campos de IslaDatos.objetos
 
 const CASILLA := 4.0
 const NI_CASO := 0.28         ## un golpe de menos que esta parte del aguante no le hace nada
@@ -50,7 +50,7 @@ var rotos: Array[int] = []            ## los que ahora no estan enteros
 var cuenta := 0                       ## rotos desde el principio
 
 var _d := PackedFloat32Array()
-var _n := VillaRompible.CAMPOS
+var _n := 0
 var _estado := PackedByteArray()
 var _lleva := PackedFloat32Array()    ## lo encajado hasta ahora
 var _golpe := PackedInt32Array()      ## paso del ultimo golpe
@@ -86,10 +86,12 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	process_physics_priority = 101      # despues de Choque y de Escenario
-	_lee()
-	_piezas = ImageTexture.create_from_image(Image.create_from_data(VillaRompible.ANCHO, VillaRompible.FILAS, false, Image.FORMAT_RGBAH,
-		_crudo(VillaRompible.PIEZAS, VillaRompible.ANCHO * VillaRompible.FILAS * 8)))
-	_imagen = Image.create_empty(ANCHO, ceili(VillaRompible.CUANTOS * 2.0 / ANCHO), false, Image.FORMAT_RGBAF)
+	var r := casa.datos
+	_n = r.campos
+	_lee(r)
+	_piezas = ImageTexture.create_from_image(Image.create_from_data(r.ancho_piezas, maxi(1, r.filas_piezas), false, Image.FORMAT_RGBAH,
+		_crudo(r.piezas, r.ancho_piezas * maxi(1, r.filas_piezas) * 8)))
+	_imagen = Image.create_empty(ANCHO, maxi(1, ceili(r.cuantos * 2.0 / ANCHO)), false, Image.FORMAT_RGBAF)
 	_textura = ImageTexture.create_from_image(_imagen)
 	_polvo = Explosion.Nube.crea(self, Vector3.ZERO, POLVO, 3.4, 0.7)
 	_polvo.custom_aabb = AABB(Vector3(-500.0, -20.0, -500.0), Vector3(1000.0, 90.0, 1000.0))
@@ -103,9 +105,9 @@ static func _crudo(s: String, n: int) -> PackedByteArray:
 	return Marshalls.base64_to_raw(s).decompress(n, FileAccess.COMPRESSION_DEFLATE)
 
 
-func _lee() -> void:
-	var n := VillaRompible.CUANTOS
-	_d = _crudo(VillaRompible.OBJETOS, n * _n * 4).to_float32_array()
+func _lee(r: IslaDatos) -> void:
+	var n := r.cuantos
+	_d = _crudo(r.objetos, n * _n * 4).to_float32_array()
 	_estado.resize(n)
 	_lleva.resize(n)
 	_golpe.resize(n)
@@ -115,14 +117,14 @@ func _lee() -> void:
 	_choques.resize(n)
 	for i in n:
 		_choques[i] = PackedInt32Array()
-	var c := _crudo(VillaRompible.CHOQUES, VillaRompible.N_CHOQUES * 8).to_int32_array()
-	for i in VillaRompible.N_CHOQUES:
+	var c := _crudo(r.choques, r.n_choques * 8).to_int32_array()
+	for i in r.n_choques:
 		_choques[c[i * 2]].append(c[i * 2 + 1])
 		if not _duenos.has(c[i * 2 + 1]):
 			_duenos[c[i * 2 + 1]] = PackedInt32Array()
 		_duenos[c[i * 2 + 1]].append(c[i * 2])
-	c = _crudo(VillaRompible.ENCIMA, VillaRompible.N_ENCIMA * 8).to_int32_array()
-	for i in VillaRompible.N_ENCIMA:
+	c = _crudo(r.encima, r.n_encima * 8).to_int32_array()
+	for i in r.n_encima:
 		if not _encima.has(c[i * 2]):
 			_encima[c[i * 2]] = PackedInt32Array()
 		_encima[c[i * 2]].append(c[i * 2 + 1])
@@ -182,7 +184,7 @@ static func topa(a: Vector3, b: Vector3, de: Luchador, ficha: Choque.Ataque) -> 
 
 
 func nombre(o: int) -> String:
-	return VillaRompible.NOMBRES[int(_d[o * _n + NOMBRE])]
+	return casa.datos.nombres[int(_d[o * _n + NOMBRE])]
 
 
 func centro(o: int) -> Vector3:

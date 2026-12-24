@@ -160,8 +160,8 @@ func suelo(punto: Vector3, radio: float) -> void:
 	h.radio = radio
 	h.mayor = radio
 	h.azar = fposmod(p.x * 1.7 + p.z * 2.3, 6.28)
-	for otro: String in VillaDatos.BARRIOS:
-		var d: Array = VillaDatos.BARRIOS[otro]
+	for otro: String in casa.datos.barrios:
+		var d: Array = casa.datos.barrios[otro]
 		var cerca := Vector3(clampf(p.x, d[1], d[3]), 0.0, clampf(p.z, d[2], d[4]))
 		if cerca.distance_to(p) < radio * 1.8 and _trozo_suelo(otro) >= 0:
 			h.barrios.append(otro)
@@ -200,7 +200,7 @@ func limpia() -> void:
 
 # ---------------------------------------------------------------- trozos de malla
 
-## Pone al trozo `i` (numero en VillaVistas.TROZOS) el material herido de su barrio. motivo: lo que se quiera, para devolverlo despues; con que quede uno sigue apartado
+## Pone al trozo `i` (numero en IslaDatos.trozos) el material herido de su barrio. motivo: lo que se quiera, para devolverlo despues; con que quede uno sigue apartado
 func aparta_trozo(i: int, motivo: Variant) -> void:
 	var m := casa._trozos[i]
 	if m == null:
@@ -209,7 +209,7 @@ func aparta_trozo(i: int, motivo: Variant) -> void:
 		_motivos[i] = {}
 		_sanos[i] = m.material_override
 		var b := _barrio_de(i)
-		m.material_override = material_suelo(b) if VillaVistas.TROZOS[i].ends_with("_suelo") else material_herido(b)
+		m.material_override = material_suelo(b) if (casa.datos.trozos[i] as String).ends_with("_suelo") else material_herido(b)
 	_motivos[i][motivo] = true
 
 
@@ -230,7 +230,7 @@ func material_herido(b: String) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://sombreadores/villa_rota.gdshader")
 		mat.set_shader_parameter("grietas", load("res://sombreadores/heridas_grietas.png"))
-		mat.set_shader_parameter("capas", load("res://escenario/capas.png"))
+		mat.set_shader_parameter("capas", load((casa.datos.carpeta if casa else IslaDatos.COMUN) + "capas.png"))
 		for m: MeshInstance3D in casa._trozos if casa else []:      # el mapa de luz es el del material sano de su barrio
 			if m and String(m.name).begins_with(b + "_") and m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial) in casa._mats:
 				mat.set_shader_parameter("luz", (m.material_override as ShaderMaterial).get_shader_parameter("luz"))
@@ -252,12 +252,12 @@ func material_suelo(b: String) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://sombreadores/villa_suelo_roto.gdshader")
 		mat.set_shader_parameter("laminas", load("res://sombreadores/heridas_crater.png"))
-		mat.set_shader_parameter("tierra", load("res://escenario/tierra.png"))
+		mat.set_shader_parameter("tierra", load(IslaDatos.COMUN + "tierra.png"))
 		var i := _trozo_suelo(b)
 		var sano: ShaderMaterial = _sanos.get(i, casa._trozos[i].material_override) if i >= 0 else casa._mat_suelo(b)
 		for q: String in ["suelo_a", "suelo_b", "metros", "luz", "zona"]:
 			mat.set_shader_parameter(q, sano.get_shader_parameter(q))
-		var d: Array = VillaDatos.BARRIOS.get(b, ["", 0.0, 0.0, 1.0, 1.0, "adoquin", "adoquin"])
+		var d: Array = casa.datos.barrios.get(b, ["", 0.0, 0.0, 1.0, 1.0, "adoquin", "adoquin"])
 		mat.set_shader_parameter("firme", Vector2(0.0 if d[5] in DE_TIERRA else 1.0, 0.0 if d[6] in DE_TIERRA else 1.0))
 		mat.set_shader_parameter("crateres", 0)
 		_suelos[b] = mat
@@ -265,12 +265,12 @@ func material_suelo(b: String) -> ShaderMaterial:
 
 
 func _barrio_de(i: int) -> String:
-	return (VillaVistas.TROZOS[i] as String).get_slice("_", 0)
+	return (casa.datos.trozos[i] as String).get_slice("_", 0)
 
 
 func _trozo_suelo(b: String) -> int:
 	if not _suelo_de.has(b):
-		_suelo_de[b] = VillaVistas.TROZOS.find(b + "_suelo")
+		_suelo_de[b] = casa.datos.trozos.find(b + "_suelo")
 	var i: int = _suelo_de[b]
 	return i if i >= 0 and casa._trozos[i] else -1
 
@@ -378,7 +378,7 @@ func _hasta(h: Herida, p: Vector3) -> float:
 ## Las casas se dibujan algo torcidas: busca con rayos la pared que se ve, pone en ella el centro y su normal, y apunta a que trozos les toca.
 ## Un trozo por llamada; devuelve true cuando ha acabado, la haya encontrado o no
 func _asienta(h: Herida) -> bool:
-	while not h.candidatos.is_empty() and (VillaVistas.TROZOS[h.candidatos[0]] as String).ends_with("_d"):
+	while not h.candidatos.is_empty() and (casa.datos.trozos[h.candidatos[0]] as String).ends_with("_d"):
 		h.candidatos.remove_at(0)
 	if not h.candidatos.is_empty():
 		var i := h.candidatos[0]
@@ -519,7 +519,7 @@ func _en_cajon(caja: AABB) -> PackedInt32Array:
 		if casa._trozos[i] == null:
 			continue
 		if not _cajones.has(i):
-			var nombre: String = VillaVistas.TROZOS[i]
+			var nombre: String = casa.datos.trozos[i]
 			_cajones[i] = AABB() if nombre.ends_with("_suelo") or nombre.ends_with("_agua") or nombre.contains("_movil") else AABB(casa._trozos[i].mesh.get_aabb().position + casa._trozos[i].position, casa._trozos[i].mesh.get_aabb().size)
 		if (_cajones[i] as AABB).has_volume() and (_cajones[i] as AABB).intersects(caja):
 			r.append(i)
@@ -531,7 +531,7 @@ func _encima(h: Herida) -> PackedInt32Array:
 	var l := h.radio * AFUERA
 	var r := PackedInt32Array()
 	for i in _en_cajon(AABB(h.punto + Vector3(-l, 0.006, -l), Vector3(l * 2.0, TENDIDO, l * 2.0))):
-		if not (VillaVistas.TROZOS[i] as String).ends_with("_d"):
+		if not (casa.datos.trozos[i] as String).ends_with("_d"):
 			r.append(i)
 	return r
 
@@ -875,11 +875,11 @@ func _hay_suelo(b: String, p: Vector3) -> bool:
 
 ## De piedra o de tierra, segun la mascara del suelo del barrio
 func _de_piedra(b: String, p: Vector3) -> bool:
-	var d: Array = VillaDatos.BARRIOS[b]
+	var d: Array = casa.datos.barrios[b]
 	if (d[5] in DE_TIERRA) == (d[6] in DE_TIERRA):      # las dos texturas del barrio son de lo mismo: no hay que mirar cual toca
 		return not (d[5] in DE_TIERRA)
 	if not _firme.has(b):      # traerla de la tarjeta para el juego un momento: la de la villa, la unica que hace falta, se pide en la carga
-		var i: Image = (load("res://escenario/%s_suelo.png" % b) as Texture2D).get_image()
+		var i: Image = (load(casa.datos.carpeta + b + "_suelo.png") as Texture2D).get_image()
 		if i.is_compressed():
 			i.decompress()
 		i.resize(maxi(1, int(d[3] - d[1])), maxi(1, int(d[4] - d[2])), Image.INTERPOLATE_BILINEAR)
@@ -893,12 +893,12 @@ func _de_piedra(b: String, p: Vector3) -> bool:
 
 ## Un poco de todo, con una herida y un crater puestos, para que los sombreadores se compilen durante la carga y no con el primer golpe
 func muestra(padre: Node3D) -> void:
-	_de_piedra(Escenario.PRIMERO, Vector3.ZERO)
+	_de_piedra(casa.datos.primer_barrio(), Vector3.ZERO)
 	for k in 2:
 		var m := MeshInstance3D.new()
 		m.mesh = PlaneMesh.new()
 		m.rotation.x = PI * 0.5
-		var mat: ShaderMaterial = (material_herido(Escenario.PRIMERO) if k == 0 else material_suelo(Escenario.PRIMERO)).duplicate()
+		var mat: ShaderMaterial = (material_herido(casa.datos.primer_barrio()) if k == 0 else material_suelo(casa.datos.primer_barrio())).duplicate()
 		m.material_override = mat
 		m.tree_exiting.connect(func() -> void: m.material_override = null)
 		padre.add_child(m)

@@ -1,6 +1,6 @@
 class_name Minimapa
 extends Control
-## El pueblo visto desde arriba, en la esquina de arriba a la derecha: gira con la camara, el jugador es la flecha del centro y los rivales, puntos rojos; los que
+## La isla vista desde arriba, en la esquina de arriba a la derecha: gira con la camara, el jugador es la flecha del centro y los rivales, puntos rojos; los que
 ## quedan lejos, en el borde. Al tocarlo se abre el mapa entero, con el norte arriba y los nombres de los barrios, y con otro toque se cierra.
 ## Nada se repinta al andar: el fondo es un sombreador, y la flecha y los puntos solo se mueven. El dibujo sale de /root/punk-escenario/mapa.py.
 
@@ -32,15 +32,15 @@ var _talla := Vector2.ZERO
 var _dedo := NADIE
 var _letra: Font
 var _mapa: Texture2D
+var _datos: IslaDatos
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
-	_mapa = load("res://escenario/mapa.png")
 	_mat.shader = load("res://sombreadores/minimapa.gdshader")
-	_mat.set_shader_parameter("mapa", _mapa)
+	pon_isla(IslaDatos.de(Islas.PRIMERA))
 	_redondo.material = _mat
 	_redondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_redondo)
@@ -53,6 +53,15 @@ func _ready() -> void:
 	add_child(_rotulo)
 	_flecha.draw.connect(_pinta_flecha)
 	add_child(_flecha)
+
+
+## Cambia de mapa al llegar a otra isla
+func pon_isla(d: IslaDatos) -> void:
+	_datos = d
+	_mapa = load(d.carpeta + "mapa.png")
+	_mat.set_shader_parameter("mapa", _mapa)
+	_barrio = ""
+	_hoja.queue_redraw()
 
 
 func radio() -> float:
@@ -71,7 +80,7 @@ func caja() -> Rect2:
 
 ## Lo que ocupa el mapa entero cuando se abre
 func caja_abierta() -> Rect2:
-	var proporcion: float = VillaDatos.SUELO[2] / VillaDatos.SUELO[3]
+	var proporcion := _datos.suelo.size.aspect()
 	var alto := minf(size.y - 60.0, (size.x - 60.0) / proporcion)
 	var talla := Vector2(alto * proporcion, alto)
 	return Rect2((size - talla) * 0.5, talla)
@@ -116,7 +125,7 @@ func abre(si: bool) -> void:
 func sitio(p: Vector3) -> Vector2:
 	if abierto:
 		var q := caja_abierta()
-		return q.position + Vector2((p.x - VillaDatos.SUELO[0]) / VillaDatos.SUELO[2], (p.z - VillaDatos.SUELO[1]) / VillaDatos.SUELO[3]) * q.size
+		return q.position + _datos.parte(Vector2(p.x, p.z)) * q.size
 	var d := p - jugador.global_position
 	return centro() + Vector2(d.x, d.z).rotated(camara.guinada) * radio() * LLENO / ALCANCE
 
@@ -136,9 +145,8 @@ func _process(_dt: float) -> void:
 		_barrio = b
 		_rotulo.queue_redraw()
 	if not abierto:
-		var medida := Vector2(VillaDatos.SUELO[2], VillaDatos.SUELO[3])
-		_mat.set_shader_parameter("centro", (Vector2(p.x, p.z) - Vector2(VillaDatos.SUELO[0], VillaDatos.SUELO[1])) / medida)
-		_mat.set_shader_parameter("medio", Vector2.ONE * ALCANCE / LLENO / medida)
+		_mat.set_shader_parameter("centro", _datos.parte(Vector2(p.x, p.z)))
+		_mat.set_shader_parameter("medio", Vector2.ONE * ALCANCE / LLENO / _datos.suelo.size)
 		_mat.set_shader_parameter("giro", Vector2.from_angle(-camara.guinada))
 		_norte.position = centro() + Vector2(0.0, -1.0).rotated(camara.guinada) * radio() * 0.95
 	_flecha.position = sitio(p)
@@ -203,17 +211,17 @@ func _pinta_hoja() -> void:
 	_hoja.draw_rect(q.grow(6.0), CREMA)
 	_hoja.draw_texture_rect(_mapa, q, false)
 	_hoja.draw_rect(q, TINTA, false, 2.0)
-	for b: String in VillaDatos.BARRIOS:
-		var d: Array = VillaDatos.BARRIOS[b]
+	for b: String in _datos.barrios:
+		var d: Array = _datos.barrios[b]
 		_escribe(_hoja, sitio_en(q, Vector2(d[1] + d[3], d[2] + d[4]) * 0.5) + Vector2(0.0, 8.0), _nombre(b), 24, 9)
 
 
 func sitio_en(q: Rect2, p: Vector2) -> Vector2:
-	return q.position + (p - Vector2(VillaDatos.SUELO[0], VillaDatos.SUELO[1])) / Vector2(VillaDatos.SUELO[2], VillaDatos.SUELO[3]) * q.size
+	return q.position + _datos.parte(p) * q.size
 
 
 func _nombre(b: String) -> String:
-	return VillaDatos.BARRIOS[b][0] if VillaDatos.BARRIOS.has(b) else ""
+	return _datos.barrios[b][0] if _datos.barrios.has(b) else ""
 
 
 func _ancho(que: String, talla: int) -> float:
