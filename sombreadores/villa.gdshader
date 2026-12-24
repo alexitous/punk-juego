@@ -11,6 +11,9 @@ uniform vec3 hueco = vec3(0.70, 0.70, 0.87);
 uniform vec3 tinta = vec3(0.42, 0.42, 0.60);
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
 uniform vec3 aire_bosque = vec3(0.90, 0.98, 0.88);
+// Con la camara metida en una pared, los marcos y zocalos se verian por detras, como tiras sueltas: se aplastan contra ella
+uniform vec4 pared = vec4(0.0);    // normal hacia la calle y distancia al origen
+uniform vec4 pegado = vec4(0.0);   // xyz: por donde; w: cuanto, de 0 a 1
 varying flat vec2 capa;
 varying vec2 canto;
 varying vec3 aire;
@@ -20,7 +23,10 @@ varying float niebla;
 void vertex() {
 	capa = CUSTOM0.zw;
 	canto = CUSTOM0.xy;
-	vec3 d = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD;
+	vec3 sitio = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float sale = dot(pared.xyz, sitio) - pared.w;
+	VERTEX -= pared.xyz * sale * pegado.w * step(-0.15, sale) * step(sale, 0.45) * (1.0 - smoothstep(5.0, 8.0, distance(sitio, pegado.xyz)));   // los trozos no estan girados ni a escala
+	vec3 d = sitio - CAMERA_POSITION_WORLD;
 	lejos = length(d);
 	float bosque = smoothstep(-0.2, 0.5, d.z / lejos);
 	aire = mix(aire_calle, aire_bosque, max(bosque, smoothstep(24.0, 40.0, d.y)));

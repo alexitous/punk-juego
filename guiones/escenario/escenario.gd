@@ -15,6 +15,7 @@ const DETALLE := 38.0         ## metros a los que se dejan de dibujar los adorno
 const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve media villa a la vez
 const OJO := 0.20             ## radio de la camara
 const OJO_ANCHO := 0.55       ## con este nota las esquinas antes de llegar, y se acerca sin tirones
+const TODO := (1 << 62) - 1   ## en VillaVistas.VE, las casillas a las que no se llega
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
@@ -27,7 +28,11 @@ var _dentro := PackedByteArray()                 ## 1 si desde esa celda se lleg
 var _rutas := {}
 var _trozos: Array[MeshInstance3D] = []          ## en el orden de VillaVistas.TROZOS
 var _ve := PackedInt64Array()
-var _casilla := -1
+var mirilla := PackedVector3Array()              ## por donde se ve la villa con la camara metida en una pared (lo pone CamaraTercera); vacio, desde ella
+var _mascara := 0
+var _mat := ShaderMaterial.new()                 ## el de casas, torres y arboles
+var _pared := Vector4.ZERO
+var _pegado := Vector4.ZERO
 var _piso := 0                                   ## altura de la camara, segun VillaVistas.ALTURAS
 var _celdas := Vector2i(int(VillaDatos.SUELO[2] / VillaDatos.CELDA), int(VillaDatos.SUELO[3] / VillaDatos.CELDA))
 
@@ -53,7 +58,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- lo que se ve
 
 func _levanta() -> void:
-	var mat := ShaderMaterial.new()
+	var mat := _mat
 	mat.shader = load("res://sombreadores/villa.gdshader")
 	mat.set_shader_parameter("capas", load("res://escenario/capas.png"))
 	mat.set_shader_parameter("luz", load("res://escenario/luz.png"))
@@ -77,26 +82,57 @@ func _process(_dt: float) -> void:
 	if cam == null:
 		return
 	var p := cam.global_position
-	var x := floori((p.x - VillaDatos.SUELO[0]) / VillaVistas.LADO)
-	var z := floori((p.z - VillaDatos.SUELO[1]) / VillaVistas.LADO)
-	var k := -2
-	var piso := VillaVistas.ALTURAS.size()
-	if x >= 0 and z >= 0 and x < VillaVistas.ANCHO and z < VillaVistas.FONDO:
-		for i in VillaVistas.ALTURAS.size():
-			if p.y < VillaVistas.ALTURAS[i]:
-				k = (i * VillaVistas.FONDO + z) * VillaVistas.ANCHO + x
-				piso = i
-				break
-	if k == _casilla:
+	var piso := 0
+	while piso < VillaVistas.ALTURAS.size() and p.y >= VillaVistas.ALTURAS[piso]:
+		piso += 1
+	var ve := 0
+	if piso < VillaVistas.ALTURAS.size():
+		if mirilla.is_empty():
+			ve = _ve_desde(p, piso)
+		else:
+			# metida en una pared: lo que se ve por los sitios de la calle a los que da. Los que caen dentro de otra casa no saben nada
+			for q in mirilla:
+				var suyo := _ve_desde(q, piso)
+				ve |= suyo if suyo != TODO else 0
+	if ve == 0:
+		ve = TODO
+	if ve == _mascara and piso == _piso:
 		return
-	_casilla = k
+	_mascara = ve
 	if (piso > 1) != (_piso > 1):
 		for m in _trozos:
 			if m.visibility_range_end > 0.0:
 				m.visibility_range_end = DETALLE_ALTO if piso > 1 else DETALLE
 	_piso = piso
 	for i in _trozos.size():
-		_trozos[i].visible = k < 0 or (_ve[k] >> i) & 1 == 1
+		_trozos[i].visible = (ve >> i) & 1 == 1
+
+
+## Aplasta contra esa pared los marcos y zocalos que la camara, metida en ella, veria por detras. `c` como lo da `corta`; cuanto, de 0 a 1
+func aplasta(c: Dictionary, cuanto: float) -> void:
+	if c.is_empty() or cuanto <= 0.0:
+		if _pegado.w > 0.0:
+			_pegado.w = 0.0
+			_mat.set_shader_parameter("pegado", _pegado)
+		return
+	var p: Vector3 = c["punto"]
+	var n: Vector3 = c["normal"]
+	var plano := Vector4(n.x, n.y, n.z, n.dot(p))
+	if plano.distance_to(_pared) > 0.002:
+		_pared = plano
+		_mat.set_shader_parameter("pared", plano)
+	if absf(_pegado.w - cuanto) > 0.02 or p.distance_to(Vector3(_pegado.x, _pegado.y, _pegado.z)) > 0.5:
+		_pegado = Vector4(p.x, p.y, p.z, cuanto)
+		_mat.set_shader_parameter("pegado", _pegado)
+
+
+## Trozos que se ven desde la casilla de ese sitio, un bit por trozo; TODO si no se ha calculado
+func _ve_desde(p: Vector3, piso: int) -> int:
+	var x := floori((p.x - VillaDatos.SUELO[0]) / VillaVistas.LADO)
+	var z := floori((p.z - VillaDatos.SUELO[1]) / VillaVistas.LADO)
+	if x < 0 or z < 0 or x >= VillaVistas.ANCHO or z >= VillaVistas.FONDO:
+		return TODO
+	return _ve[(piso * VillaVistas.FONDO + z) * VillaVistas.ANCHO + x]
 
 
 func _pon_suelo() -> void:

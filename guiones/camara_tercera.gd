@@ -9,6 +9,15 @@ const CAMPO_ALTO := 66.0       ## y con la pantalla en vertical: con 52, a los l
 const SENSIBILIDAD := 0.0052   ## radianes por unidad de pantalla
 const CABECEO_MIN := -0.16
 const CABECEO_MAX := 1.05
+# Con una pared detras no cabe a la espalda del jugador. Pegarse a el no vale: por dentro de un cuerpo solo se ve su contorno de tinta y la
+# pantalla queda en negro. Se acerca un poco y, si no basta, entra en la casa, que desde dentro no se ve, y no dibuja lo que hay hasta la pared
+const CERCA := 0.74            ## parte de su distancia que guarda siempre...
+const CERCA_MAX := 2.7         ## ...sin pasar de estos metros: mas lejos, el suelo no deja quitar todo lo que hay hasta la pared
+const HONDO := 1.2             ## metros que se mete como mucho mientras se va acercando: si dobla una esquina de golpe, da un salto
+const CERCANO := 0.08          ## desde donde se dibuja cuando no estorba nada
+const SALIENTE := 0.10         ## metros que se quitan ademas de la pared: marcos, faroles y canalones
+const ESPALDA := 0.60          ## y lo que se deja siempre por detras del centro del jugador
+const ROZA := 0.14             ## holgura de los cuerpos: quien tenga la lente encima no se dibuja
 
 var objetivo: Node3D
 var guinada := 0.0
@@ -27,12 +36,14 @@ var _sacude := 0.0
 var _sacude_dura := 0.3
 var _reloj := 0.0
 var _tope := 99.0           ## metros que dejan las paredes de la villa
+var _sobra := 0.0           ## metros que la lente esta metida en una pared
+var _ocultos := {}          ## luchador -> piezas que no se dibujan mientras la lente esta dentro de el
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	lente.fov = CAMPO
-	lente.near = 0.08
+	lente.near = CERCANO
 	lente.far = 260.0
 	add_child(lente)
 	lente.current = true
@@ -97,23 +108,86 @@ func _actualiza(dt: float) -> void:
 	var foco := _foco + giro.x * _lado * (0.35 if pantalla.x < pantalla.y else 1.0)   # en vertical sacaria al blanco de la pantalla
 	var pos := foco + giro * Vector3(0.0, 0.0, lejos)
 	pos.y = maxf(pos.y, 0.22)
+	var mira := foco + Vector3.UP * 0.05 - pos      # antes de que la muevan las paredes: no cambian hacia donde se apunta
+	_sobra = 0.0
 	if Escenario.actual:
 		pos = _sin_paredes(foco, pos, dt)
-	lente.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(foco + Vector3.UP * 0.05)
+	lente.global_transform = Transform3D(Basis.looking_at(mira), pos)
 	lente.fov = (CAMPO_ALTO if pantalla.x < pantalla.y else CAMPO) + _extra * 5.0
+	_recorta()
 	_reloj += dt
 	_sacude *= exp(-dt * 4.0 / _sacude_dura)
 	lente.h_offset = sin(_reloj * 83.0) * _sacude
 	lente.v_offset = sin(_reloj * 67.0 + 1.3) * _sacude
 
 
-## No atraviesa las paredes: se acerca en cuanto estorban y vuelve despacio
+## Se acerca en cuanto estorba una pared y vuelve despacio, pero sin pasar de CERCA: lo que falte, dentro de ella
 func _sin_paredes(foco: Vector3, pos: Vector3, dt: float) -> Vector3:
 	var e := Escenario.actual
+	var brazo := pos - foco
+	var lejos := brazo.length()
 	var pecho := objetivo.global_position + Vector3.UP * ALTURA
 	if e.tapa(pecho, foco, Escenario.OJO):   # al apartarse a un lado, o al ir muy deprisa, el foco se mete en la casa
 		var c := e.corta(pecho, foco, Escenario.OJO)
 		foco = c["punto"] + c["normal"] * (Escenario.OJO + 0.01)
-	var v := e.vista(foco, pos)
-	_tope = minf(v.x, lerpf(_tope, v.y, 1.0 - exp(-(14.0 if v.y < _tope else 3.5) * dt)) if dt > 0.0 else v.x)
-	return foco + (pos - foco).normalized() * _tope
+	var v := e.vista(foco, foco + brazo)
+	var cabe := maxf(v.y, minf(lejos * CERCA, CERCA_MAX))
+	_tope = minf(lejos, lerpf(_tope, cabe, 1.0 - exp(-(14.0 if cabe < _tope else 3.5) * dt)) if dt > 0.0 else cabe)
+	_tope = minf(_tope, maxf(cabe, v.x + HONDO))
+	_sobra = maxf(0.0, _tope - v.x)
+	if lente.current:
+		e.aplasta(e.corta(foco, foco + brazo, Escenario.OJO) if _sobra > 0.0 else {}, smoothstep(0.0, 0.5, _sobra))
+	return foco + brazo * (_tope / lejos)
+
+
+## Pone el plano desde el que se dibuja en la pared en la que esta metida la lente, sin cortar a nadie, y le dice a la villa por donde se mira
+func _recorta() -> void:
+	if not lente.current:
+		return
+	var m := lente.global_transform
+	var alto := tan(deg_to_rad(lente.fov * 0.5))
+	var ancho := tan(medio_ancho())
+	var corte := CERCANO
+	if _sobra > 0.0:
+		corte = minf(_sobra + SALIENTE, _tope - ESPALDA)
+		# ni el suelo que asoma por el borde de abajo: por ahi se veria el cielo
+		var cae := m.basis.y.y * alto + m.basis.z.y
+		if cae > 0.001:
+			corte = minf(corte, m.origin.y / cae - 0.04)
+	for u: Variant in _ocultos.keys():
+		if not is_instance_valid(u):
+			_ocultos.erase(u)
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var u := n as Luchador
+		var pies := u.global_position - m.origin
+		var a := -pies.dot(m.basis.z)
+		var b := a - u.alto * m.basis.z.y
+		var r := u.radio + ROZA
+		var desde := minf(a, b) - r
+		var hasta := maxf(a, b) + r
+		var encima := false
+		if n != objetivo and hasta > 0.0 and absf(pies.dot(m.basis.x)) < r + hasta * ancho:
+			encima = desde < CERCANO
+			if not encima:
+				corte = minf(corte, desde)
+		_oculta(u, encima)
+	lente.near = maxf(CERCANO, corte)
+	if Escenario.actual:
+		Escenario.actual.mirilla = PackedVector3Array()
+		if _sobra > 0.0:
+			var centro := m.origin - m.basis.z * (_sobra + Escenario.OJO)
+			var a_un_lado := m.basis.x * (_sobra + Escenario.OJO) * ancho
+			Escenario.actual.mirilla = PackedVector3Array([centro, centro - a_un_lado, centro + a_un_lado])
+
+
+## Un cuerpo visto por dentro es solo contorno: el de quien se cruce con la lente no se dibuja
+func _oculta(u: Luchador, si: bool) -> void:
+	if si == _ocultos.has(u):
+		return
+	if si:
+		_ocultos[u] = u.find_children("*", "GeometryInstance3D", true, false).filter(func(g: GeometryInstance3D) -> bool: return g.layers == 1)
+	for g: Variant in _ocultos[u]:
+		if is_instance_valid(g):
+			(g as GeometryInstance3D).layers = 0 if si else 1
+	if not si:
+		_ocultos.erase(u)

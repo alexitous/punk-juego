@@ -16,6 +16,7 @@ var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var _empezado := false    ## el jugador ya ha tocado algo
 
 const BOTS := 3
+const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
 const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los bots.
                            ## Con todas, la espera de la carga creceria con cada fruta nueva
 
@@ -313,18 +314,41 @@ func _precalienta() -> void:
 		escenario.muestra(caja)
 
 
+## Donde se dibuja lo que se prepara: un hueco que no sale en pantalla, con su propia camara en el mismo sitio, la misma luz y el mismo cielo.
+## Delante de la del juego no vale por pequeno que sea: hay efectos que no hacen caso de la talla de la caja y durante unos cuadros llenaban la pantalla
 func _caja_tibia() -> Node3D:
+	var lente := camara.lente
+	lente.set_cull_mask_value(CAPA_TIBIA, false)
+	var hueco := SubViewport.new()
+	hueco.size = Vector2i(32, 32)
+	hueco.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	hueco.msaa_3d = get_viewport().msaa_3d
+	var ojo := Camera3D.new()
+	ojo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	ojo.transform = lente.global_transform
+	ojo.fov = lente.fov
+	ojo.near = lente.near
+	ojo.far = lente.far
+	ojo.cull_mask = 0
+	ojo.set_cull_mask_value(CAPA_TIBIA, true)
+	hueco.add_child(ojo)
 	var caja := Node3D.new()
-	caja.scale = Vector3.ONE * 0.002
-	camara.lente.add_child(caja)
+	caja.scale = Vector3.ONE * 0.05
 	caja.position = Vector3(0.0, 0.0, -1.0)
-	_enfria(caja)
+	ojo.add_child(caja)
+	var a_su_capa := func(n: Node) -> void:
+		if n is VisualInstance3D and hueco.is_ancestor_of(n):
+			(n as VisualInstance3D).layers = 1 << (CAPA_TIBIA - 1)
+	get_tree().node_added.connect(a_su_capa)
+	add_child(hueco)
+	_enfria(hueco, caja, a_su_capa)
 	return caja
 
 
-func _enfria(caja: Node3D) -> void:
+func _enfria(hueco: SubViewport, caja: Node3D, a_su_capa: Callable) -> void:
 	for i in 4:
 		await get_tree().process_frame
+	get_tree().node_added.disconnect(a_su_capa)
 	for n in caja.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
 		var malla: Mesh = null
@@ -341,7 +365,7 @@ func _enfria(caja: Node3D) -> void:
 		if malla:
 			for i in malla.get_surface_count():
 				_guarda(malla.surface_get_material(i))
-	caja.queue_free()
+	hueco.queue_free()
 
 
 ## Uno por sombreador basta: los demas materiales que lo usen ya no lo compilan

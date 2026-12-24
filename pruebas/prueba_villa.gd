@@ -212,7 +212,8 @@ func _paredes() -> void:
 	j.global_position = Vector3.ZERO
 
 
-## Con el jugador en todas partes y la camara en todas direcciones, el ojo queda fuera de las casas y ve al jugador
+## Con el jugador en todas partes y la camara en todas direcciones: no hay pared entre lo que empieza a dibujarse y el jugador.
+## La lente si puede quedar dentro de una casa: lo que se ve entonces lo mira prueba_ojo
 func _camara() -> void:
 	seed(21)
 	var c := j.camara
@@ -221,24 +222,29 @@ func _camara() -> void:
 	var tapada := 0
 	var n := 0
 	var cerca := INF
+	j.set_physics_process(false)
 	for i in 700:
 		var p := Vector3(randf_range(-16.0, 25.0), 0.0, randf_range(-51.0, 54.0))
 		if not e.libre(p, 0.36):
 			continue
 		n += 1
 		j.global_position = p
-		j.reset_physics_interpolation()
+		for k in 2:
+			await get_tree().physics_frame      # su posicion interpolada solo cambia una vez por paso
 		c.guinada = randf_range(-PI, PI)
 		c.cabeceo = randf_range(CamaraTercera.CABECEO_MIN, CamaraTercera.CABECEO_MAX)
 		c.distancia = randf_range(2.0, 8.0)
 		c._foco = p + Vector3.UP * CamaraTercera.ALTURA + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
 		c._tope = 99.0
 		c._actualiza(0.016)
-		var ojo := c.lente.global_position
-		dentro += int(_lejos(ojo) < 0.1)
-		tapada += int(e.tapa(ojo, p + Vector3.UP * 1.2, 0.02))
-		cerca = minf(cerca, ojo.distance_to(p + Vector3.UP * 1.2))
-	_comprueba("camara en %d sitios: %d dentro de una pared, %d sin ver al jugador" % [n, dentro, tapada], n > 150 and dentro == 0 and tapada == 0)
+		var pecho := p + Vector3.UP * 1.2
+		var ojo := c.lente.global_position - c.lente.global_basis.z * c.lente.near
+		dentro += int(_lejos(ojo) < 0.02 and ojo.distance_to(pecho) > 1.0)
+		var pega := e.corta(ojo, pecho, 0.02)
+		tapada += int(not pega.is_empty() and (pega["punto"] as Vector3).distance_to(pecho) > CamaraTercera.ESPALDA + 0.3)
+		cerca = minf(cerca, c.lente.global_position.distance_to(pecho) / minf(c.distancia, CamaraTercera.DISTANCIA))
+	j.set_physics_process(true)
+	_comprueba("camara en %d sitios: %d veces se dibuja desde dentro de una pared, %d sin ver al jugador, y no se acerca a menos del %.0f %% de lo normal" % [n, dentro, tapada, cerca * 100.0], n > 150 and dentro < n / 50 and tapada == 0 and cerca > 0.6)      # si lo frena el suelo, empieza aun dentro de la casa: por dentro no se ve
 	# andando de verdad: sin saltos hacia fuera
 	c.set_process(true)
 	c.distancia = CamaraTercera.DISTANCIA
@@ -250,6 +256,7 @@ func _camara() -> void:
 	await _espera(20)
 	var antes := c._tope
 	var salto := 0.0
+	var brusco := 0.0
 	dentro = 0
 	for k in 500:
 		j.entrada.vector = Vector2(0.0, -1.0)
@@ -257,10 +264,11 @@ func _camara() -> void:
 		c._sin_tocar = 0.0
 		await get_tree().process_frame
 		salto = maxf(salto, c._tope - antes)
+		brusco = maxf(brusco, antes - c._tope)
 		antes = c._tope
-		dentro += int(_lejos(c.lente.global_position) < 0.1)
+		dentro += int(_lejos(c.lente.global_position - c.lente.global_basis.z * c.lente.near) < 0.02)
 	j.entrada.vector = Vector2.ZERO
-	_comprueba("andando pegado a las casas la camara no entra en ellas (%d) y vuelve sin saltos (%.2f m por cuadro)" % [dentro, salto], dentro == 0 and salto < 0.35)
+	_comprueba("andando pegado a las casas no se dibuja desde dentro de ellas (%d), y la camara se acerca y vuelve sin saltos (%.2f y %.2f m por cuadro)" % [dentro, brusco, salto], dentro == 0 and salto < 0.35 and brusco < 0.35)
 
 
 ## Tres bots y el jugador, que pasea por todo el mapa. Mide quien se atasca y quien aparece donde no debe
