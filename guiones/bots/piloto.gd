@@ -458,24 +458,13 @@ func _pisa(lejos: float) -> void:
 			_ve(Vector2.ZERO, 0.0)
 
 
-## A esa velocidad se lleva por delante ese choque del pueblo: un puesto, una valla, un tonel. Dice lo mismo que Destrozos.cede, que hoy falla: pide `all` a un
-## PackedInt32Array, que no lo tiene
-func _cede(cual: int, v: float) -> bool:
-	var d := Destrozos.actual
-	if d == null or v <= Destrozos.ARROLLA or not d._duenos.has(cual):
-		return false
-	for o: int in d._duenos[cual]:
-		if d._estado[o] == Destrozos.ENTERO and (d._d[o * d._n + Destrozos.AGUANTE] > v * Destrozos.EMBISTE or d.nombre(o) in Destrozos.ANIMALES):
-			return false
-	return true
-
-
 ## Se llega en linea recta: no hay nada en medio, o lo que hay se lo lleva por delante
 func _recto(villa: Escenario, a: Vector3, b: Vector3) -> bool:
 	var c := villa.corta(a, b, Escenario.HOLGURA)
 	if c.is_empty():
 		return true
-	if Jugador.CORRE * quien.velocidad < Destrozos.ARROLLA * 1.2:
+	var d := Destrozos.actual
+	if d == null or Jugador.CORRE * quien.velocidad < Destrozos.ARROLLA * 1.2:
 		return false
 	var largo := a.distance_to(b)
 	var hacia := (b - a) / maxf(largo, 0.001)
@@ -483,7 +472,7 @@ func _recto(villa: Escenario, a: Vector3, b: Vector3) -> bool:
 	for i in 8:
 		va = maxf(va, ((c["punto"] as Vector3) - a).dot(hacia))
 		var llega := minf(sqrt(quien.rapidez * quien.rapidez + 2.0 * Jugador.ACELERA * quien.velocidad * va), sqrt(2.0 * _freno() * maxf(largo - va - PEGADO, 0.0)))
-		if not _cede(villa.cual, llega):
+		if not d.cede(villa.cual, llega):
 			return false
 		va += 0.6
 		if va >= largo:
@@ -495,7 +484,7 @@ func _recto(villa: Escenario, a: Vector3, b: Vector3) -> bool:
 
 
 func _estorba(villa: Escenario) -> bool:
-	return not _cede(villa.cual, quien.rapidez)
+	return Destrozos.actual == null or not Destrozos.actual.cede(villa.cual, quien.rapidez)
 
 
 ## Lo mismo que un rival, pero mirando en cada paso que ande mas de un palmo y con el camino guardado: buscarlo de punta a punta del pueblo cuesta

@@ -265,8 +265,12 @@ func _medidas() -> void:
 func _sueltos() -> void:
 	var m: Marine = juego._marine("sable", Vector3(0.0, 0.0, -9.0))
 	m.pelea = false
-	_en_su_sitio()
+	m.vida_maxima = 1e6      # que siga en pie: sin nadie a por quien ir, no hay carrera que cortar
+	m.vida = 1e6
 	for que: String in ["el foco de la ventana", "la pantalla de los talentos", "caer"]:
+		_en_su_sitio()
+		m.global_position = Vector3(0.0, 0.0, -9.0)
+		m.reset_physics_interpolation()
 		_toca(3, a.centro(), true)
 		await _espera(25)
 		var iba: bool = j.piloto.puesto and j.rapidez > 0.5
