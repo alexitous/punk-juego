@@ -54,10 +54,11 @@ Las tres empiezan en 100 y crecen con cada nivel (`guiones/progreso/estadisticas
 |---|---|---|---|---|
 | **Vida** | 3,6 % más de la vida del principio | encajas golpes | 456 | 640 |
 | **Fuerza** | 1 % más de todo el daño | pegas | 199 | 250 |
-| **Velocidad** | 1 % más de carrera, y un 0,35 % más deprisa al pegar, apuntar y recargar | te mueves con un rival a menos de 14 m | 199 (13,1 m/s) | 250 (16,5 m/s) |
+| **Velocidad** | 6 % más de carrera, y un 0,35 % más deprisa al pegar, apuntar y recargar | te mueves con un rival a menos de 14 m | 694 (45,8 m/s) | 1000 (66 m/s) |
 
 - La suma depende solo del nivel, así que el reparto no cambia la puntuación de poder.
-- Al joystick a medias solo le llega la mitad de la carrera de más: correr a fondo pide llevar el dedo a 1,6 veces el radio del anillo.
+- **La velocidad llega a diez veces la del principio**, y así no hay quien lleve el joystick; para eso está el botón Auto. A mano se maneja igual que siempre con el dedo dentro del anillo (8,1 m/s como mucho). Fuera, a 1,6 veces su radio, coge carrera y tarda 1,15 s en ir a fondo. Con Auto sale disparado. Frena siempre en 0,38 s: 11,8 m desde 66 m/s.
+- A más de 13 m/s se lleva por delante lo que se puede romper (`Destrozos.arrolla`): a 25, vallas, toneles y puestos; los animales se libran. A 66 m/s contra 60 casas, el cuerpo no entra nunca en una pared.
 - Las tienen todos los que lleven `Talentos`, también los mandos: `talentos.cuerpo.reparte(nivel, {&"fuerza": 1.0})` hace uno que pega fuerte y corre poco.
 - Una partida guardada de antes de que existieran las recibe a partes iguales.
 - Pruebas: `pruebas/seco.sh estadisticas`, y peleando, `pruebas/equilibrio_cuerpos.gd`. Con 108 duelos por fila entre personajes iguales en todo lo demás, el que lo ha llevado todo a la vida gana el 69 %; por igual, el 51; a la fuerza, el 46; a la velocidad, el 34. Los bots no usan la velocidad para esquivar, y una persona sí.
