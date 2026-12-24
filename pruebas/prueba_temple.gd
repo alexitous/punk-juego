@@ -1,6 +1,6 @@
 extends "res://pruebas/base_prueba.gd"
 ## Las tres ramas de Temple en la pelea: que le hace el Mandato a cada uno segun las dos puntuaciones, que parte de los golpes se esquiva, por donde avisa
-## el Oido fino, que todo sirve igual corriendo a 66 m/s, y que nada se queda puesto. SOLO=onda,presencia,esquiva,avisos,corriendo,mandos,limpio mira solo
+## el Oido fino, que todo sirve igual corriendo a 66 m/s, y que nada se queda puesto. SOLO=onda,presencia,esquiva,avisos,corriendo,mandos,auto,limpio mira solo
 ## esas partes. Lo de cada talento, en la prueba `efectos`.
 
 const MIOS := [69, 300, 900]
@@ -22,7 +22,7 @@ func _corre() -> void:
 	m.pelea = false
 	await _espera(30)
 	var solo := OS.get_environment("SOLO").split(",", false)
-	var partes := {"onda": _onda, "presencia": _presencia, "avisos": _avisos, "corriendo": _corriendo, "mandos": _mandos, "limpio": _limpio, "esquiva": _esquiva}
+	var partes := {"onda": _onda, "presencia": _presencia, "avisos": _avisos, "corriendo": _corriendo, "mandos": _mandos, "auto": _auto, "limpio": _limpio, "esquiva": _esquiva}
 	for cual: String in partes:
 		if solo.is_empty() or cual in solo:
 			await (partes[cual] as Callable).call()
@@ -423,6 +423,47 @@ func _mandos() -> void:
 	juego.bots.erase(q)
 	q.queue_free()
 	await _espera(3)
+
+
+## El boton Auto lanza el quiebro, el Mandato y los punnetazos que llegan lejos, y lo que va solo tambien le vale
+func _auto() -> void:
+	_con({"pulso": 1, "oido": 1, "reflejo": 4, "quiebro": 1, "presencia": 1, "mandato": 1, "distancia": 3}, 30)
+	_centra()
+	_aparta_a_m()
+	j.puntos_fijos = 200
+	var suyos: Array[Marine] = []
+	for i in 3:
+		var b: Marine = juego._marine("sable", Vector3(3.0 * (i - 1), 0, 7))
+		b.humano = j
+		b.puntos_fijos = 200      # de su talla: que el Mandato no los tumbe
+		b.vida_maxima = 1e6
+		b.vida = 1e6
+		b.pelea = true
+		suyos.append(b)
+	if j.piloto == null:
+		juego.pon_auto()      # en las pruebas viene apagado
+	await _espera(10)
+	var donde: Vector2 = juego.auto_boton.centro()
+	_toca(3, donde, true)
+	await _espera(2)
+	var puesto := j.piloto.puesto
+	for k in 60 * 60:
+		await _espera(1)
+		j.vida = j.vida_maxima
+	var usa: Dictionary = j.piloto.usadas.duplicate()
+	var solo := j.dotes.voluntad.evitados
+	_toca(3, donde, false)
+	await _espera(5)
+	_comprueba("el botón Auto (puesto: %s) usa en un minuto %s y evita %d golpes" % [puesto, usa, solo], puesto and usa.get("quiebro", 0) > 0 and usa.get("mandato", 0) > 0 and usa.get("golpelejos", 0) > 0 and solo > 0)
+	_comprueba("   y al soltarlo no se queda nada puesto", not j.piloto.puesto and not j.intocable)
+	j.puntos_fijos = 0
+	for b in suyos:
+		b.pelea = false
+	await _espera(200)
+	for b in suyos:
+		juego.bots.erase(b)
+		b.queue_free()
+	await _espera(5)
 
 
 ## Que parte de los golpes evita: quieto, con el quiebro en el ultimo momento, con toda la rama y con todo a la vez. Un minuto contra tres marines y otro
