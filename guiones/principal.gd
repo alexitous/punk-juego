@@ -81,6 +81,8 @@ func _ready() -> void:
 	if not munecos:
 		_salen_los_bots()
 	jugador.fruta_cambiada.connect(_calienta_fruta)
+	if _pedido("caza") == "1":
+		add_child(CazaNegro.new())
 	# pruebas automaticas: -- --escenario <nombre> [carpeta]  carga pruebas/prueba_<nombre>.gd
 	var a := OS.get_cmdline_user_args()
 	for par in [["--prueba", "prueba"], ["--estudio", "estudio"], ["--escenario", ""]]:
@@ -117,6 +119,8 @@ func _salen_los_bots() -> void:
 	aviso.add_theme_constant_override("outline_size", 10)
 	marcador.add_sibling(aviso)
 	var mesa := _mesa()
+	if _pedido("trio") != "":
+		mesa = [jugador.repertorio.id_fruta] + Array(_pedido("trio").split(",", false))
 	var hechas := 0
 	for id: String in mesa:
 		hechas += 1
@@ -128,8 +132,11 @@ func _salen_los_bots() -> void:
 	aviso.queue_free()
 	Bot.mesa = mesa
 	var cuantos := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else BOTS
+	var trio := Array(_pedido("trio").split(",", false))
+	if trio.size() > 0:
+		Bot.mesa = trio
 	for i in cuantos:
-		_bot("", _salida(i, cuantos)).pelea = _empezado
+		_bot(trio[i % trio.size()] if trio.size() > 0 else "", _salida(i, cuantos)).pelea = _empezado
 
 
 ## La del jugador y, al azar, las que caben. En la web, ?frutas=idolo,azar pone esas

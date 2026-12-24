@@ -14,4 +14,9 @@ cd "$R"; touch salida/web/.nojekyll; echo "web: $C"
 # hasta que contesta. Sin `explicitSwapControl` pinta directamente en el de la pagina: ni copia, ni lienzo de mas, ni espera. Con ?copia=1, como venia, para comparar
 V='explicitSwapControl:HEAP8[attributes+25]'; [ "$(grep -oF "$V" salida/web/index.js | wc -l)" = 1 ] || { echo "ERROR: index.js ha cambiado, revisa el arreglo del lienzo"; exit 1; }
 sed -i 's#explicitSwapControl:HEAP8\[attributes+25\]#explicitSwapControl:/[?\&]copia=1/.test(location.search)?1:0#' salida/web/index.js; grep -oE 'explicitSwapControl:/.{0,45}' salida/web/index.js; grep -E "ERROR|Parse Error" salida/exporta_web.log | sort | uniq -c | head
+# y antes que nada, el arreglo de las copias que se dibujaban con datos de otra cosa: va dentro de la propia pagina
+python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js"; exit 1; }
+p = 'salida/web/index.html'; s = open(p).read(); assert s.count('<head>') == 1
+open(p, 'w').write(s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + '</script>'))
+E
 for f in salida/web/index.{html,js,wasm,pck}; do echo "$f $(stat -c %s $f) comprimido $(gzip -c $f | wc -c)"; done
