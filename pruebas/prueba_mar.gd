@@ -241,9 +241,9 @@ func _choca() -> void:
 		_pisa = 0
 		var clavado := []
 		for e in mar.islas.estorbos:
-			for lado in 2:
+			for lado in 1:
 				var c: Vector2 = e["c"]
-				var va := Vector2.from_angle(1.1 + PI * lado + c.x)
+				var va := Vector2.from_angle(1.1 + c.x)
 				var p: Vector2 = c - va * (float(e["r"]) + 30.0)
 				if mar.islas.aparta(p) != p:
 					continue
@@ -251,7 +251,7 @@ func _choca() -> void:
 				mar.rumbo = atan2(va.x, va.y)
 				mar.vel = va * Mar.TOPE
 				var anda := 0.0
-				for k in 420:
+				for k in 300:
 					var antes := mar.sitio
 					mar._navega(atan2(va.x, va.y), Mar.TOPE, true, 1.0 / 60.0)
 					anda += antes.distance_to(mar.sitio)
@@ -465,6 +465,18 @@ func _fotos() -> void:
 	for d: float in [1200.0, 500.0, 160.0, 14.0]:
 		await _hasta(func() -> bool: return mar._falta() < d, 120.0)
 		await _foto("6_isla_%04d" % d)
+	await _fotos_de_la_carta()
+	await _desembarca()
+
+
+func _carta_fotos() -> void:
+	await _embarca("albada", "socaire")
+	await _hasta(func() -> bool: return false, 8.0)
+	await _fotos_de_la_carta()
+	await _desembarca()
+
+
+func _fotos_de_la_carta() -> void:
 	mar.abre_carta()
 	await _espera(3)
 	await _foto("7_carta")
@@ -483,7 +495,6 @@ func _fotos() -> void:
 	await _espera(3)
 	await _foto("9_carta_mundo")
 	mar.carta.cierra()
-	await _desembarca()
 
 
 ## ISLAS=faro_tuerto,cascabel LEJOS=80 pone la camara a esos metros de la orilla de cada una

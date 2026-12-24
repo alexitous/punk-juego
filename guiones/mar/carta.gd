@@ -96,6 +96,8 @@ func abre(isla: String, el_nivel: int) -> void:
 	var ancho := 940.0
 	_zoom = clampf(size.x / ancho, _minimo(), CERCA) if _alta() else clampf(size.y / 900.0, _minimo(), CERCA)
 	_centro = Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA if _alta() else _yo().lerp(Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA, 0.5)
+	if destino != "" and not _alta():      # que la ficha del destino no tape el mar
+		_centro.x += caja_ficha().size.x * 0.5 / _zoom
 	set_process(true)
 	_recoloca()
 	get_viewport().disable_3d = true      # lo tapa todo: que no se dibuje lo de debajo
