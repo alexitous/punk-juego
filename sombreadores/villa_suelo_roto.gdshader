@@ -13,6 +13,7 @@ uniform vec3 sombra = vec3(0.82, 0.83, 0.95);
 uniform vec3 hueco = vec3(0.68, 0.69, 0.86);
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
 uniform vec3 aire_bosque = vec3(0.90, 0.98, 0.88);
+uniform float mojada = 0.0;                              // 1 en las islas: de 0.62 a 1, la b dice lo mojada que esta la arena de la orilla
 varying vec2 mundo;
 varying float sol;
 
@@ -36,6 +37,7 @@ void fragment() {
 	vec3 l = texture(luz, (k.sitio - zona.xy) / zona.zw).rgb;
 	vec3 c = mix(textureGrad(suelo_a, k.sitio / metros.x, dx / metros.x, dy / metros.x).rgb, textureGrad(suelo_b, k.sitio / metros.y, dx / metros.y, dy / metros.y).rgb, smoothstep(0.42, 0.58, l.b));
 	c = pinta_crater(c, k, dx, dy, pixel, piedra);
+	c *= mix(vec3(1.0), vec3(0.80, 0.78, 0.80), mojada * smoothstep(0.74, 0.90, l.b));
 	c *= mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	sol = smoothstep(0.40, 0.60, l.r);
 	float bosque = smoothstep(18.0, 46.0, mundo.y);

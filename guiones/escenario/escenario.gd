@@ -17,8 +17,10 @@ const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve me
 const OJO := 0.20             ## radio de la camara
 const OJO_ANCHO := 0.55       ## con este nota las esquinas antes de llegar, y se acerca sin tirones
 const TODO := -1              ## lo que da _ve_desde donde no se ha calculado: se dibuja todo
-const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0}      ## lo que mide cada textura del suelo antes de repetirse
+const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0, "arena": 8.0}      ## lo que mide cada textura del suelo antes de repetirse
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
+const ABARCA := 10.0          ## en las islas, metros de mar en los que el agua pasa de baja a honda: ABARCA en costa.py, del generador
+const BRUMA := Vector3(1.0, 0.95, 0.84)      ## y hacia el sol, en vez de la arboleda verde de Albada, luz de tarde
 
 var datos: IslaDatos
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
@@ -116,7 +118,8 @@ func entera() -> bool:
 func _pon_barrio(b: String) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa.gdshader")
-	mat.set_shader_parameter("capas", load(datos.carpeta + "capas.png"))
+	mat.set_shader_parameter("capas", _capas())
+	_de_isla(mat)
 	mat.set_shader_parameter("luz", _luz(b))
 	mat.set_shader_parameter("pared", _pared)
 	mat.set_shader_parameter("pegado", _pegado)
@@ -147,6 +150,20 @@ func _pon_barrio(b: String) -> void:
 			destrozos.al_cargar(i)
 	_desde = PackedInt32Array([-2])      # que se vuelva a mirar que se ve
 	add_child(barrio)
+
+
+## Lo pintado: la isla que no lleva hoja propia usa la de Albada, y no pesa nada
+func _capas() -> TextureLayered:
+	var suya := datos.carpeta + "capas.png"
+	return load(suya if ResourceLoader.exists(suya) else IslaDatos.COMUN + "capas.png")
+
+
+## Lo que cambia en los materiales fuera de Albada
+func _de_isla(mat: ShaderMaterial) -> void:
+	if datos.id != Islas.PRIMERA:
+		mat.set_shader_parameter("aire_bosque", BRUMA)
+		mat.set_shader_parameter("mojada", 1.0)
+		mat.set_shader_parameter("playa", ABARCA)
 
 
 ## El mapa de luz solo usa dos canales (sol y oclusion): con dos ocupa la mitad en la tarjeta, que entre los cinco barrios son 30 MB
@@ -247,6 +264,7 @@ func _mat_suelo(b: String) -> ShaderMaterial:
 	mat.set_shader_parameter("suelo_a", load(IslaDatos.COMUN + d[5] + ".png"))
 	mat.set_shader_parameter("suelo_b", load(IslaDatos.COMUN + d[6] + ".png"))
 	mat.set_shader_parameter("metros", Vector2(METROS[d[5]], METROS[d[6]]))
+	_de_isla(mat)
 	if b != "":
 		mat.set_shader_parameter("luz", load(datos.carpeta + b + "_suelo.png"))
 	mat.set_shader_parameter("zona", Vector4(d[1], d[2], d[3] - d[1], d[4] - d[2]))
@@ -256,6 +274,7 @@ func _mat_suelo(b: String) -> ShaderMaterial:
 func _mat_agua(b: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_agua.gdshader")
+	_de_isla(mat)
 	var d := datos.ficha(b)
 	if b != "":
 		mat.set_shader_parameter("luz", load(datos.carpeta + b + "_suelo.png"))
@@ -335,11 +354,18 @@ func muestra(padre: Node3D) -> void:
 	heridas.muestra(padre)
 
 
-## Material del cielo, para el entorno de la escena
+## Material del cielo de la isla en la que se esta, para el entorno de la escena: hay que volver a pedirlo al cambiar de isla
 static func cielo() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_cielo.gdshader")
-	mat.set_shader_parameter("fondo", load(IslaDatos.COMUN + "fondo.png"))
+	if actual == null or actual.datos.id == Islas.PRIMERA:
+		mat.set_shader_parameter("fondo", load(IslaDatos.COMUN + "fondo.png"))
+		return mat
+	# en las islas no hay arboleda al sur: con troncos y copas lisos, ese lado es luz de tarde sobre el mar
+	mat.set_shader_parameter("fondo", load("res://islas/cielo.png"))
+	mat.set_shader_parameter("claro", Color(1.0, 0.95, 0.84))
+	mat.set_shader_parameter("tronco", Color(1.0, 0.95, 0.84))
+	mat.set_shader_parameter("copa", Color(0.50, 0.78, 0.98))
 	return mat
 
 
