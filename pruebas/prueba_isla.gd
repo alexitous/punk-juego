@@ -52,6 +52,8 @@ func _corre() -> void:
 		await _camara()
 	if _toca_hacer("romper"):
 		await _romper()
+	if _toca_hacer("abre"):
+		await _abre()
 	if _toca_hacer("pelea"):
 		await _pelea()
 	if _toca_hacer("coste"):
@@ -86,6 +88,53 @@ func _a_la_orilla(p: Vector3) -> float:
 		var u := (b - a).normalized()
 		mejor = maxf(mejor, minf(t[2] * 0.5 - absf((q - a).cross(u)), minf((q - a).dot(u), (b - q).dot(u))))
 	return mejor
+
+
+## Con todo roto sigue sin pisarse el mar. Romper algo abre su sitio, y el hueco que cerrara, para andar por ahi: nunca el agua, y nunca un sitio al que no se llegue
+func _abre() -> void:
+	var x := e.destrozos
+	var w := e._celdas.x
+	for o in x._choques.size():
+		x.rompe(o, Vector3.FORWARD, 0.3)
+	for k in 4000:
+		await get_tree().physics_frame
+		if x._por_mirar.is_empty() and x._por_quitar.is_empty():
+			break
+	# por donde se puede ir desde el muelle, de celda en celda
+	var llega := PackedByteArray()
+	llega.resize(w * e._celdas.y)
+	var m := e._celda(ficha["muelle"])
+	var cola := PackedInt32Array([m.y * w + m.x])
+	llega[cola[0]] = 1
+	var k := 0
+	while k < cola.size():
+		for q in e.vecinas(cola[k]):
+			if llega[q] == 0 and not e._ruta.is_point_solid(Vector2i(q % w, q / w)):
+				llega[q] = 1
+				cola.append(q)
+		k += 1
+	var agua := {}
+	var sueltas := 0
+	for o: int in x._abiertas:
+		for c: int in x._abiertas[o]:
+			sueltas += int(llega[c] == 0)
+			var p := e._ruta.get_point_position(Vector2i(c % w, c / w))
+			if _a_la_orilla(Vector3(p.x, 0.0, p.y)) < 0.0:
+				agua[o] = agua.get(o, 0) + 1
+	# y donde el juego cree que cabe alguien, sin ser de los caminos
+	var fuera := 0
+	var ejemplo := Vector3.ZERO
+	for c in e._dentro.size():
+		if e._dentro[c] == 1 and e._dentro0[c] == 0:
+			var q := e._ruta.get_point_position(Vector2i(c % w, c / w))
+			var p := Vector3(q.x, 0.0, q.y)
+			if e.libre(p, j.radio * 0.8) and _a_la_orilla(p) < -0.3:
+				fuera += 1
+				ejemplo = p
+	_comprueba("con todo roto (%d cosas) no se abre camino por el mar (%s) ni a donde no se llega (%d)" % [x.rotos.size(), agua, sueltas], agua.is_empty() and sueltas == 0)
+	_comprueba("ni cabe nadie en el agua: %d sitios %s" % [fuera, ejemplo if fuera else ""], fuera == 0)
+	x.limpia()
+	await _espera(4)
 
 
 func _carga() -> void:
@@ -181,6 +230,7 @@ func _orilla() -> void:
 	var antes := j.velocidad
 	j.velocidad = 10.0
 	var pasan := 0
+	var cuales := []
 	var punta := 0.0
 	veces = 0
 	for i in range(0, sitios.size(), 3):
@@ -197,10 +247,13 @@ func _orilla() -> void:
 			j.camara._sin_tocar = 0.0
 			await get_tree().physics_frame
 			punta = maxf(punta, Vector2(j.velocity.x, j.velocity.z).length())
-		pasan += int(not e.libre(j.global_position, 0.0) or _a_la_orilla(j.global_position) < 0.2)
+		var pasa := not e.libre(j.global_position, 0.0) or _a_la_orilla(j.global_position) < 0.2
+		pasan += int(pasa)
+		if pasa and cuales.size() < 5:
+			cuales.append("de (%.1f, %.1f) a (%.2f, %.2f), %s, a %.2f de la orilla" % [(sitios[i] - hacia).x, (sitios[i] - hacia).z, j.global_position.x, j.global_position.z, "libre" if e.libre(j.global_position, 0.0) else "sin sitio", _a_la_orilla(j.global_position)])
 	j.velocidad = antes
 	j.entrada.vector = Vector2.ZERO
-	_comprueba("y a toda velocidad (hasta %.0f m/s, %d carreras) tampoco pasa (%d)" % [punta, veces, pasan], veces > 10 and pasan == 0)
+	_comprueba("y a toda velocidad (hasta %.0f m/s, %d carreras) tampoco pasa (%d) %s" % [punta, veces, pasan, cuales], veces > 10 and pasan == 0)
 	# empujado al agua, vuelve a tierra
 	j.global_position = ficha["muelle"]
 	juego._bot("", sitios[0])
@@ -208,6 +261,7 @@ func _orilla() -> void:
 	b.pelea = false
 	await _espera(4)
 	var mojados := 0
+	var quienes := []
 	var lejos := 0.0
 	for i in sitios.size():
 		var p := sitios[i]
@@ -226,8 +280,10 @@ func _orilla() -> void:
 			await get_tree().physics_frame
 		var seco := e.libre(b.global_position, b.radio * 0.8) and _a_la_orilla(b.global_position) > 0.2
 		mojados += int(not seco)
+		if not seco and quienes.size() < 5:
+			quienes.append("de (%.1f, %.1f) a (%.2f, %.2f), %s, a %.2f de la orilla" % [q.x, q.z, b.global_position.x, b.global_position.z, "libre" if e.libre(b.global_position, b.radio * 0.8) else "sin sitio", _a_la_orilla(b.global_position)])
 		lejos = maxf(lejos, b.global_position.distance_to(q))
-	_comprueba("empujado al agua por %d sitios, vuelve a tierra (%d veces no; a %.1f m como mucho)" % [sitios.size(), mojados, lejos], mojados == 0)
+	_comprueba("empujado al agua por %d sitios, vuelve a tierra (%d veces no; a %.1f m como mucho) %s" % [sitios.size(), mojados, lejos, quienes], mojados == 0)
 	juego.bots.erase(b)
 	b.queue_free()
 

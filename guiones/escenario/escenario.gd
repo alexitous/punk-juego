@@ -685,9 +685,39 @@ func pisa(i: int, si := true) -> void:
 	var r := _zonas[i].grow(0.75)
 	var a := _celda(Vector3(r.position.x, 0.0, r.position.y)).clamp(Vector2i.ZERO, _celdas - Vector2i.ONE)
 	var b := _celda(Vector3(r.end.x, 0.0, r.end.y)).clamp(Vector2i.ZERO, _celdas - Vector2i.ONE)
+	if si and _en_la_orilla(r):
+		_pisa_desde_tierra(a, b)
+		return
 	for z in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
 			_dentro[z * _celdas.x + x] = 1 if si else _dentro0[z * _celdas.x + x]
+
+
+## Hay cerca un choque de los que cierran la orilla de una isla: los reconoce por su medida, que es la de costa.py en el generador
+func _en_la_orilla(r: Rect2) -> bool:
+	for i in _cercanos(r.position.x, r.position.y, r.end.x, r.end.y):
+		if i < _cajas.size() and absf(_cajas[i][6] - 0.9) < 0.001 and absf(_cajas[i][3] - 0.35) < 0.001:
+			return true
+	return false
+
+
+## Junto a la orilla no vale todo el rectangulo, que cae en parte en el agua: solo aquello a lo que se llega desde lo que ya se pisaba, sin cruzar ningun choque
+func _pisa_desde_tierra(a: Vector2i, b: Vector2i) -> void:
+	var cola: Array[Vector2i] = []
+	for z in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if _dentro[z * _celdas.x + x] == 1:
+				cola.append(Vector2i(x, z))
+	while not cola.is_empty():
+		var q: Vector2i = cola.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var p := q + d
+			if p.x < a.x or p.x > b.x or p.y < a.y or p.y > b.y or _dentro[p.y * _celdas.x + p.x] == 1:
+				continue
+			var c := _ruta.get_point_position(p)
+			if _despejado(Vector3(c.x, 0.0, c.y), 0.1) > 0.0:
+				_dentro[p.y * _celdas.x + p.x] = 1
+				cola.append(p)
 
 
 ## Celdas que ocupaba ese choque con su holgura y por las que antes no se andaba
@@ -703,10 +733,15 @@ func celdas_de(i: int) -> PackedInt32Array:
 	return l
 
 
-## Si ahora cabe alguien ahi, los caminos pueden pasar. Devuelve si la ha abierto
+## Si ahora cabe alguien ahi y se llega desde al lado, los caminos pueden pasar. Devuelve si la ha abierto. Lo segundo es por el mar: lo que se rompe junto a la
+## orilla tiene celdas al otro lado del choque que la cierra, y sin mirarlo se abria el agua entera
 func abre_celda(k: int) -> bool:
+	if k < 0 or k >= _anda0.size() or _anda0[k] == 1:
+		return false
 	var q := Vector2i(k % _celdas.x, k / _celdas.x)
-	if _anda0[k] == 1 or not _ruta.is_point_solid(q):
+	if not _ruta.is_point_solid(q):
+		return false
+	if not ((q.x > 0 and _dentro[k - 1] == 1) or (q.x < _celdas.x - 1 and _dentro[k + 1] == 1) or (q.y > 0 and _dentro[k - _celdas.x] == 1) or (q.y < _celdas.y - 1 and _dentro[k + _celdas.x] == 1)):
 		return false
 	var p := _ruta.get_point_position(q)
 	if _despejado(Vector3(p.x, 0.0, p.y), HUECO + 0.01) < HUECO:
