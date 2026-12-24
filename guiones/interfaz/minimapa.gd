@@ -99,7 +99,7 @@ func caja_carta() -> Rect2:
 ## Lo que ocupa el mapa entero cuando se abre
 func caja_abierta() -> Rect2:
 	var proporcion := _datos.suelo.size.aspect()
-	var alto := minf(size.y - 60.0, (size.x - 60.0) / proporcion)
+	var alto := minf(size.y - (60.0 if size.x > size.y else 240.0), (size.x - 60.0) / proporcion)      # en vertical, con sitio encima para el boton de la carta
 	var talla := Vector2(alto * proporcion, alto)
 	return Rect2((size - talla) * 0.5, talla)
 

@@ -87,7 +87,8 @@ func _ready() -> void:
 	jugador.rumbo = 0.35
 	jugador.rotation.y = 0.35
 	camara.coloca()
-	if viaje.donde != "" and viaje.donde != Islas.PRIMERA:      # donde lo dejo la ultima vez
+	viaje.prisa = clampf(float(_pedido("barco")), 1.0, 8.0)
+	if viaje.donde != "" and (viaje.donde != Islas.PRIMERA or _pedido("isla") != ""):      # donde lo dejo la ultima vez
 		viaje.pisa_tierra()
 	if OS.has_feature("web"):
 		var pedida := _pedido("fruta")

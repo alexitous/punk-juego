@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## De isla en isla: el boton sale solo en el muelle y no pisa a ningun otro, se embarca con el dedo, en el mar no queda nada de tierra ni se puede pelear, y al
 ## desembarcar todo esta como recien empezado: con cada fruta, dejando a medias lo que estuviera haciendo. Tampoco se acumula nada de un viaje a otro.
-## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
+## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula; SITIOS_SOCAIRE="x,z,guinada;...", fotos desde ahi; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
 
 var j: Jugador
 var v: Viaje
@@ -36,6 +36,18 @@ func _corre() -> void:
 
 
 # ---------------------------------------------------------------- ayudas
+
+## "x,z,guinada;x,z,guinada": una foto desde cada sitio de la isla en la que se este
+func _fotos_en(sitios: String) -> void:
+	for s: String in sitios.split(";", false):
+		var n := s.split_floats(",")
+		j.global_position = juego.escenario.sitio_libre(Vector3(n[0], 0.0, n[1]), j.radio + 0.1)
+		j.reset_physics_interpolation()
+		juego.camara.guinada = n[2]
+		juego.camara.coloca()
+		await _espera(4)
+		await _foto("%s_%d_%d_%d" % [v.donde, n[0], n[1], roundi(rad_to_deg(n[2]))])
+
 
 func _al_muelle() -> void:
 	j.global_position = juego.escenario.sitio_libre(v.muelle(), j.radio + 0.1)
@@ -123,15 +135,7 @@ func _boton() -> void:
 			pisa.append(par[0])
 	_comprueba("y no pisa a ningun otro (%s)" % ", ".join(pisa), pisa.is_empty() and get_viewport().get_visible_rect().encloses(q))
 	await _foto("muelle")
-	if OS.get_environment("SITIOS") != "":
-		for s: String in OS.get_environment("SITIOS").split(";"):
-			var n := s.split_floats(",")
-			j.global_position = juego.escenario.sitio_libre(Vector3(n[0], 0.0, n[1]), j.radio + 0.1)
-			j.reset_physics_interpolation()
-			juego.camara.guinada = n[2]
-			juego.camara.coloca()
-			await _espera(4)
-			await _foto("sitio_%d_%d_%d" % [n[0], n[1], roundi(rad_to_deg(n[2]))])
+	await _fotos_en(OS.get_environment("SITIOS"))
 	juego.minimapa.abre(true)
 	await _espera(2)
 	var escondido: bool = not v._boton.visible
@@ -155,7 +159,7 @@ func _con_la_carta() -> void:
 	await _espera(2)
 	_toca(5, m.centro(), false)
 	await _espera(3)
-	_comprueba("el mapa abierto tiene el boton de la carta, y no pisa el mapa ni se sale", m.abierto and not m.caja_carta().intersects(m.caja_abierta()) and get_viewport().get_visible_rect().encloses(m.caja_carta()))
+	_comprueba("el mapa abierto (%s) tiene el boton de la carta, %s no pisa el mapa, %s, ni se sale de %s" % [m.abierto, m.caja_carta(), m.caja_abierta(), get_viewport().get_visible_rect()], m.abierto and not m.caja_carta().intersects(m.caja_abierta()) and get_viewport().get_visible_rect().encloses(m.caja_carta()))
 	await _foto("mapa_abierto")
 	_toca(5, m.caja_carta().get_center(), true)
 	await _espera(2)
@@ -242,6 +246,7 @@ func _las_demas() -> void:
 		_comprueba("   y la partida lo sabe", Partida.lee().get("isla") == id)
 		await _espera(20)
 		await _foto("en_" + id)
+		await _fotos_en(OS.get_environment("SITIOS_" + id.to_upper()))
 		juego.puebla(true)
 		v.esperan = false
 		await _espera(30)

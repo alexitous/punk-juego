@@ -24,6 +24,7 @@ var mar: Mar                   ## solo mientras se navega
 var carta: Carta               ## la que se mira en tierra; en el mar cada viaje trae la suya
 var ocupado := false           ## con el telon echado o moviendose: nadie toca nada
 var esperan := false           ## los enemigos salen cuando se aleje del muelle
+var prisa := 1.0               ## en la web, ?barco=5: en el mar el tiempo pasa esas veces mas deprisa
 
 var _letra: Font
 var _boton := Node2D.new()
@@ -179,8 +180,9 @@ func embarca() -> void:
 	var sin_rumbo := rumbo == ""
 	rumbo = ""
 	await _abre()
-	if sin_rumbo and mar != null and mar.has_method("abre_carta"):      # es el momento de elegir a donde se va
-		mar.call("abre_carta")
+	Engine.time_scale = prisa
+	if sin_rumbo and mar != null:      # es el momento de elegir a donde se va
+		mar.abre_carta()
 
 
 ## La carta de navegar, en tierra: el rumbo que se elija es el del proximo viaje
@@ -207,6 +209,7 @@ func _llega(isla: String) -> void:
 	if mar == null:
 		return
 	ocupado = true
+	Engine.time_scale = 1.0
 	_suelta_los_dedos()
 	await _echa(Islas.ficha(isla)["nombre"])
 	mar.acaba()
@@ -271,4 +274,12 @@ func _mueve_el_telon(hasta: float) -> void:
 ## Lo leen las pruebas
 func estado() -> Dictionary:
 	var c := caja().get_center() / size if size.x > 0.0 else Vector2.ZERO
-	return {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "boton": [c.x, c.y] if _boton.visible else []}
+	var e := {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "boton": [c.x, c.y] if _boton.visible else [], "rumbo": rumbo}
+	var hoja: Carta = mar.carta if mar != null else carta
+	if hoja != null and hoja.abierta:      # donde cae cada isla a la que se puede ir, y el boton de poner rumbo
+		var r := hoja.caja_rumbo().get_center() / size
+		e["carta"] = {"pon": [r.x, r.y], "elegida": hoja._elegida}
+		for id: String in Islas.HECHAS:
+			var p: Vector2 = hoja.sitio(id) / size
+			e["carta"][id] = [p.x, p.y]
+	return e
