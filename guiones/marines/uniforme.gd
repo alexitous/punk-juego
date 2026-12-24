@@ -2,13 +2,15 @@ class_name Uniforme
 extends RefCounted
 ## La ropa de los que no son el protagonista: el marine raso, el contrabandista y la pregonera. Una sola malla cada uno, con el esqueleto y las
 ## animaciones del personaje. Lo que lleva el color de su bando se tine aparte (`color_zona`): en la textura es gris y con un cuarto de opacidad.
-## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara.
+## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara. Los que no son marines ya traen puesto
+## el suyo (TINTE); quien los saque lo cambia igual que en el marine, poniendo `color_zona`: dorado (Escalafon.ORO) para un mando.
 
 const ROPA := {      ## de quien -> [malla, textura]
 	"marine": ["marine.glb", "marine.png"],
-	"contrabandista": ["marine.glb", "marine.png"],
+	"contrabandista": ["contrabandista.glb", "contrabandista.png"],
 	"pregonera": ["marine.glb", "marine.png"],
 }
+const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 
@@ -34,4 +36,6 @@ static func viste(pintura: Material, de := "marine") -> Node3D:
 static func pintura(de := "marine") -> ShaderMaterial:
 	var p := Aspecto.liso(Color.WHITE, GROSOR)
 	p.set_shader_parameter("textura", load("res://personaje/" + ROPA[de][1]))
+	if de in TINTE:
+		p.set_shader_parameter("color_zona", TINTE[de])
 	return p
