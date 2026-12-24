@@ -24,11 +24,12 @@ var _ficha: Choque.Ataque
 
 func _init() -> void:
 	super("carga", "Embestida")
+	rama = Autoria.ESPADAS
 	espera = RECARGA
 
 
 func pulsa(quien: Luchador) -> void:
-	var m := quien as Marine
+	var m := quien as Jugador
 	activa = true
 	_dado = false
 	_va = 0.0
@@ -38,7 +39,7 @@ func pulsa(quien: Luchador) -> void:
 	TecnicaSable.estela(m, TOMA, self)
 
 
-func _anula(punto: Vector3, _por: Choque.Ataque, m: Marine) -> void:
+func _anula(punto: Vector3, _por: Choque.Ataque, m: Jugador) -> void:
 	_dado = true
 	_va = 0.0
 	Choque.recula(m, punto)
@@ -46,14 +47,14 @@ func _anula(punto: Vector3, _por: Choque.Ataque, m: Marine) -> void:
 
 func suelta(quien: Luchador) -> void:
 	if activa and not (quien as Jugador).puede_actuar():
-		_acaba(quien as Marine)
+		_acaba(quien as Jugador)
 
 
 func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
 	if not activa:
 		return
-	var m := quien as Marine
+	var m := quien as Jugador
 	var antes := _s
 	_s += dt * float(TOMA["ritmo"])
 	if _s < SALTA:      # mientras se agacha todavia puede corregir
@@ -77,7 +78,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		_acaba(m)
 
 
-func _acaba(m: Marine) -> void:
+func _acaba(m: Jugador) -> void:
 	activa = false
 	_va = 0.0
 	recarga = RECARGA
@@ -90,3 +91,7 @@ func paso() -> float:
 
 func mueve(quien: Luchador, v: Vector3, _dt: float) -> Vector3:
 	return v + quien.global_basis.z * _va
+
+
+func icono(l: CanvasItem, p: Vector2, r: float, col: Color) -> bool:
+	return IconosTalentos.pinta(l, ["embestida"], p, r, col)

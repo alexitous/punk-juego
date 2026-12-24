@@ -27,11 +27,20 @@ var encaja := 1.0              ## multiplica el dano que recibe: 0.3 con una cor
 var aplomo := 1.0              ## multiplica los empujones que recibe: 0 no lo mueve nada
 var oculto := false            ## los enemigos no lo ven: van a donde lo vieron por ultima vez y se quedan mirando
 var tempo := 1.0               ## velocidad de su tiempo: 0.25 a camara lenta, 0 congelado
-var retiene := false           ## guarda el dano en `retenido` en vez de perder vida
+var retiene := false:          ## guarda el dano en `retenido` en vez de perder vida
+	set(v):
+		if retiene and not v:
+			_suelta_en = Engine.get_physics_frames()      # lo guardado ya llevaba contados los talentos de quien pego
+		retiene = v
 var retenido := 0.0
 var temple := 0                ## de 0 a 10: energia de voluntad con que refuerza los golpes. Con 0 un golpe es corriente y no choca con nada
+var dotes: Dotes               ## lo que hacen sus talentos en la pelea; null si no tiene ninguno, y entonces todo es como siempre
 var _freno := 1.0
 var _freno_t := 0.0
+var _flojo := 1.0              ## parte de su dano que hace, si algo lo ha dejado flojo
+var _flojo_t := 0.0
+var _suelta_en := -1
+var _poderio := 0              ## su puntuacion, ya calculada; 0: hay que volver a hacerlo
 
 
 func _enter_tree() -> void:
@@ -47,14 +56,42 @@ func en_pie() -> bool:
 
 
 ## Puntuacion de poder del personaje, de 1 a 1000: un soldado raso, 5-10; un almirante, 700-800; un emperador pirata, 800-950; un dios, 950-1000.
-## Resume lo que sabe hacer (cuerpo, temple, espada, armas de fuego y fruta). Con el nivel de la habilidad decide cuanto rompe el escenario
+## Resume lo que sabe hacer (cuerpo, temple, espada, armas de fuego y fruta). Con el nivel de la habilidad decide cuanto rompe el escenario.
+## Se llama a menudo: solo se recalcula cuando algo cambia (`cambia_poderio`)
 func poderio() -> int:
-	return 10
+	if _poderio == 0:
+		_poderio = ficha().poderio()
+	return _poderio
+
+
+func cambia_poderio() -> void:
+	_poderio = 0
+
+
+## De donde sale su puntuacion. La de un muneco o un senuelo: algo mas que un raso, y sin saber nada
+func ficha() -> FichaPoder:
+	var f := FichaPoder.new()
+	f.corpulencia = 0.4
+	return f
 
 
 func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 	if not en_pie() or intocable:
 		return
+	# quien pega y con que. Los talentos de los dos cambian el golpe; sin ellos llega tal cual
+	var de := Autoria.busca(self)
+	var rama := Autoria.rama
+	var id := Autoria.id
+	if de != null:
+		if de.dotes != null and _suelta_en != Engine.get_physics_frames():
+			cantidad = de.dotes.dano(self, cantidad, rama, id)
+			fuerza *= de.dotes.empuja(rama)
+		cantidad *= de._flojo
+	if dotes != null:
+		cantidad = dotes.encaja(cantidad, de, direccion)
+		fuerza *= dotes.firme()
+		if cantidad <= 0.0:
+			return
 	cantidad *= encaja
 	golpeado.emit(cantidad, direccion)
 	if retiene:
@@ -62,16 +99,62 @@ func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 		if marcador:
 			marcador.texto(global_position + Vector3.UP * (alto + 0.15), "+%d" % roundi(retenido), Color(0.80, 0.52, 0.08))
 		return
+	var quita := minf(vida, cantidad)
 	vida = maxf(0.0, vida - cantidad)
 	direccion.y = 0.0
 	empuje += direccion.normalized() * fuerza * aplomo
 	if marcador:
 		marcador.texto(global_position + Vector3.UP * (alto + 0.15), "-%d" % roundi(cantidad), Color(0.93, 0.27, 0.2))
 	_al_recibir(cantidad)
+	if de != null:
+		de.ha_dado(self, quita, rama, id)
+		Autoria.pon(de, rama, id)      # el mismo ataque puede estar dando a otros, y lo que hacen sus talentos firma por su cuenta
+	if dotes != null and en_pie():
+		dotes.tras_recibir(quita)
 
 
 func _al_recibir(_cantidad: float) -> void:
 	pass
+
+
+## Quita vida sin interrumpir lo que este haciendo: sangrar o pisar tinta no es un golpe. El que lo tumba si va por recibe()
+func desgasta(cantidad: float, color := Color(0.36, 0.32, 0.74)) -> void:
+	if not en_pie() or intocable:
+		return
+	var de := Autoria.busca(self)
+	var rama := Autoria.rama
+	var id := Autoria.id
+	if de != null and de.dotes != null:
+		cantidad = de.dotes.dano(self, cantidad, rama, id)
+	var quita := cantidad * encaja
+	if retiene or vida - quita <= 0.0:
+		if de != null and de.dotes != null:
+			Autoria.pon(de, rama, Autoria.ECO)      # ya lleva contados sus talentos
+		recibe(cantidad, Vector3.ZERO, 0.0)
+		return
+	golpeado.emit(quita, Vector3.ZERO)
+	vida -= quita
+	if marcador:
+		marcador.texto(global_position + Vector3.UP * (alto + 0.15), "-%d" % roundi(quita), color)
+	if de != null:
+		de.ha_dado(self, quita, rama, id)
+		Autoria.pon(de, rama, id)
+
+
+## Lo que le ha quitado a otro
+func ha_dado(_a: Luchador, _quita: float, _rama: StringName, _id: String) -> void:
+	pass
+
+
+## Lo deja flojo: durante esos segundos hace solo esa parte de su dano
+func afloja(parte: float, dura: float) -> void:
+	_flojo = parte
+	_flojo_t = dura
+
+
+## Cuanto mas deprisa se le recarga esa tecnica
+func prisa(_t: Tecnica) -> float:
+	return 1.0
 
 
 ## Recupera vida sin pasar del maximo
@@ -128,3 +211,7 @@ func apartado(_barrera: Barrera, _direccion: Vector3, _de_golpe: bool) -> void:
 func _frena_empuje(dt: float) -> void:
 	empuje = empuje.move_toward(Vector3.ZERO, 16.0 * dt)
 	_freno_t = maxf(0.0, _freno_t - dt)
+	if _flojo_t > 0.0:
+		_flojo_t -= dt
+		if _flojo_t <= 0.0:
+			_flojo = 1.0

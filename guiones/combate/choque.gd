@@ -19,6 +19,8 @@ const SUELTO := 2             ## poder de un disparo sin fruta ni temple
 const HOLGURA := 0.35         ## metros de alto que se perdonan
 const BRAZOS := 0.8           ## parte de los dos alcances a la que se encuentran dos golpes cara a cara
 const RECULA := 4.6           ## m/s con que retrocede quien pierde un golpe: dos tercios de metro
+const PESA := 3.0             ## niveles de fruta que vale doblar en puntuacion de poder al otro
+const CORRIENTE := 70.0       ## hasta esta puntuacion no cuenta
 
 ## VUELA: esta en el aire. GOLPE: cuerpo a cuerpo, desde que el brazo sale. RAYO: todavia no ha salido; hasta entonces solo se cruza con golpes y otros rayos
 enum { VUELA, GOLPE, RAYO }
@@ -63,6 +65,7 @@ class Ataque:
 	var fruta := ""
 	var poder := 0
 	var poderio := 1           ## puntuacion de poder de quien lo lanza (Luchador.poderio), tambien la que tenia al lanzarlo
+	var rama := &""            ## la de los talentos que lo mejoran (Autoria)
 	var clase := VUELA
 	var pierde: Callable       ## (punto, por): deshacer el ataque
 	var vence: Callable        ## (el otro, punto) -> bool: true si ya se ha encargado el de lo que le pasa al otro
@@ -135,13 +138,15 @@ class Ataque:
 	## Va a herir en este mismo instante: se mide ya con todo lo que tenga por medio, de cerca a lejos.
 	## false: lo han anulado, ahora o antes, y se ha quedado en `corte`
 	func ahora() -> bool:
+		if is_instance_valid(quien):
+			Autoria.pon(quien, rama, id)
 		if vivo and poder > 0 and Choque.activo:
 			Choque._al_instante(self)
 		return vivo
 
 	## Contra otro, seguiria intacto
 	func puede_con(otro: Ataque) -> bool:
-		return poder - otro.poder > PAREJO
+		return poder + Choque.ventaja(self, otro) - otro.poder > PAREJO
 
 	func color() -> Color:
 		if fruta != "":
@@ -160,6 +165,9 @@ static func nuevo(quien: Luchador, id: String, pierde := Callable(), clase := VU
 	x.poder = Frutas.poder(id)
 	x.pierde = pierde
 	x.clase = clase
+	x.rama = Autoria.FRUTA
+	if quien.dotes != null:
+		x.poder = quien.dotes.poder(x.rama, x.poder)
 	return x
 
 
@@ -173,7 +181,16 @@ static func suelto(quien: Luchador, id: String, poder: int, pierde := Callable()
 	x.poder = poder
 	x.pierde = pierde
 	x.clase = clase
+	x.rama = Autoria.SUELTOS.get(id, &"")
+	if quien.dotes != null:
+		x.poder = quien.dotes.poder(x.rama, x.poder)
 	return x
+
+
+## Niveles de mas con que choca el primero por ser quien lo lanza mucho mas poderoso (menos, si es al reves): PESA por cada vez que lo dobla en
+## puntuacion. Por debajo de CORRIENTE todos son gente corriente y manda solo el ataque, como siempre
+static func ventaja(p: Ataque, q: Ataque) -> int:
+	return int(PESA * log(maxf(p.poderio, CORRIENTE) / maxf(q.poderio, CORRIENTE)) / log(2.0))
 
 
 ## Quien pierde un golpe cuerpo a cuerpo retrocede un poco
@@ -316,7 +333,7 @@ static func _separados(x: Ataque, punto: Vector3) -> bool:
 
 ## Se han encontrado: quien aguanta y quien no
 static func _decide(p: Ataque, q: Ataque, punto: Vector3) -> void:
-	var dif := p.poder - q.poder
+	var dif := p.poder - q.poder + ventaja(p, q)
 	var gana: Ataque = null
 	if dif > PAREJO:
 		gana = p
@@ -328,6 +345,9 @@ static func _decide(p: Ataque, q: Ataque, punto: Vector3) -> void:
 		_anula(p, q, punto, gana)
 	if gana != q:
 		_anula(q, p, punto, gana)
+	for x: Ataque in [p, q]:
+		if is_instance_valid(x.quien) and x.quien is Jugador:
+			(x.quien as Jugador).ha_chocado(x, q if x == p else p, gana)
 	if is_instance_valid(_uno):
 		_uno.chocan.emit(p, q, gana, punto)
 
@@ -435,7 +455,7 @@ func _ensena(p: Ataque, q: Ataque, gana: Ataque, punto: Vector3) -> void:
 		var que: String = "¡EMPATE!" if gana == null else ("¡GANAS!" if gana == suyo else "¡TE ANULA!")
 		# por encima de la onda: mas abajo salen los numeros de dano
 		var lejos := (jugador as Jugador).camara.lente.global_position.distance_to(punto)
-		jugador.marcador.texto(punto + Vector3.UP * (SUBE + minf(talla, lejos * CABE) * 0.95), "%s  %d – %d" % [que, suyo.poder, otro.poder], TINTA if gana == null else gana.color().darkened(0.1))
+		jugador.marcador.texto(punto + Vector3.UP * (SUBE + minf(talla, lejos * CABE) * 0.95), "%s  %d – %d" % [que, suyo.poder + maxi(0, ventaja(suyo, otro)), otro.poder + maxi(0, ventaja(otro, suyo))], TINTA if gana == null else gana.color().darkened(0.1))
 
 
 func _process(dt: float) -> void:

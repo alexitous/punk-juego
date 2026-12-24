@@ -20,6 +20,11 @@ var seleccion: Seleccion
 var rapidez := 0.0
 var rumbo := 0.0
 var repertorio := Repertorio.new()
+var talentos: Talentos                ## lo que ha aprendido; null si nada
+var progreso: Progreso                ## experiencia y partida: solo quien juega
+var arsenal: Arsenal                  ## el sable y el fusil, si los lleva
+var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
+var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -61,6 +66,8 @@ var _chafado := 0.0            ## segundos que sigue aplastado
 var _deforme := false          ## el modelo no tiene su talla: hay que devolversela
 var _tempo_visto := 1.0
 var _encogido := false         ## agachado porque el techo de su encierro no le deja estar de pie
+var _de_talento := {}          ## id -> tecnica que le ha dado un talento: siempre la misma, para que no pierda su recarga
+var _fruta_vista := ""
 
 
 func _ready() -> void:
@@ -83,6 +90,8 @@ func _ready() -> void:
 	_prepara_animacion()
 	_prepara_muelles()
 	_modelo.find_children("*", "Skeleton3D", true, false)[0].add_child(transforma)
+	if talentos != null:
+		_con_talentos.call_deferred()
 
 
 func _carga_modelo() -> void:
@@ -192,6 +201,10 @@ func _prepara_muelles() -> void:
 
 func _physics_process(dt: float) -> void:
 	dt *= tempo   # su propio tiempo: lento en un remanso, parado en una pausa
+	if dotes != null:
+		dotes.paso(dt)
+	if progreso != null:
+		progreso.paso(dt)
 	_aturdido = maxf(0.0, _aturdido - dt)
 	suelto_hace = 0.0 if preso else suelto_hace + dt
 	lanzo_hace = 0.0 if repertorio.en_marcha() != null else lanzo_hace + dt
@@ -258,10 +271,14 @@ func _physics_process(dt: float) -> void:
 	_modelo.rotation.y = vuelta
 	camara.acompana(clampf(v.x, -1.0, 1.0), rapidez / TROTA, dt)
 	for t in repertorio.todas():
+		Autoria.pon(self, t.rama, t.id)
 		t.sigue(self, dt)
+	Autoria.quita()
+	if arsenal != null and not self is Marine:
+		arsenal.con_la_postura(dt)
 	_sin_dano += dt
 	if _sin_dano > 2.5 and en_pie():
-		vida = minf(vida_maxima, vida + regenera * dt)
+		vida = minf(vida_maxima, vida + (regenera if dotes == null else regenera * vida_maxima / vida_base) * dt)
 	_anima(dt)
 
 
@@ -280,6 +297,10 @@ func _corta() -> void:
 func aturde(dura: float) -> void:
 	if preso or intocable or not en_pie():
 		return
+	if dotes != null:
+		dura *= dotes.firme()
+		if dura <= 0.02:
+			return
 	_aturdido = maxf(_aturdido, dura * aguante)
 	_corta()
 	gesto("dano")
@@ -352,6 +373,10 @@ func postura(si: bool, aleja := 2.7, toma := "guardia") -> void:
 
 ## Lanza una animacion de GESTOS
 func gesto(toma: String) -> void:
+	if arsenal != null:
+		toma = arsenal.traduce(toma)
+		if toma == "":
+			return
 	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
@@ -432,8 +457,153 @@ func golpea(toma: String) -> void:
 	empuje += Vector3(sin(_encarar), 0.0, cos(_encarar)) * 2.2
 
 
+# ---------------------------------------------------------------- talentos
+
+## Le da esos talentos, o se los quita con null. Desde entonces hace caso de lo que se aprenda
+func pon_talentos(t: Talentos) -> void:
+	if talentos != null and talentos.cambia.is_connected(_con_talentos):
+		talentos.cambia.disconnect(_con_talentos)
+	if t != talentos and dotes != null:
+		dotes.limpia()
+		dotes = null
+	talentos = t
+	if t != null:
+		t.cambia.connect(_con_talentos)
+	_con_talentos()
+
+
+## Lo que ha aprendido, puesto en el personaje: vida, temple, habilidades y armas. Sin nada aprendido se queda como si no existieran
+func _con_talentos() -> void:
+	if not is_node_ready():      # se pondran al entrar en la escena
+		return
+	var nada := talentos == null or talentos.vacio()
+	if nada:
+		dotes = null
+	elif dotes == null:
+		dotes = Dotes.new(self, talentos)
+	else:
+		dotes.relee()
+	temple = 0 if nada else clampi(roundi(talentos.v("temple")), 0, 10)
+	var parte := vida / vida_maxima
+	vida_maxima = vida_base if nada else roundf(vida_base * (1.0 + Talentos.VIDA_NIVEL * (talentos.nivel - 1)) * (1.0 + talentos.v("vida")))
+	vida = vida_maxima * parte
+	_pon_posturas()
+	cambia_poderio()
+
+
+## Las habilidades de los talentos: unas van con los golpes fisicos y otras traen su propia postura
+func _pon_posturas() -> void:
+	var estaba := repertorio.postura()
+	var antes := _de_talento.keys()
+	var siguen := []
+	var nuevas: Array[Dictionary] = []
+	for r: Script in Ramas.TODAS:
+		var suyas: Array[Tecnica] = []
+		for id: String in r.TECNICAS:
+			if talentos != null and talentos.tiene(id):
+				if not _de_talento.has(id):
+					_de_talento[id] = r.tecnica(id)
+				suyas.append(_de_talento[id])
+				siguen.append(id)
+		if r.POSTURA.is_empty():
+			continue
+		if r.POSTURA["id"] == "fisico":
+			if suyas or repertorio.fisico.size() > 1 and repertorio.fisico[0] is Combo:
+				var golpes: Array[Tecnica] = [repertorio.fisico[0]]
+				repertorio.fisico = golpes + suyas
+		elif suyas:
+			nuevas.append({"id": r.POSTURA["id"], "nombre": r.POSTURA["nombre"], "color": r.COLOR, "activa": r.ACTIVA, "tecnicas": suyas})
+	for id: String in antes:
+		if not id in siguen:
+			var t: Tecnica = _de_talento[id]
+			t.suelta(self)
+			t.deja()
+			t.activa = false
+			_de_talento.erase(id)
+	if nuevas and arsenal == null:
+		arsenal = Arsenal.new(self)
+		arsenal.prepara()
+	repertorio.posturas = nuevas
+	for m in repertorio.modos():
+		repertorio.modo = m
+		if repertorio.postura() == estaba:
+			return
+	repertorio.modo = Repertorio.Modo.FRUTA if repertorio.tiene_fruta() else Repertorio.Modo.FISICO
+
+
+func tecnica(id: String) -> Tecnica:
+	for t in repertorio.todas():
+		if t.id == id:
+			return t
+	return null
+
+
+## Lleva ahora mismo esa arma en la mano (Arsenal.SABLE, Arsenal.FUSIL)
+func empunna(que: int) -> bool:
+	return arsenal != null and arsenal.arma == que
+
+
+## El golpe que esta dando es el tercer tajo de la cadena
+func lanza_tercero() -> bool:
+	var s := tecnica("sable") as TecnicaSable
+	return s != null and s.va_por() == 2
+
+
+func prisa(t: Tecnica) -> float:
+	return dotes.prisa(t) if dotes != null else 1.0
+
+
+func ha_dado(a: Luchador, quita: float, rama: StringName, id: String) -> void:
+	if progreso != null:
+		progreso.por_dano(a, quita)
+	if dotes != null:
+		dotes.ha_dado(a, quita, rama, id)
+
+
+## Un ataque suyo se ha encontrado con el de otro. gana: null si se han anulado los dos
+func ha_chocado(suyo: Choque.Ataque, otro: Choque.Ataque, gana: Choque.Ataque) -> void:
+	if gana == suyo and progreso != null and is_instance_valid(otro.quien):
+		progreso.por_choque(otro.quien)
+	if dotes != null:
+		dotes.ha_chocado(suyo.id, suyo.rama, gana == suyo)
+
+
+## Su puntuacion cambia tambien al comer otra fruta, y hay quien se la da sin avisar
+func poderio() -> int:
+	if _fruta_vista != repertorio.id_fruta:
+		_fruta_vista = repertorio.id_fruta
+		_poderio = 0
+	return super()
+
+
+func ficha() -> FichaPoder:
+	var f := FichaPoder.new()
+	f.corpulencia = corpulencia
+	f.fruta = Frutas.PODER.get(repertorio.id_fruta, 0)
+	if talentos != null:
+		f.nivel = talentos.nivel
+		for r: Script in Ramas.TODAS:
+			f.ramas[r.ID] = talentos.maestria(r)
+	return f
+
+
+# ---------------------------------------------------------------- golpes que recibe
+
+## Un golpe que quite esta parte de la vida le quita la punteria
+const DESCOLOCA := 0.08
+
+
+## Con el fusil en la cara, un golpe de verdad le hace perder el tiro
+func _descoloca(cantidad: float) -> void:
+	if arsenal != null and arsenal.encarado and talentos != null and cantidad >= vida_maxima * DESCOLOCA and not talentos.tiene("enmarcha"):
+		var f := tecnica("fusil") as TecnicaFusil
+		if f != null:
+			f.falla(self)
+
+
 ## En el entrenamiento no se muere: se queda con un hilo de vida y se recupera
-func _al_recibir(_cantidad: float) -> void:
+func _al_recibir(cantidad: float) -> void:
+	_descoloca(cantidad)
 	vida = maxf(1.0, vida)
 	_sin_dano = 0.0
 	_destello = 1.0
@@ -468,6 +638,8 @@ func _anima(dt: float) -> void:
 	_arbol.set("parameters/postura/blend_amount", smoothstep(0.0, 1.0, _postura))
 	_aire = move_toward(_aire, _aire_meta, dt * 7.0)
 	_arbol.set("parameters/aire/blend_amount", smoothstep(0.0, 1.0, _aire))
+	if arsenal != null:
+		arsenal.anima(dt)
 	if _muelles:
 		# brisa suave que mueve las colas aunque este quieto
 		_tiempo += dt

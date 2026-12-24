@@ -1,6 +1,6 @@
 class_name Botonera
 extends Control
-## Botones de ataque: selector fisico / fruta (solo si el personaje tiene fruta) y los huecos del modo elegido.
+## Botones de ataque: selector de postura (fisico, fruta y las que den los talentos; solo si hay mas de una) y los huecos del modo elegido.
 ## Mantener pulsado mantiene la habilidad; arrastrar el dedo sin soltar gira la camara.
 ## Cada boton es una pieza aparte que solo se repinta cuando cambia. Repintarlo todo en cada cuadro era lo que mas procesador gastaba del juego,
 ## y en la web cada arco y cada poligono crea y borra memoria de la tarjeta grafica.
@@ -83,7 +83,9 @@ func radio(i: int) -> float:
 
 func caja_selector() -> Rect2:
 	var c := centro(0)
-	return Rect2(minf(c.x - 178.0, size.x - 268.0), c.y - ARCO - CHICO - 104.0, 248.0, 78.0)
+	var n := _rep().modos().size() if quien else 2
+	var ancho := 248.0 if n <= 2 else 92.0 * n      # cada postura, sitio para un dedo; crece hacia la izquierda
+	return Rect2(minf(c.x + 70.0, size.x - 20.0) - ancho, c.y - ARCO - CHICO - 104.0, ancho, 78.0)
 
 
 ## Solo en el entrenamiento: para probar todas las frutas con el mismo personaje
@@ -105,7 +107,7 @@ func _que_hay(p: Vector2) -> int:
 				return OPCION - i
 	if _rep().tiene_fruta() and caja_fruta().grow(8.0).has_point(p):
 		return CAMBIA_FRUTA
-	if _rep().tiene_fruta() and caja_selector().grow(8.0).has_point(p):
+	if _rep().modos().size() > 1 and caja_selector().grow(8.0).has_point(p):
 		return SELECTOR
 	for i in _rep().actuales().size():
 		if p.distance_to(centro(i)) < radio(i) + 8.0:
@@ -130,7 +132,8 @@ func _input(e: InputEvent) -> void:
 			elif h == CAMBIA_FRUTA:
 				_abierta = not _abierta and _rep().en_marcha() == null
 			elif h == SELECTOR:
-				_elige(Repertorio.Modo.FRUTA if p.x > caja_selector().get_center().x else Repertorio.Modo.FISICO)
+				var modos := _rep().modos()
+				_elige(modos[clampi(floori((p.x - caja_selector().position.x) / caja_selector().size.x * modos.size()), 0, modos.size() - 1)])
 			else:
 				_pulsa(h)
 		elif _dedos.has(e.index):
@@ -152,7 +155,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if k.echo:
 		return
 	if k.pressed and k.physical_keycode in [KEY_Q, KEY_TAB]:
-		_elige(Repertorio.Modo.FISICO if _rep().modo == Repertorio.Modo.FRUTA else Repertorio.Modo.FRUTA)
+		var modos := _rep().modos()
+		_elige(modos[(modos.find(_rep().modo) + 1) % modos.size()])
 	if k.pressed and k.physical_keycode == KEY_E:
 		_otra_fruta()
 	var i := int(k.physical_keycode) - KEY_1
@@ -188,7 +192,7 @@ func avisa(que: String) -> void:
 	_aviso_t = 1.6
 
 
-func _elige(m: Repertorio.Modo) -> void:
+func _elige(m: int) -> void:
 	if _rep().cambia(m):
 		_salto = 1.0
 
@@ -217,7 +221,6 @@ func _process(dt: float) -> void:
 	var rep := _rep()
 	var lista := rep.actuales()
 	var marcha := rep.en_marcha()
-	var fruta := rep.modo == Repertorio.Modo.FRUTA
 	var talla := Vector2.ONE * (1.0 - 0.18 * _salto)
 	for i in HUECOS:
 		var p := _piezas[i]
@@ -233,7 +236,7 @@ func _process(dt: float) -> void:
 			p.scale = talla
 			q.position = c
 			q.scale = talla
-		var cara := [t, t.lista, t.activa, marcha != null and marcha != t, fruta, t.cara(), floori((_reloj + 0.2 * i) * (VIVO if t.activa else REPASO))]
+		var cara := [t, t.lista, t.activa, marcha != null and marcha != t, rep.modo, t.cara(), floori((_reloj + 0.2 * i) * (VIVO if t.activa else REPASO))]
 		if cara != _caras[i]:
 			_caras[i] = cara
 			p.queue_redraw()
@@ -241,7 +244,7 @@ func _process(dt: float) -> void:
 		if paso != _pasos[i]:
 			_pasos[i] = paso
 			q.queue_redraw()
-	var fija := [rep.tiene_fruta(), fruta, marcha != null, _abierta, rep.id_fruta, size]
+	var fija := [rep.tiene_fruta(), rep.modo, rep.modos().size(), marcha != null, _abierta, rep.id_fruta, size]
 	if fija != _cara_fija:
 		_cara_fija = fija
 		_fijo.queue_redraw()
@@ -263,11 +266,12 @@ func _pinta_boton(i: int) -> void:
 	var r := radio(i)
 	var apagada := not t.lista or (marcha != null and marcha != t)
 	var a := 0.62 if apagada else 0.94
-	var fondo := (_rep().color_fruta if _rep().modo == Repertorio.Modo.FRUTA else Color(0.62, 0.27, 0.20)) if not t.activa else _rep().color_activa
+	var encendida := _rep().activa_modo(_rep().modo)
+	var fondo := _rep().color_modo(_rep().modo) if not t.activa else encendida
 	if apagada:
 		fondo = fondo.lerp(Color(0.38, 0.37, 0.38), 0.72)
 	if t.activa:
-		l.draw_circle(Vector2.ZERO, r + 11.0, Color(_rep().color_activa, 0.35))
+		l.draw_circle(Vector2.ZERO, r + 11.0, Color(encendida, 0.35))
 	l.draw_circle(Vector2.ZERO, r, Color(fondo, a * 0.86))
 	l.draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color(TINTA, a), 5.0, true)
 	var tono := Color(TINTA if t.activa else CREMA, a)
@@ -285,11 +289,13 @@ func _pinta_cuenta(i: int) -> void:
 
 
 func _pinta_fijo() -> void:
-	if quien == null or not _rep().tiene_fruta():
+	if quien == null:
 		return
 	var quieto := _rep().en_marcha() != null
-	_dibuja_selector(_fijo, _rep().modo == Repertorio.Modo.FRUTA, quieto)
-	_dibuja_fruta(_fijo, quieto)
+	if _rep().modos().size() > 1:
+		_dibuja_selector(_fijo, quieto)
+	if _rep().tiene_fruta():
+		_dibuja_fruta(_fijo, quieto)
 
 
 func _pinta_letrero() -> void:
@@ -312,8 +318,11 @@ func _escribe(l: CanvasItem, p: Vector2, que: String, talla: int, c: Color) -> v
 	l.draw_string(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, c)
 
 
-func _dibuja_selector(l: CanvasItem, fruta: bool, quieto: bool) -> void:
+func _dibuja_selector(l: CanvasItem, quieto: bool) -> void:
 	var q := caja_selector()
+	var modos := _rep().modos()
+	var cual := modos.find(_rep().modo)
+	var parte := q.size.x / modos.size()
 	var a := 0.5 if quieto else 0.95
 	var s := StyleBoxFlat.new()
 	s.set_corner_radius_all(39)
@@ -321,16 +330,17 @@ func _dibuja_selector(l: CanvasItem, fruta: bool, quieto: bool) -> void:
 	s.border_color = Color(TINTA, a)
 	s.set_border_width_all(5)
 	l.draw_style_box(s, q)
-	var mitad := Rect2(q.position + Vector2(q.size.x * 0.5 if fruta else 0.0, 0.0), Vector2(q.size.x * 0.5, q.size.y))
+	var mitad := Rect2(q.position + Vector2(parte * cual, 0.0), Vector2(parte, q.size.y))
 	var m := StyleBoxFlat.new()
 	m.set_corner_radius_all(32)
-	m.bg_color = Color(_rep().color_fruta if fruta else Color(0.62, 0.27, 0.20), a)
+	m.bg_color = Color(_rep().color_modo(_rep().modo), a)
 	l.draw_style_box(m, mitad.grow(-8.0))
-	for i in 2:
-		var c := Vector2(q.position.x + q.size.x * (0.25 + 0.5 * i), q.get_center().y + 8.0)
-		var t: String = ["Físico", "Fruta"][i]
-		var w := _letra.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		l.draw_string(_letra, c - Vector2(w * 0.5, 0.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(CREMA, a if (i == 1) == fruta else a * 0.7))
+	var talla := 24 if modos.size() <= 2 else 22
+	for i in modos.size():
+		var c := Vector2(q.position.x + parte * (0.5 + i), q.get_center().y + 8.0)
+		var t := _rep().nombre_modo(modos[i])
+		var w := _letra.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
+		l.draw_string(_letra, c - Vector2(w * 0.5, 0.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, Color(CREMA, a if i == cual else a * 0.7))
 
 
 func _dibuja_fruta(l: CanvasItem, quieto: bool) -> void:

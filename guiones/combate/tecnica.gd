@@ -8,6 +8,7 @@ var lista := true        ## false: hueco reservado; sale bloqueado en la interfa
 var espera := 0.0        ## segundos de recarga
 var recarga := 0.0
 var activa := false      ## mientras esta activa no se puede lanzar ninguna otra
+var rama := Autoria.FRUTA      ## la de los talentos que la mejoran
 
 
 func _init(id_ := "", nombre_ := "", lista_ := true) -> void:
@@ -35,8 +36,8 @@ func deja() -> void:
 
 
 ## Se llama en cada paso de fisica, este activa o no
-func sigue(_quien: Luchador, dt: float) -> void:
-	recarga = maxf(0.0, recarga - dt)
+func sigue(quien: Luchador, dt: float) -> void:
+	recarga = maxf(0.0, recarga - dt * quien.prisa(self))
 
 
 ## Multiplica la velocidad del personaje mientras esta activa

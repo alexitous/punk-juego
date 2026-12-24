@@ -154,14 +154,7 @@ static func desgasta(e: Luchador, dano: float) -> void:
 		return
 	dano *= CASTIGO if manchado(e) else 1.0
 	mancha(e)
-	var quita := dano * e.encaja
-	if e.retiene or e.vida - quita <= 0.0:
-		e.recibe(dano, Vector3.ZERO, 0.0)
-		return
-	e.golpeado.emit(quita, Vector3.ZERO)
-	e.vida -= quita
-	if e.marcador:
-		e.marcador.texto(e.global_position + Vector3.UP * (e.alto + 0.15), "-%d" % roundi(quita), Color(0.36, 0.32, 0.74))
+	e.desgasta(dano)
 
 
 ## Hay una barrera de otro entre los dos puntos. Solo mira: no cuenta como golpe parado. Las que tambien son ataques no tapan: choca con ellas
