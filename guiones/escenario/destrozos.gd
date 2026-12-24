@@ -36,7 +36,7 @@ const MOTIVO := &"roto"       ## por que tiene Heridas apartado un trozo: que ha
 ## Lo que cae o revienta en el suelo lo hunde: cuanto, en veces lo que le toca por su fuerza. Lo que no esta aqui no lo toca (cortes, viento, luz, sonido)
 const HUNDE := {
 	"menhir": 1.0, "fauces": 0.9, "buceo": 0.6, "palma": 1.15, "plegaria": 0.8, "manotazo": 0.7, "despertar": 1.0, "ballena": 1.1, "tentaculos": 0.6,
-	"dados": 0.6, "ruleta": 0.6, "bote": 1.0, "peon": 0.6, "caballo": 0.9, "jaque": 1.0, "ingravidez": 0.8, "colapso": 1.1, "mediodia": 1.1, "campanada": 0.5, "tijera": 0.4,
+	"dados": 0.6, "ruleta": 0.6, "bote": 1.0, "peon": 0.6, "caballo": 0.9, "jaque": 1.0, "ingravidez": 0.8, "colapso": 1.1, "mediodia": 1.1, "campanada": 0.5, "tijera": 0.4, "pisoton": 0.7,
 }
 
 static var actual: Destrozos

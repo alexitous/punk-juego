@@ -1,6 +1,6 @@
 extends "res://pruebas/base_prueba.gd"
 ## Que rompe cada habilidad: se lanza contra un muneco con un trasto por medio y con otro a su lado, y se apunta lo que salta.
-## FRUTA=<una> prueba solo esa; PUNTOS=<1 a 1000> pone esa puntuacion a quien ataca (10 si no se dice). Las que no hacen nada tienen que estar en NADA, con su porque
+## FRUTA=<una> prueba solo esa (armas: los golpes y lo que dan los talentos); PUNTOS=<1 a 1000> pone esa puntuacion a quien ataca (10 si no se dice). Las que no hacen nada tienen que estar en NADA, con su porque
 
 const Tapias := preload("res://pruebas/prueba_tapias.gd")
 const MIRA := 420
@@ -11,7 +11,12 @@ const TRASTOS := ["barril", "cajon", "macetero", "tina", "cesta", "cesto", "saco
 const NADA := {
 	"domo": "protege", "muro": "protege", "aureola": "protege", "remanso": "protege", "remiendo": "protege", "caja": "esconde", "doble": "un senuelo",
 	"manta": "cura", "jardin": "cura y frena", "pinata": "distrae y cura", "globos": "vuela", "cambiazo": "cambia de sitio", "rebobina": "vuelve atras", "pausa": "para el tiempo",
-	"charco": "tinta en el suelo", "matasuegras": "soplidos",
+	"charco": "tinta en el suelo", "matasuegras": "soplidos", "quite": "protege", "plantar": "protege",
+}
+## Las que dan los talentos: [pasos con el dedo puesto, metros al enemigo]
+const ARMAS := {
+	"sable": [2, 1.4], "carga": [2, 4.0], "quite": [2, 1.4], "remolino": [2, 1.5], "tajofinal": [2, 5.0], "fusil": [2, 6.0], "culatazo": [2, 1.4], "perdigones": [2, 1.8],
+	"petardo": [2, 6.0], "plomo": [2, 6.0], "gancho": [2, 1.4], "plantar": [2, 1.4], "pisoton": [2, 1.8],
 }
 
 var casa: Escenario
@@ -37,7 +42,9 @@ func _corre() -> void:
 	_base.assign(juego.get_children())
 	var quietas := []
 	var veces := 0
-	for id: String in _frutas():
+	var solo := OS.get_environment("FRUTA")
+	j.puntos_fijos = int(OS.get_environment("PUNTOS")) if OS.get_environment("PUNTOS") != "" else 10
+	for id: String in ([] if solo == "armas" else _frutas()):
 		await _come("panal" if id != "panal" else "geoda")
 		await _come(id)
 		j.repertorio.cambia(Repertorio.Modo.FRUTA)
@@ -45,12 +52,22 @@ func _corre() -> void:
 			veces += 1
 			if not await _mide(j.repertorio.fruta, i, id):
 				quietas.append(j.repertorio.fruta[i].id)
-	if OS.get_environment("FRUTA") == "":
-		j.repertorio.cambia(Repertorio.Modo.FISICO)
-		for i in j.repertorio.fisico.size():
-			veces += 1
-			if not await _mide(j.repertorio.fisico, i, "a mano"):
-				quietas.append(j.repertorio.fisico[i].id)
+	if solo in ["", "armas"]:      # sin fruta: los golpes, y lo que dan los talentos
+		var t := Talentos.new()
+		t.nivel = 20
+		t.libre = true
+		for r: Script in Ramas.TODAS:
+			for id: String in r.TECNICAS:
+				t.aprende(id)
+		j.pon_talentos(t)
+		for m in j.repertorio.modos():
+			if m == Repertorio.Modo.FRUTA:
+				continue
+			j.repertorio.cambia(m)
+			for i in j.repertorio.actuales().size():
+				veces += 1
+				if not await _mide(j.repertorio.actuales(), i, j.repertorio.postura()):
+					quietas.append(j.repertorio.actuales()[i].id)
 	var sobran := quietas.filter(func(h: String) -> bool: return not NADA.has(h))
 	_comprueba("%d ataques: todos los que deben rompen algo; estos no hacen nada: %s" % [veces, sobran], sobran.is_empty())
 
@@ -61,7 +78,7 @@ func _mide(lista: Array, i: int, de: String) -> bool:
 	var h: String = t.id
 	if h == "confeti":
 		(t as TecnicaConfeti).fuerza = 0
-	var como: Array = Tapias.VIEJAS.get(h, [40, 3.0])
+	var como: Array = Tapias.VIEJAS.get(h, ARMAS.get(h, [40, 3.0]))
 	if Frutas.NUEVAS.has(de) and Frutas.NUEVAS[de][Frutas.CHOCAN].has(h):
 		var q: Array = Frutas.NUEVAS[de][Frutas.CHOCAN][h]
 		como = [q[1], q[2]]
@@ -133,7 +150,7 @@ func _lanza(t: Tecnica, i: int, dedo: int, p: Vector3, e: Vector3) -> void:
 	for n in juego.get_children():
 		if n not in _base:
 			n.queue_free()
-	for q: Tecnica in j.repertorio.fruta + j.repertorio.fisico:
+	for q: Tecnica in j.repertorio.todas():
 		q.recarga = 0.0
 	j.global_position = p
 	j.velocity = Vector3.ZERO
