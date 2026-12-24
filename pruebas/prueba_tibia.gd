@@ -59,3 +59,26 @@ func _corre() -> void:
 	for m: String in malas:
 		print("SE VE ", m)
 	_comprueba("%d preparaciones y no se ve nada (la peor, el %.2f %% de la pantalla)" % [_frutas().size() * PASOS.size(), peor * 100.0], malas.is_empty())
+	# y se dibuja de verdad: si no, los sombreadores se compilarian en plena pelea. Tambien con la camara recortada por una pared
+	var secas := []
+	for id: String in _frutas():
+		juego.camara.lente.near = 2.1
+		juego._tibias.erase(id)
+		var r := Repertorio.new()
+		r.come(id)
+		var ya := juego.get_children()
+		juego._calienta(id, r.fruta)
+		var dibujos := 0
+		for n in juego.get_children():
+			if n is SubViewport and n not in ya:
+				RenderingServer.render_loop_enabled = true
+				for k in 2:
+					await get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					if is_instance_valid(n):
+						dibujos = maxi(dibujos, RenderingServer.viewport_get_render_info((n as SubViewport).get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+				RenderingServer.render_loop_enabled = false
+		if dibujos < 5:
+			secas.append("%s %d" % [id, dibujos])
+		await _espera(8)
+	_comprueba("y todas se dibujan en su hueco, aunque la camara este metida en una pared (sin dibujar: %s)" % [secas], secas.is_empty())

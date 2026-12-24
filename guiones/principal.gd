@@ -327,7 +327,7 @@ func _caja_tibia() -> Node3D:
 	ojo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ojo.transform = lente.global_transform
 	ojo.fov = lente.fov
-	ojo.near = lente.near
+	ojo.near = CamaraTercera.CERCANO      # no el suyo: metida en una pared, empieza a dibujar a dos metros y la caja esta a uno
 	ojo.far = lente.far
 	ojo.cull_mask = 0
 	ojo.set_cull_mask_value(CAPA_TIBIA, true)
