@@ -97,8 +97,8 @@ class Vista:
 def vistas(datos):
     M = datos['mundo']; V = {'mapa_mundo': Vista('mapa_mundo', (0, 0, M['ancho_km'], M['alto_km']), 4096, 2, 31, 1.35)}
     for z in datos['zonas']:
-        v = V['zona_%d' % z['orden']] = Vista('zona_%d' % z['orden'], z['ventana'], 2400, 2, 38, 1.7, 'zona', z['id'])
-        if 'tira' in z: v.tira = Vista('zona_%d_tira' % z['orden'], z['tira']['ventana'], 2400, 2, 40, 1.8, 'zona', z['id']); v.tira.cartelas = z['tira'].get('cartelas', {})
+        v = V['zona_%d' % z['orden']] = Vista('zona_%d' % z['orden'], z['ventana'], 2400, 2, 43, 1.7, 'zona', z['id'])
+        if 'tira' in z: v.tira = Vista('zona_%d_tira' % z['orden'], z['tira']['ventana'], 2400, 2, 46, 1.8, 'zona', z['id']); v.tira.cartelas = z['tira'].get('cartelas', {})
     V['mapa_movil'] = Vista('mapa_movil', (0, 0, M['ancho_km'], M['alto_km']), 1600, 3, 34, .95, 'movil')
     return V
 
@@ -139,8 +139,8 @@ def mar(v, datos, tierra):
     vetas = []
     for i, z in enumerate(Z):
         dx, dy = x - z['centro'][0], y - z['centro'][1]; a, r = polar[i]; an = np.arctan2(dy, dx); ro = np.hypot(dx, dy) / np.interp(an, a, r, period=2 * math.pi)
-        t = (an + z['corriente'] * ro * 1.1) / (2 * math.pi) % 1; red = np.random.default_rng(70 + i).random((40, 14)).astype(np.float32)
-        q = nd.map_coordinates(red, [ro * 17 + .9 * amplia(ruido(x, y, .9, 80 + i, 2), w, h), t * 14], order=3, mode='grid-wrap'); vetas.append(amplia(np.clip(q, 0, 1) * (ro < 1.2), W, H))
+        t = (an + z['corriente'] * ro * 1.1) / (2 * math.pi) % 1; red = np.random.default_rng(70 + i).random((26, 9)).astype(np.float32)
+        q = nd.map_coordinates(red, [ro * 9 + 2.4 * ruido(x, y, 1.3, 80 + i, 3), t * 9 + .5 * ruido(x, y, 2.1, 90 + i, 2)], order=3, mode='grid-wrap'); vetas.append(amplia(np.clip(q, 0, 1) * suave(.10, .34, ro) * (ro < 1.2), W, H))
     X = np.linspace(v.x0, v.x1, W, dtype=np.float32)[None]; sal = np.empty((H, W, 3), np.uint8); som = [rgb(c) for c in datos['somera']['paleta']]
     ag = [[rgb(c) for c in z['paleta']['agua']] for z in Z]; T3 = ag[2]
     for y0 in range(0, H, 192):
@@ -156,10 +156,11 @@ def mar(v, datos, tierra):
             J = slice(j0, j1); X = X0[:, J]; c, clara, a1, a2, a3 = [q[:, J] for q in todo]
             dx, dy = X - z['centro'][0], Y - z['centro'][1]; an = np.arctan2(dy, dx); R = np.interp(an, *polar[i], period=2 * math.pi).astype(np.float32); di = np.hypot(dx, dy); km = R - di + .10 * (a2 - .5)   # km hacia dentro
             cerca = np.exp(-np.maximum(0, -km) / .16) * (km < .05); c += (np.float32(z_arena(z)) - c) * (.80 * cerca)[..., None]
-            u = .02 + 1.06 * np.clip(km / R, 0, 1) ** .72 + .13 * (a1 - .5) + .06 * (a3 - .5); k = 9; f = u * k - np.floor(u * k); u = (np.floor(u * k) + suave(.30, .70, f)) / k
+            baj = suave(.56, .70, a1 * .55 + a2 * .45) * np.exp(-np.maximum(0, km - .12) / .34)   # bajios pegados al borde
+            u = .03 + .66 * (1 - np.exp(-np.maximum(0, km) / .62)) + .30 * np.clip(km / R, 0, 1) - .34 * baj + .15 * (a1 - .5) + .10 * (a3 - .5); k = 9; f = u * k - np.floor(u * k); u = (np.floor(u * k) + suave(.30, .70, f)) / k
             q = rampa(ag[i], u); ln = np.exp(-((f - .5) / .05) ** 2) * suave(.0, .3, km); q *= (1 - .035 * ln)[..., None]
-            ve = vetas[i][s][:, J]; q += (np.float32(rgb(z['paleta']['veta'])) - q) * (z['paleta']['fuerza'] * suave(.52, .86, ve) * suave(.05, .8, km))[..., None]
-            for lx, ly, lr, lf in z.get('brillos', []): g = np.exp(-((X - lx) ** 2 + (Y - ly) ** 2) / lr ** 2) * lf; q += (np.float32(rgb(z['paleta']['brillo'])) - q) * g[..., None]
+            ve = vetas[i][s][:, J]; ve = np.exp(-((ve - .56) / .055) ** 2) + .8 * np.exp(-((ve - .72) / .03) ** 2) + .30 * suave(.60, .95, ve); q += (np.float32(rgb(z['paleta']['veta'])) - q) * (z['paleta']['fuerza'] * np.minimum(1, ve) * suave(.05, .8, km))[..., None]
+            for lx, ly, lr, lf in z.get('brillos', []): g = np.clip(np.exp(-((X - lx) ** 2 + (Y - ly) ** 2) / lr ** 2) + .22 * (a1 - .5), 0, 1) * lf; q += (np.float32(rgb(z['paleta']['veta'])) - q) * np.clip(g * 1.25, 0, .85)[..., None]; q += (np.float32(rgb(z['paleta']['brillo'])) - q) * (g * g)[..., None]
             m = suave(-.008, .012, km)[..., None]; c[:] = c * (1 - m) + q * m; clara[:] = clara * (1 - m) + np.float32(rgb(z['paleta']['clara'])) * m
         for p in datos['pasos']:
             for po in p.get('pozas', []):
@@ -211,13 +212,34 @@ def bordes(im, v, datos):
     huecos = [(p['punto'], p['radio']) for p in datos['pasos']] + [((h[0], h[1]), h[2]) for p in datos['pasos'] for h in p.get('abre', [])]
     for i, z in enumerate(datos['zonas']):
         P = np.asarray(z['poligono']); c = np.asarray(z['centro']); r = np.random.default_rng(300 + i); m = Image.new('L', im.size, 0); d = ImageDraw.Draw(m); R = np.hypot(*(P - c).T)[:, None]
-        for off, f, g in ((-.035, 120, 1.0), (.055, 235, 1.7), (.15, 170, 1.2), (.27, 105, 1.0)):
-            q = remuestrea(c + (P - c) * (1 - off / R), .05); n = len(q); j = nd.gaussian_filter1d(r.normal(0, .055, (n, 2)), 2.2, axis=0, mode='wrap'); q = q + j; vis = nd.gaussian_filter1d(r.normal(0, 1, n), 7, mode='wrap'); vis = vis > np.quantile(vis, .16 if off < .1 else .34); gr = nd.gaussian_filter1d(r.normal(0, 1, n), 3, mode='wrap'); gr = 1 + .9 * gr / gr.std() * .35
+        for off, f, g in ((-.05, 95, .8), (.04, 205, 1.4), (.15, 135, 1.0), (.29, 80, .9)):
+            q = remuestrea(c + (P - c) * (1 - off / R), .05); n = len(q); j = nd.gaussian_filter1d(r.normal(0, .055, (n, 2)), 2.2, axis=0, mode='wrap'); q = q + j; vis = nd.gaussian_filter1d(r.normal(0, 1, n), 7, mode='wrap'); vis = vis > np.quantile(vis, .30 if off < .1 else .46); gr = nd.gaussian_filter1d(r.normal(0, 1, n), 3, mode='wrap'); gr = 1 + .9 * gr / gr.std() * .35
             for h, rh in huecos: vis &= np.hypot(q[:, 0] - h[0], q[:, 1] - h[1]) > rh
             Q = v.px(q)
             for k in range(n):
                 if vis[k] and vis[(k + 1) % n]: tira(d, [Q[k], Q[(k + 1) % n]], v.g * g * np.clip(gr[k], .5, 1.8), f)
         im.paste(Image.new('RGB', im.size, rgb(z['paleta']['borde'])), (0, 0), m)
+
+
+def fronteras(im, v, datos):
+    """El Lomo: bajio de arena y roca entre dos crateres. El Filo: escalon de vidrio que mira al mar de abajo"""
+    huecos = [(p['punto'], p['radio']) for p in datos['pasos']]; d = ImageDraw.Draw(im); Z = datos['zonas']
+    for f in datos['fronteras']:
+        if 'linea' not in f: continue
+        r = np.random.default_rng(len(f['nombre']) * 13); L = np.asarray(f['linea'], float); u = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; n = int(u[-1] / .045); t = np.linspace(0, u[-1], n); L = np.c_[np.interp(t, u, L[:, 0]), np.interp(t, u, L[:, 1])]; L = nd.gaussian_filter1d(L, 1.5, axis=0, mode='nearest')
+        z = next(q for q in Z if q['id'] == f['entre'][1]); o = np.asarray(z['centro']) - L; o /= np.hypot(*o.T)[:, None]; ve = np.array([all(math.dist(p, h) > rr for h, rr in huecos) for p in L]); fin = np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / 9)
+        if f['dibujo'] == 'lomo':
+            w = (.050 + .035 * nd.gaussian_filter1d(r.normal(0, 1, n), 2.5) * 2) * (.25 + .75 * fin); w = np.clip(w, .008, .13)
+            for g, col in ((.030, (150, 176, 160)), (0, (246, 222, 178)), (-.028, (232, 188, 142))):
+                for i in range(n - 1):
+                    if ve[i] and ve[i + 1] and w[i] + g > .004: a, b = v.px(L[i]), v.px(L[i + 1]); tira(d, [a, b], [(w[i] + g) * 2 * v.E, (w[i + 1] + g) * 2 * v.E], col)
+        else:
+            h = (.115 + .03 * nd.gaussian_filter1d(r.normal(0, 1, n), 2) * 2) * (.3 + .7 * fin); pie = L + o * np.clip(h, .03, .2)[:, None] + r.normal(0, .008, (n, 2))
+            for i in range(n - 1):
+                if not (ve[i] and ve[i + 1]): continue
+                q = [tuple(v.px(p)) for p in (L[i], L[i + 1], pie[i + 1], pie[i])]; col = [(70, 56, 100), (92, 78, 126), (56, 44, 84), (116, 100, 150)][int(r.integers(4))]; d.polygon(q, fill=col); d.line([q[1], q[2]], fill=(40, 30, 64), width=max(1, int(v.g * .7)))
+            for i in range(n - 1):
+                if ve[i] and ve[i + 1]: tira(d, [v.px(pie[i]), v.px(pie[i + 1])], v.g * 1.5, (214, 200, 232)); tira(d, [v.px(L[i]), v.px(L[i + 1])], v.g * 2.2, (240, 232, 246))
 
 
 def corrientes(im, v, datos, tierra):
@@ -393,14 +415,16 @@ def islote(d, v, q, datos):
 
 # ---------------------------------------------------------------- rutas y decorado
 
-def linea_ruta(datos, r):
-    """puntos de una ruta en km, recortados en la orilla de las dos islas, con una curva suave"""
+def linea_ruta(datos, r, entera=False):
+    """puntos de una ruta en km, con una curva suave; si no es entera, recortados en la orilla de las dos islas dibujadas"""
     I = {i['id']: i for i in datos['islas']}; a, b = [np.asarray(I[r[k]]['pos'], float) for k in ('de', 'a')]; P = [a] + [np.asarray(q, float) for q in r.get('por', [])] + [b]
     if len(P) == 2: n = np.array([-(b - a)[1], (b - a)[0]]); P = [a, (a + b) / 2 + n * r.get('comba', .08), b]
     P = np.array(P); Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); sal = []
     for i in range(1, len(Q) - 2):
         t = np.linspace(0, 1, 40, endpoint=False)[:, None]; p0, p1, p2, p3 = Q[i - 1:i + 3]; sal.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
-    L = np.vstack(sal + [P[-1:]]); f = datos['mundo']['escala_islas'] / 1000; lib = np.ones(len(L), bool)
+    L = np.vstack(sal + [P[-1:]])
+    if entera: return L
+    f = datos['mundo']['escala_islas'] / 1000; lib = np.ones(len(L), bool)
     for q in (I[r['de']], I[r['a']]):
         k = np.asarray(q['tamano_m'], float) * f / 2 + .07; e = (L - q['pos']) / k; lib &= np.hypot(*e.T) > 1
     return L[lib]
@@ -412,12 +436,16 @@ def rutas(im, v, datos, tierra):
         if v.tipo == 'movil' and r['tipo'] == 'desvio': continue
         L = linea_ruta(datos, r)
         if len(L) < 3: continue
-        s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; pr = r['tipo'] != 'desvio'; paso, lar = (.150, .092) if pr else (.105, .030); esc = 1.5 if v.tipo == 'movil' else 1.0; paso *= esc; lar *= esc; n = int((s[-1] - lar) / paso)
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; pr = r['tipo'] != 'desvio'; paso, lar = (.150, .092) if pr else (.105, .030); esc = {'movil': 1.5, 'mundo': 1.3}.get(v.tipo, 1.0); paso *= esc; lar *= esc; n = int((s[-1] - lar) / paso)
         col, bor = ((236, 92, 92), (255, 252, 240)) if r['tipo'] == 'principal' else (((255, 214, 120), (92, 50, 84)) if r['tipo'] == 'atajo' else ((236, 92, 92), (255, 252, 240)) if r['tipo'] == 'paso' else ((255, 255, 250), None))
-        g = v.g * (2.7 if pr else 1.6) * (1.25 if v.tipo == 'movil' else 1)
+        g = v.g * (2.7 if pr else 1.6) * {'movil': 1.25, 'mundo': 1.35 if pr else 1.1}.get(v.tipo, 1)
         for f in ((1, 0) if bor else (0,)):
             for i in range(n + 1):
-                a = i * paso + (s[-1] - lar - n * paso) / 2; t = np.linspace(a, a + lar, 5); q = v.px(np.c_[np.interp(t, s, L[:, 0]), np.interp(t, s, L[:, 1])]); tira(d, q, g + f * v.g * 1.7, bor if f else col)
+                a = i * paso + (s[-1] - lar - n * paso) / 2; t = np.linspace(a, a + lar, 5); q = v.px(np.c_[np.interp(t, s, L[:, 0]), np.interp(t, s, L[:, 1])]); gg = g + f * v.g * 1.7; d.line([tuple(p) for p in q], fill=bor if f else col, width=max(1, int(round(gg))), joint='curve')
+                for p in (q[0], q[-1]): d.ellipse([p[0] - gg / 2, p[1] - gg / 2, p[0] + gg / 2, p[1] + gg / 2], fill=bor if f else col)
+
+
+BAJO = ('sombra', 'rapidos', 'remolino', 'engrane')     # van debajo de las islas y de la ruta
 
 
 def decorado(im, v, datos):
@@ -443,8 +471,15 @@ def decorado(im, v, datos):
             [dm.ellipse([a - b, c_ - b * .7, a + b, c_ + b * .7], fill=255) for a, c_, b in zip(X, Y, w)]; dm.polygon([(X[-1] - t * .1, Y[-1]), (X[-1] + t * .3, Y[-1] - t * .22), (X[-1] + t * .2, Y[-1]), (X[-1] + t * .3, Y[-1] + t * .22)], fill=255); im.paste(Image.new('RGB', im.size, rgb(q.get('color', '#2c2448'))), (0, 0), m.point(lambda z: int(z * .42)))
         elif q['tipo'] == 'rapidos':   # agua que baja por un paso
             r = np.random.default_rng(9); (dx, dy) = q['hacia']; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
-            for i in range(26):
+            for i in range(44):
                 a, b, l = r.uniform(-.5, .5), r.uniform(-.8, .5), r.uniform(.25, .6); q0 = np.array([x, y]) + t * np.array([ux * b - uy * a * (1.1 - .5 * (b + .8)), uy * b + ux * a * (1.1 - .5 * (b + .8))]); u = np.linspace(0, 1, 9)[:, None]; tira(d, q0 + np.array([ux, uy]) * t * l * u + np.array([-uy, ux]) * t * .03 * np.sin(u * 6 + i), v.g * 1.5 * np.sin(math.pi * u[:, 0]) + .6, (255, 252, 246) if i % 3 else (190, 224, 220))
+            E.Pluma(d, x + ux * t * .82, y + uy * t * .82, t, v.g, 3).bolas([(.02, -.30, .10), (.10, -.12, .13), (.12, .08, .14), (.03, .27, .11), (.22, -.02, .11), (-.05, .02, .10)], (250, 246, 252), .7)
+        elif q['tipo'] == 'engrane':   # dos corrientes que giran al reves y aqui corren juntas
+            (tx, ty) = q['hacia']; L = math.hypot(tx, ty); tx, ty = tx / L, ty / L; nx, ny = -ty, tx
+            for k, (sep, lar, col) in enumerate(((.17, .50, (255, 255, 250)), (.36, .36, (255, 255, 250)), (-.17, .50, (255, 190, 134)), (-.36, .36, (255, 190, 134)))):
+                u = np.linspace(-1, 1, 15); cu = .16 * u ** 2 * (1 if sep > 0 else -1); P_ = np.c_[x + t * (tx * u * lar + nx * (sep + cu)), y + t * (ty * u * lar + ny * (sep + cu))]; g = v.g * (4.6 if k % 2 == 0 else 3.2)
+                for gg, c_ in ((g + v.g * 1.6, (50, 104, 122)), (g, col)):
+                    e, b = P_[-1], P_[-3]; h = (e - b) / max(1e-6, np.hypot(*(e - b))); m_ = np.array([-h[1], h[0]]); s_ = g * 2.3 + (gg - g); tira(d, P_[:-1], gg * np.linspace(.35, 1, 14), c_); d.polygon([tuple(e + h * s_ * .9), tuple(e - h * s_ * .5 + m_ * s_ * .85), tuple(e - h * s_ * .5 - m_ * s_ * .85)], fill=c_)
 
 
 # ---------------------------------------------------------------- rotulos
@@ -532,6 +567,9 @@ def rotulos(v, datos):
             if c[0] < mar_ + 6 or c[1] < mar_ + 6 or c[2] > v.W - mar_ - 6 or c[3] > v.H - mar_ - 6: continue
             if any(c[0] < b[2] + 5 and b[0] < c[2] + 5 and c[1] < b[3] + 3 and b[1] < c[3] + 3 for b in tapa): continue
             n = co * 14 + suma(c) / (w * h / q / q) * 100
+            if que == 'isla':
+                if o.get('rotulo') and {'abajo': cy < y1, 'arriba': cy > y0, 'derecha': cx < x1, 'izquierda': cx > x0}[o['rotulo']]: n += 500
+                n += sum(45 for k_, b in cajas.items() if k_ != o['id'] and c[0] < b[2] + t * .5 and b[0] < c[2] + t * .5 and c[1] < b[3] + t * .4 and b[1] < c[3] + t * .4)
             if mejor is None or n < mejor[0]: mejor = (n, c)
         if mejor is None: sal.append({'que': que, 'id': o['id'], 'texto': s, 'caja': None}); continue
         c = mejor[1]; tapa.append(c); z = None
@@ -664,12 +702,12 @@ def distancia_costa(v, datos):
 
 def pinta(v, datos, dice=print):
     t0 = time.time(); FRUTAS.update(datos['poder']['frutas_nombre']); F, R = rotulos(v, datos); ti = distancia_costa(v, datos); im = mar(v, datos, ti); im = im.resize((v.W * v.S, v.H * v.S), Image.BICUBIC); dice(v.nombre, 'mar %.0f s' % (time.time() - t0))
-    corrientes(im, v, datos, ti); bordes(im, v, datos); decorado(im, v, {'decorado': [q for q in datos['decorado'] if q['tipo'] in ('sombra', 'rapidos', 'remolino')]}); oleaje(im, v, datos, ti, [c['caja'] for c in F] + [r['caja'] for r in R if r['caja']]); rutas(im, v, datos, ti); dice(v.nombre, 'lineas %.0f s' % (time.time() - t0))
+    corrientes(im, v, datos, ti); bordes(im, v, datos); fronteras(im, v, datos); decorado(im, v, {'decorado': [q for q in datos['decorado'] if q['tipo'] in BAJO]}); oleaje(im, v, datos, ti, [c['caja'] for c in F] + [r['caja'] for r in R if r['caja']]); rutas(im, v, datos, ti); dice(v.nombre, 'lineas %.0f s' % (time.time() - t0))
     d = ImageDraw.Draw(im); cosas = [(q['pos'][1], 0, q) for q in datos['islotes']] + [(i['pos'][1] + i['tamano_m'][1] * .0008, 1, i) for i in datos['islas']]
     for _, k, q in sorted(cosas, key=lambda q: (q[0], q[1])):
         if k: pinta_isla(im, v, q, datos)
         else: islote(d, v, q, datos)
-    decorado(im, v, {'decorado': [q for q in datos['decorado'] if q['tipo'] not in ('sombra', 'rapidos', 'remolino')]}); dice(v.nombre, 'islas %.0f s' % (time.time() - t0)); im = im.resize((v.W, v.H), Image.LANCZOS)
+    decorado(im, v, {'decorado': [q for q in datos['decorado'] if q['tipo'] not in BAJO]}); dice(v.nombre, 'islas %.0f s' % (time.time() - t0)); im = im.resize((v.W, v.H), Image.LANCZOS)
     cartelas(im, v, datos, F); pinta_rotulos(im, v, R)
     marco(im, v)
     if v.tira:   # lo que queda fuera del crater (Los Rebotes), debajo y a mayor escala
@@ -679,12 +717,14 @@ def pinta(v, datos, dice=print):
 
 def guarda(im, nombre, tope=7.6):
     """PNG; si pasa del tope en MB, con paleta"""
-    ruta = AQUI + nombre + '.png'; im.save(ruta, optimize=True)
-    if os.path.getsize(ruta) > tope * 1e6: im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(ruta, optimize=True)
-    return os.path.getsize(ruta) / 1e6
+    ruta = AQUI + nombre + '.png'
+    for paso in (1, 2, 3, 4, 6, 8):
+        (im if paso == 1 else im.point([min(255, int(round(q / paso)) * paso) for q in range(256)] * 3)).save(ruta, compress_level=9)
+        if os.path.getsize(ruta) <= tope * 1e6: break
+    return os.path.getsize(ruta) / 1e6, paso
 
 
 if __name__ == '__main__':
     datos = carga(); V = vistas(datos)
     for n in sys.argv[1:] or list(V):
-        t = time.time(); im, R = pinta(V[n], datos); mb = guarda(im, n); print('%s: %d x %d, %.1f MB, %.0f s; sin sitio: %s' % (n, *im.size, mb, time.time() - t, [r['texto'] for r in R if not r['caja']] or 'nada'))
+        t = time.time(); im, R = pinta(V[n], datos); mb = guarda(im, n); print('%s: %d x %d, %.1f MB (paso %d), %.0f s; sin sitio: %s' % (n, *im.size, *mb, time.time() - t, [r['texto'] for r in R if not r['caja']] or 'nada'))
