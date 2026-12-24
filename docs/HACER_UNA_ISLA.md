@@ -19,7 +19,7 @@ cd $VILLA_JUEGO && nice -n 10 godot --headless --import --path .      # siempre 
 YA=1 TMPDIR=<temporal> pruebas/seco.sh isla                   # con ISLA puesta
 YA=1 pruebas/corre.sh isla <carpeta> 780x1688                 # con dibujo: además, coste y fotos
 ```
-La prueba en seco tarda medio minuto. `PARTES=carga,lugares,orilla,paredes,camara,romper,pelea,coste,olas,fotos` elige partes; `VISTA=a,b`, fotos sueltas; `PELEA=<segundos>`. Si el módulo tiene una vista `playa` que mire a la orilla, `olas` comprueba que se mueve.
+La prueba en seco tarda un minuto. `PARTES=carga,lugares,orilla,paredes,camara,romper,pelea,coste,olas,fotos` elige partes; `VISTA=a,b`, fotos sueltas; `PELEA=<segundos>`. Si el módulo tiene una vista `playa` que mire a la orilla, `olas` comprueba que se mueve.
 
 Con `ISLA` puesta no se escribe nada en la carpeta común del pueblo (`/root/punk-escenario-comun`). Para probar Albada sin tocarla: `VILLA_COMUN=<otra carpeta>`.
 
@@ -54,7 +54,7 @@ Todo sale de un mapa de distancias a la orilla, así que da igual cuántos polí
 ```
 PASARELAS = [((-59, -36), (-29, -16), 3.0, dict(postes='todos', cada=3.0)), ...]
 ```
-Está probado con el contorno de Las Migas: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás; con `AFINA = (.8, .15, 1.0)` salen bastantes menos.
+Está probado con el contorno de Las Migas: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás. Con el primer número de `AFINA` a 0,8 salen 121; a 1,1, 105; a 1,4, 94 (36 son de las pasarelas). El choque se corre hacia dentro la mitad de ese número, así que nadie se acerca más al agua; solo sigue peor la curva.
 
 **Espesura.** Un bosque cerrado, un monte o una duna que se ve y no se pisa: devuelve los metros que se está por dentro (positivo, no se pasa). `d` es la distancia a la orilla. Sirve para que no se vea todo desde todas partes y para no gastar choques en la costa de atrás. Tápalo con `costa.borde(paso, fuera)`, que da sitios por ese borde, donde está el choque: `espesura()` de Socaire lo hace con matas y rocas, y encoge las que asomarían por el otro lado de una franja estrecha. Lo que pongas dentro va sin choque (`choque=False`). Los claros y las sendas se abren restando (`PLAYAS` y `SENDAS` de su plano). No dejes franjas de menos de 3 m entre dos caminos.
 
@@ -74,7 +74,7 @@ def monta(): ...                                                           # col
 ## En el juego
 1. Ficha en `guiones/mundo/islas.gd`, `HECHAS`: `nombre`, `muelle` (`Vector3` en metros de la isla, con 0,6 m libres), `mira` (radianes hacia el mar, como `Jugador.rumbo`: 0 mira a +z, el sur; `PI / 2`, a +x, el este), `marines` y `nivel`.
 2. `isla.sh` deja en `islas/<id>/` los `.gd`, el `.glb`, los `.png` y sus `.import`, copiados de los de Albada. Godot les pone el `uid` al importar: guárdalos en git después.
-3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`.
+3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`. En `datos.gd` va además `LUGARES`, para cuando el juego quiera saber dónde está cada cosa (`IslaDatos` todavía no lo lee).
 
 ## Límites
 - 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete (Socaire, unos 2,7: la malla importada, 1,5; el suelo, 0,6; el mapa, 0,4).
