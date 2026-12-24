@@ -284,7 +284,8 @@ static func texto(e: Dictionary) -> String:
 		"mando":
 			return "Tumba a un mando de la Marina. Llevan el pañuelo dorado."
 		"dueno":
-			return "%s, en %s. Entra en su pista y túmbala: canta cada ataque antes de hacerlo." % [str(Islas.ficha(e["isla"])["dueno"]["quien"]), _donde(e)]
+			var suyo: String = Islas.ficha(e["isla"]).get("dueno", {}).get("quien", "Quien manda")
+			return "Tumba a %s, en %s." % [suyo.left(1).to_lower() + suyo.substr(1), _donde(e)]
 	return "Busca el cofre de %s y ábrelo." % _donde(e)
 
 

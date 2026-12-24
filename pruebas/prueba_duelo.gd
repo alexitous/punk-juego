@@ -143,6 +143,7 @@ func _avisos() -> void:
 	d.vida = d.vida_maxima * 0.52
 	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
 	_comprueba("con media vida cambia de fase (%d)" % d.fase, d.fase == 1 and juego.barra_dueno._consejo != "")
+	await _a_medio_cantar(d)
 	oidos.clear()
 	hechos.clear()
 	for k in 3:
@@ -159,6 +160,25 @@ func _avisos() -> void:
 	_mira_lo_oido("al final", 2, true)
 	_oye = false
 	juego.entrada.set_process(true)
+
+
+
+## Cambia de fase justo cuando acaba de cantar un ataque: se queda sin hacerlo, porque la frase nueva tapa el aviso
+func _a_medio_cantar(d: Pregonera) -> void:
+	for vez in 4:
+		d.fase = 0
+		d.vida = d.vida_maxima * 0.9
+		await _hasta(func() -> bool: return d.cabeza._cantada != null, 1500)
+		await _espera(4 + 9 * vez)
+		var antes: int = d.usadas.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		d.vida = d.vida_maxima * 0.51
+		d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+		await _espera(66)
+		var hechas: int = d.usadas.values().reduce(func(a: int, b: int) -> int: return a + b, 0) - antes
+		if d.fase != 1 or hechas != 0:
+			_comprueba("cambia de fase a media frase (%d) y no suelta el ataque sin aviso (%d)" % [vez, hechas], false)
+			return
+	_comprueba("si cambia de fase a media frase no suelta el ataque sin aviso", true)
 
 
 func _mira_lo_oido(como: String, en_fase: int, miente: bool) -> void:

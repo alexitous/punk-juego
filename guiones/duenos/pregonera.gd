@@ -113,8 +113,8 @@ func gana() -> void:
 
 
 func _cambia(cual: int) -> void:
+	(cabeza as CabezaDueno).se_lo_piensa(1.3)
 	dice("¡Y ahora, con trampa!" if cual == 1 else "¡Traca final!", 1.4)
-	cabeza._pausa = maxf(cabeza._pausa, 1.3)
 
 
 func consejo(cual: int) -> String:

@@ -30,6 +30,14 @@ func _piensa(dt: float) -> void:
 	super(dt)
 
 
+## Deja lo que iba a hacer y descansa ese rato: va a decir otra cosa, y un ataque sin aviso seria trampa
+func se_lo_piensa(rato: float) -> void:
+	if _cantada != null:
+		_se_calla()
+	_idea = null
+	_pausa = maxf(_pausa, rato)
+
+
 func _se_calla() -> void:
 	_cantada = null
 	_dueno.corta_la_frase()
