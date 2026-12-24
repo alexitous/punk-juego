@@ -96,7 +96,7 @@ def bulto(formas):
             d = min(a, max(b, .5 * a)); sal.append([3, col, c(d), c(x), c(y), c(a), c(b)])
             frente.append(lambda X, Y, x=x, y=y, a=a, b=b, d=d: d * math.sqrt(max(0, 1 - ((X - x) / a) ** 2 - ((Y - y) / b) ** 2)) or -1.); continue
         nv = sorted({round(v, 3) for v in ys}); medios = [(p + q) / 2 for p, q in zip(nv, nv[1:]) if q - p > .004]
-        recto = medios and all(corte(pts, v)[2] == 2 for v in medios) and w < 2.3 * h and w > .05
+        recto = medios and all(corte(pts, v)[2] == 2 for v in medios) and w < 3.2 * h and w > .05
         if recto:
             niv = []; tope = 7
             for i, v in enumerate(nv):

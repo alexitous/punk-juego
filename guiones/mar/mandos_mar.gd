@@ -26,6 +26,7 @@ var _halo := Node2D.new()
 var _aviso := Node2D.new()
 var _nudos := Node2D.new()
 var _dice := []                ## lo ultimo pintado en el panel
+var _medida := 0.0
 var _corre := -1
 var _reloj := 0.0
 var _dedo := NADIE
@@ -39,9 +40,8 @@ func _ready() -> void:
 	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso]]:
 		par[0].draw.connect(par[1])
 		add_child(par[0])
-	_boton.visible = false
-	_halo.visible = false
-	_aviso.visible = false
+	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso]:
+		n.visible = false
 	resized.connect(_coloca)
 	_coloca()
 
@@ -56,7 +56,7 @@ func centro_atraca() -> Vector2:
 
 func _coloca() -> void:
 	_panel.position = Vector2(size.x * 0.5, 62.0)
-	_nudos.position = Vector2(size.x * 0.5, 128.0)
+	_nudos.position = Vector2(size.x * 0.5, 128.0 if _panel.visible else 72.0)
 	_carta.position = centro_carta()
 	_boton.position = centro_atraca()
 	_halo.position = centro_atraca()
@@ -115,9 +115,12 @@ func pon(destino: String, metros: float, angulo: float, rapidez: float, solo: bo
 	var dice := [destino, m if destino != "" else 0, solo]
 	if dice != _dice:
 		_dice = dice
+		_medida = _medio()
 		_panel.queue_redraw()
+		_panel.visible = destino != ""      # sin destino no hay nada que decir: queda la velocidad, y sube a su sitio
+		_nudos.position.y = 128.0 if destino != "" else 72.0
 	_flecha.visible = destino != ""
-	_flecha.position = _panel.position + Vector2(-_medio() + 34.0, 0.0)
+	_flecha.position = _panel.position + Vector2(-_medida + 34.0, 0.0)
 	_flecha.rotation = angulo
 	var v := roundi(rapidez)
 	if v != _corre:
@@ -125,7 +128,6 @@ func pon(destino: String, metros: float, angulo: float, rapidez: float, solo: bo
 		_nudos.queue_redraw()
 	if _halo.visible:
 		_halo.scale = Vector2.ONE * (1.0 + 0.05 * sin(_reloj * 5.0))
-	_carta.scale = Vector2.ONE * (1.0 + (0.05 * sin(_reloj * 4.0) if destino == "" else 0.0))
 
 
 ## Junto a que isla se esta y si se puede atracar. "" si a ninguna
@@ -152,7 +154,7 @@ func _metros() -> String:
 
 func _medio() -> float:
 	if _dice.is_empty() or _dice[0] == "":
-		return _ancho("Elige rumbo en la carta", 26) * 0.5 + 26.0
+		return 0.0
 	return (maxf(_ancho(_dice[0], 30), 96.0) + 24.0 + _ancho("0,00 km", 24)) * 0.5 + 48.0
 
 
@@ -166,13 +168,10 @@ func _pastilla(l: CanvasItem, q: Rect2, fondo: Color, borde: Color, radio: int) 
 
 
 func _pinta_panel() -> void:
-	if _dice.is_empty():
+	if _dice.is_empty() or _dice[0] == "":
 		return
 	var w := _medio()
 	_pastilla(_panel, Rect2(-w, -32.0, w * 2.0, 64.0), Color(FONDO, 0.88), TINTA, 32)
-	if _dice[0] == "":
-		_panel.draw_string(_letra, Vector2(-w + 26.0, 9.0), "Elige rumbo en la carta", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, CREMA)
-		return
 	_panel.draw_string(_letra, Vector2(-w + 66.0, 11.0), _dice[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, CREMA)
 	var m := _metros()
 	_panel.draw_string(_letra, Vector2(w - 26.0 - _ancho(m, 24), 9.0), m, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, LIMA)

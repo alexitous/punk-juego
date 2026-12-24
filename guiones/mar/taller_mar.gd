@@ -286,6 +286,11 @@ func emblema(formas: Array) -> void:
 					palo(Vector3(f[i], f[i + 1], 0.0), Vector3(f[i + 2], f[i + 3], 0.0), f[2], col)
 
 
+## Todo mira hacia arriba: siempre le da la luz
+func al_sol() -> void:
+	_n.fill(Vector3.UP)
+
+
 func malla(material: Material) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)

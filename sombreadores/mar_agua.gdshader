@@ -93,7 +93,7 @@ void fragment() {
 	if (estela > 0.5) {
 		float a = abs(dato.y);
 		float e = dato.z;
-		float roto = f.b * 0.65 + m.b * 0.35;
+		float roto = f.b * 0.85 + m.b * 0.15;
 		float brazo = smoothstep(0.58, 0.82, a) * (1.0 - smoothstep(0.86, 1.0, a)) * (1.15 - 1.05 * e);
 		float dentro = (1.0 - smoothstep(0.05, 0.50, a)) * (1.0 - 3.4 * e);
 		float q = max(brazo, dentro) - roto * 0.80;

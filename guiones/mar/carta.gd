@@ -37,6 +37,7 @@ var _aro := Node2D.new()
 var _nombres := Node2D.new()
 var _rotulos := {}             ## isla -> Node2D
 var _mares: Array[Node2D] = []
+var _topes := PackedFloat32Array()
 var _fijo := Node2D.new()      ## botones y leyenda
 var _ficha := Node2D.new()
 var _zoom := 1.0
@@ -48,6 +49,8 @@ var _movio := false
 var _toco := NADA
 var _paro := false
 var _reloj := 0.0
+var _vista := Vector3.ZERO     ## con que tamanno se pintaron los botones y la ficha
+var _grueso := 0.0             ## y con que aumento, el camino
 
 
 func _ready() -> void:
@@ -74,8 +77,8 @@ func abre(isla: String, el_nivel: int) -> void:
 	nivel = el_nivel
 	abierta = true
 	visible = true
-	if _hoja.mesh == null:
-		_hoja.mesh = CartaDibujo.malla()
+	_hoja.mesh = CartaDibujo.malla()
+	if _rotulos.is_empty():
 		_haz_rotulos()
 	_dedos.clear()
 	_toco = NADA
@@ -85,6 +88,9 @@ func abre(isla: String, el_nivel: int) -> void:
 		get_tree().paused = true
 	for id: String in _rotulos:
 		(_rotulos[id] as Node2D).queue_redraw()
+	_ficha.queue_redraw()
+	_aro.queue_redraw()
+	_camino.queue_redraw()
 	# el mar en que se esta, entero a lo ancho; y uno mismo, dentro
 	var z: Dictionary = CartaDatos.ZONAS[CartaDatos.ISLAS[aqui]["zona"]]
 	var ancho := 940.0
@@ -132,7 +138,7 @@ func _yo() -> Vector2:
 
 
 func _minimo() -> float:
-	return minf(size.x / 2500.0, size.y / 1500.0) if not _alta() else size.y / 2300.0
+	return minf(size.x / 2500.0, size.y / 1500.0)
 
 
 func a_pantalla(hoja: Vector2) -> Vector2:
@@ -351,13 +357,29 @@ func _recoloca() -> void:
 		var f: Dictionary = CartaDatos.ISLAS[id]
 		r.position = sitio(id) + Vector2(0.0, f["talla"][1] * 0.5 * CartaDibujo.ESCALA * CartaDatos.AUMENTO * _zoom + 18.0 * talla)
 		r.scale = Vector2.ONE * talla
-		r.visible = (_zoom > 0.62 or f["clave"] > 0 and _zoom > 0.42 or id == _elegida) and Rect2(-120.0, -60.0, size.x + 240.0, size.y + 90.0).has_point(r.position)
+		r.visible = (_zoom > 0.66 or f["clave"] > 1 and _zoom > 0.44 or id == _elegida) and Rect2(-120.0, -60.0, size.x + 240.0, size.y + 90.0).has_point(r.position)
 	for i in _mares.size():
 		var z: Dictionary = CartaDatos.ZONAS[i]
-		_mares[i].position = a_pantalla(Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA)
-		_mares[i].visible = _zoom <= 0.62
-	_fijo.queue_redraw()
-	_ficha.queue_redraw()
+		_mares[i].position = a_pantalla(Vector2(z["centro"][0], _arriba(i)) * CartaDibujo.ESCALA) + Vector2(0.0, -52.0)
+		_mares[i].scale = Vector2.ONE * clampf(_zoom * 1.3, 0.62, 1.0)
+	if _vista != Vector3(size.x, size.y, 0.0):      # los botones y la ficha no se mueven con la hoja
+		_vista = Vector3(size.x, size.y, 0.0)
+		_fijo.queue_redraw()
+		_ficha.queue_redraw()
+	if not is_equal_approx(_grueso, _zoom):
+		_grueso = _zoom
+		_camino.queue_redraw()
+
+
+## Por donde empieza ese mar, en metros
+func _arriba(i: int) -> float:
+	if _topes.is_empty():
+		for z: Dictionary in CartaDatos.ZONAS:
+			var y := INF
+			for p in IslasMar.poligono(z["poligono"]):
+				y = minf(y, p.y)
+			_topes.append(y)
+	return _topes[i]
 
 
 func _haz_rotulos() -> void:
@@ -397,16 +419,25 @@ static func _niveles(id: String) -> String:
 	return "%d–%d" % [n[0], n[1]]
 
 
+## Su nombre y sus niveles. En las que se puede desembarcar, enteros y con un ancla; en las demas, a media tinta
 func _pinta_rotulo(l: Node2D, id: String) -> void:
 	var que: String = CartaDatos.ISLAS[id]["nombre"]
-	var w := _ancho(que, 24)
-	l.draw_string_outline(_letra, Vector2(-w * 0.5, 6.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 9, Color(1.0, 1.0, 0.97))
-	_pon(l, Vector2(-w * 0.5, 6.0), que, 24, Color(0.16, 0.15, 0.32))
+	var hecha := Mar.hecha(id)
+	var talla := 27 if hecha else 22
+	var tinta := 1.0 if hecha else 0.52
+	var w := _ancho(que, talla)
+	l.draw_string_outline(_letra, Vector2(-w * 0.5, 6.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, 11 if hecha else 7, Color(1.0, 1.0, 0.97, 1.0 if hecha else 0.45))
+	_pon(l, Vector2(-w * 0.5, 6.0), que, talla, Color(0.16, 0.15, 0.32, 1.0 if hecha else 0.66))
 	var n := _niveles(id)
-	var a := _ancho(n, 20) + 20.0
+	var ancla := 22.0 if hecha else 0.0
+	var a := _ancho(n, 20) + 20.0 + ancla
 	var col: Color = RETOS[reto(id)][0]
-	_pastilla(l, Rect2(-a * 0.5, 13.0, a, 27.0), col, TINTA, 13, 2)
-	_pon(l, Vector2(-_ancho(n, 20) * 0.5, 33.5), n, 20, TINTA)
+	_pastilla(l, Rect2(-a * 0.5, 13.0, a, 27.0), Color(col, tinta), Color(TINTA, tinta), 13, 3 if hecha else 2)
+	_pon(l, Vector2(-a * 0.5 + 10.0 + ancla, 33.5), n, 20, Color(TINTA, 1.0 if hecha else 0.70))
+	if hecha:
+		var c := Vector2(-a * 0.5 + 18.0, 26.5)
+		l.draw_multiline(PackedVector2Array([c + Vector2(0, -6), c + Vector2(0, 8), c + Vector2(-4, -3), c + Vector2(4, -3)]), TINTA, 2.6)
+		l.draw_arc(c + Vector2(0.0, 1.5), 6.5, 0.25, PI - 0.25, 10, TINTA, 2.6, true)
 
 
 func _pinta_mar(l: Node2D, i: int) -> void:
@@ -470,7 +501,11 @@ func _pinta_fijo() -> void:
 		_fijo.draw_line(c + d * 15.0, c + d * 23.0, CREMA, 4.5, true)
 	var x := 16.0
 	var y := 16.0
-	_pastilla(_fijo, Rect2(x, y, 236.0, 164.0), Color(PAPEL, 0.86), TINTA, 18)
+	_pastilla(_fijo, Rect2(x, y, 236.0, 200.0), Color(PAPEL, 0.86), TINTA, 18)
+	var c0 := Vector2(x + 26.0, y + 170.0)
+	_fijo.draw_multiline(PackedVector2Array([c0 + Vector2(0, -9), c0 + Vector2(0, 10), c0 + Vector2(-6, -4), c0 + Vector2(6, -4)]), CREMA, 3.4)
+	_fijo.draw_arc(c0 + Vector2(0.0, 1.0), 9.0, 0.25, PI - 0.25, 12, CREMA, 3.4, true)
+	_pon(_fijo, Vector2(x + 48.0, y + 178.0), "Se puede atracar", 22, CREMA)
 	for i in 4:
 		_fijo.draw_circle(Vector2(x + 26.0, y + 28.0 + 36.0 * i), 11.0, TINTA)
 		_fijo.draw_circle(Vector2(x + 26.0, y + 28.0 + 36.0 * i), 8.5, RETOS[i][0])

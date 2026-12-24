@@ -6,14 +6,20 @@ extends RefCounted
 const ESCALA := 0.1            ## de metros a unidades de la hoja
 const TINTA := Color(0.30, 0.27, 0.42)
 
-static var _malla: ArrayMesh
+const APAGA := 0.58            ## lo que se funden con el agua las islas en las que aun no se puede desembarcar
 
+static var _malla: ArrayMesh
+static var _para := ""         ## con que islas hechas se dibujo
+
+var _agua := Color.TRANSPARENT ## el color con el que se funde lo que se pinte; transparente, nada
 var _v := PackedVector2Array()
 var _c := PackedColorArray()
 
 
 static func malla() -> ArrayMesh:
-	if _malla == null:
+	var hechas := ",".join(CartaDatos.ISLAS.keys().filter(Mar.hecha))
+	if _malla == null or _para != hechas:
+		_para = hechas
 		var d := CartaDibujo.new()
 		d._todo()
 		var a := []
@@ -29,7 +35,13 @@ static func triangulos() -> int:
 	return malla().surface_get_array_len(0) / 3
 
 
+## Fundido con el agua si toca, sin cambiar lo transparente que fuera
+func _tinta(col: Color) -> Color:
+	return Color(col.lerp(_agua, APAGA), col.a) if _agua.a > 0.0 else col
+
+
 func _poli(p: PackedVector2Array, col: Color) -> void:
+	col = _tinta(col)
 	var t := Geometry2D.triangulate_polygon(p)
 	for i in t:
 		_v.append(p[i])
@@ -38,6 +50,7 @@ func _poli(p: PackedVector2Array, col: Color) -> void:
 
 ## Una linea de ese medio grueso; cerrada, vuelve al principio
 func _linea(p: PackedVector2Array, g: float, col: Color, cerrada := false) -> void:
+	col = _tinta(col)
 	var n := p.size()
 	for i in (n if cerrada else n - 1):
 		var a := p[i]
@@ -53,6 +66,7 @@ func _linea(p: PackedVector2Array, g: float, col: Color, cerrada := false) -> vo
 
 
 func _disco(c: Vector2, r: Vector2, col: Color, lados := 12) -> void:
+	col = _tinta(col)
 	for i in lados:
 		_v.append_array([c, c + Vector2.from_angle(TAU * i / lados) * r, c + Vector2.from_angle(TAU * (i + 1) / lados) * r])
 		_c.append_array([col, col, col])
@@ -99,8 +113,10 @@ func _todo() -> void:
 		_disco(c, Vector2(r, r * 0.62), TallerMar.color(t[0]), 9)
 	var orden := CartaDatos.ISLAS.keys()
 	orden.sort_custom(func(a: String, b: String) -> bool: return CartaDatos.ISLAS[a]["pos"][1] < CartaDatos.ISLAS[b]["pos"][1])
-	for id: String in orden:
-		_isla(id)
+	for hechas: bool in [false, true]:
+		for id: String in orden:
+			if Mar.hecha(id) == hechas:
+				_isla(id)
 
 
 ## Del borde al centro, cada vez mas hondo; y la corriente, que da vueltas alrededor de su luna
@@ -139,10 +155,15 @@ func _isla(id: String) -> void:
 	var k := ESCALA * CartaDatos.AUMENTO
 	var c := IslasMar.sitio(id) * ESCALA
 	var sube := Vector2(0.0, -minf(5.0, float(f["alto"]) * 0.20))
+	var hecha := Mar.hecha(id)
+	_agua = Color.TRANSPARENT if hecha else TallerMar.color(CartaDatos.ZONAS[f["zona"]]["agua"][3])
 	for a: PackedVector2Array in IslasMar.contornos(id):
 		var p := Transform2D(0.0, Vector2.ONE * k, 0.0, c) * a
+		if hecha:      # con su resplandor, que se vean de un vistazo
+			for q in Geometry2D.offset_polygon(p, 10.0, Geometry2D.JOIN_ROUND):
+				_poli(q, Color(1.0, 0.98, 0.78, 0.55))
 		for q in Geometry2D.offset_polygon(p, 5.5, Geometry2D.JOIN_ROUND):
-			_poli(q, Color(1.0, 1.0, 1.0, 0.30))
+			_poli(q, Color(1.0, 1.0, 1.0, 0.75 if hecha else 0.30))
 		for q in Geometry2D.offset_polygon(p, 2.6, Geometry2D.JOIN_ROUND):
 			_poli(q, Color(1.0, 1.0, 1.0, 0.40))
 	for a: PackedVector2Array in IslasMar.contornos(id):
@@ -163,6 +184,7 @@ func _isla(id: String) -> void:
 	var m: float = f["mide"] * k * 0.01
 	var en: Array = f["en"]
 	_emblema(CartaDatos.EMBLEMAS[f["emblema"]], c + Vector2(en[0], en[1]) * k + sube, m)
+	_agua = Color.TRANSPARENT
 
 
 ## La miniatura, tal como esta en el mapa: cada forma con su linea

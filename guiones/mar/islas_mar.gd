@@ -21,6 +21,9 @@ var _mat := ShaderMaterial.new()
 var _mat_orilla: ShaderMaterial
 var _cola: Array[String] = []
 var _caminos: AStarGrid2D
+var _visto := Vector2.INF                 ## donde se miro por ultima vez que orillas hay a mano
+var _al_lado: Array[Dictionary] = []
+var _junto_al_borde := true
 static var _contornos := {}
 
 
@@ -117,9 +120,13 @@ static func _cerca(p: Vector2, forma: PackedVector2Array) -> Vector2:
 
 ## Donde queda el barco si se mete en una orilla o se sale de su mar: en el borde. Si no toca nada, donde esta
 func aparta(p: Vector2) -> Vector2:
-	if not Geometry2D.is_point_in_polygon(p, limite):
+	if _visto.distance_squared_to(p) > 2500.0:
+		_visto = p
+		_al_lado = estorbos.filter(func(e: Dictionary) -> bool: return p.distance_to(e["c"]) < float(e["r"]) + 60.0)
+		_junto_al_borde = _al_borde(p) < 60.0 or not Geometry2D.is_point_in_polygon(p, limite)
+	if _junto_al_borde and not Geometry2D.is_point_in_polygon(p, limite):
 		p = _cerca(p, limite)
-	for e in estorbos:
+	for e in _al_lado:
 		var c: Vector2 = e["c"]
 		var r: float = e["r"]
 		if p.distance_squared_to(c) > r * r:
