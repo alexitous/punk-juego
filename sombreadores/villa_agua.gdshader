@@ -25,6 +25,9 @@ void fragment() {
 	vec2 l = texture(luz, uv).rb;
 	float dentro = step(0.0, min(min(uv.x, uv.y), 1.0 - max(uv.x, uv.y))) * step(2.0, zona.z);
 	l = mix(vec2(1.0, 0.0), l, dentro);
+	if (playa > 0.0) {
+		l.y = 1.0 - (1.0 - l.y) * (1.0 - l.y);      // viene en raiz, para que cerca de la orilla sea fino
+	}
 	float d = length(VERTEX);
 	float t = TIME;
 	float o = sin(mundo.x * 1.1 + t * 0.5 + 1.6 * sin(mundo.y * 0.55 + t * 0.23)) * sin(mundo.y * 1.5 - t * 0.42 + 1.4 * sin(mundo.x * 0.8 - t * 0.31));
