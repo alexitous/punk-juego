@@ -30,7 +30,7 @@ Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no s
 
 ## Nivel y experiencia
 
-- Cada nivel da **un punto** de talento y mejora el cuerpo: lo que da el nivel son un 3,6 % más de la vida del principio y un 1 % más de daño. El tope es 100.
+- Cada nivel da **un punto** de talento y mejora el cuerpo (`Estadisticas`, abajo). El tope es 100.
 - La experiencia (`Experiencia`) sale del daño hecho (60 %), de tumbar al rival (40 %) y de ganar choques de ataques. Un rival más fuerte que tú da hasta 2,5 veces más; uno mucho más flojo, hasta un tercio. Los muñecos y los señuelos no dan nada.
 - Los puntos se devuelven gratis con **Reiniciar**.
 - Sin nivel ni talentos el juego es el de siempre: `Jugador.dotes` es `null` y no se toca ningún daño. Las pruebas corren así.
@@ -45,6 +45,22 @@ Subir del nivel 1 al 2 pide 170 puntos de experiencia y cada nivel pide más que
 | 5 | Panal | 14 | 118 | 207 |
 | 10 | Panal | 14 | 103 | 305 |
 | 10 | Zarza | 21 | 164 | 305 |
+
+### Vida, fuerza y velocidad
+
+Las tres empiezan en 100 y crecen con cada nivel (`guiones/progreso/estadisticas.gd`). Un nivel reparte tres puntos: el 70 % por igual y el 30 % según lo que se haya hecho para llegar a él.
+
+| Estadística | Cada punto | Crece más si | Nivel 100, por igual | El tope, 150 puntos |
+|---|---|---|---|---|
+| **Vida** | 3,6 % más de la vida del principio | encajas golpes | 456 | 640 |
+| **Fuerza** | 1 % más de todo el daño | pegas | 199 | 250 |
+| **Velocidad** | 1 % más de carrera, y un 0,35 % más deprisa al pegar, apuntar y recargar | te mueves con un rival a menos de 14 m | 199 (13,1 m/s) | 250 (16,5 m/s) |
+
+- La suma depende solo del nivel, así que el reparto no cambia la puntuación de poder.
+- Al joystick a medias solo le llega la mitad de la carrera de más: correr a fondo pide llevar el dedo a 1,6 veces el radio del anillo.
+- Las tienen todos los que lleven `Talentos`, también los mandos: `talentos.cuerpo.reparte(nivel, {&"fuerza": 1.0})` hace uno que pega fuerte y corre poco.
+- Una partida guardada de antes de que existieran las recibe a partes iguales.
+- Pruebas: `pruebas/seco.sh estadisticas`, y peleando, `pruebas/equilibrio_cuerpos.gd`. Con 108 duelos por fila entre personajes iguales en todo lo demás, el que lo ha llevado todo a la vida gana el 69 %; por igual, el 51; a la fuerza, el 46; a la velocidad, el 34. Los bots no usan la velocidad para esquivar, y una persona sí.
 
 ## Las ramas
 
