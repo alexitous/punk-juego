@@ -57,14 +57,17 @@ var _suelto := 99.0                 ## segundos sin tocar el joystick
 var _sin_camara := 99.0
 var _guinada_vista := 0.0
 var _ruta := PackedVector2Array()   ## en metros del mundo
+var _estrechos := PackedByteArray() ## 1 en los puntos que quedan entre orillas
 var _tramo := 0
 var _fin: Array = []                ## donde se atraca en el destino y hacia donde se sale
 var _salio := false                 ## ya se ha apartado del muelle de partida
 var _atracado := false
-var _encalla := 0.0
+var _encalla := 0.0                 ## segundos sin acercarse...
+var _mejor := INF                   ## ...a menos de esto
 var _antes := {}                    ## como estaban el jugador y la camara en tierra
 var _foco := Vector3.ZERO
 var _abre := 0.0
+var _sube := 0.0                    ## lo que se levanta la vista para ver por encima de la tierra
 var _anda := false
 
 
@@ -243,26 +246,36 @@ func _traza() -> void:
 	var fin: Vector2 = _fin[0]
 	var sale: Vector2 = _fin[1]
 	_ruta = PackedVector2Array([p])
-	# primero se sale del muelle de frente, y al final se entra igual
+	_estrechos = PackedByteArray([0])
+	# del muelle se sale de frente, y al final se entra igual
 	var a := p
-	for d: float in [90.0, 60.0, 35.0]:
-		if not _salio and desde != destino:
-			var va := Vector2(sin(rumbo), cos(rumbo))
-			if islas.libre(p + va * 12.0, p + va * d, IslasMar.HOLGURA):
+	var va := Vector2(sin(rumbo), cos(rumbo))
+	if not _salio and desde != destino:
+		for d: float in [60.0, 35.0, 20.0]:
+			if islas.libre(p, p + va * d, IslasMar.HOLGURA + 0.2):
 				a = p + va * d
 				_ruta.append(a)
+				_estrechos.append(1)
 				break
 	var b := fin
 	if hecha(destino):
-		for d: float in [110.0, 80.0, 55.0, 30.0]:
-			if islas.libre(fin + sale * 6.0, fin + sale * d, IslasMar.HOLGURA):
+		for d: float in [70.0, 50.0, 35.0, 20.0]:
+			if islas.libre(fin, fin + sale * d, IslasMar.HOLGURA + 0.2):
 				b = fin + sale * d
 				break
-	if p.distance_to(fin) > 60.0:
-		_ruta.append_array(islas.ruta(a, b).slice(1))
-	_ruta.append(fin)
+	if a.distance_to(fin) > 12.0 and not islas.libre(a, fin, IslasMar.JUSTO):
+		var r := islas.ruta(a, b)
+		_ruta.append_array((r[0] as PackedVector2Array).slice(1))
+		_estrechos.append_array((r[1] as PackedByteArray).slice(1))
+	elif a.distance_to(fin) > 160.0:
+		_ruta.append(b)
+		_estrechos.append(1)
+	if b != fin or _ruta.size() == 1 or _ruta[_ruta.size() - 1] != fin:
+		_ruta.append(fin)
+		_estrechos.append(1)
 	_tramo = 1
 	_encalla = 0.0
+	_mejor = INF
 
 
 ## Metros hasta el destino, por el camino que va a seguir
@@ -316,11 +329,12 @@ func _physics_process(dt: float) -> void:
 func _sigue_la_ruta(dt: float) -> Vector2:
 	var p := sitio + origen
 	while _tramo < _ruta.size() - 1:
-		var sigue := _ruta[_tramo + 1] - _ruta[_tramo]
-		if p.distance_to(_ruta[_tramo]) > 26.0 and (p - _ruta[_tramo]).dot(sigue) <= 0.0:
+		var d := p.distance_to(_ruta[_tramo])
+		var pasado := (p - _ruta[_tramo]).dot(_ruta[_tramo + 1] - _ruta[_tramo]) > 0.0
+		if d > 160.0 or d > 26.0 and not pasado:
 			break
-		if p.distance_to(_ruta[_tramo]) > 160.0:
-			break
+		if d > 5.0 and _estrechos[_tramo] + _estrechos[_tramo + 1] > 0 and not islas.libre(p, _ruta[_tramo + 1], IslasMar.HOLGURA + 0.4):
+			break      # en una cala no se ataja por encima de la arena
 		_tramo += 1
 	var va := _ruta[_tramo] - p
 	var falta := _falta()
@@ -329,12 +343,20 @@ func _sigue_la_ruta(dt: float) -> Vector2:
 			_atraca()
 		return Vector2(rumbo, 0.0)
 	var meta := minf(TOPE, sqrt(2.0 * LLEGANDO * maxf(0.0, falta - 1.5)) + 0.6)
+	if _tramo < _ruta.size() - 1 and _estrechos[_tramo] > 0:      # frena antes de un recodo
+		var gira := absf(va.angle_to(_ruta[_tramo + 1] - _ruta[_tramo]))
+		meta = minf(meta, sqrt(pow(lerpf(13.0, 4.5, smoothstep(0.3, 1.3, gira)), 2.0) + 2.0 * LLEGANDO * va.length()))
 	var quiere := atan2(va.x, va.y)
 	var mal := absf(wrapf(quiere - rumbo, -PI, PI))
 	meta *= clampf(1.25 - mal * 0.75, 0.22, 1.0)
-	# si se ha quedado contra una orilla, traza otra vez
-	_encalla = _encalla + dt if vel.length() < 0.8 and falta > 12.0 else 0.0
-	if _encalla > 3.0:
+	# si se queda contra una orilla o no avanza, traza otra vez desde donde esta
+	if falta < _mejor - 1.0:
+		_mejor = falta
+		_encalla = 0.0
+	elif falta > 8.0 or vel.length() < 0.8:
+		_encalla += dt
+	if _encalla > 7.0:
+		_salio = true
 		_traza()
 	return Vector2(quiere, meta)
 
@@ -353,15 +375,14 @@ func _navega(quiere: float, meta: float, manda: bool, dt: float) -> void:
 	var lado := vel - va * largo
 	largo = move_toward(largo, meta, (ACELERA if meta > largo else FRENA * (1.0 + 0.6 * float(solo))) * dt)
 	vel = (va * largo + lado * exp(-DERRAPA * dt)).limit_length(TOPE)
-	var p := sitio + vel * dt
-	var q := islas.aparta(p + origen) - origen
-	if q.distance_squared_to(p) > 1e-6:
+	sitio += vel * dt
+	var p := sitio + origen
+	var q := islas.aparta(p)
+	if q != p:      # ha tocado. Si no, ni se mira: a 20 km del cero del mundo, ir y volver ya redondea milimetros
 		var fuera := (q - p).normalized()
+		sitio += q - p
 		vel -= fuera * minf(0.0, vel.dot(fuera))
 		vel *= exp(-0.5 * dt)
-		if vel.length() > 5.0:
-			camara.sacude(0.0)
-	sitio = q
 
 
 func _lleva_al_timonel(dt: float) -> void:
@@ -460,7 +481,10 @@ func _mira(dt: float) -> void:
 	var lejos := (LEJOS * (1.42 if alta else 1.0) + 2.0 * _abre) * camara.distancia / CamaraTercera.DISTANCIA
 	var giro := Basis(Vector3.UP, camara.guinada) * Basis(Vector3.RIGHT, -camara.cabeceo)
 	var pos := _foco + giro * Vector3(0.0, 0.0, lejos)
-	pos.y = maxf(pos.y, 1.3)
+	# con tierra detras, se sube lo justo para ver por encima
+	var sube := maxf(0.0, minf(islas.por_encima(sitio + origen, Vector2(pos.x, pos.z) + origen, meta.y), lejos * 1.5) - pos.y)
+	_sube = sube if dt <= 0.0 else lerpf(_sube, sube, 1.0 - exp(-2.2 * dt))
+	pos.y = maxf(pos.y + _sube, 1.3)
 	lente.global_transform = Transform3D(Basis.looking_at(_foco + Vector3.UP * (lejos * 0.10) - pos), pos)
 	lente.fov = (64.0 if alta else 50.0) + 8.0 * _abre
 

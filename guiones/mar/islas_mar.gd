@@ -4,18 +4,22 @@ extends Node3D
 ## Sus hijos van en metros del mundo: Mar mueve este nodo para poner el origen donde haga falta. Tambien responde por la orilla: por donde no se pasa, donde se atraca y por donde se va.
 
 const HOLGURA := 5.0           ## lo que se queda el centro del barco de cualquier orilla
+const AIRE := 0.02             ## y lo que se deja al apartarlo de ella
 const SOMERA := 110.0          ## y del borde de su mar, que ya es agua de no flotar
 const ALTURA := 0.62           ## los cortados del mapa son mas altos que los de verdad
 const EMBLEMA := 0.50          ## y los emblemas, enormes
 const ORILLA := 24.0           ## ancho del agua clara que rodea cada isla
 const CELDA := 32.0            ## del mapa de caminos
 const APARTE := 24.0           ## lo que se aparta de las orillas un rumbo trazado
+const MENUDA := 8.0            ## casillas para entrar y salir de las calas...
+const CERCA := 200.0           ## ...en este cuadro alrededor de cada punta...
+const JUSTO := 6.4             ## ...y lo que se aparta ahi
 const VELERO := 6              ## tipo de estorbo, a continuacion de los islotes
 const ISLOTE := [[0xfef0ca, 0xe2c8a0], [0xb8de96, 0xc6aa90], [0xe2aa80, 0xa0665a], [0xecbe7e, 0xa0665a], [0x7e709c, 0x423860], [0xc6bcce, 0x6e6286]]      ## suelo y canto de cada tipo
 
 var zona := 0
 var agua: AguaMar
-var estorbos: Array[Dictionary] = []      ## {id, c, r, forma, gorda}: islas; y {c, r}: islotes. En metros del mundo
+var estorbos: Array[Dictionary] = []      ## {id, c, r, forma, gorda, borde}: islas; y {c, r}: islotes. En metros del mundo, menos borde, que va desde c
 var limite := PackedVector2Array()        ## hasta donde se navega
 var _mat := ShaderMaterial.new()
 var _mat_orilla: ShaderMaterial
@@ -40,8 +44,12 @@ func _init(cual: int, el_agua: AguaMar) -> void:
 			continue
 		var formas: Array[PackedVector2Array] = []
 		var gordas: Array[PackedVector2Array] = []
+		var bordes: Array[PackedVector2Array] = []
 		var r := 0.0
 		for a: PackedVector2Array in contornos(id):
+			for g in Geometry2D.offset_polygon(a, HOLGURA, Geometry2D.JOIN_ROUND):
+				if Geometry2D.is_polygon_clockwise(g) == Geometry2D.is_polygon_clockwise(a):
+					bordes.append(g)
 			var q := Transform2D(0.0, sitio(id)) * a
 			formas.append(q)
 			for g in Geometry2D.offset_polygon(q, HOLGURA, Geometry2D.JOIN_ROUND):
@@ -50,7 +58,7 @@ func _init(cual: int, el_agua: AguaMar) -> void:
 				gordas.append(g)
 			for p in a:
 				r = maxf(r, p.length())
-		estorbos.append({"id": id, "c": sitio(id), "r": r + HOLGURA, "forma": formas, "gorda": gordas})
+		estorbos.append({"id": id, "c": sitio(id), "r": r + HOLGURA, "forma": formas, "gorda": gordas, "borde": bordes})
 		_cola.append(id)
 	var s := CartaDatos.ISLOTES
 	for i in range(0, s.size(), 4):
@@ -118,26 +126,59 @@ static func _cerca(p: Vector2, forma: PackedVector2Array) -> Vector2:
 
 # ---------------------------------------------------------------- por donde no se pasa
 
-## Donde queda el barco si se mete en una orilla o se sale de su mar: en el borde. Si no toca nada, donde esta
+## Donde queda el barco si se mete en una orilla o se sale de su mar: justo fuera. Si no toca nada, donde esta.
+## Se mide desde el centro de cada isla y se deja AIRE de por medio: a miles de metros los decimales no dan para mas, y sin eso la orilla lo retiene
 func aparta(p: Vector2) -> Vector2:
 	if _visto.distance_squared_to(p) > 2500.0:
 		_visto = p
 		_al_lado = estorbos.filter(func(e: Dictionary) -> bool: return p.distance_to(e["c"]) < float(e["r"]) + 60.0)
 		_junto_al_borde = _al_borde(p) < 60.0 or not Geometry2D.is_point_in_polygon(p, limite)
 	if _junto_al_borde and not Geometry2D.is_point_in_polygon(p, limite):
-		p = _cerca(p, limite)
+		var q := _cerca(p, limite)
+		p = q + (q - p).normalized() * AIRE * 3.0
 	for e in _al_lado:
 		var c: Vector2 = e["c"]
 		var r: float = e["r"]
-		if p.distance_squared_to(c) > r * r:
+		var d := p - c
+		if d.length_squared() > r * r:
 			continue
 		if e["id"] == "":
-			p = c + (p - c).normalized() * r if p != c else c + Vector2(r, 0.0)
+			p = c + (d.normalized() if d != Vector2.ZERO else Vector2.RIGHT) * (r + AIRE)
 			continue
-		for g: PackedVector2Array in e["gorda"]:
-			if Geometry2D.is_point_in_polygon(p, g):
-				p = _cerca(p, g)
+		for g: PackedVector2Array in e["borde"]:
+			if Geometry2D.is_point_in_polygon(d, g):
+				var q := _cerca(d, g)
+				d = q + (q - d).normalized() * AIRE
+				p = c + d
 	return p
+
+
+## A que altura queda el suelo de una isla
+static func alto_de(id: String) -> float:
+	return (maxf(2.2, float(CartaDatos.ISLAS[id]["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5) + 0.9      # Albada es llana, a un metro del agua
+
+
+## Lo alto que tiene que ponerse quien mira desde `de` para ver el barco, que esta en `a`, por encima de la tierra que haya en medio
+func por_encima(a: Vector2, de: Vector2, mira: float) -> float:
+	var alto := 0.0
+	var largo := a.distance_to(de)
+	for e in _al_lado:
+		var suelo := alto_de(e["id"]) if e["id"] != "" else 2.0
+		var r: float = e["r"]
+		if (e["c"] as Vector2).distance_to(a) > r + largo:
+			continue
+		var playa: float = CartaDatos.ISLAS[e["id"]]["playa"] if e["id"] != "" else 0.0
+		for i in range(1, 9):
+			var p := a.lerp(de, i / 8.0) - (e["c"] as Vector2)
+			if p.length() > r:
+				continue
+			var tierra := p.length() < r - HOLGURA if e["id"] == "" else false
+			for g: PackedVector2Array in e.get("borde", []):
+				if Geometry2D.is_point_in_polygon(p, g) and p.distance_to(_cerca(p, g)) > HOLGURA + playa:
+					tierra = true
+			if tierra:
+				alto = maxf(alto, mira + (suelo + 1.5 - mira) * 8.0 / i)
+	return alto
 
 
 ## Si ese sitio es tierra de verdad, sin holgura. Para las pruebas
@@ -215,15 +256,40 @@ func libre(a: Vector2, b: Vector2, holgura := APARTE) -> bool:
 	return true
 
 
-## Los puntos por los que hay que pasar para ir de un sitio a otro sin tocar tierra
-func ruta(a: Vector2, b: Vector2) -> PackedVector2Array:
+## Los puntos por los que hay que pasar para ir de un sitio a otro sin tocar tierra: [puntos, estrechos], con un 1 en los que quedan cerca de una orilla.
+## Los muelles estan metidos en calas que en el mapa grande no caben: cerca de cada punta se busca con casillas menudas hasta el mar abierto, y de ahi a ahi, con las grandes
+func ruta(a: Vector2, b: Vector2) -> Array:
 	if libre(a, b):
-		return PackedVector2Array([a, b])
+		return [PackedVector2Array([a, b]), PackedByteArray([0, 0])]
+	if a.distance_to(b) < CERCA * 1.3:
+		var m := _menudo((a + b) * 0.5, CERCA)
+		var corto := _estira(_paso(m, a, b), JUSTO)
+		if corto.size() > 1:
+			return [corto, _todos(corto.size(), 1)]
 	if _caminos == null:
 		_traza()
-	var i := _casilla(a)
-	var j := _casilla(b)
-	var p := _caminos.get_point_path(i, j, true)
+	var ida := _a_mar_abierto(a, b)
+	var vuelta := _a_mar_abierto(b, a)
+	vuelta.reverse()
+	var medio := _estira(_grande(ida[ida.size() - 1], vuelta[0]), APARTE * 0.85)
+	var r := ida.duplicate()
+	r.append_array(medio.slice(1))
+	r.append_array(vuelta.slice(1))
+	var estrechos := _todos(ida.size() - 1, 1)
+	estrechos.append_array(_todos(medio.size(), 0))
+	estrechos.append_array(_todos(vuelta.size() - 1, 1))
+	return [r, estrechos]
+
+
+static func _todos(n: int, cual: int) -> PackedByteArray:
+	var r := PackedByteArray()
+	r.resize(n)
+	r.fill(cual)
+	return r
+
+
+func _grande(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var p := _caminos.get_point_path(_casilla(a), _casilla(b), true)
 	if p.size() < 2:
 		return PackedVector2Array([a, b])
 	p[0] = a
@@ -231,17 +297,99 @@ func ruta(a: Vector2, b: Vector2) -> PackedVector2Array:
 		p[p.size() - 1] = b
 	else:
 		p.append(b)
-	# de esquina en esquina: se salta todo lo que se pueda ver en linea recta
-	var r := PackedVector2Array([a])
+	return p
+
+
+## De esquina en esquina: se salta todo lo que se pueda ver en linea recta
+func _estira(p: PackedVector2Array, holgura: float) -> PackedVector2Array:
+	if p.size() < 3:
+		return p
+	var r := PackedVector2Array([p[0]])
 	var k := 0
-	for vuelta in p.size():
-		if k >= p.size() - 1:
-			break
+	while k < p.size() - 1:
 		var n := p.size() - 1
-		while n > k + 1 and not libre(p[k], p[n], APARTE * 0.85):
+		while n > k + 1 and not libre(p[k], p[n], holgura):
 			n -= maxi(1, (n - k) / 8)
 		r.append(p[n])
 		k = n
+	return r
+
+
+## Desde un sitio metido entre tierra, por donde se sale a mar abierto yendo hacia `rumbo_a`. Si ya esta en mar abierto, el sitio y nada mas
+func _a_mar_abierto(p: Vector2, rumbo_a: Vector2) -> PackedVector2Array:
+	var i := Vector2i(((p - _caminos.offset) / CELDA).round())
+	if _abierta(i) and libre(p, _caminos.offset + Vector2(i) * CELDA, JUSTO):
+		return PackedVector2Array([p])
+	var m := _menudo(p, CERCA)
+	var mejor := PackedVector2Array([p])
+	var cuesta := INF
+	for k in 24:
+		var va := Vector2.from_angle(TAU * k / 24.0)
+		for d in range(24, int(CERCA) - 8, 12):
+			var q := p + va * d
+			if not _abierta(Vector2i(((q - _caminos.offset) / CELDA).round())):
+				continue
+			var c := _paso(m, p, q)
+			if c.size() > 1:
+				var largo := q.distance_to(rumbo_a)
+				for n in c.size() - 1:
+					largo += c[n].distance_to(c[n + 1])
+				if largo < cuesta:
+					cuesta = largo
+					mejor = c
+			break
+	return _estira(mejor, JUSTO)
+
+
+func _abierta(i: Vector2i) -> bool:
+	return _caminos.region.has_point(i) and not _caminos.is_point_solid(i)
+
+
+## Casillas menudas alrededor de un sitio: por donde cabe el barco, y mas caro cuanto mas pegado a la orilla
+func _menudo(c: Vector2, medio: float) -> AStarGrid2D:
+	var m := AStarGrid2D.new()
+	var n := ceili(medio * 2.0 / MENUDA)
+	m.region = Rect2i(0, 0, n, n)
+	m.cell_size = Vector2.ONE * MENUDA
+	m.offset = c - Vector2.ONE * n * MENUDA * 0.5
+	m.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	m.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	m.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	m.update()
+	var duras: Array[PackedVector2Array] = []
+	var caras: Array[PackedVector2Array] = []
+	var redondos: Array[Vector3] = []
+	for e in estorbos:
+		if c.distance_to(e["c"]) > float(e["r"]) + medio * 1.42 + 20.0:
+			continue
+		if e["id"] == "":
+			redondos.append(Vector3(e["c"].x, e["c"].y, float(e["r"]) - HOLGURA))
+			continue
+		for f: PackedVector2Array in e["forma"]:
+			duras.append_array(Geometry2D.offset_polygon(f, JUSTO + 0.6, Geometry2D.JOIN_ROUND))
+			caras.append_array(Geometry2D.offset_polygon(f, 17.0, Geometry2D.JOIN_ROUND))
+	var orilla := _al_borde(c) < medio * 1.5
+	for y in n:
+		for x in n:
+			var p := m.offset + Vector2(x, y) * MENUDA
+			var i := Vector2i(x, y)
+			if duras.any(func(g: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, g)) or redondos.any(func(q: Vector3) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + JUSTO + 0.6) or orilla and not Geometry2D.is_point_in_polygon(p, limite):
+				m.set_point_solid(i)
+			elif caras.any(func(g: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, g)):
+				m.set_point_weight_scale(i, 3.0)
+	return m
+
+
+## El camino por esas casillas, con sus puntas en su sitio; vacio si no lo hay
+func _paso(m: AStarGrid2D, a: Vector2, b: Vector2) -> PackedVector2Array:
+	var r := m.get_point_path(_libre_de(m, a), _libre_de(m, b))
+	if r.is_empty():
+		return r
+	r[0] = a
+	if r.size() > 1:
+		r[r.size() - 1] = b
+	else:
+		r.append(b)
 	return r
 
 
@@ -290,11 +438,15 @@ func _traza() -> void:
 					_caminos.set_point_solid(Vector2i(x, y))
 
 
-## La casilla libre mas cercana
 func _casilla(p: Vector2) -> Vector2i:
-	var s := _caminos.region.size
-	var c := Vector2i(((p - _caminos.offset) / CELDA).round()).clamp(Vector2i.ZERO, s - Vector2i.ONE)
-	if not _caminos.is_point_solid(c):
+	return _libre_de(_caminos, p)
+
+
+## La casilla libre mas cercana
+static func _libre_de(m: AStarGrid2D, p: Vector2) -> Vector2i:
+	var s := m.region.size
+	var c := Vector2i(((p - m.offset) / m.cell_size).round()).clamp(Vector2i.ZERO, s - Vector2i.ONE)
+	if not m.is_point_solid(c):
 		return c
 	for r in range(1, 14):
 		var mejor := Vector2i(-1, -1)
@@ -302,9 +454,9 @@ func _casilla(p: Vector2) -> Vector2i:
 		for y in range(-r, r + 1):
 			for x in range(-r, r + 1):
 				var q := c + Vector2i(x, y)
-				if maxi(absi(x), absi(y)) != r or not _caminos.region.has_point(q) or _caminos.is_point_solid(q):
+				if maxi(absi(x), absi(y)) != r or not m.region.has_point(q) or m.is_point_solid(q):
 					continue
-				var e := (_caminos.offset + Vector2(q) * CELDA).distance_to(p)
+				var e := (m.offset + Vector2(q) * m.cell_size).distance_to(p)
 				if e < d:
 					d = e
 					mejor = q
@@ -383,7 +535,7 @@ static func isla(id: String) -> TallerMar:
 	var arena := TallerMar.color(b[2])
 	var corte := TallerMar.color(b[3])
 	var playa: float = f["playa"]
-	var alto: float = maxf(2.2, float(f["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5      # Albada es llana, a un metro del agua
+	var alto := alto_de(id) - 0.9
 	var suelos: Array[PackedVector2Array] = []
 	for a: PackedVector2Array in contornos(id):
 		if playa > 0.0:
@@ -401,7 +553,7 @@ static func isla(id: String) -> TallerMar:
 	if id == Islas.PRIMERA:
 		_albada(t, alto + 0.9)
 		return t
-	_adorna(t, f, suelos, alto + 0.9)
+	_adorna(t, id, f, suelos, alto + 0.9)
 	var en: Array = f["en"]
 	var k: float = f["mide"] * EMBLEMA * 0.01
 	t.m = Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(en[0], alto - 0.4, en[1] * 0.6))
@@ -432,11 +584,11 @@ static func _albada(t: TallerMar, y: float) -> void:
 		for i in 8:
 			var x := -50.0 + 15.5 * i + r.randf_range(-2.5, 2.5)
 			var z := -40.0 + 17.0 * fila + r.randf_range(-2.0, 2.0)
-			if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3:
+			if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3 or _estorba(Islas.PRIMERA, Vector2(x, z), 7.0):
 				continue
 			pon.call(x, z, (PI * 0.5 if (i + fila) % 2 else 0.0) + r.randf_range(-0.1, 0.1))
 			adorno(t, "casa", r.randf_range(12.0, 17.5), Color.TRANSPARENT, r)
-	pon.call(-66.0, -6.0, PI * 0.5)      # la goleta del puerto
+	pon.call(-79.0, -44.0, PI * 0.5)      # la goleta del puerto, en la arena: al muelle se llega libre
 	velero(t, 27.0, TallerMar.color(0xfff4e8))
 	for p: Array in [[-44.0, 76.0], [52.0, 74.0], [6.0, 62.0]]:
 		pon.call(p[0], p[1], r.randf_range(-0.6, 0.6))
@@ -464,8 +616,20 @@ static func _losa(t: TallerMar, q: PackedVector2Array, y0: float, y1: float, cor
 	suelos.append(q)
 
 
+## Si eso queda delante o detras del muelle de una isla hecha: ahi estan el barco y la camara al zarpar
+static func _estorba(id: String, p: Vector2, r: float) -> bool:
+	if not Mar.hecha(id):
+		return false
+	var f := Mar._ficha(id)
+	var muelle: Vector3 = f["muelle"]
+	var mira: float = f["mira"]
+	var va := Vector2(sin(mira), cos(mira))
+	var m := Vector2(muelle.x, muelle.z)
+	return Geometry2D.get_closest_point_to_segment(p, m - va * 34.0, m + va * 60.0).distance_to(p) < r + 9.0
+
+
 ## Arboles, casas y rocas repartidos por la isla, sin pisar el emblema
-static func _adorna(t: TallerMar, f: Dictionary, suelos: Array[PackedVector2Array], y: float) -> void:
+static func _adorna(t: TallerMar, id: String, f: Dictionary, suelos: Array[PackedVector2Array], y: float) -> void:
 	if suelos.is_empty():
 		return
 	var r := RandomNumberGenerator.new()
@@ -480,7 +644,7 @@ static func _adorna(t: TallerMar, f: Dictionary, suelos: Array[PackedVector2Arra
 			for intento in 14:
 				var s: PackedVector2Array = suelos[r.randi() % suelos.size()]
 				var p := s[r.randi() % s.size()].lerp(s[r.randi() % s.size()], r.randf_range(0.12, 0.88))
-				if not Geometry2D.is_point_in_polygon(p, s) or p.distance_to(centro) < hueco or Array(puestos).any(func(o: Vector2) -> bool: return o.distance_to(p) < h * 0.75):
+				if not Geometry2D.is_point_in_polygon(p, s) or p.distance_to(centro) < hueco or _estorba(id, p, h * 0.4) or Array(puestos).any(func(o: Vector2) -> bool: return o.distance_to(p) < h * 0.75):
 					continue
 				puestos.append(p)
 				t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, y - 0.6, p.y))
