@@ -68,6 +68,15 @@ func _rep() -> Repertorio:
 	return quien.repertorio
 
 
+## La postura que ensena. Con el boton Auto puesto, la que llevaba quien juega: la suya va cambiando y no habria forma de acertar a un boton
+func _modo() -> int:
+	return quien.piloto.postura() if quien.piloto != null else _rep().modo
+
+
+func _lista() -> Array[Tecnica]:
+	return _rep().de_modo(_modo())
+
+
 func centro(i: int) -> Vector2:
 	var alto := size.y >= size.x
 	var c := Vector2(size.x - (96.0 if alto else 128.0), size.y - (190.0 if alto else 104.0))
@@ -109,7 +118,7 @@ func _que_hay(p: Vector2) -> int:
 		return CAMBIA_FRUTA
 	if _rep().modos().size() > 1 and caja_selector().grow(8.0).has_point(p):
 		return SELECTOR
-	for i in _rep().actuales().size():
+	for i in _lista().size():
 		if p.distance_to(centro(i)) < radio(i) + 8.0:
 			return i
 	return NADA
@@ -156,11 +165,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if k.pressed and k.physical_keycode in [KEY_Q, KEY_TAB]:
 		var modos := _rep().modos()
-		_elige(modos[(modos.find(_rep().modo) + 1) % modos.size()])
+		_elige(modos[(modos.find(_modo()) + 1) % modos.size()])
 	if k.pressed and k.physical_keycode == KEY_E:
 		_otra_fruta()
 	var i := int(k.physical_keycode) - KEY_1
-	if i >= 0 and i < _rep().actuales().size():
+	if i >= 0 and i < _lista().size():
 		if k.pressed:
 			_pulsa(i)
 		else:
@@ -193,23 +202,33 @@ func avisa(que: String) -> void:
 
 
 func _elige(m: int) -> void:
-	if _rep().cambia(m):
+	if quien.piloto != null and quien.piloto.puesto:
+		if m != quien.piloto.tenia:
+			quien.piloto.tenia = m
+			_salto = 1.0
+	elif _rep().cambia(m):
 		_salto = 1.0
 
 
 func _pulsa(i: int) -> void:
-	var t := _rep().actuales()[i]
+	var t := _lista()[i]
 	if not t.lista:
 		_aviso = "%s: todavía no disponible" % t.nombre
 		_aviso_t = 1.6
 		return
-	if quien.puede_actuar() and _rep().lanza(t, quien):
+	if quien.piloto != null and quien.piloto.puesto:
+		quien.piloto.pide(t)
+	elif quien.puede_actuar() and _rep().lanza(t, quien):
 		lanzadas += 1
 
 
 func _suelta(i: int) -> void:
-	if i < _rep().actuales().size():
-		_rep().actuales()[i].suelta(quien)
+	if i >= _lista().size():
+		return
+	if quien.piloto != null and quien.piloto.puesto:
+		quien.piloto.despide(_lista()[i])
+	else:
+		_lista()[i].suelta(quien)
 
 
 func _process(dt: float) -> void:
@@ -219,7 +238,8 @@ func _process(dt: float) -> void:
 	if quien == null:
 		return
 	var rep := _rep()
-	var lista := rep.actuales()
+	var modo := _modo()
+	var lista := rep.de_modo(modo)
 	var marcha := rep.en_marcha()
 	var talla := Vector2.ONE * (1.0 - 0.18 * _salto)
 	for i in HUECOS:
@@ -236,7 +256,7 @@ func _process(dt: float) -> void:
 			p.scale = talla
 			q.position = c
 			q.scale = talla
-		var cara := [t, t.lista, t.activa, marcha != null and marcha != t, rep.modo, t.cara(), floori((_reloj + 0.2 * i) * (VIVO if t.activa else REPASO))]
+		var cara := [t, t.lista, t.activa, marcha != null and marcha != t, modo, t.cara(), floori((_reloj + 0.2 * i) * (VIVO if t.activa else REPASO))]
 		if cara != _caras[i]:
 			_caras[i] = cara
 			p.queue_redraw()
@@ -244,7 +264,7 @@ func _process(dt: float) -> void:
 		if paso != _pasos[i]:
 			_pasos[i] = paso
 			q.queue_redraw()
-	var fija := [rep.tiene_fruta(), rep.modo, rep.modos().size(), marcha != null, _abierta, rep.id_fruta, size]
+	var fija := [rep.tiene_fruta(), modo, rep.modos().size(), marcha != null, _abierta, rep.id_fruta, size]
 	if fija != _cara_fija:
 		_cara_fija = fija
 		_fijo.queue_redraw()
@@ -258,16 +278,16 @@ func _process(dt: float) -> void:
 
 
 func _pinta_boton(i: int) -> void:
-	if quien == null or i >= _rep().actuales().size():
+	if quien == null or i >= _lista().size():
 		return
 	var l := _piezas[i]
-	var t := _rep().actuales()[i]
+	var t := _lista()[i]
 	var marcha := _rep().en_marcha()
 	var r := radio(i)
 	var apagada := not t.lista or (marcha != null and marcha != t)
 	var a := 0.62 if apagada else 0.94
-	var encendida := _rep().activa_modo(_rep().modo)
-	var fondo := _rep().color_modo(_rep().modo) if not t.activa else encendida
+	var encendida := _rep().activa_modo(_modo())
+	var fondo := _rep().color_modo(_modo()) if not t.activa else encendida
 	if apagada:
 		fondo = fondo.lerp(Color(0.38, 0.37, 0.38), 0.72)
 	if t.activa:
@@ -321,7 +341,7 @@ func _escribe(l: CanvasItem, p: Vector2, que: String, talla: int, c: Color) -> v
 func _dibuja_selector(l: CanvasItem, quieto: bool) -> void:
 	var q := caja_selector()
 	var modos := _rep().modos()
-	var cual := modos.find(_rep().modo)
+	var cual := modos.find(_modo())
 	var parte := q.size.x / modos.size()
 	var a := 0.5 if quieto else 0.95
 	var s := StyleBoxFlat.new()
@@ -333,7 +353,7 @@ func _dibuja_selector(l: CanvasItem, quieto: bool) -> void:
 	var mitad := Rect2(q.position + Vector2(parte * cual, 0.0), Vector2(parte, q.size.y))
 	var m := StyleBoxFlat.new()
 	m.set_corner_radius_all(32)
-	m.bg_color = Color(_rep().color_modo(_rep().modo), a)
+	m.bg_color = Color(_rep().color_modo(_modo()), a)
 	l.draw_style_box(m, mitad.grow(-8.0))
 	var talla := 24 if modos.size() <= 2 else 22
 	for i in modos.size():
