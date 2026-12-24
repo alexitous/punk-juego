@@ -67,6 +67,11 @@ bool pieza_suelta(inout highp vec3 p, highp float num) {
 	highp float gira = acos(clamp(b.y, -1.0, 1.0)) + 6.2831853 * floor(min(fin * 1.3, 1.4) + n1);
 	highp vec3 d = pieza_gira(p - a.xyz, lado, gira * s);
 	d = pieza_gira(d, vec3(0.0, 1.0, 0.0), (n3 - 0.5) * 5.0 * s);
+	if (de == 5) {      // plantas: lo grande se encoge al caer, y lo pequeno casi nada. Si no, una copa deja en el suelo placas verdes de un metro
+		highp float mengua = 1.7 * s;
+		d /= 1.0 + mengua * length(d);
+		c.y -= b.w * (1.0 - 1.0 / (1.0 + mengua * (b.w + 0.25)));
+	}
 	if (!seco) {      // al borde del agua: al llegar abajo, se hunde
 		d *= 1.0 - smoothstep(t1 * 0.8, t1, t);
 	}
