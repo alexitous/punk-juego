@@ -12,8 +12,15 @@ const MUERTA := 0.14          ## zona muerta, en radios
 const A_TOPE := 1.25          ## a partir de aqui se corre a toda velocidad
 const ARRASTRA_BASE := 1.75   ## si el dedo se aleja mas, el anillo lo sigue
 
-## Direccion por intensidad: 1.0 es el borde del anillo; puede pasar de 1.
-var vector := Vector2.ZERO
+## Direccion por intensidad: 1.0 es el borde del anillo; puede pasar de 1. Manda el dedo; sin el, lo que diga el boton Auto
+var vector: Vector2:
+	get:
+		return solo if mano == Vector2.ZERO else (mano if giro == 0.0 else mano.rotated(giro))
+	set(v):
+		mano = v
+var mano := Vector2.ZERO      ## lo que dice el dedo, o el teclado
+var solo := Vector2.ZERO      ## lo que anda solo con el boton Auto puesto (Piloto)
+var giro := 0.0               ## y lo que tiene girada la camara en ese momento, para que el dedo siga yendo hacia donde se ve
 var usado := false
 
 var _dedo := -1
@@ -131,8 +138,8 @@ func _draw() -> void:
 	var lima := Color(0.76, 0.84, 0.36, a)
 	draw_circle(c, RADIO, Color(0.06, 0.05, 0.06, 0.10 + 0.08 * _brillo))
 	draw_arc(c, RADIO, 0.0, TAU, 72, tinta, 5.0, true)
-	if activo and vector.length() >= A_TOPE:
-		var ang := vector.angle()
+	if activo and mano.length() >= A_TOPE:
+		var ang := mano.angle()
 		draw_arc(c, RADIO + 12.0, ang - 0.55, ang + 0.55, 24, lima, 9.0, true)
 	draw_circle(pomo, RADIO_POMO, Color(0.96, 0.95, 0.92, a))
 	draw_circle(pomo, RADIO_POMO * 0.62, lima)

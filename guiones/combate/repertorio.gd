@@ -31,9 +31,14 @@ func tiene_fruta() -> bool:
 
 
 func actuales() -> Array[Tecnica]:
-	if modo > Modo.FRUTA and modo - 2 < posturas.size():
-		return posturas[modo - 2]["tecnicas"]
-	return fruta if modo == Modo.FRUTA else fisico
+	return de_modo(modo)
+
+
+## Las habilidades de esa postura
+func de_modo(m: int) -> Array[Tecnica]:
+	if m > Modo.FRUTA and m - 2 < posturas.size():
+		return posturas[m - 2]["tecnicas"]
+	return fruta if m == Modo.FRUTA else fisico
 
 
 func todas() -> Array[Tecnica]:

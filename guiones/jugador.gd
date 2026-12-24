@@ -27,6 +27,7 @@ var progreso: Progreso                ## experiencia y partida: solo quien juega
 var arsenal: Arsenal                  ## el sable y el fusil, si los lleva
 var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
 var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
+var piloto: Piloto                    ## el boton Auto: pelea por quien juega mientras lo tiene pulsado; null, si no hay
 var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 2,5
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
@@ -205,6 +206,8 @@ func _prepara_muelles() -> void:
 
 func _physics_process(dt: float) -> void:
 	dt *= tempo   # su propio tiempo: lento en un remanso, parado en una pausa
+	if piloto != null:
+		piloto.paso(dt)
 	if dotes != null:
 		dotes.paso(dt)
 	if progreso != null:
@@ -273,11 +276,13 @@ func _physics_process(dt: float) -> void:
 	_modelo.rotation.z = _inclina
 	_modelo.rotation.x = vuelco
 	_modelo.rotation.y = vuelta
-	camara.acompana(clampf(v.x, -1.0, 1.0), minf(rapidez, CORRE) / TROTA, dt)
+	camara.acompana(clampf(v.x, -1.0, 1.0) if piloto == null or not piloto.puesto else 0.0, minf(rapidez, CORRE) / TROTA, dt)
 	for t in repertorio.todas():
 		Autoria.pon(self, t.rama, t.id)
 		t.sigue(self, dt)
 	Autoria.quita()
+	if piloto != null:
+		piloto.acaba_paso()
 	if arsenal != null and not self is Marine:
 		arsenal.con_la_postura(dt)
 	_sin_dano += dt
@@ -442,6 +447,8 @@ func avisa(que: String) -> void:
 func come(id: String) -> bool:
 	if repertorio.en_marcha() != null:
 		return false
+	if piloto != null:
+		piloto.olvida()
 	repertorio.come(id)
 	fruta_cambiada.emit()
 	return true
