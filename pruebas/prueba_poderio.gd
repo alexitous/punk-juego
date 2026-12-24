@@ -58,9 +58,9 @@ func _corre() -> void:
 	for r: Script in Ramas.TODAS:
 		var x := _ficha(40, 1.0, 7, {})
 		var base := x.poderio()
-		x.ramas[r.ID] = 0.5
+		x.ramas[r.ID] = 18.0 / Ramas.caben(r)      # los mismos puntos en todas: en Temple caben casi el doble, y media rama no es lo mismo
 		suben.append(x.poderio() - base)
-	print("-- media rama llena sube: %s" % [suben])
+	print("-- 18 puntos en cada una suben: %s" % [suben])
 	_comprueba("los mismos puntos en cualquier rama suben parecido", suben.max() - suben.min() <= 0.35 * suben.max())
 
 

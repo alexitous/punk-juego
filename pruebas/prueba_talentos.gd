@@ -4,8 +4,9 @@ extends "res://pruebas/base_prueba.gd"
 
 ## claves de "da" que solo son numeros: lo que cambia la forma de jugar es lo demas
 const NUMEROS := ["dano_cuerpo", "dano_espadas", "dano_fuego", "dano_fruta", "prisa_espadas", "prisa_fuego", "prisa_fruta", "ritmo_espadas", "apunta", "vida", "temple",
-	"menos_dano", "firme", "robo_espadas", "robo_fruta", "poder_espadas", "poder_fruta", "cabezon", "cabezon_para", "resuello", "puntilla", "guardia", "compas", "quieto",
-	"diana", "metralla", "presa", "cascara", "empacho", "racimo", "latido_dano", "latidos", "contagio", "encadena", "corte", "empuje_espadas"]
+	"menos_dano", "firme", "robo_espadas", "robo_fruta", "poder_espadas", "poder_fruta", "puntilla", "guardia", "compas", "quieto",
+	"diana", "metralla", "presa", "cascara", "empacho", "racimo", "latido_dano", "contagio", "encadena", "corte", "empuje_espadas",
+	"ligero", "enmovimiento", "calma", "rodillas", "aire", "poder_fuego"]
 
 var j: Jugador
 var m: Marine
@@ -18,7 +19,7 @@ func _corre() -> void:
 		e.queue_free()
 	juego.enemigos.clear()
 	await _espera(5)
-	for c in ["progreso/dotes.gd", "jugador.gd", "combate/combo.gd", "combate/choque.gd", "marines/tecnica_sable.gd", "marines/tecnica_fusil.gd", "progreso/ficha_poder.gd"]:
+	for c in ["progreso/dotes.gd", "progreso/voluntad.gd", "armas/tecnica_mandato.gd", "armas/tecnica_quiebro.gd", "jugador.gd", "combate/combo.gd", "combate/choque.gd", "marines/tecnica_sable.gd", "marines/tecnica_fusil.gd", "progreso/ficha_poder.gd"]:
 		codigo += FileAccess.get_file_as_string("res://guiones/" + c)
 	_datos()
 	_alcanzables()
@@ -32,6 +33,14 @@ func _corre() -> void:
 # ---------------------------------------------------------------- datos
 
 func _datos() -> void:
+	var de := {}
+	var repetidos := []
+	for r: Script in Ramas.TODAS:
+		for id: String in r.TALENTOS:
+			if de.has(id):
+				repetidos.append("%s: %s y %s" % [id, de[id], r.NOMBRE])
+			de[id] = r.NOMBRE
+	_comprueba("ninguna rama repite el id de un talento de otra %s" % [repetidos], repetidos.is_empty())
 	var icono := FileAccess.get_file_as_string("res://guiones/interfaz/iconos_talentos.gd")
 	for r: Script in Ramas.TODAS:
 		var malos := []
@@ -42,7 +51,7 @@ func _datos() -> void:
 		for id: String in r.TALENTOS:
 			var f: Dictionary = r.TALENTOS[id]
 			var s: Vector2i = f["sitio"]
-			if s in sitios or s.x < 0 or s.x >= Ramas.COLUMNAS or s.y < 0 or s.y >= Ramas.FILAS.size():
+			if s in sitios or s.x < 0 or s.x >= Ramas.columnas(r) or s.y < 0 or s.y >= Ramas.FILAS.size():
 				malos.append(id + ": sitio")
 			sitios[s] = id
 			for q: String in f.get("pide", []) + f.get("uno", []):
@@ -73,7 +82,23 @@ func _datos() -> void:
 			if r.tecnica(t) == null or not r.TALENTOS.has(t):
 				malos.append(t + ": tecnica")
 		_comprueba("%s: %d talentos, %d bifurcaciones, %d cumbres y %d que cambian como se juega %s" % [r.NOMBRE, r.TALENTOS.size(), cierran / 2, cumbres, juegan, malos],
-			malos.is_empty() and r.TALENTOS.size() >= 16 and cierran >= 4 and cumbres in [1, 2] and juegan >= 6)
+			malos.is_empty() and r.TALENTOS.size() >= 16 and cierran >= 4 and cumbres in [1, 2, 3] and juegan >= 6)
+		for g: String in Ramas.grupos(r):
+			if g != "":
+				_grupo(r, g)
+
+
+## Cada una de las tres de Temple: entre 10 y 12 talentos, una bifurcacion, una cumbre y seis o mas que cambian como se juega
+func _grupo(r: Script, g: String) -> void:
+	var suyos: Array = r.TALENTOS.keys().filter(func(id: String) -> bool: return Ramas.grupo(id) == g)
+	var fichas: Array = suyos.map(func(id: String) -> Dictionary: return r.TALENTOS[id])
+	var juegan := fichas.filter(func(f: Dictionary) -> bool: return f.get("tecnica", false) or f.get("da", {}).keys().any(func(k: String) -> bool: return not k in NUMEROS)).size()
+	var cierran := fichas.filter(func(f: Dictionary) -> bool: return f.has("cierra")).size() / 2
+	var cumbres := fichas.filter(func(f: Dictionary) -> bool: return f.get("cumbre", false)).size()
+	var fuera := suyos.filter(func(id: String) -> bool:      # todo lo que pide un talento es de su misma rama
+		return (r.TALENTOS[id].get("pide", []) + r.TALENTOS[id].get("uno", []) + ([r.TALENTOS[id]["cierra"]] if r.TALENTOS[id].has("cierra") else [])).any(func(p: String) -> bool: return not p in suyos))
+	_comprueba("   %s: %d talentos y %d puntos, %d bifurcaciones, %d cumbre y %d que cambian como se juega %s" % [Ramas.grupos(r)[g]["nombre"], suyos.size(), Ramas.caben(r, g), cierran, cumbres, juegan, fuera],
+		suyos.size() >= 10 and suyos.size() <= 12 and cierran >= 1 and cumbres == 1 and juegan >= 6 and fuera.is_empty())
 
 
 ## Todo talento se puede aprender gastando solo en su rama
@@ -109,9 +134,14 @@ func _hasta(r: Script, id: String) -> Talentos:
 				algo = true
 		if algo:
 			continue
+		var quiere := Ramas.grupo(id)      # los puntos, en su misma rama; si pide otras, primero en ellas
+		var pide: Dictionary = Ramas.ficha_grupo(id).get("pide", {})
+		for g: String in pide:
+			if t.gastados(r, g) < int(pide[g]):
+				quiere = g
 		for p: String in r.TALENTOS:      # puntos para abrir la fila: lo que no cierre nada del camino
 			var cierra: String = r.TALENTOS[p].get("cierra", "")
-			if (cierra == "" or not cierra in camino) and t.pega(p) == "":
+			if Ramas.grupo(p) == quiere and (cierra == "" or not cierra in camino) and t.pega(p) == "":
 				t.aprende(p)
 				algo = true
 				break
@@ -186,8 +216,8 @@ func _pelea_con_talentos() -> void:
 	var antes := m.vida
 	await _golpes(1)
 	_comprueba("Nudillos: el primer punetazo quita %.1f" % (antes - m.vida), absf(antes - m.vida - 6.0 * j.dotes._nivel * (1.0 + _da("nudillos", "dano_cuerpo"))) < 0.05)
-	_con(["aguante"])
-	_comprueba("Aguante: vida %d" % j.vida_maxima, j.vida_maxima > 500.0)
+	_con(["ligero"])
+	_comprueba("Pies ligeros: corre x%.2f" % j.velocidad, is_equal_approx(j.velocidad, t.cuerpo.veces(Estadisticas.VELOCIDAD) * (1.0 + _da("ligero", "ligero"))))
 	_con(["pulso"])
 	_comprueba("Pulso: temple %d y los punos chocan" % j.temple, j.temple == 2 and Choque.suelto(j, "golpe", j.temple, Callable()).poder == 2)
 	j.dotes.latidos = 5
@@ -316,11 +346,27 @@ func _partidas() -> void:
 	q = Progreso.new(j)
 	q.de_datos(d)
 	_comprueba("un talento que ya no existe devuelve sus puntos: %d libres" % q.talentos.libres(), not q.talentos.rangos.has("desaparecido") and q.talentos.libres() == 29 - 5)
+	_partida_vieja()
 	q.talentos.reinicia()
 	_comprueba("reiniciar devuelve los %d puntos" % q.talentos.libres(), q.talentos.libres() == 29)
 	Partida.borra()
 	_comprueba("y borrar la partida la quita", Partida.lee().is_empty())
 	Partida.archivo = "user://partida.json"
+
+
+## La de quien ya jugaba con el Temple de una sola rama: lo que sigue existiendo se queda y lo demas vuelve en puntos
+func _partida_vieja() -> void:
+	var vieja := {"version": 1, "nivel": 40, "xp": 3.0, "total": 9000.0, "talentos": {"pulso": 1, "nudillos": 5, "aguante": 5, "firme": 2, "caliente": 1, "voluntad": 4, "gancho": 1, "plantar": 1,
+		"resuello": 3, "remate": 1, "cabezon": 4, "pisoton": 1, "contagio": 3, "hondo": 2, "corazonada": 1, "nimuerto": 1, "sable": 1, "afilar": 2}}
+	var q := Progreso.new(j)
+	q.de_datos(vieja)
+	var t := q.talentos
+	var malos := t.rangos.keys().filter(func(id: String) -> bool: return not Ramas.existe(id))
+	_comprueba("una partida con el Temple de antes conserva %s y le vuelven %d puntos de 39" % [t.rangos, t.libres()],
+		malos.is_empty() and t.nivel == 40 and t.libres() == 39 - t.gastados() and t.rango("pulso") == 1 and t.rango("nudillos") == 4 and t.rango("sable") == 1 and t.libres() >= 25)
+	j.pon_talentos(t)
+	_comprueba("   y se puede jugar con ella (%d de poder)" % j.poderio(), j.dotes != null and j.vida_maxima > 100.0)
+	j.pon_talentos(null)
 
 
 # ---------------------------------------------------------------- experiencia

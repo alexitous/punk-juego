@@ -387,6 +387,7 @@ func _precalienta() -> void:
 	Apunte.muestra(caja)
 	Seleccion.muestra(caja)
 	Marine.muestra(caja)
+	SelloTemple.muestra(caja)
 	if escenario:
 		escenario.muestra(caja)
 

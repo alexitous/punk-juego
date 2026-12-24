@@ -80,6 +80,8 @@ func ficha() -> FichaPoder:
 
 func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 	if not en_pie() or intocable:
+		if intocable and dotes != null and dotes.voluntad.quiebro != null:      # le pasa por encima en pleno quiebro
+			dotes.voluntad.esquiva(cantidad, Autoria.busca(self), direccion)
 		return
 	# quien pega y con que. Los talentos de los dos cambian el golpe; sin ellos llega tal cual
 	var de := Autoria.busca(self)
@@ -90,12 +92,15 @@ func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 			cantidad = de.dotes.dano(self, cantidad, rama, id)
 			fuerza *= de.dotes.empuja(rama)
 		cantidad *= de._flojo
+	var entero := cantidad
 	if dotes != null:
 		cantidad = dotes.encaja(cantidad, de, direccion)
 		fuerza *= dotes.firme()
 		if cantidad <= 0.0:
 			return
 	cantidad *= encaja
+	if de != null and de.dotes != null:
+		cantidad = de.dotes.atraviesa(entero, cantidad)
 	golpeado.emit(cantidad, direccion)
 	if retiene:
 		retenido += cantidad

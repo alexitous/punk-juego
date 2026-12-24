@@ -1,16 +1,20 @@
 extends SceneTree
 ## El equilibrio de los talentos, peleando: bots contra bots, sin pantalla.
 ##  - ramas: dos personajes del mismo nivel y la misma fruta que han gastado todos sus puntos en ramas distintas. Cada uno deberia ganar entre el 35 y el 65 %.
+##    Temple cuenta por cuatro: con los puntos repartidos y con todos en cada una de sus tres ramas (lo que sobre de una llena, en las otras dos).
+##  - voluntad: lo mismo, pero solo las parejas en que hay alguna de las tres.
 ##  - doble: el mismo personaje contra otro con el doble de puntuacion. Este deberia ganar mas del 85 %.
 ##  - ritmo: un jugador (llevado por un bot) contra tres marines rasos, para medir la experiencia por minuto. Una persona con el movil tumba menos que el.
 ##  - islas: un jugador del nivel de la isla contra el grupo que le toca en cada zona del mundo (docs/TALENTOS.md, equivalencia).
-## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [ramas|doble|ritmo|islas]
+## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [ramas|voluntad|doble|ritmo|islas]
 ## Con "resumen" en vez del numero de duelos, suma lo escrito. Todo junto: pruebas/equilibrio.sh <carpeta> [duelos]
 
 const TOPE := 75.0            ## segundos: despues gana el que conserve mas parte de su vida
 const PARECIDO := 0.03
 const LEJOS := 7.0
 const NIVELES := [13, 25, 37]                             ## con uno mas que los puntos que caben en una rama
+const BANDOS := ["armadura", "observacion", "conquistador", "temple", "fuego", "espadas", "fruta"]      ## a que se puede dedicar uno
+const TRES := ["armadura", "observacion", "conquistador"]
 const FRUTAS := ["nimbo", "geoda", "zarza", "forja", "tinta", "orbita", "gambito", "eclipse"]
 const BAJOS := [4, 10, 20, 35]                            ## niveles del flojo en los de doble
 ## nivel de la isla, rasos a la vez, fruta del mando que va con ellos ("": ninguno) y la del jugador. Sin rasos, es el dueno de la isla
@@ -79,11 +83,12 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int, solo: String
 	var n := 0
 	var tareas := []
 	for k in cuantos:      # por rondas: si se corta a medias, todas las parejas llevan los mismos
-		if solo in ["", "ramas"]:
+		if solo in ["", "ramas", "voluntad"]:
 			for nivel: int in NIVELES:
-				for x in Ramas.TODAS.size():
-					for y in range(x + 1, Ramas.TODAS.size()):
-						tareas.append(["ramas", nivel, x, y, k])
+				for x in BANDOS.size():
+					for y in range(x + 1, BANDOS.size()):
+						if solo != "voluntad" or BANDOS[x] in TRES:
+							tareas.append(["ramas", nivel, x, y, k])
 		if solo in ["", "doble"]:
 			for nivel: int in BAJOS:
 				tareas.append(["doble", nivel, k % 4, (k + 1) % 4, k])
@@ -95,8 +100,8 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int, solo: String
 		var fruta: String = FRUTAS[(int(t[4]) + int(t[1])) % FRUTAS.size()]
 		var d: Dictionary
 		if t[0] == "ramas":
-			d = await _duelo(puro(t[1], Ramas.TODAS[t[2]]), puro(t[1], Ramas.TODAS[t[3]]), fruta, k_impar(t[4]))
-			d.merge({"a": Ramas.TODAS[t[2]].ID, "b": Ramas.TODAS[t[3]].ID})
+			d = await _duelo(dedicado(t[1], BANDOS[t[2]]), dedicado(t[1], BANDOS[t[3]]), fruta, k_impar(t[4]))
+			d.merge({"a": BANDOS[t[2]], "b": BANDOS[t[3]]})
 		else:
 			var flojo := mezcla(t[1], Ramas.TODAS[t[2]], Ramas.TODAS[t[3]])
 			var fuerte := _doble(flojo, fruta, Ramas.TODAS[t[2]], Ramas.TODAS[t[3]])
@@ -132,6 +137,22 @@ static func puro(nivel: int, r: Script) -> Talentos:
 	var t := Talentos.new()
 	t.nivel = nivel
 	t.sigue_plan(_plan(r))
+	return t
+
+
+## A una rama entera o a una de las tres de Temple
+static func dedicado(nivel: int, a_que: String) -> Talentos:
+	if not a_que in TRES:
+		return puro(nivel, Ramas.rama(StringName(a_que)))
+	var t := Talentos.new()
+	t.nivel = nivel
+	var plan := _plan(RamaTemple)
+	var suyo := func(g: String) -> Array: return plan.filter(func(id: String) -> bool: return Ramas.grupo(id) == g)
+	var pide: Dictionary = RamaTemple.GRUPOS[a_que].get("pide", {})
+	for g: String in pide:      # lo justo para abrirla
+		t.sigue_plan(suyo.call(g), pide[g])
+	t.sigue_plan(suyo.call(a_que))
+	t.sigue_plan(plan)
 	return t
 
 
@@ -401,15 +422,15 @@ func _resume(carpeta: String) -> void:
 							var m: Array = margen.get_or_add(clave, [0.0, 0])
 							m[0] += suyo[1]
 							m[1] += 1
-	var nombres := Ramas.TODAS.map(func(r: Script) -> String: return String(r.ID))
+	var nombres := BANDOS.filter(func(b: String) -> bool: return ramas.has(["todos", b, "todas"]))
 	for nivel: Variant in NIVELES + ["todos"]:
-		if not ramas.has([nivel, nombres[0], "todas"]):
+		if nombres.is_empty() or not ramas.has([nivel, nombres[0], "todas"]):
 			continue
 		print("\nmisma puntuacion, nivel %s" % nivel)
-		print("%-9s %5s %6s %6s %6s   %s" % ["rama", "poder", "gana", "duelos", "dura", "  ".join(nombres.map(func(s: String) -> String: return "%7s" % s))])
+		print("%-12s %5s %6s %6s %6s   %s" % ["rama", "poder", "gana", "duelos", "dura", "  ".join(nombres.map(func(s: String) -> String: return "%7s" % s.left(7)))])
 		for a: String in nombres:
 			var c: Array = ramas.get([nivel, a, "todas"], [0.0, 1, 0.0, 0.0])
-			print("%-9s %5d %5.0f%% %6d %5.0fs   %s" % [a, roundi(c[2] / c[1]), 100.0 * c[0] / c[1], c[1], c[3] / c[1], "  ".join(nombres.map(func(b: String) -> String:
+			print("%-12s %5d %5.0f%% %6d %5.0fs   %s" % [a, roundi(c[2] / c[1]), 100.0 * c[0] / c[1], c[1], c[3] / c[1], "  ".join(nombres.map(func(b: String) -> String:
 				var x: Array = ramas.get([nivel, a, b], [0.0, 0])
 				return "      ." if x[1] == 0 else "%6.0f%%" % (100.0 * x[0] / x[1])))])
 	if camino:

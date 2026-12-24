@@ -6,9 +6,9 @@ Pelear da experiencia, la experiencia sube el nivel, y cada nivel da un punto pa
 
 Se calcula en `FichaPoder` (`guiones/progreso/ficha_poder.gd`) y se pide con `Luchador.poderio()`:
 
-    poder = 380 · cuerpo + 140 · temple + 140 · espadas + 140 · armas de fuego + 50 · fruta/10 + 150 · dominio · (0,5 + fruta/20)
+    poder = 478 · cuerpo + 171 · temple + 98 · espadas + 98 · armas de fuego + 49 · fruta/10 + 105 · dominio · (0,5 + fruta/20)
 
-- **cuerpo:** `corpulencia · (nivel + 4,2) / 104,2`. La corpulencia es 1 en quien juega y 0,24 en un marine raso, que tiene menos de la mitad de vida y de pegada.
+- **cuerpo:** `corpulencia · (nivel + 3,2) / 103,2`. La corpulencia es 1 en quien juega y 0,24 en un marine raso, que tiene menos de la mitad de vida y de pegada.
 - **temple, espadas, armas de fuego y dominio** (de la fruta): parte de su rama que tiene aprendida, de 0 a 1.
 - **fruta:** su nivel, de 1 a 10. Llevarla sin saber usarla vale 50 puntos como mucho; lo demás es dominarla.
 
@@ -17,16 +17,16 @@ La puntuación **resume, no multiplica**. Los talentos mejoran el daño, el agua
 | Grado | Puntuación | Ejemplo, con esta fórmula |
 |---|---|---|
 | Raso | 5–10 | el marine de hoy, con sable o con fusil: **7** |
-| Cabo | 11–70 | nivel 6 y algo de sable: **47** · el jugador al empezar: **24** con Verbena, **54** con Zarza, **69** con Panal |
-| Sargento | 71–150 | nivel 15: **112** · el jugador a nivel 10: **120** |
-| Capitán | 151–300 | nivel 32 con fruta 5: **264** · el jugador a nivel 25: **231** |
-| Comandante | 301–499 | nivel 55 con fruta 6: **476** · el jugador a nivel 50: **415** |
-| Mariscal | 500–699 | nivel 72 con fruta 7: **668** · el jugador a nivel 75: **591** |
-| Almirante | 700–799 | nivel 80 con fruta 8: **763** |
-| Emperador pirata | 800–949 | nivel 95 con fruta 9: **913** · el jugador al máximo con fruta 10: **825** |
+| Cabo | 11–70 | nivel 6 y algo de sable: **45** · el jugador al empezar: **24** con Verbena, **54** con Zarza, **69** con Panal |
+| Sargento | 71–150 | nivel 15: **114** · el jugador a nivel 10: **119** |
+| Capitán | 151–300 | nivel 32 con fruta 5: **277** · el jugador a nivel 25: **228** |
+| Comandante | 301–499 | nivel 55 con fruta 6: **497** · el jugador a nivel 50: **409** |
+| Mariscal | 500–699 | nivel 72 con fruta 7: **690** · el jugador a nivel 75: **585** |
+| Almirante | 700–799 | nivel 80 con fruta 8: **778** |
+| Emperador pirata | 800–949 | nivel 95 con fruta 9: **927** · el jugador al máximo con fruta 10: **803** |
 | Dios | 950–1000 | todo lleno, con fruta 10: **1000** |
 
-Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no se tocan; los de en medio son relleno. **El jugador no llega a dios:** tiene 99 puntos y las cuatro ramas suman 145. Los grados sin personaje en el juego son fichas inventadas en `pruebas/prueba_poderio.gd`.
+Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no se tocan; los de en medio son relleno. **El jugador no llega a dios:** tiene 99 puntos y las cuatro ramas suman 172. Los grados sin personaje en el juego son fichas inventadas en `pruebas/prueba_poderio.gd`.
 
 ## Nivel y experiencia
 
@@ -70,9 +70,9 @@ Las tres empiezan en 100 y crecen con cada nivel (`guiones/progreso/estadisticas
 
 ## Las ramas
 
-Reglas comunes: cada fila pide llevar gastados en la rama 0, 1, 4, 8, 13, 18 y 24 puntos. Una línea entera en la pantalla es un requisito; una a trazos, que basta con uno de los que llegan. En cada bifurcación se elige un camino y el otro se cierra hasta reiniciar. El primer talento de Espadas da el sable y el primero de Armas de fuego, el fusil, con su postura nueva en el selector.
+Reglas comunes: cada fila pide llevar gastados en la rama 0, 1, 4, 8, 13, 18 y 24 puntos (Temple, que son tres ramas en una, tiene las suyas). Una línea entera en la pantalla es un requisito; una a trazos, que basta con uno de los que llegan. En cada bifurcación se elige un camino y el otro se cierra hasta reiniciar. El primer talento de Espadas da el sable y el primero de Armas de fuego, el fusil, con su postura nueva en el selector.
 
-- **Temple** es la fuerza de voluntad: pelear acelera el pulso y cada latido pega. Mejora los puños y el aguante. **Esta rama se va a sustituir por otra versión**, así que aquí no se detalla; lo que hay ahora está en `ramas/rama_temple.gd` (18 talentos, 36 puntos, dos bifurcaciones y dos cumbres).
+- **Temple** es la voluntad, y son tres ramas en una pestaña: **Armadura** (endurece el cuerpo), **Observación** (se adelanta al golpe) y **Conquistador** (cae sobre los demás). Son 34 talentos y 63 puntos, casi el doble que otra rama, y pesa en proporción. Todo, en `docs/TEMPLE.md`.
 - **Armas de fuego** va de qué metes en la recámara: balas que atraviesan o que rebotan, tres de golpe o una enorme.
 - **Espadas** va de ritmo: mano ligera que hace sangrar o mano pesada que aturde, y media luna que vuela o remolino.
 - **Fruta prohibida** es la planta que te crece dentro, y vale para las 17 frutas porque no toca ninguna: fruta madura (esperar y pegar más) o verde (recargar antes), y doble fruto o injerto.
@@ -159,6 +159,8 @@ Te la comiste un día. Desde entonces crece. 18 talentos, 36 puntos para llenarl
 
 `pruebas/equilibrio.sh <carpeta> [duelos] [procesos] [ramas|doble|ritmo|islas] [usos]` enfrenta bots sin pantalla. Con `usos` dice también cuánto daño hace cada rama por segundo y qué lanza. Los personajes de una rama gastan en ella todos sus puntos; la mitad aprende fila a fila y la otra mitad a salto de mata, y en cada bifurcación tiran por un lado al azar.
 
+**Con las tres ramas de Temple y la velocidad de hasta diez veces se ha vuelto a medir: está en `docs/TEMPLE.md`.** Lo que sigue es de antes, con el Temple de una sola rama; vale para ver cómo se comparan las otras tres entre sí.
+
 **Misma puntuación, distinta rama.** 540 duelos, 90 por cruce: con esos, un porcentaje puede bailar unos 11 puntos arriba o abajo solo por azar. Niveles 13, 25, 37 (142, 231, 320 de puntuación), ocho frutas. Cada fila dice lo que gana esa rama.
 
 | Rama | Contra todas | contra Temple | contra Armas de fuego | contra Espadas | contra Fruta prohibida | a nivel 13 | a nivel 25 | a nivel 37 |
@@ -179,7 +181,7 @@ Un duelo dura de media 10 s.
 | 393 | 195 (nivel 20) | 100 % de 30 |
 | 614 | 305 (nivel 35) | 100 % de 30 |
 
-**Un cruce se sale de lo pedido (entre el 35 y el 65 %): Temple contra Armas de fuego, 68 a 32.** No se ha retocado más porque Temple se va a sustituir; al cambiarla hay que repetir `pruebas/equilibrio.sh <carpeta> 30 2 ramas`.
+El cruce que se salía de lo pedido (Temple contra Armas de fuego, 68 a 32) era con el Temple anterior.
 
 Dónde se ajusta: los números de cada rama (`N` y `da`) en su archivo, y lo que da el nivel. Lo aprendido al hacerlo:
 - El sable y el fusil llevan de salida mucho daño de más (`dano_espadas` 3,8 y `dano_fuego` 3,6, sumados al ×1 de siempre): los de los marines pegan menos que los puños del jugador, y con menos no compensaba usarlos.
@@ -203,7 +205,7 @@ Con eso sale su pestaña, cuenta en la puntuación (los mil puntos se reparten e
 
     "afilar": {"nombre": "Afilar", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["sable", "mas"], "pide": ["sable"], "da": {"dano_espadas": 0.30}, "texto": "…"}
 
-- `sitio`: columna (0 a 4) y fila (0 a 6). `pide`: hacen falta todos. `uno`: basta uno. `cierra`: el del otro lado de la bifurcación, y al revés en el otro. `cumbre` y `tecnica`, a `true` si lo es o si da una habilidad.
+- `sitio`: columna (0 a 4; la rama puede decir otra cosa con `COLUMNAS`) y fila (0 a 6). `pide`: hacen falta todos. `uno`: basta uno. `cierra`: el del otro lado de la bifurcación, y al revés en el otro. `cumbre` y `tecnica`, a `true` si lo es o si da una habilidad.
 - `da`: lo que suma cada rango. `dano_`, `prisa_`, `robo_`, `poder_` y `empuje_` seguidos de una rama (`cuerpo`, `espadas`, `fuego`, `fruta`) funcionan solos; el resto son claves que lee alguien.
 - `texto`: `{clave}` pone un número de `N` y `{%clave}`, en tanto por ciento.
 - `icono`: una o dos figuras de `iconos_talentos.gd`.
@@ -232,6 +234,8 @@ Propuesta para `docs/MUNDO.md` (rama del mundo), donde cada isla tiene un nivel 
 | Cobre | 25–50 | 28–50 · vida 84–124 · disparo 15–18 | nivel 17–33: 140–285 | 195–410 | 195–450 |
 | Tizón | 70–96 | 68–91 · vida 157–199 · disparo 20–23 | nivel 46–63: 395–545 | 575–795 | 575–795 |
 | Luna Tizón | 97–100 | 91–94 · vida 201–205 · disparo 24 | nivel 64–66: 530–570 | 950–1000, el dios | 775–825 |
+
+Estas cifras son de antes de Temple en tres ramas. Con la fórmula de ahora, un raso de nivel 100 vale 117 en vez de 94 y el jugador al máximo 803 en vez de 825; lo demás se mueve menos de un 5 %.
 
 - **El mando que va con tropa tiene dos tercios del nivel de la isla.** Con el nivel entero, y de tres a cinco rasos al lado, el jugador de ese nivel solo ganaba 3 de 15.
 - **El dueño de una isla tiene el nivel de la isla y pelea solo.** El jugador, que recupera vida y aguanta más que un rival, lo gana más veces de las que lo pierde.

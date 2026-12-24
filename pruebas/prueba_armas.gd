@@ -17,10 +17,13 @@ const CASOS := [
 	["fisico", "gancho", 1.4, [12, 20], 80, 8.0],
 	["fisico", "plantar", 1.3, [20], 110, 0.0],
 	["fisico", "pisoton", 1.8, [26, 32], 90, 8.0],
+	["fisico", "quiebro", 1.6, [6, 14], 60, 0.0],
+	["fisico", "mandato", 3.0, [10, 24, 32, 44], 100, 4.0],
 ]
 
 var j: Jugador
 var m: Marine
+var _t: Talentos
 
 
 func _corre() -> void:
@@ -38,6 +41,7 @@ func _corre() -> void:
 		t.aprende(id)
 	m = juego._marine("sable", Vector3(0, 0, -5))      # antes que el nivel: si no, puede tocarle ser un mando y pegar cinco veces mas
 	j.pon_talentos(t)
+	_t = t
 	m.pelea = false
 	m.vida_maxima = 2000.0
 	await _espera(30)
@@ -50,6 +54,8 @@ func _corre() -> void:
 
 
 func _caso(c: Array) -> void:
+	if c[1] in ["plantar", "pisoton"] and not _t.tiene(c[1]):      # se cierran el uno al otro: no caben los dos en los botones
+		_t.aprende(c[1])
 	_pon(c[0])
 	j.global_position = Vector3.ZERO
 	j.rumbo = 0.6
@@ -96,6 +102,10 @@ func _pon(postura: String) -> void:
 
 ## El quite para el golpe y deja vendido a quien lo da; plantar cara aguanta casi todo
 func _defensas() -> void:
+	_t.aprende("plantar")
+	m._limpia()      # el Mandato lo ha tumbado: vale 7 puntos
+	m._caido_t = -1.0
+	m.vida = m.vida_maxima
 	for id: String in ["quite", "plantar"]:
 		_pon("espada" if id == "quite" else "fisico")
 		m.global_position = j.global_position + j.global_basis.z * 1.4
