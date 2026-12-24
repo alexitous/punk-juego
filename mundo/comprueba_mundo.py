@@ -52,9 +52,9 @@ def tabla():
     T.append(['**A tu nivel**: golpes para tumbar a un raso / disparos que aguantas'] + ['%d / %d' % (golpes(B['raso_vida'], 1), aguanta(1, 1, B['raso_fusil']))] * 3)
     T.append(['**Con el jugador de hoy** (nivel 1)'] + ['%d – %d / %d – %d' % (golpes(B['raso_vida'] * mult(a), 1), golpes(B['raso_vida'] * mult(b), 1), aguanta(1, a, B['raso_fusil']), aguanta(1, b, B['raso_fusil'])) for (a, b), _ in par])
     T.append(['**Recién llegado** de la zona anterior'] + ['nivel %d: %d / %d' % (j, golpes(B['raso_vida'] * mult(a), mult(j)), aguanta(j, a, B['raso_fusil'])) for ((a, _), _), j in zip(par, an)])
-    T.append(['Quieto ante un grupo, recién llegado'] + ['%.1f s' % quieto(j, a, q['a_la_vez'][0 if k == 0 else 0]) for k, (((a, _), q), j) in enumerate(zip(par, an))])
-    print('\n'.join('| ' + ' | '.join(q) + ' |' + ('\n|' + '---|' * len(q) if i == 0 else '') for i, q in enumerate(T))); j, a = ORD[0]['nivel'][1], ORD[2]['nivel'][0]
-    print('\nPor el atajo, con nivel %d contra nivel %d: %d golpes para tumbar a un raso, aguantas %d disparos, dura %.1f s quieto, y el golpe fuerte de una fruta 8 quita el %d %% de la vida.' % (j, a, golpes(B['raso_vida'] * mult(a), mult(j)), aguanta(j, a, B['raso_fusil']), quieto(j, a, 5), round(F['8'][1] * mult(a) / mult(j))))
+    T.append(['Lo que duras quieto ante un grupo, recién llegado'] + ['%.1f s' % quieto(j, a, q['a_la_vez'][0]) for ((a, _), q), j in zip(par, an)])
+    print('\n'.join('| ' + ' | '.join(q) + ' |' + ('\n|' + '---|' * len(q) if i == 0 else '') for i, q in enumerate(T)).replace('.', ',')); j, a = ORD[0]['nivel'][1], ORD[2]['nivel'][0]
+    print('\nPor el atajo, con nivel %d contra nivel %d: hacen falta %d golpes para tumbar a un raso, se aguantan %d disparos y el golpe fuerte de una fruta 8 quita el %d %% de la vida. Quien entra antes de tiempo, pierde.' % (j, a, golpes(B['raso_vida'] * mult(a), mult(j)), aguanta(j, a, B['raso_fusil']), round(F['8'][1] * mult(a) / mult(j))))
 
 
 # ---------------------------------------------------------------- geometria
@@ -88,13 +88,13 @@ KM = {id(r): km_ruta(r) for r in D['rutas']}; COSTA = {i['id']: [q for q in P.en
 
 # datos
 n = len(I); por = {z['id']: sum(i['zona'] == z['id'] for i in D['islas']) for z in ORD}
-dice(n == len(D['islas']) and all(re.fullmatch(r'[a-z0-9_]+', i) for i in I), 'Ids unicos y sin caracteres raros', '%d islas' % n)
-no = [i['nombre'].lower() for i in D['islas']] + [z['nombre'].lower() for z in ORD] + [p['nombre'].lower() for p in D['pasos'] if not p.get('mudo')] + [f['nombre'].lower() for f in D['fronteras']]; dice(len(set(no)) == len(no), 'Nombres unicos (islas, mares, pasos y fronteras)', '%d nombres' % len(no))
+dice(n == len(D['islas']) and all(re.fullmatch(r'[a-z0-9_]+', i) for i in I), 'Ids únicos y sin caracteres raros', '%d islas' % n)
+no = [i['nombre'].lower() for i in D['islas']] + [z['nombre'].lower() for z in ORD] + [p['nombre'].lower() for p in D['pasos'] if not p.get('mudo')] + [f['nombre'].lower() for f in D['fronteras']]; dice(len(set(no)) == len(no), 'Nombres únicos (islas, mares, pasos y fronteras)', '%d nombres' % len(no))
 dice(45 <= n <= 60 and min(por.values()) >= 12, 'Entre 45 y 60 islas con nombre, repartidas', ', '.join('%s %d' % (Z[k]['nombre'], v) for k, v in por.items()) + ', y %d islotes sin nombre' % len(D['islotes']))
 CAMPOS = ('id', 'nombre', 'zona', 'pos', 'tamano_m', 'nivel', 'estado', 'bioma', 'paisaje', 'emblema', 'lugares', 'enemigos', 'motivo', 'vecinas', 'semilla', 'contorno', 'dibujo', 'prioridad'); mal = [(i['id'], c) for i in D['islas'] for c in CAMPOS if c not in i or (i[c] in ('', [], None) and c != 'prioridad')]
 mal += [(i['id'], 'lugares') for i in D['islas'] if not (2 <= len(i['lugares']) <= (5 if i['estado'] == 'hecha' else 3)) or len(set(i['lugares'])) != len(i['lugares'])] + [(i['id'], 'bioma') for i in D['islas'] if i['bioma'] not in P.BIOMAS] + [(i['id'], 'emblema') for i in D['islas'] if i['dibujo']['emblema'] not in P.E.EMBLEMAS]; dice(not mal, 'Todos los campos rellenos, con dos o tres lugares por isla', mal or '')
 em = [i['emblema'] for i in D['islas']] + [i['motivo'] for i in D['islas']]; dice(len(set(em)) == len(em) and len({i['dibujo']['emblema'] for i in D['islas']}) == n, 'Emblema, dibujo y motivo distintos en cada isla')
-dice([i['id'] for i in D['islas'] if i['estado'] == 'hecha'] == ['albada'] and all(i['estado'] in ('hecha', 'pendiente') for i in D['islas']) and all(isinstance(i['prioridad'], int) and (i['prioridad'] == 0) == (i['estado'] == 'hecha') for i in D['islas']), 'Solo la isla de partida esta hecha; las demas, con su prioridad', 'primeras: ' + ', '.join(i['nombre'] for i in D['islas'] if i['prioridad'] == 1))
+dice([i['id'] for i in D['islas'] if i['estado'] == 'hecha'] == ['albada'] and all(i['estado'] in ('hecha', 'pendiente') for i in D['islas']) and all(isinstance(i['prioridad'], int) and (i['prioridad'] == 0) == (i['estado'] == 'hecha') for i in D['islas']), 'Solo la isla de partida está hecha; las demas, con su prioridad', 'primeras: ' + ', '.join(i['nombre'] for i in D['islas'] if i['prioridad'] == 1))
 
 # sitio
 mal = []
@@ -110,7 +110,7 @@ for a in range(len(L)):
         if math.dist(L[a]['pos'], L[b]['pos']) > 2.6: continue
         d = min(dist_poli(p, q) for p in COSTA[L[a]['id']] for q in COSTA[L[b]['id']]); cerca = min(cerca, (d, '%s y %s' % (L[a]['nombre'], L[b]['nombre'])))
         if d < .10: mal.append((L[a]['id'], L[b]['id'], round(d, 2)))
-dice(not mal, 'Ninguna isla pisa a otra, ni dibujadas %g veces mayores' % D['mundo']['escala_islas'], mal or 'las mas juntas: %s, a %.2f km' % (cerca[1], cerca[0]))
+dice(not mal, 'Ninguna isla pisa a otra, ni dibujadas %g veces mayores' % D['mundo']['escala_islas'], mal or 'las más juntas: %s, a %.2f km' % (cerca[1], cerca[0]))
 f = D['mundo']['escala_islas'] / 1000; mal = [k for k, s in enumerate(D['islotes']) for i in D['islas'] if math.dist(s['pos'], i['pos']) < 1.6 and any(P.dentro(s['pos'], c) or np.hypot(*(c - s['pos']).T).min() < s['m'] * f / 2 for c in COSTA[i['id']])]; dice(not mal, 'Los islotes no pisan ninguna isla', mal or '')
 mal = [(a['id'], b['id']) for a in ORD for b in ORD if a is not b and any(P.dentro(np.array(p) + (np.array(a['centro']) - p) * .004, b['poligono']) for p in a['poligono'])]; dice(not mal, 'Los tres mares no se montan unos sobre otros', mal or '')
 w, h = D['mundo']['ancho_km'], D['mundo']['alto_km']; tie = sum(abs(P.area(c)) for q in COSTA.values() for c in q); mar = [abs(P.area(np.array(z['poligono']))) for z in ORD]; dice(tie / (w * h) < .2 and min(mar) > .13 * w * h, 'El mar manda en el mapa', 'agua %.0f %%; ' % (100 - 100 * tie / (w * h)) + ', '.join('%s %.0f km2' % (z['nombre'], a) for z, a in zip(ORD, mar)))
@@ -124,7 +124,7 @@ sal = [round(PO['por_nivel'] ** (b[0] - a[1]), 2) for a, b in zip(ra, ra[1:])]; 
 ru = D['ruta_principal']; mal = [(a, b) for a, b in zip(ru, ru[1:]) if I[b]['nivel'][0] < I[a]['nivel'][0] or I[b]['nivel'][1] < I[a]['nivel'][1]]; dice(not mal, 'El nivel no baja en toda la ruta principal', mal or '%d islas, de %s a %s' % (len(ru), I[ru[0]]['nombre'], I[ru[-1]]['nombre']))
 une = {frozenset((r['de'], r['a'])): r['tipo'] for r in D['rutas']}; mal = [(a, b) for a, b in zip(ru, ru[1:]) if une.get(frozenset((a, b))) not in ('principal', 'paso')]; dice(not mal and {i['zona'] for i in map(I.get, ru)} == set(Z), 'La ruta principal va de isla en isla sin saltos y pasa por los tres mares', mal or '')
 for z in ORD:
-    d = camino(z['entrada'], ('principal', 'desvio')); q = [(d[i['id']], sum(i['nivel']) / 2) for i in D['islas'] if i['zona'] == z['id'] and i['id'] in d]; a, b = [orden([v[k] for v in q]) for k in (0, 1)]; c = float(np.corrcoef(a, b)[0, 1]); dice(c > .8, 'En %s el nivel sube al alejarse de la entrada' % z['nombre'], 'correlacion de orden %.2f' % c)
+    d = camino(z['entrada'], ('principal', 'desvio')); q = [(d[i['id']], sum(i['nivel']) / 2) for i in D['islas'] if i['zona'] == z['id'] and i['id'] in d]; a, b = [orden([v[k] for v in q]) for k in (0, 1)]; c = float(np.corrcoef(a, b)[0, 1]); dice(c > .8, 'En %s el nivel sube al alejarse de la entrada' % z['nombre'], 'correlación de orden %.2f' % c)
 
 # rutas
 d = camino('albada', ('principal', 'desvio', 'paso')); mal = [i for i in I if i not in d and i not in ('tropezon', 'cuenco_negro')]; todo = camino('albada', ('principal', 'desvio', 'paso', 'atajo')); dice(not mal and len(todo) == n, 'Todas las islas se alcanzan por las rutas', mal or 'sin el atajo, todas menos las dos de Los Rebotes')
@@ -142,7 +142,7 @@ mal = [(p['id'], k) for p in D['pasos'] for k in p['llaves'] if k not in I or Z[
 for z in ORD: q = [i for i in D['islas'] if i['zona'] == z['id'] and i['segura']]; dice(bool(q) and all(i['enemigos']['a_la_vez'] == 0 for i in q) and I[z['base']] in q and (z['base'] == z['entrada'] or z['base'] in ve[z['entrada']]), 'Base segura en %s, junto a la entrada' % z['nombre'], ', '.join(i['nombre'] for i in q))
 
 # enemigos
-mal = [i['id'] for i in D['islas'] if not i['segura'] and not (PO['zonas'][i['zona']]['a_la_vez'][0] <= i['enemigos']['a_la_vez'] <= PO['zonas'][i['zona']]['a_la_vez'][1])]; mal += [z for z, q in PO['zonas'].items() if q['a_la_vez'][1] > B['tope_a_la_vez']]; mal += [i['id'] for i in D['islas'] for t in i['enemigos']['tropa'] + ([i['enemigos']['mando']['tipo']] if i['enemigos']['mando'] else []) if t not in PO['tipos']]; dice(not mal, 'Enemigos a la vez dentro de lo de su mar y del tope del juego', mal or 'nunca mas de %d' % B['tope_a_la_vez'])
+mal = [i['id'] for i in D['islas'] if not i['segura'] and not (PO['zonas'][i['zona']]['a_la_vez'][0] <= i['enemigos']['a_la_vez'] <= PO['zonas'][i['zona']]['a_la_vez'][1])]; mal += [z for z, q in PO['zonas'].items() if q['a_la_vez'][1] > B['tope_a_la_vez']]; mal += [i['id'] for i in D['islas'] for t in i['enemigos']['tropa'] + ([i['enemigos']['mando']['tipo']] if i['enemigos']['mando'] else []) if t not in PO['tipos']]; dice(not mal, 'Enemigos a la vez dentro de lo de su mar y del tope del juego', mal or 'nunca más de %d' % B['tope_a_la_vez'])
 due = [(i['enemigos']['mando']['fruta'], i) for i in D['islas'] if i['enemigos']['mando'] and i['enemigos']['mando']['tipo'] == 'dueno']; fr = PO['frutas_nivel']; mal = [q for q, i in due if not (PO['zonas'][i['zona']]['frutas'][0] <= fr[q] <= PO['zonas'][i['zona']]['frutas'][1])]; dice(sorted(q for q, _ in due) == sorted(fr) and not mal, 'Las 17 frutas tienen dueño, una vez cada una y en el mar de su nivel', mal or '')
 
 # los numeros salen del juego
@@ -154,8 +154,8 @@ try:
     for k in fr:
         r = '%sguiones/frutas/%s/fruta_%s.gd' % (JUEGO, k, k); q = re.search(r'const PODER := (\d+)', open(r, encoding='utf-8').read())
         if q: ni[k] = int(q.group(1))
-    mal = [k for k, (a, b) in ob.items() if a != [float(q) for q in b]] + [k for k in fr if ni.get(k) != fr[k]]; dice(not mal, 'La escala parte de los numeros que hay hoy en el codigo del juego', mal or 'jugador %d, raso %d, fusil %d, 17 frutas' % (B['jugador_vida'], B['raso_vida'], B['raso_fusil']))
-except OSError as e: dice(False, 'La escala parte de los numeros que hay hoy en el codigo del juego', e)
+    mal = [k for k, (a, b) in ob.items() if a != [float(q) for q in b]] + [k for k in fr if ni.get(k) != fr[k]]; dice(not mal, 'La escala parte de los números que hay hoy en el código del juego', mal or 'jugador %d, raso %d, fusil %d, 17 frutas' % (B['jugador_vida'], B['raso_vida'], B['raso_fusil']))
+except OSError as e: dice(False, 'La escala parte de los números que hay hoy en el código del juego', e)
 
 # rotulos e imagenes
 P.FRUTAS.update(PO['frutas_nombre']); V = P.vistas(D)
@@ -163,13 +163,18 @@ for nom, v in list(V.items()):
     for w_ in [v] + ([v.tira] if v.tira else []):
         F, R = P.rotulos(w_, D); caj = [(r['texto'], r['caja']) for r in R if r['caja']] + [(c['que'], c['caja']) for c in F]; sin = [r['texto'] for r in R if not r['caja']]; pis = [(a, b) for k, (a, p) in enumerate(caj) for b, q in caj[k + 1:] if p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]]; fu = [a for a, c in caj if c[0] < 0 or c[1] < 0 or c[2] > w_.W or c[3] > w_.H]
         fal = [i['nombre'] for i in D['islas'] if i['zona'] == w_.zona and i['id'] not in {r['id'] for r in R}] if nom != 'mapa_movil' and w_ is v else []
+        fal += ['%s, más cerca de otra isla' % r['texto'] for r in R if r['caja'] and r['que'] == 'isla' and r['ajena'] < r['suya']]
         if v.tira and w_ is v: R2 = P.rotulos(v.tira, D)[1]; fal = [q for q in fal if q not in {r['texto'] for r in R2}]
-        dice(not (sin or pis or fu or fal), 'Rotulos de %s: ninguno pisa a otro ni se sale' % w_.nombre, (sin, pis, fu, fal) if sin or pis or fu or fal else '%d nombres; letra de %.0f px' % (len(R), w_.letra))
+        dice(not (sin or pis or fu or fal), 'Rótulos de %s: ninguno pisa a otro ni se sale, y cada uno junto a su isla' % w_.nombre, (sin, pis, fu, fal) if sin or pis or fu or fal else '%d nombres; letra de %.0f px' % (len(R), w_.letra))
 for nom, (an, tope) in {'mapa_mundo': (4096, 8), 'zona_1': (2400, 8), 'zona_2': (2400, 8), 'zona_3': (2400, 8), 'mapa_movil': (1600, 8)}.items():
     r = AQUI + nom + '.png'
-    if not os.path.exists(r): dice(False, 'Esta pintado ' + nom); continue
-    im = Image.open(r); mb = os.path.getsize(r) / 1e6; dice(im.size[0] == an and mb < tope and os.path.getmtime(r) >= os.path.getmtime(AQUI + 'mundo.json'), '%s.png al dia y con su tamaño' % nom, '%d x %d, %.1f MB' % (*im.size, mb))
-dice(os.path.exists(AQUI + '.gdignore') and os.path.getsize(AQUI + '.gdignore') == 0, 'mundo/.gdignore vacio: Godot no importa ni exporta la carpeta')
+    if not os.path.exists(r): dice(False, 'Está pintado ' + nom); continue
+    im = Image.open(r); mb = os.path.getsize(r) / 1e6; dice(im.size[0] == an and mb < tope and im.info.get('mundo') == P.huella(D), '%s.png al día y con su tamaño' % nom, '%d x %d, %.1f MB' % (*im.size, mb))
+dice(os.path.exists(AQUI + '.gdignore') and os.path.getsize(AQUI + '.gdignore') == 0, 'mundo/.gdignore vacío: Godot no importa ni exporta la carpeta')
+
+try:
+    t = open(JUEGO + 'docs/MUNDO.md', encoding='utf-8').read(); mal = [i['nombre'] for i in D['islas'] if '| **%s**' % i['nombre'] not in t or '| %d–%d | %d x %d |' % (*i['nivel'], *i['tamano_m']) not in t] + [q['nombre'] for q in ORD + D['pasos'] + D['fronteras'] if q['nombre'] not in t]; dice(not mal, 'docs/MUNDO.md cuenta las mismas islas, niveles y medidas que el JSON', mal or '')
+except OSError as e: dice(False, 'docs/MUNDO.md cuenta las mismas islas, niveles y medidas que el JSON', e)
 
 km = sorted(KM[id(r)] for r in D['rutas']); v = D['mundo']['barco_m_s']; print('\nTramos: de %.1f a %.1f km; con un barco de %d m/s, de %.0f a %.0f s, y %.0f s el normal. Ruta principal: %.0f km, %.0f min de mar.' % (km[0], km[-1], v, km[0] * 1000 / v, km[-1] * 1000 / v, km[len(km) // 2] * 1000 / v, *(lambda q: (q, q * 1000 / v / 60))(sum(KM[id(r)] for r in D['rutas'] if r['tipo'] == 'principal' or frozenset((r['de'], r['a'])) in {frozenset(p) for p in zip(ru, ru[1:])}))))
 print('\nRESULTADO: %s' % ('TODO OK' if not fallos else '%d FALLOS: %s' % (len(fallos), '; '.join(fallos)))); sys.exit(bool(fallos))

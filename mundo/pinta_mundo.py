@@ -3,10 +3,11 @@ uso: python pinta_mundo.py [mapa_mundo] [zona_1] [zona_2] [zona_3] [mapa_movil] 
 
 El mundo se mide en kilometros (x al este, y al sur) y las islas en metros. Las islas se dibujan `escala_islas` veces mayores
 de lo que son respecto a las distancias, como en cualquier mapa ilustrado."""
-import json, math, os, sys, time
+import hashlib, json, math, os, sys, time
 sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from PIL.PngImagePlugin import PngInfo
 from scipy import ndimage as nd
 import emblemas as E
 
@@ -234,10 +235,11 @@ def fronteras(im, v, datos):
                 for i in range(n - 1):
                     if ve[i] and ve[i + 1] and w[i] + g > .004: a, b = v.px(L[i]), v.px(L[i + 1]); tira(d, [a, b], [(w[i] + g) * 2 * v.E, (w[i + 1] + g) * 2 * v.E], col)
         else:
-            h = (.115 + .03 * nd.gaussian_filter1d(r.normal(0, 1, n), 2) * 2) * (.3 + .7 * fin); pie = L + o * np.clip(h, .03, .2)[:, None] + r.normal(0, .008, (n, 2))
+            h = (.150 + .04 * nd.gaussian_filter1d(r.normal(0, 1, n), 2) * 2) * (.3 + .7 * fin); to = nd.gaussian_filter1d(r.normal(0, 1, n), 1.3); to = (to - to.min()) / np.ptp(to); pie = L + o * np.clip(h, .03, .2)[:, None] + r.normal(0, .008, (n, 2))
             for i in range(n - 1):
                 if not (ve[i] and ve[i + 1]): continue
-                q = [tuple(v.px(p)) for p in (L[i], L[i + 1], pie[i + 1], pie[i])]; col = [(70, 56, 100), (92, 78, 126), (56, 44, 84), (116, 100, 150)][int(r.integers(4))]; d.polygon(q, fill=col); d.line([q[1], q[2]], fill=(40, 30, 64), width=max(1, int(v.g * .7)))
+                q = [tuple(v.px(p)) for p in (L[i], L[i + 1], pie[i + 1], pie[i])]; col = E.mez((58, 44, 88), (112, 96, 148), float(to[i])); d.polygon(q, fill=col)
+                if i % 2: d.line([q[1], q[2]], fill=(44, 34, 70), width=max(1, int(v.g * .6)))
             for i in range(n - 1):
                 if ve[i] and ve[i + 1]: tira(d, [v.px(pie[i]), v.px(pie[i + 1])], v.g * 1.5, (214, 200, 232)); tira(d, [v.px(L[i]), v.px(L[i + 1])], v.g * 2.2, (240, 232, 246))
 
@@ -473,7 +475,8 @@ def decorado(im, v, datos):
             r = np.random.default_rng(9); (dx, dy) = q['hacia']; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
             for i in range(44):
                 a, b, l = r.uniform(-.5, .5), r.uniform(-.8, .5), r.uniform(.25, .6); q0 = np.array([x, y]) + t * np.array([ux * b - uy * a * (1.1 - .5 * (b + .8)), uy * b + ux * a * (1.1 - .5 * (b + .8))]); u = np.linspace(0, 1, 9)[:, None]; tira(d, q0 + np.array([ux, uy]) * t * l * u + np.array([-uy, ux]) * t * .03 * np.sin(u * 6 + i), v.g * 1.5 * np.sin(math.pi * u[:, 0]) + .6, (255, 252, 246) if i % 3 else (190, 224, 220))
-            E.Pluma(d, x + ux * t * .82, y + uy * t * .82, t, v.g, 3).bolas([(.02, -.30, .10), (.10, -.12, .13), (.12, .08, .14), (.03, .27, .11), (.22, -.02, .11), (-.05, .02, .10)], (250, 246, 252), .7)
+            for j in range(4):   # al pie del escalon, arcos de espuma
+                a = np.linspace(-1, 1, 21); P_ = np.array([x, y]) + t * (np.array([ux, uy]) * (.46 + .11 * j - .20 * a ** 2 + .012 * np.sin(a * 17 + j))[:, None] + np.array([-uy, ux]) * (a * (.36 + .05 * j))[:, None]); tira(d, P_, v.g * (4.4 - j * .95) * np.cos(a * math.pi / 2) ** .6 + .6, (255, 252, 250) if j < 2 else (214, 200, 236))
         elif q['tipo'] == 'engrane':   # dos corrientes que giran al reves y aqui corren juntas
             (tx, ty) = q['hacia']; L = math.hypot(tx, ty); tx, ty = tx / L, ty / L; nx, ny = -ty, tx
             for k, (sep, lar, col) in enumerate(((.17, .50, (255, 255, 250)), (.36, .36, (255, 255, 250)), (-.17, .50, (255, 190, 134)), (-.36, .36, (255, 190, 134)))):
@@ -528,8 +531,12 @@ def rotulos(v, datos):
     for r in datos['rutas']:
         L = linea_ruta(datos, r)
         if len(L) > 2 and not (v.tipo == 'movil' and r['tipo'] == 'desvio'): d.line([tuple(p / q) for p in v.fin(L)], fill=255 if r['tipo'] != 'desvio' else 120, width=3)
+    for fr in datos['fronteras']:
+        if 'linea' in fr: d.line([tuple(p / q) for p in v.fin(fr['linea'])], fill=255, width=max(3, int(.13 * v.e / q)))
+    for s in datos['decorado']:
+        if s['tipo'] in ('velero', 'ballena', 'engrane', 'rapidos'): x, y = v.fin(s['pos']) / q; t = s['km'] * v.e / q * .42; d.rectangle([x - t, y - t * (1.8 if s['tipo'] == 'velero' else 1), x + t, y + t * (.2 if s['tipo'] == 'velero' else 1)], fill=200)
     for s in datos['islotes']: x, y = v.fin(s['pos']) / q; t = s['m'] * f * v.e / q / 2; d.ellipse([x - t, y - t, x + t, y + t * .6], fill=150)
-    oc = tierra * 6 + np.asarray(mr).astype(np.float32) / 255; I = np.pad(np.cumsum(np.cumsum(oc, 0), 1), ((1, 0), (1, 0)))
+    oc = tierra * 6 + np.asarray(mr).astype(np.float32) / 255 * 2.6; I = np.pad(np.cumsum(np.cumsum(oc, 0), 1), ((1, 0), (1, 0)))
 
     def suma(c): x0, y0, x1, y1 = [int(np.clip(t / q, 0, m)) for t, m in zip(c, (I.shape[1] - 1, I.shape[0] - 1) * 2)]; return I[y1, x1] - I[y0, x1] - I[y1, x0] + I[y0, x0]
     sal = []; mar_ = .012 * v.W if v.tipo != 'movil' else .010 * v.W; tapa = [c['caja'] for c in F]
@@ -538,6 +545,8 @@ def rotulos(v, datos):
         if p.get('mudo') or (v.tipo == 'zona' and v.zona not in p['entre']): continue
         x, y = p['rotulo']
         if v.x0 < x < v.x1 and v.y0 < y < v.y1: pide.append((0, 'paso', p, v.letra * (1.22 if v.tipo != 'movil' else 1.12)))
+    for fr in datos['fronteras']:
+        if v.tipo == 'zona' and v.zona in fr['entre'] and 'rotulo' in fr and v.x0 + .4 < fr['rotulo'][0] < v.x1 - .4 and v.y0 < fr['rotulo'][1] < v.y1: pide.append((0, 'frontera', fr, v.letra * .92))
     for x, y in datos['somera']['rotulos'] if v.tipo != 'movil' else datos['somera']['rotulos'][:1]:
         if v.x0 + .5 < x < v.x1 - .5 and v.y0 + .3 < y < v.y1 - .3 and v.tipo != 'zona': pide.append((0, 'somera', {'id': 'somera', 'nombre': 'La Somera', 'rotulo': [x, y]}, v.letra * 1.35))
     for i in vis:
@@ -547,7 +556,7 @@ def rotulos(v, datos):
         if v.tipo == 'movil' and cl < 2: continue
         pide.append((2 - min(cl, 2) + 1, 'isla', i, v.letra * ((1.24 if cl else 1.0) if v.tipo != 'movil' else 1.0)))
     for _, que, o, t in sorted(pide, key=lambda p: (p[0], p[2]['id'])):
-        fu = letra('nombre' if que != 'somera' else 'titulo', t); s = o['nombre']; w = ancho(fu, s) + t * .30; h = t * 1.06; sub = ''; fs = None
+        fu = letra('nombre' if que not in ('somera', 'frontera') else 'titulo', t); s = o['nombre']; w = ancho(fu, s) + t * .30; h = t * 1.06; sub = ''; fs = None
         if que == 'isla' and v.tipo == 'zona':
             sub = 'nivel %d–%d' % tuple(o['nivel']); ma = o['enemigos'].get('mando') or {}
             if o.get('segura'): sub += ' · base segura'
@@ -568,14 +577,19 @@ def rotulos(v, datos):
             if any(c[0] < b[2] + 5 and b[0] < c[2] + 5 and c[1] < b[3] + 3 and b[1] < c[3] + 3 for b in tapa): continue
             n = co * 14 + suma(c) / (w * h / q / q) * 100
             if que == 'isla':
-                if o.get('rotulo') and {'abajo': cy < y1, 'arriba': cy > y0, 'derecha': cx < x1, 'izquierda': cx > x0}[o['rotulo']]: n += 500
-                n += sum(45 for k_, b in cajas.items() if k_ != o['id'] and c[0] < b[2] + t * .5 and b[0] < c[2] + t * .5 and c[1] < b[3] + t * .4 and b[1] < c[3] + t * .4)
+                if v.tipo != 'movil' and o.get('rotulo') and {'abajo': cy < y1, 'arriba': cy > y0, 'derecha': cx < x1, 'izquierda': cx > x0}[o['rotulo']]: n += 500
+                mia, otra = hueco(c, cajas[o['id']]), min([hueco(c, b) for k_, b in cajas.items() if k_ != o['id']] or [1e9]); n += 170 * float(np.clip((mia + t * .55 - otra) / (t * .55), 0, 1.6))
             if mejor is None or n < mejor[0]: mejor = (n, c)
         if mejor is None: sal.append({'que': que, 'id': o['id'], 'texto': s, 'caja': None}); continue
         c = mejor[1]; tapa.append(c); z = None
         if que == 'isla': z = zona_de(datos, o['zona'])['orden']
-        sal.append({'que': que, 'id': o['id'], 'texto': s, 'sub': sub, 'caja': [round(k, 1) for k in c], 'tam': t, 'tapa': round(suma(c) / (w * h / q / q), 3), 'zona': z, 'clave': o.get('clave', 0) if que == 'isla' else 0})
+        sal.append({'que': que, 'id': o['id'], 'texto': s, 'sub': sub, 'caja': [round(k, 1) for k in c], 'tam': t, 'tapa': round(suma(c) / (w * h / q / q), 3), 'zona': z, 'clave': o.get('clave', 0) if que == 'isla' else 0, **({'suya': round(hueco(c, cajas[o['id']]), 1), 'ajena': round(min([hueco(c, b) for k_, b in cajas.items() if k_ != o['id']] or [1e9]), 1)} if que == 'isla' else {})})
     return F, sal
+
+
+def hueco(a, b):
+    """aire entre dos cajas"""
+    return math.hypot(max(b[0] - a[2], a[0] - b[2], 0), max(b[1] - a[3], a[1] - b[3], 0))
 
 
 def zona_de(datos, id):
@@ -585,19 +599,20 @@ def zona_de(datos, id):
 FRUTAS = {}
 
 
-def oscuro(im, c):
-    """si el fondo de una caja es oscuro: letra clara con halo morado"""
+def oscuro(im, c, tope=138):
+    """si el fondo de una caja es oscuro: letra clara con halo morado. En Nacar y en Cobre la letra es siempre oscura"""
     x0, y0, x1, y1 = [int(q) for q in c]; a = np.asarray(im.crop((x0, y0, x1, y1)).resize((16, 8), Image.BOX)).astype(float)
-    return float(np.median(a @ (.30, .59, .11))) < 138
+    return float(np.median(a @ (.30, .59, .11))) < tope
 
 
 def pinta_rotulos(im, v, R):
     d = ImageDraw.Draw(im)
     for r in R:
         if not r['caja']: continue
-        x0, y0, x1, y1 = r['caja']; t = r['tam']; x = (x0 + x1) / 2; osc = oscuro(im, r['caja']); col, halo = ((255, 246, 228), (58, 44, 84)) if osc else (TINTA, (255, 253, 244))
+        x0, y0, x1, y1 = r['caja']; t = r['tam']; x = (x0 + x1) / 2; osc = oscuro(im, r['caja'], 176 if r['zona'] == 3 else 138) and r['zona'] not in (1, 2); col, halo = ((255, 246, 228), (58, 44, 84)) if osc else (TINTA, (255, 253, 244))
         if r['que'] == 'paso': col, halo = ((255, 226, 150), (74, 36, 66)) if osc else ((186, 62, 78), (255, 252, 240))
         if r['que'] == 'somera': escribe(d, x, (y0 + y1) / 2, r['texto'], letra('titulo', t), (122, 164, 164), (240, 246, 232), max(2, int(t * .08))); continue
+        if r['que'] == 'frontera': escribe(d, x, (y0 + y1) / 2, r['texto'], letra('titulo', t), *(((226, 214, 244), (64, 50, 96)) if osc else ((138, 92, 84), (255, 250, 236))), max(2, int(t * .11))); continue
         g = max(2, int(round(t * .13))); y = y0 + t * .53; escribe(d, x, y, r['texto'], letra('nombre', t), col, halo, g)
         if r['sub']: k = t * (.66 if r['clave'] or r['que'] == 'paso' else .72); escribe(d, x, y0 + t * 1.06 + t * .28, r['sub'], letra('nombre', k), col, halo, max(2, int(k * .15)))
 
@@ -656,8 +671,9 @@ def cartelas(im, v, datos, F):
     for c in F:
         x0, y0, x1, y1 = c['caja']; w, h = x1 - x0, y1 - y0
         if c['que'] == 'titulo':
-            papel(im, c['caja'], 5, v.W / 4096 * 1.3); d = ImageDraw.Draw(im); T = datos['titulo']; t = h * .30; k = min(1, w * .88 / max(ancho(letra('titulo', t), s) for s in T)); f = letra('titulo', t * k)
-            for i, s in enumerate(T): escribe(d, x0 + w / 2, y0 + h * (.27 + .29 * i), s, f, (190, 78, 84) if i else TINTA)
+            papel(im, c['caja'], 5, v.W / 4096 * 1.3); d = ImageDraw.Draw(im); T = datos['titulo']; mv = v.tipo == 'movil'; t = h * (.36 if mv else .30); k = min(1, w * .88 / max(ancho(letra('titulo', t), s) for s in T)); f = letra('titulo', t * k)
+            for i, s in enumerate(T): escribe(d, x0 + w / 2, y0 + h * ((.30 if mv else .27) + (.40 if mv else .29) * i), s, f, (190, 78, 84) if i else TINTA)
+            if mv: continue
             f = letra('nombre', h * .115 * min(1, w * .9 / ancho(letra('nombre', h * .115), datos['subtitulo']))); escribe(d, x0 + w / 2, y0 + h * .83, datos['subtitulo'], f, (124, 100, 120))
         elif c['que'] == 'leyenda':
             papel(im, c['caja'], 8, v.W / 4096 * 1.3); d = ImageDraw.Draw(im); n = len(datos['zonas']); a = h * .92 / n
@@ -702,7 +718,7 @@ def distancia_costa(v, datos):
 
 def pinta(v, datos, dice=print):
     t0 = time.time(); FRUTAS.update(datos['poder']['frutas_nombre']); F, R = rotulos(v, datos); ti = distancia_costa(v, datos); im = mar(v, datos, ti); im = im.resize((v.W * v.S, v.H * v.S), Image.BICUBIC); dice(v.nombre, 'mar %.0f s' % (time.time() - t0))
-    corrientes(im, v, datos, ti); bordes(im, v, datos); fronteras(im, v, datos); decorado(im, v, {'decorado': [q for q in datos['decorado'] if q['tipo'] in BAJO]}); oleaje(im, v, datos, ti, [c['caja'] for c in F] + [r['caja'] for r in R if r['caja']]); rutas(im, v, datos, ti); dice(v.nombre, 'lineas %.0f s' % (time.time() - t0))
+    corrientes(im, v, datos, ti); bordes(im, v, datos); fronteras(im, v, datos); decorado(im, v, {'decorado': [q for q in datos['decorado'] if q['tipo'] in BAJO]}); oleaje(im, v, datos, ti, [c['caja'] for c in F] + [r['caja'] for r in R if r['caja']]); rutas(im, v, datos, ti); dice(v.nombre, 'líneas %.0f s' % (time.time() - t0))
     d = ImageDraw.Draw(im); cosas = [(q['pos'][1], 0, q) for q in datos['islotes']] + [(i['pos'][1] + i['tamano_m'][1] * .0008, 1, i) for i in datos['islas']]
     for _, k, q in sorted(cosas, key=lambda q: (q[0], q[1])):
         if k: pinta_isla(im, v, q, datos)
@@ -715,11 +731,20 @@ def pinta(v, datos, dice=print):
     return im, R
 
 
+NO_SE_DIBUJA = {'motivo', 'lugares', 'paisaje', 'emblema_texto', 'que_es', 'por_que_no', 'como', 'caracter', 'clima', 'idea', 'unidades', 'prioridad', 'estado', 'vecinas', 'regla', 'tipos'}
+
+
+def huella(o=None):
+    """resumen de lo que se dibuja del JSON: va dentro de cada PNG, y asi se sabe si un mapa se ha quedado viejo"""
+    limpia = lambda q: {k: limpia(v) for k, v in q.items() if k not in NO_SE_DIBUJA} if isinstance(q, dict) else [limpia(v) for v in q] if isinstance(q, list) else q
+    return hashlib.sha1(json.dumps(limpia(o or carga()), sort_keys=True).encode()).hexdigest()[:16]
+
+
 def guarda(im, nombre, tope=7.6):
     """PNG; si pasa del tope en MB, con paleta"""
-    ruta = AQUI + nombre + '.png'
-    for paso in (1, 2, 3, 4, 6, 8):
-        (im if paso == 1 else im.point([min(255, int(round(q / paso)) * paso) for q in range(256)] * 3)).save(ruta, compress_level=9)
+    ruta = AQUI + nombre + '.png'; inf = PngInfo(); inf.add_text('mundo', huella())
+    for paso in (1, 2, 3, 4, 6, 8)[im.size[0] > 3000:]:   # el grande nunca cabe a la primera
+        (im if paso == 1 else im.point([min(255, int(round(q / paso)) * paso) for q in range(256)] * 3)).save(ruta, compress_level=9, pnginfo=inf)
         if os.path.getsize(ruta) <= tope * 1e6: break
     return os.path.getsize(ruta) / 1e6, paso
 
