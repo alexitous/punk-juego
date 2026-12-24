@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## De isla en isla: el boton sale solo en el muelle y no pisa a ningun otro, se embarca con el dedo, en el mar no queda nada de tierra ni se puede pelear, y al
 ## desembarcar todo esta como recien empezado: con cada fruta, dejando a medias lo que estuviera haciendo. Tampoco se acumula nada de un viaje a otro.
-## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
+## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,dedo,demas,frutas,acumula; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
 
 var j: Jugador
 var v: Viaje
@@ -29,11 +29,10 @@ func _corre() -> void:
 	juego.listo = true
 	juego.puebla()
 	await _espera(10)
-	await _boton()
-	await _con_el_dedo()
-	await _las_demas()
-	await _cada_fruta()
-	await _nada_se_acumula()
+	var partes := OS.get_environment("PARTES").split(",", false)
+	for par: Array in [["boton", _boton], ["dedo", _con_el_dedo], ["demas", _las_demas], ["frutas", _cada_fruta], ["acumula", _nada_se_acumula]]:
+		if partes.is_empty() or par[0] in partes:
+			await par[1].call()
 	Partida.borra()
 
 
@@ -90,8 +89,8 @@ func _raro() -> Array:
 		r.append("sigue con " + j.repertorio.en_marcha().id)
 	if j.transforma._partes.size() > 0:
 		r.append("transformado")
-	if absf(juego.camara.lente.fov - CamaraTercera.CAMPO) > 4.0 or juego.camara.aleja != 0.0:
-		r.append("la camara")
+	if absf(juego.camara.lente.fov - (CamaraTercera.CAMPO_ALTO if juego.get_window().size.x < juego.get_window().size.y else CamaraTercera.CAMPO)) > 4.0 or juego.camara.aleja != 0.0 or juego.camara.objetivo != j:
+		r.append("la camara: campo %.1f, aleja %.1f, sigue a %s" % [juego.camara.lente.fov, juego.camara.aleja, juego.camara.objetivo])
 	for n in j.get_children():
 		if not n in j._propios and not n is LunasOrbita and not n.is_queued_for_deletion():      # las lunas las lleva siempre
 			r.append("lleva " + n.name)
@@ -106,6 +105,8 @@ func _boton() -> void:
 	_comprueba("en la plaza no hay boton de embarcar, pero el minimapa ensena por donde queda el muelle", not v._boton.visible and juego.minimapa._ancla.visible)
 	await _al_muelle()
 	_comprueba("en el muelle, si", v._boton.visible)
+	var cam: CamaraTercera = juego.camara
+	_comprueba("y la camara, recien llegado, ya esta con el (a %.1f m)" % cam.lente.global_position.distance_to(j.pecho()), cam.lente.global_position.distance_to(j.pecho()) < 8.0)
 	var q := v.caja()
 	var pisa := []
 	for i in Botonera.HUECOS:
@@ -123,6 +124,15 @@ func _boton() -> void:
 			pisa.append(par[0])
 	_comprueba("y no pisa a ningun otro (%s)" % ", ".join(pisa), pisa.is_empty() and get_viewport().get_visible_rect().encloses(q))
 	await _foto("muelle")
+	if OS.get_environment("SITIOS") != "":
+		for s: String in OS.get_environment("SITIOS").split(";"):
+			var n := s.split_floats(",")
+			j.global_position = juego.escenario.sitio_libre(Vector3(n[0], 0.0, n[1]), j.radio + 0.1)
+			j.reset_physics_interpolation()
+			juego.camara.guinada = n[2]
+			juego.camara.coloca()
+			await _espera(4)
+			await _foto("sitio_%d_%d_%d" % [n[0], n[1], roundi(rad_to_deg(n[2]))])
 	juego.minimapa.abre(true)
 	await _espera(2)
 	await _foto("mapa_con_muelle")

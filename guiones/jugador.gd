@@ -22,6 +22,7 @@ var entrada: EntradaTactil
 var camara: CamaraTercera
 var seleccion: Seleccion
 var rapidez := 0.0
+var corrio := 0.0              ## lo mas que ha corrido desde la ultima vez que se pregunto (estado): lo miran las pruebas del navegador
 var rumbo := 0.0
 var repertorio := Repertorio.new()
 var talentos: Talentos                ## lo que ha aprendido; null si nada
@@ -263,6 +264,7 @@ func _physics_process(dt: float) -> void:
 		_sentido = Vector3(sin(rumbo), 0.0, cos(rumbo))
 		_atras = false
 	rapidez = move_toward(rapidez, meta, (_acelera() if meta > rapidez else FRENA * velocidad) * dt)
+	corrio = maxf(corrio, rapidez)
 	_frena_empuje(dt)
 	velocity.x = _sentido.x * rapidez + empuje.x
 	velocity.z = _sentido.z * rapidez + empuje.z
@@ -810,10 +812,12 @@ func _anima(dt: float) -> void:
 
 
 func estado() -> Dictionary:
+	var lo_mas := corrio
+	corrio = rapidez
 	var domos := get_tree().get_nodes_in_group(Barrera.GRUPO).filter(func(b: Barrera) -> bool: return b.bloquea() and not b is Muralla)
 	return {
 		"vida": snappedf(vida, 0.1), "fruta": repertorio.id_fruta, "modo": repertorio.modo, "tecnica": repertorio.en_marcha().id if repertorio.en_marcha() else "", "domo": domos.size(), "paradas": domos[0].paradas if domos else 0,
 		"x": snappedf(global_position.x, 0.01), "z": snappedf(global_position.z, 0.01), "y": snappedf(global_position.y, 0.001),
-		"rapidez": snappedf(rapidez, 0.01), "rumbo": snappedf(rumbo, 0.01), "guinada": snappedf(camara.guinada, 0.01),
+		"rapidez": snappedf(rapidez, 0.01), "corrio": snappedf(lo_mas, 0.01), "rumbo": snappedf(rumbo, 0.01), "guinada": snappedf(camara.guinada, 0.01),
 		"mezcla": snappedf(_arbol.get("parameters/mezcla/blend_amount"), 0.01), "ritmo": snappedf(_arbol.get("parameters/ritmo/scale"), 0.01),
 	}

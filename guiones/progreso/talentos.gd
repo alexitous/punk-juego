@@ -12,6 +12,7 @@ var nivel := 1:
 		cuerpo.al_nivel(n)
 var cuerpo := Estadisticas.new()      ## vida, fuerza y velocidad: suben con el nivel
 var rangos := {}                ## talento -> rangos aprendidos
+var regalo := 0                 ## puntos que no vienen del nivel: uno por cada cofre abierto (Progreso.cofres)
 var libre := false              ## ?talentos=libre: se aprende y se quita sin puntos ni orden
 
 var _suma := {}                 ## clave -> total de lo que dan
@@ -36,7 +37,7 @@ func v(clave: String) -> float:
 
 
 func puntos() -> int:
-	return nivel - 1
+	return nivel - 1 + regalo
 
 
 func gastados(rama: Script = null, grupo := "") -> int:
@@ -150,6 +151,7 @@ func copia() -> Talentos:
 	t.nivel = nivel
 	t.cuerpo = cuerpo.copia()
 	t.libre = libre
+	t.regalo = regalo
 	t.rangos = rangos.duplicate()
 	t.rehace()
 	return t
@@ -161,7 +163,7 @@ func a_datos() -> Dictionary:
 	return {"nivel": nivel, "cuerpo": cuerpo.a_datos(), "talentos": rangos.duplicate()}
 
 
-## Lee lo guardado. Lo que ya no exista, sobre o no cumpla lo que pide se quita, y sus puntos vuelven solos: libres() se calcula restando
+## Lee lo guardado, con `regalo` ya puesto. Lo que ya no exista, sobre o no cumpla lo que pide se quita, y sus puntos vuelven solos: libres() se calcula restando
 func de_datos(d: Dictionary) -> void:
 	nivel = clampi(_entero(d.get("nivel", 1), 1), 1, NIVEL_MAXIMO)
 	cuerpo.de_datos(d.get("cuerpo"), nivel)

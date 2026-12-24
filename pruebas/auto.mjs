@@ -37,7 +37,7 @@ const cae = e => e.bots.reduce((a, b) => a + b.muertes, 0), antes = cae(e), [ax,
 await p.evaluate('window.que.length = 0'); await T('touchStart', [1, ax * w, ay * h])
 let rapido = 0, puesto = 0, n = 0, fps = [], sitios = new Set(), usa = new Set(); const fin = Date.now() + segundos * 1000
 while (Date.now() < fin) {
-  await espera(700); e = await est(); n++; rapido = Math.max(rapido, e.rapidez || 0); puesto += e.auto[2] ? 1 : 0; fps.push(e.fps); if (e.tecnica) usa.add(e.tecnica)
+  await espera(700); e = await est(); n++; rapido = Math.max(rapido, e.corrio || e.rapidez || 0); puesto += e.auto[2] ? 1 : 0; fps.push(e.fps); if (e.tecnica) usa.add(e.tecnica)
   sitios.add(`${Math.round(e.x / 2)},${Math.round(e.z / 2)}`); if (n % 40 === 5) await p.screenshot({ path: `${dir}/${n}_auto.png` })
 }
 mira(`con el dedo puesto tumba a ${cae(e) - antes} en ${segundos} s de reloj (aqui va a ${Math.round(fps.reduce((a, b) => a + b, 0) / fps.length)} fps)`, cae(e) - antes >= 2 && puesto > n * .8)
