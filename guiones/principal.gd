@@ -138,6 +138,8 @@ func empieza_carrera() -> void:
 ## El boton que anda y pelea solo mientras se pulsa
 func pon_auto() -> void:
 	auto_boton.pon(jugador)
+	_ayuda.add_theme_color_override("font_outline_color", Color(1.0, 1.0, 0.96, 0.85))      # ahora va arriba, sobre las casas y el monte
+	_ayuda.add_theme_constant_override("outline_size", 8)
 	_encaja()
 
 

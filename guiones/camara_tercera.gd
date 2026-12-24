@@ -18,6 +18,8 @@ const CERCANO := 0.08          ## desde donde se dibuja cuando no estorba nada
 const SALIENTE := 0.10         ## metros que se quitan ademas de la pared: marcos, faroles y canalones
 const ESPALDA := 0.60          ## y lo que se deja siempre por detras del centro del jugador
 const ROZA := 0.14             ## holgura de los cuerpos: quien tenga la lente encima no se dibuja
+const LANZADO_ABRE := 11.0     ## grados que se abre yendo a todo lo que se puede correr...
+const LANZADO_ALEJA := 0.55    ## ...y metros que se queda atras
 # Girar sola, con el boton Auto puesto: arranca y frena con suavidad, y nunca de golpe aunque el rival este a la espalda
 const GIRA := 3.3              ## radianes por segundo, como mucho
 const GIRA_ARRANCA := 13.0     ## lo que gana o pierde en un segundo
@@ -44,6 +46,8 @@ var _sobra := 0.0           ## metros que la lente esta metida en una pared
 var _ocultos := {}          ## luchador -> piezas que no se dibujan mientras la lente esta dentro de el
 var busca := NAN            ## guinada hacia la que gira sola; NAN: se queda donde la dejen
 var _gira := 0.0            ## radianes por segundo que esta girando sola
+var lanzado := 0.0          ## de 0 a 1, cuanto corre de mas de lo que corre cualquiera: se abre para que se note y se vea venir lo que haya delante
+var _lanzado := 0.0
 
 
 func _ready() -> void:
@@ -117,7 +121,8 @@ func _actualiza(dt: float) -> void:
 		_foco.y = lerpf(_foco.y, meta.y, 1.0 - exp(-9.0 * dt))
 	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -cabeceo)
 	_aleja = lerpf(_aleja, aleja, 1.0 - exp(-7.0 * dt))
-	var lejos := distancia + _extra * 0.5 + _aleja
+	_lanzado = lerpf(_lanzado, lanzado, 1.0 - exp(-(4.0 if lanzado > _lanzado else 2.2) * dt))
+	var lejos := distancia + _extra * 0.5 + _lanzado * LANZADO_ALEJA + _aleja
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla.x < pantalla.y:
 		lejos = lejos * 1.25 + _aleja * 0.8   # en vertical se ve menos a los lados
@@ -130,7 +135,7 @@ func _actualiza(dt: float) -> void:
 	if Escenario.actual:
 		pos = _sin_paredes(foco, pos, dt)
 	lente.global_transform = Transform3D(Basis.looking_at(mira), pos)
-	lente.fov = (CAMPO_ALTO if pantalla.x < pantalla.y else CAMPO) + _extra * 5.0
+	lente.fov = (CAMPO_ALTO if pantalla.x < pantalla.y else CAMPO) + _extra * 5.0 + _lanzado * LANZADO_ABRE
 	_recorta()
 	_reloj += dt
 	_sacude *= exp(-dt * 4.0 / _sacude_dura)

@@ -1,9 +1,27 @@
 extends "res://pruebas/base_prueba.gd"
 ## El boton Auto con dedos de verdad: va a por el enemigo y lo tumba, se para al soltarlo, mandan los dedos, no se atasca ni con todas las estadisticas, no
 ## deja nada puesto y no pisa a ningun otro boton.
-##   PILOTO=basico,medidas,sueltos,cada_fruta,pueblo   elige partes      SEGUNDOS=<por caso en el pueblo, 120>      VELOCIDADES=1,2,2.5
+##   PILOTO=basico,medidas,sueltos,cada_fruta,pueblo,carreras   elige partes      SEGUNDOS=<por caso en el pueblo, 120>      VELOCIDADES=1,2,2.5
 
-const TODO := ["basico", "medidas", "sueltos", "cada_fruta", "pueblo"]
+## Alguien que juega bien: no descansa entre una y otra, no espera a nada y escoge siempre lo que mas dano hace de lo que tiene listo. El boton no debe llegar a tanto
+class Persona:
+	extends Piloto
+
+	const PEGA := {"prensa": 5.0, "tenaza": 3.0, "ariete": 3.0, "golpe": 1.0, "muro": 0.15, "domo": 0.15}
+
+	func _init(quien_: Jugador) -> void:
+		super(quien_)
+		respiro = Vector2(0.0, 0.04)
+
+	func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
+		return super(t, p, lejos) * pow(PEGA.get(t.id, 1.0), 2.0)
+
+	func _a_punto(lejos: float) -> bool:
+		return _suya == null and _pausa <= 0.0 and _idea != null and lejos >= _plan["desde"] and lejos <= _plan["hasta"] and _a_la_vista and quien.repertorio.en_marcha() == null
+
+
+const A_TIRO := 14.5                    ## metros a los que se da por llegado: aun no alcanza ninguna de sus habilidades
+const TODO := ["basico", "medidas", "sueltos", "cada_fruta", "pueblo", "carreras"]
 
 var j: Jugador
 var b: Botonera
@@ -26,9 +44,13 @@ func _corre() -> void:
 		m.queue_free()
 	juego.enemigos.clear()
 	juego.pon_auto()
+	juego._empezado = true      # si no, al primer toque se ponen a pelear los que aqui tienen que estarse quietos
 	await _espera(10)
 	for que: String in TODO:
 		if _toca_hacer(que):
+			await call("_" + que)
+	for que: String in ["traza", "fotos"]:      # estas, solo si se piden
+		if que in OS.get_environment("PILOTO").split(","):
 			await call("_" + que)
 
 
@@ -420,7 +442,186 @@ func _pueblo() -> void:
 		print("-- Auto x%.1f: %s" % [v, r])
 		var q: Dictionary = await _caso(v, false, segundos)
 		print("-- rival x%.1f: %s" % [v, q])
-		_comprueba("velocidad %.1f, %d s: tumba %.1f por minuto (la cabeza de siempre, %.1f); corre hasta %.1f m/s y anda %.0f m" % [v, segundos, r["bajas"], q["bajas"], r["corre"], r["recorre"]], r["bajas"] > q["bajas"] * 0.9)
+		j.piloto = Persona.new(j)
+		var h: Dictionary = await _caso(v, true, segundos)
+		print("-- persona x%.1f: %s" % [v, h])
+		j.piloto = Piloto.new(j)
+		_comprueba("velocidad %.1f, %d s: tumba %.1f por minuto (la cabeza de siempre, %.1f; quien juegue bien, %.1f); corre hasta %.1f m/s y anda %.0f m" % [v, segundos, r["bajas"], q["bajas"], h["bajas"], r["corre"], r["recorre"]], r["bajas"] > q["bajas"] * 0.9)
 		_comprueba("   nunca mas de 3 s atascado (el peor, %.1f s en %s)" % [r["atasco"], r["donde"]], r["atasco"] <= 3.0)
 		_comprueba("   el cuerpo nunca dentro de una pared (%d)" % r["dentro"], r["dentro"] == 0)
 		_comprueba("   la camara, sin saltos: %.2f grados por cuadro como mucho" % rad_to_deg(r["giro"]), rad_to_deg(r["giro"]) < 4.0)
+
+
+## De una punta a otra del pueblo a por uno que no se mueve: ni se queda en una esquina ni se pasa de calle. La marca es el camino mas corto a esa velocidad
+func _carreras() -> void:
+	if Escenario.actual == null:
+		juego.pon_villa()
+	await _espera(4)
+	var e := Escenario.actual
+	var velocidades := Array(OS.get_environment("VELOCIDADES").split(",")).map(func(x: String) -> float: return float(x)) if OS.get_environment("VELOCIDADES") != "" else [1.0, 2.0, 2.5]
+	var m: Marine = juego._marine("sable", Vector3.ZERO)
+	m.pelea = false
+	m.vida_maxima = 1000000.0
+	m.vida = 1000000.0
+	for v: float in velocidades:
+		seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") != "" else 5)
+		await _come("panal")
+		_con(v)
+		var metros := 0.0
+		var tarda := 0.0
+		var hace := 0.0
+		var roza := 0
+		var pasos := 0
+		var peor := 0.0
+		var donde := ""
+		var giro := 0.0
+		var no_llega := []
+		var pasado := 0.0
+		var viajes := int(OS.get_environment("VIAJES")) if OS.get_environment("VIAJES") != "" else 12
+		var sale := Vector3.ZERO
+		for i in viajes:
+			var c: Array = VillaDatos.CAJAS.pick_random()
+			var meta := e.sitio_libre(Vector3(c[0], 0.0, c[1]), 0.6)
+			while meta.distance_to(sale) < 35.0:
+				c = VillaDatos.CAJAS.pick_random()
+				meta = e.sitio_libre(Vector3(c[0], 0.0, c[1]), 0.6)
+			_en_su_sitio()
+			j.global_position = sale
+			j.reset_physics_interpolation()
+			m.global_position = meta
+			m.reset_physics_interpolation()
+			var largo := _largo(e, sale, meta)
+			await _espera(2)
+			_toca(3, a.centro(), true)
+			var sitio := sale
+			var quieto := 0.0
+			var antes := cam.guinada
+			var ultimo := sale
+			var llega := -1
+			for k in 60 * 40:
+				await get_tree().physics_frame
+				var p := j.global_position
+				giro = maxf(giro, absf(wrapf(cam.guinada - antes, -PI, PI)))
+				antes = cam.guinada
+				hace += p.distance_to(ultimo)
+				ultimo = p
+				pasos += 1
+				roza += int(e._despejado(p, 0.6) < 0.345 and j.rapidez > 1.0)
+				if p.distance_to(sitio) > 0.5:
+					sitio = p
+					quieto = 0.0
+				quieto += 1.0 / 60.0
+				if quieto > peor:
+					peor = quieto
+					donde = "(%.1f, %.1f) camino de (%.1f, %.1f)" % [p.x, p.z, meta.x, meta.z]
+				if m.global_position.distance_to(meta) > 0.3:      # algo del viaje de antes lo tenia agarrado
+					m.preso = false
+					m.global_position = meta
+				if p.distance_to(meta) < A_TIRO and j.piloto._a_la_vista:      # de ahi en adelante ya pelea
+					llega = k
+					break
+			_toca(3, a.centro(), false)
+			await _espera(60)
+			metros += maxf(largo - A_TIRO, 0.0)
+			tarda += (llega if llega >= 0 else 2400) / 60.0
+			if llega < 0:
+				no_llega.append("%s -> %s, se queda en %s" % [sale.snappedf(0.1), meta.snappedf(0.1), j.global_position.snappedf(0.1)])
+			sale = e.sitio_libre(j.global_position, 0.4)
+		var fondo := Jugador.CORRE * v
+		print("-- carreras x%.1f: %d viajes, %.0f m por el camino mas corto y %.0f andados en %.1f s: %.1f m/s de media (a fondo, %.1f); rozando pared el %.0f %% del tiempo" % [v, viajes, metros, hace, tarda, metros / tarda, fondo, 100.0 * roza / pasos])
+		_comprueba("a %.1f m/s cruza el pueblo %d veces y llega siempre %s, a %.1f m/s de media y sin dar rodeos (%.0f m de %.0f)" % [fondo, viajes, no_llega, metros / tarda, hace, metros], no_llega.is_empty() and hace < metros * 1.25)
+		_comprueba("   nunca mas de 3 s atascado (%.1f s en %s) y la camara gira %.2f grados por cuadro como mucho" % [peor, donde, rad_to_deg(giro)], peor <= 3.0 and rad_to_deg(giro) < 4.0)
+	_con(1.0)
+	await _quita_todos()
+
+
+## Metros del camino mas corto, con las esquinas recortadas
+func _largo(e: Escenario, desde: Vector3, hasta: Vector3) -> float:
+	var p := desde
+	var l := 0.0
+	for i in 200:
+		var q := e.camino(p, hasta)
+		l += p.distance_to(q)
+		p = q
+		if q.distance_to(hasta) < 0.1:
+			break
+	return l
+
+
+## Para ver por que se atasca: PILOTO=traza DESDE=46,-38.2 HASTA=-56.1,47.4 VELOCIDADES=1
+func _traza() -> void:
+	if Escenario.actual == null:
+		juego.pon_villa()
+	await _espera(4)
+	var pide := func(que: String) -> Vector3:
+		var c := OS.get_environment(que).split(",")
+		return Vector3(float(c[0]), 0.0, float(c[1]))
+	var m: Marine = juego._marine("sable", pide.call("HASTA"))
+	m.pelea = false
+	m.vida_maxima = 1000000.0
+	m.vida = 1000000.0
+	_con(float(OS.get_environment("VELOCIDADES")))
+	_en_su_sitio()
+	j.global_position = pide.call("DESDE")
+	j.reset_physics_interpolation()
+	await _espera(2)
+	_toca(3, a.centro(), true)
+	for k in 60 * int(OS.get_environment("DURA") if OS.get_environment("DURA") != "" else "8"):
+		await get_tree().physics_frame
+		if k % 12 == 0:
+			var p := j.piloto
+			print("%4d (%.2f, %.2f) va %.1f esquina (%.2f, %.2f) dobla %.1f via %d ve %s solo %s parado %.2f suelta %.2f idea %s usa %s hueco %.2f camino %s" % [k, j.global_position.x, j.global_position.z, j.rapidez, p._esquina.x, p._esquina.z, p._dobla, p._via.size(), p._a_la_vista, juego.entrada.solo, p._parado, p._suelta_t, p._idea.id if p._idea else "-", p._usa.id if p._usa else "-", Escenario.actual._despejado(j.global_position, 0.8), Escenario.actual.camino(j.global_position, m.global_position)])
+	_toca(3, a.centro(), false)
+	await _espera(10)
+	await _quita_todos()
+
+
+## Lo que se ve: pruebas/corre.sh piloto <carpeta> 780x1688, con PILOTO=fotos
+func _fotos() -> void:
+	if Escenario.actual == null:
+		juego.pon_villa()
+	await _come("nimbo")
+	j.repertorio.modo = Repertorio.Modo.FRUTA
+	_con(1.0)
+	_en_su_sitio()
+	juego._ayuda.modulate.a = 1.0
+	juego.entrada.usado = false
+	for i in 3:
+		var m: Marine = juego._marine(["sable", "fusil", "sable"][i], Vector3(2.2 * (i - 1), 0.0, -7.5))
+		m.humano = j
+	await _espera(40)
+	await _foto("1_apagado")
+	_toca(3, a.centro(), true)
+	await _espera(50)
+	await _foto("2_encendido")
+	var n := 0
+	for k in 60 * 25:
+		await _espera(1)
+		if n < 5 and j.repertorio.en_marcha() != null and j.piloto._t > 0.25 and k > 80 * (n + 1) + 60 * n:
+			n += 1
+			await _foto("3_pelea_%d" % n)
+	_toca(3, a.centro(), false)
+	await _espera(20)
+	await _quita_todos()
+	# corriendo a todo lo que puede, con las cuatro posturas
+	_con(2.5, true)
+	j.repertorio.modo = Repertorio.Modo.FRUTA
+	_en_su_sitio()
+	j.global_position = Vector3(1.0, 0.0, 6.0)
+	j.reset_physics_interpolation()
+	var m: Marine = juego._marine("sable", Vector3(27.0, 0.0, -63.7))
+	m.pelea = false
+	await _espera(10)
+	_toca(3, a.centro(), true)
+	for k in 200:
+		await _espera(1)
+		if k in [36, 90, 150]:
+			await _foto("4_corre_%d" % k)
+	for k in 400:
+		await _espera(1)
+		if j.repertorio.postura() in ["espada", "fusil"] and j.repertorio.en_marcha() != null:
+			await _foto("5_armas_%s" % j.repertorio.postura())
+			break
+	_toca(3, a.centro(), false)
+	await _espera(10)
+	await _quita_todos()

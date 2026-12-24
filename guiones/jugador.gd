@@ -28,6 +28,7 @@ var arsenal: Arsenal                  ## el sable y el fusil, si los lleva
 var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
 var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
 var piloto: Piloto                    ## el boton Auto: pelea por quien juega mientras lo tiene pulsado; null, si no hay
+var _polvo: Polvareda                 ## el que levantan los pies; solo si puede correr mas que los demas
 var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 2,5
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
@@ -282,6 +283,9 @@ func _physics_process(dt: float) -> void:
 	Autoria.quita()
 	if piloto != null:
 		piloto.acaba_paso()
+	if _polvo != null:      # corre mas que cualquiera: que se note
+		camara.lanzado = clampf((rapidez / CORRE - 1.05) / 1.2, 0.0, 1.0)
+		_polvo.levanta(rapidez > CORRE * Polvareda.DESDE and is_on_floor() and _modelo.visible)
 	if arsenal != null and not self is Marine:
 		arsenal.con_la_postura(dt)
 	_sin_dano += dt
@@ -502,6 +506,9 @@ func _con_talentos() -> void:
 	var parte := vida / vida_maxima
 	vida_maxima = vida_base if nada else roundf(vida_base * talentos.cuerpo.veces(Estadisticas.VIDA) * (1.0 + talentos.v("vida")))
 	velocidad = 1.0 if nada else talentos.cuerpo.veces(Estadisticas.VELOCIDAD)
+	if velocidad > Polvareda.DESDE and _polvo == null and not self is Bot:
+		_polvo = Polvareda.new()
+		add_child(_polvo)
 	vida = vida_maxima * parte
 	_pon_posturas()
 	cambia_poderio()

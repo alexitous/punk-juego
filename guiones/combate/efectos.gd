@@ -72,20 +72,30 @@ static func aro(padre: Node, punto: Vector3, radio: float, color: Color, dura :=
 	t.tween_callback(m.queue_free)
 
 
-## Bocanada de bolas de dibujo con borde de tinta: polvo, humo, vapor, gotas
-static func humo(padre: Node, punto: Vector3, color: Color, cuantas := 8, tam := 0.22, fuerza := 2.2, dura := 0.7, sube := 1.2) -> void:
+## La bola del humo y como crece y mengua. Las comparte tambien la Polvareda de los pies
+static func bola() -> SphereMesh:
 	if _bola == null:
 		_bola = SphereMesh.new()
 		_bola.radius = 1.0
 		_bola.height = 2.0
 		_bola.radial_segments = 12
 		_bola.rings = 6
+	return _bola
+
+
+static func hincha() -> Curve:
+	if _hincha == null:
 		_hincha = Curve.new()
 		_hincha.add_point(Vector2(0.0, 0.35))
 		_hincha.add_point(Vector2(0.22, 1.0))
 		_hincha.add_point(Vector2(1.0, 0.0))
+	return _hincha
+
+
+## Bocanada de bolas de dibujo con borde de tinta: polvo, humo, vapor, gotas
+static func humo(padre: Node, punto: Vector3, color: Color, cuantas := 8, tam := 0.22, fuerza := 2.2, dura := 0.7, sube := 1.2) -> void:
 	var c := CPUParticles3D.new()
-	c.mesh = _bola
+	c.mesh = bola()
 	c.material_override = Aspecto.liso(color, 0.011 / tam)
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.amount = cuantas
@@ -101,7 +111,7 @@ static func humo(padre: Node, punto: Vector3, color: Color, cuantas := 8, tam :=
 	c.gravity = Vector3(0.0, sube, 0.0)
 	c.scale_amount_min = tam * 0.55
 	c.scale_amount_max = tam * 1.25
-	c.scale_amount_curve = _hincha
+	c.scale_amount_curve = hincha()
 	c.finished.connect(c.queue_free)
 	c.position = (padre as Node3D).to_local(punto)
 	padre.add_child(c)
