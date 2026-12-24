@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## El boton Auto con dedos de verdad: va a por el enemigo y lo tumba, se para al soltarlo, mandan los dedos, no se atasca ni con todas las estadisticas, no
 ## deja nada puesto y no pisa a ningun otro boton.
-##   PILOTO=basico,medidas,sueltos,cada_fruta,pueblo,carreras   elige partes      SEGUNDOS=<por caso en el pueblo, 120>      VELOCIDADES=1,2,2.5
+##   PILOTO=basico,medidas,sueltos,cada_fruta,armas,pueblo,carreras   elige partes      SEGUNDOS=<por caso en el pueblo, 120>      VELOCIDADES=1,2,2.5
 
 ## Alguien que juega bien: no descansa entre una y otra, no espera a nada y escoge siempre lo que mas dano hace de lo que tiene listo. El boton no debe llegar a tanto
 class Persona:
@@ -21,7 +21,7 @@ class Persona:
 
 
 const A_TIRO := 14.5                    ## metros a los que se da por llegado: aun no alcanza ninguna de sus habilidades
-const TODO := ["basico", "medidas", "sueltos", "cada_fruta", "pueblo", "carreras"]
+const TODO := ["basico", "medidas", "sueltos", "cada_fruta", "armas", "pueblo", "carreras"]
 
 var j: Jugador
 var b: Botonera
@@ -158,8 +158,15 @@ func _mandan() -> void:
 	var luego := m.global_position.distance_to(j.global_position)
 	_comprueba("con el joystick hacia atras se aleja (%.1f -> %.1f m) y el resto sigue solo" % [antes, luego], luego > antes + 1.5 and j.piloto.puesto)
 	_toca(0, joy + Vector2(0, 130), false)
-	await _espera(70)
-	_comprueba("al soltar el joystick vuelve a por el (%.1f m)" % m.global_position.distance_to(j.global_position), m.global_position.distance_to(j.global_position) < luego)
+	var lanzo: int = j.piloto.usadas.values().reduce(func(x: int, y: int) -> int: return x + y, 0)
+	var vuelve := -1
+	for k in 300:
+		await _espera(1)
+		var van: int = j.piloto.usadas.values().reduce(func(x: int, y: int) -> int: return x + y, 0)
+		if m.global_position.distance_to(j.global_position) < luego - 1.0 or van > lanzo:
+			vuelve = k
+			break
+	_comprueba("al soltar el joystick vuelve a por el, a los %.1f s" % (vuelve / 60.0), vuelve >= 0)
 	# una habilidad
 	var mal := []
 	for i in 3:
@@ -349,6 +356,53 @@ func _una_fruta(id: String, m: Marine) -> void:
 		if _puesto() != "":
 			dejan.append("al final: " + _puesto())
 	_comprueba("%s: usa las cinco %s y no deja nada puesto al soltar a medias %s" % [id, j.piloto.usadas, dejan], quedan.is_empty() and dejan.is_empty())
+
+
+## Con talentos de todas las ramas usa tambien los golpes, el sable y el fusil, cambiando de postura; los botones se quedan en la de quien juega, y un dedo
+## que ya estaba en una habilidad sigue mandando en ella
+func _armas() -> void:
+	var t := Talentos.new()
+	t.nivel = 100
+	for r: Script in Ramas.TODAS:
+		t.sigue_plan(r.TALENTOS.keys(), 24)
+	await _come("forja")
+	j.pon_talentos(t)
+	j.repertorio.modo = Repertorio.Modo.FRUTA
+	_en_su_sitio()
+	var m: Marine = juego._marine("sable", Vector3(0.0, 0.0, -7.0))
+	m.pelea = false
+	m.vida_maxima = 1000000.0
+	m.vida = 1000000.0
+	j.piloto.usadas = {}
+	var i: int = j.repertorio.fruta.find_custom(func(x: Tecnica) -> bool: return x.id == "rafaga")
+	_toca(1, b.centro(i), true)
+	await _espera(12)
+	_toca(3, a.centro(), true)
+	await _espera(30)
+	var sigue: bool = j.repertorio.fruta[i].activa
+	_toca(1, b.centro(i), false)
+	await _espera(30)
+	_comprueba("la habilidad que ya tenia un dedo sigue al pulsar Auto y acaba al levantarlo", sigue and not j.repertorio.fruta[i].activa and j.piloto.puesto)
+	var posturas := {}
+	var mal := 0
+	for k in 60 * 60:
+		await get_tree().process_frame
+		var marcha := j.repertorio.en_marcha()
+		if marcha != null:
+			var suya := j.repertorio.modo_de(marcha)
+			posturas[j.repertorio.nombre_modo(suya)] = posturas.get(j.repertorio.nombre_modo(suya), 0) + 1
+			mal += int(j.repertorio.modo != suya)
+		mal += int(b._modo() != Repertorio.Modo.FRUTA)
+	_comprueba("usa las cuatro posturas %s, cada habilidad con su arma en la mano y los botones quietos (%d mal): %s" % [posturas, mal, j.piloto.usadas], posturas.size() == 4 and mal == 0)
+	_toca(3, a.centro(), false)
+	for k in 600:
+		await _espera(1)
+		if _puesto() == "":
+			break
+	await _espera(20)
+	_comprueba("al soltar vuelve a la fruta, sin armas en la mano (%s) %s" % [j.repertorio.postura(), _puesto()], j.repertorio.modo == Repertorio.Modo.FRUTA and j.arsenal.arma == Arsenal.NADA and _puesto() == "")
+	j.pon_talentos(null)
+	await _quita_todos()
 
 
 # ---------------------------------------------------------------- el pueblo

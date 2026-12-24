@@ -14,6 +14,7 @@ const FRENADA := 0.70                  ## parte de lo que puede frenar con la qu
 const VUELTAS := 3.0                   ## metros por segundo a los que da vueltas alrededor de su presa, corra lo que corra
 const ESQUINA := 4.8                   ## a los que dobla una esquina cerrada
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
+const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
 const ESPERA := 0.9                    ## segundos que espera como mucho a que la camara llegue a verla
 const GIRAN := ["cambiazo"]            ## las que mueven ellas la camara: se les deja
 const DE_FRENTE := ["ballena", "medusas", "enhebra", "capilla", "ovejas"]      ## las que van hacia donde se mira, sin buscar a nadie
@@ -53,7 +54,10 @@ func pulsa() -> void:
 	_vuelve = false
 	_suyo = quien.seleccion.elegido
 	_marcado = null
-	_suya = null
+	_suya = quien.repertorio.en_marcha()      # si tenia un dedo puesto en una habilidad, sigue siendo suya
+	_suya_t = 0.0
+	_suya_sale = _suya != null
+	_suya_dedo = _suya != null
 	presa = null
 	_usa = null
 	_idea = null
@@ -110,9 +114,20 @@ func pide(t: Tecnica) -> void:
 	_suya_dedo = true
 
 
+## Y ha levantado el dedo
 func despide(t: Tecnica) -> void:
 	if t == _suya:
 		_suya_dedo = false
+	elif t != _usa:
+		t.suelta(quien)
+
+
+## Cambia la postura de los botones. Con un dedo puesto en una habilidad, no: al levantarlo soltaria otra
+func elige(m: int) -> bool:
+	if m == tenia or _suya != null or not m in quien.repertorio.modos():
+		return false
+	tenia = m
+	return true
 
 
 # ---------------------------------------------------------------- cada paso
@@ -204,6 +219,14 @@ func _a_punto(lejos: float) -> bool:
 		_idea = null
 		return false
 	return true
+
+
+## Malherido se cubre, se cura o se quita de en medio antes que un rival
+func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
+	var peso := super(t, p, lejos)
+	if quien.vida < quien.vida_maxima * MALHERIDO and p["hace"] != "ataca":
+		peso *= 3.0
+	return peso
 
 
 ## La habilidad sale hacia donde mira la camara, no hacia el elegido
@@ -370,7 +393,7 @@ func _por_donde(villa: Escenario, desde: Vector3, hasta: Vector3) -> Vector3:
 		return hasta
 	var aqui := Vector2(desde.x, desde.z)
 	var i0 := -1
-	if _via.size() > 1 and _via[-1].distance_to(Vector2(hasta.x, hasta.z)) < 2.0:
+	if _via.size() > 1 and _parado < 0.3 and _via[-1].distance_to(Vector2(hasta.x, hasta.z)) < 2.0:      # si no avanza, algo ha cambiado: busca otro
 		var cerca := 1.6
 		for i in mini(_via.size(), 40):
 			var l := _via[i].distance_to(aqui)

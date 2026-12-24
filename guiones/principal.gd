@@ -274,7 +274,7 @@ func _encaja() -> void:
 	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
 		ayuda = ["WASD para moverte", "Q cambia entre físico y fruta", "Del 1 al 5, las habilidades", "E cambia de fruta"]
 	if auto_boton.visible:      # va donde estaba esta ayuda
-		ayuda.append("Mantén Auto y pelea solo")
+		ayuda.append("Mantén Auto y pelea solo" if not "WASD para moverte" in ayuda else "Mantén la barra espaciadora y pelea solo")
 		_ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if ancho else Control.PRESET_TOP_WIDE)
 		_ayuda.grow_vertical = Control.GROW_DIRECTION_BEGIN if ancho else Control.GROW_DIRECTION_END
 		_ayuda.offset_top = -186.0 if ancho else 216.0
@@ -517,6 +517,8 @@ func _estado() -> Dictionary:
 	e["boton"] = [botonera.centro(0).x / botonera.size.x, botonera.centro(0).y / botonera.size.y]
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
 	e["carrera"] = talentos_pantalla.estado()
+	if auto_boton.visible:
+		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()
 	e["escala"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
 	e["triangulos"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)

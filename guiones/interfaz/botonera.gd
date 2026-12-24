@@ -202,11 +202,7 @@ func avisa(que: String) -> void:
 
 
 func _elige(m: int) -> void:
-	if quien.piloto != null and quien.piloto.puesto:
-		if m != quien.piloto.tenia:
-			quien.piloto.tenia = m
-			_salto = 1.0
-	elif _rep().cambia(m):
+	if quien.piloto.elige(m) if quien.piloto != null and quien.piloto.puesto else _rep().cambia(m):
 		_salto = 1.0
 
 
