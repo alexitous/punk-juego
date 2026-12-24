@@ -1,0 +1,360 @@
+extends "res://pruebas/base_prueba.gd"
+## El mar entre islas, con dedos de verdad: sale de Albada, elige Socaire en la carta, llega solo y atraca; lo mismo a mano; el joystick quita el mando y soltarlo lo
+## devuelve; no se atraviesa ninguna orilla; diez minutos a la deriva; la carta se mueve, se acerca y no deja pasar los toques.
+## MAR=viaje,mano,choca,deriva,carta,fotos elige partes. Socaire se da por hecha aqui, por si aun no lo esta (Mar.fingidas)
+
+const DEDO := 3
+
+var mar: Mar
+var j: Jugador
+var llegadas: Array[String] = []
+var _capa: CanvasLayer
+
+
+func _corre() -> void:
+	for e: Enemigo in juego.enemigos:
+		e.queue_free()
+	juego.enemigos.clear()
+	j = juego.jugador
+	juego._plano.visible = false
+	for n: Control in [juego.botonera, juego.marcador, juego.minimapa, juego._ayuda]:
+		n.visible = false
+	_capa = juego.entrada.get_parent()
+	if not Islas.hecha("socaire"):
+		Mar.fingidas["socaire"] = {"muelle": Vector3(86.0, 0.0, -4.0), "mira": PI * 0.5}
+	await _espera(3)
+	var pide := OS.get_environment("MAR")
+	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "viaje", "mano", "choca", "carta", "deriva", "fotos"])):
+		print("--- ", que)
+		await call("_" + que)
+	Mar.fingidas.clear()
+
+
+# ---------------------------------------------------------------- lo que hace Viaje
+
+func _embarca(isla: String, hasta := "") -> void:
+	llegadas.clear()
+	mar = Mar.new()
+	mar.jugador = j
+	mar.camara = juego.camara
+	mar.entrada = juego.entrada
+	mar.capa = _capa
+	juego.add_child(mar)
+	mar.llega.connect(func(id: String) -> void: llegadas.append(id))
+	mar.zarpa(isla, hasta)
+	await _espera(2)
+
+
+func _desembarca() -> void:
+	mar.acaba()
+	await _espera(3)
+
+
+func _c(parte: Array) -> Vector2:
+	return Vector2(parte[0], parte[1]) * mar.mandos.size
+
+
+func _pincha(p: Vector2, dedo := DEDO) -> void:
+	_toca(dedo, p, true)
+	await _espera(2)
+	_toca(dedo, p, false)
+	await _espera(2)
+
+
+## Abre la carta con su boton, toca la isla y luego «Poner rumbo»
+func _elige_en_la_carta(id: String) -> void:
+	await _pincha(_c(mar.estado()["boton_carta"]))
+	_comprueba("el boton abre la carta", mar.carta.abierta)
+	await _pincha(mar.carta.sitio(id))
+	_comprueba("al tocar %s sale su ficha" % id, mar.carta._elegida == id)
+	await _pincha(mar.carta.caja_rumbo().get_center())
+	_comprueba("«Poner rumbo» cierra la carta y fija el destino", not mar.carta.abierta and mar.destino == id)
+
+
+## Corre pasos de fisica hasta que se cumpla o se acabe el tiempo. Devuelve los segundos. Cada paso mira que no se pise tierra
+var _pisa := 0
+var _tope := 0.0
+func _hasta(cuando: Callable, segundos: float) -> float:
+	var n := 0
+	while n < segundos * 60.0 and not cuando.call():
+		await get_tree().physics_frame
+		n += 1
+		if mar.islas.en_tierra(mar.sitio + mar.origen):
+			_pisa += 1
+		_tope = maxf(_tope, mar.vel.length())
+	return n / 60.0
+
+
+# ---------------------------------------------------------------- partes
+
+func _datos() -> void:
+	_comprueba("57 islas en tres mares y sus islotes", CartaDatos.ISLAS.size() == 57 and CartaDatos.ZONAS.size() == 3 and CartaDatos.ISLOTES.size() == 235 * 4)
+	var malas := []
+	for id: String in CartaDatos.ISLAS:
+		var f: Dictionary = CartaDatos.ISLAS[id]
+		if IslasMar.contornos(id).is_empty() or not CartaDatos.EMBLEMAS.has(f["emblema"]) or not CartaDatos.BIOMAS.has(f["bioma"]) or f["vecinas"].any(func(v: String) -> bool: return not CartaDatos.ISLAS.has(v)):
+			malas.append(id)
+	_comprueba("cada una con su contorno, su emblema, su bioma y sus vecinas", malas.is_empty())
+
+
+func _viaje() -> void:
+	var guinada: float = juego.camara.guinada
+	var cabeceo: float = juego.camara.cabeceo
+	await _embarca("albada")
+	_comprueba("el barco sale del muelle de Albada, con el jugador a bordo", j.global_position.distance_to(mar.barco.global_position) < 3.5 and not mar.islas.en_tierra(mar.sitio + mar.origen))
+	_comprueba("sin destino, se queda quieto", (await _hasta(func() -> bool: return false, 2.0)) >= 2.0 and mar.vel.length() < 0.05)
+	await _elige_en_la_carta("socaire")
+	_pisa = 0
+	_tope = 0.0
+	var recto := IslasMar.sitio("albada").distance_to(IslasMar.sitio("socaire"))
+	var falta := mar._falta()
+	var tarda := await _hasta(func() -> bool: return not llegadas.is_empty(), 240.0)
+	print("      en linea recta %.0f m, camino %.0f m, %.1f s, tope %.1f m/s, giro final %.2f" % [recto, falta, tarda, _tope, mar.rumbo])
+	_comprueba("llega solo a Socaire y lo dice una vez", llegadas == ["socaire"])
+	_comprueba("en el tiempo que toca (1 min 53 s, mas salir y atracar)", tarda > falta / Mar.TOPE and tarda < falta / Mar.TOPE + 22.0)
+	_comprueba("sin pasar de 16 m/s ni pisar tierra", _tope <= Mar.TOPE + 0.05 and _pisa == 0)
+	await _hasta(func() -> bool: return false, 1.0)
+	_comprueba("y no lo repite", llegadas.size() == 1)
+	await _desembarca()
+	_comprueba("al acabar, el jugador y la camara quedan como en tierra", j.is_physics_processing() and juego.camara.lente.current and is_equal_approx(juego.camara.cabeceo, cabeceo) and _capa.get_children().all(func(n: Node) -> bool: return not n is MandosMar and not n is Carta))
+	juego.camara.guinada = guinada
+
+
+## Lleva el joystick hacia un punto del mundo con el dedo puesto, corrigiendo cada poco como haria un pulgar
+func _pilota(meta: Callable, para: Callable, segundos: float) -> float:
+	var base := Vector2(200.0, mar.mandos.size.y - 260.0)
+	_toca(1, base, true)
+	await _espera(1)
+	var antes := base
+	var n := 0.0
+	while n < segundos and not para.call():
+		var va: Vector2 = meta.call() - mar.sitio - mar.origen
+		var a: float = atan2(va.x, va.y) - mar.camara.guinada
+		var p := base + Vector2(sin(a), cos(a)) * 105.0
+		await _mueve(1, antes, p, 2)
+		antes = p
+		n += await _hasta(para, 0.4)
+	_toca(1, antes, false)
+	await _espera(2)
+	return n
+
+
+func _mano() -> void:
+	await _embarca("albada")
+	_pisa = 0
+	_tope = 0.0
+	var a: Array = mar.islas.atraque("socaire", Mar._ficha("socaire"), mar.sitio + mar.origen)
+	var ante: Vector2 = a[0] + a[1] * 70.0
+	var camino := mar.islas.ruta(mar.sitio + mar.origen, ante)
+	var i := [1]
+	var meta := func() -> Vector2:
+		if i[0] < camino.size() - 1 and camino[i[0]].distance_to(mar.sitio + mar.origen) < 60.0:
+			i[0] += 1
+		return camino[i[0]]
+	var tarda := await _pilota(meta, func() -> bool: return ante.distance_to(mar.sitio + mar.origen) < 45.0, 260.0)
+	print("      a mano: %.1f s, tope %.1f" % [tarda, _tope])
+	_comprueba("a mano tambien se llega", ante.distance_to(mar.sitio + mar.origen) < 60.0)
+	_comprueba("a mano, el barco no va solo", not mar.solo and mar.destino == "")
+	var fin: Vector2 = a[0]
+	await _pilota(func() -> Vector2: return fin, func() -> bool: return fin.distance_to(mar.sitio + mar.origen) < 30.0, 30.0)
+	await _hasta(func() -> bool: return mar.mandos._boton.visible, 12.0)
+	_comprueba("cerca del muelle y despacio sale el boton de atracar", mar.mandos._boton.visible and llegadas.is_empty())
+	await _pincha(_c(mar.estado()["boton_atraca"]))
+	await _hasta(func() -> bool: return not llegadas.is_empty(), 4.0)
+	_comprueba("y al tocarlo, llega", llegadas == ["socaire"])
+	_comprueba("a mano tampoco se pisa tierra", _pisa == 0)
+	await _desembarca()
+	# el dedo manda, y al soltarlo vuelve a su rumbo
+	await _embarca("albada", "socaire")
+	await _hasta(func() -> bool: return mar.vel.length() > 12.0, 20.0)
+	_comprueba("con el destino puesto en tierra, zarpa solo", mar.solo and mar.vel.length() > 12.0)
+	var base := Vector2(200.0, mar.mandos.size.y - 260.0)
+	_toca(1, base, true)
+	await _mueve(1, base, base + Vector2(100.0, 0.0), 3)
+	await _hasta(func() -> bool: return false, 0.2)
+	_comprueba("tocar el joystick quita el mando", not mar.solo)
+	var antes := mar.rumbo
+	await _hasta(func() -> bool: return false, 2.0)
+	_comprueba("y el barco vira hacia donde se empuja (la derecha)", wrapf(mar.rumbo - antes, -PI, PI) < -0.6)
+	_toca(1, base + Vector2(100.0, 0.0), false)
+	var vuelve := await _hasta(func() -> bool: return mar.solo, 5.0)
+	_comprueba("al soltarlo vuelve a su rumbo en segundo y medio (%.2f s)" % vuelve, absf(vuelve - Mar.VUELVE) < 0.15)
+	await _hasta(func() -> bool: return not llegadas.is_empty(), 260.0)
+	_comprueba("y acaba llegando", llegadas == ["socaire"])
+	await _desembarca()
+
+
+## Contra todas las orillas del mar, de frente y a toda velocidad
+func _choca() -> void:
+	for zona: Array in [["albada", 0], ["candil", 1], ["rescoldo", 2]]:
+		await _embarca(zona[0])
+		mar._physics_process(0.0)
+		_pisa = 0
+		var clavado := []
+		for e in mar.islas.estorbos:
+			for lado in 2:
+				var c: Vector2 = e["c"]
+				var va := Vector2.from_angle(1.1 + PI * lado + c.x)
+				var p: Vector2 = c - va * (float(e["r"]) + 30.0)
+				if mar.islas.aparta(p) != p:
+					continue
+				mar.sitio = p - mar.origen
+				mar.rumbo = atan2(va.x, va.y)
+				mar.vel = va * Mar.TOPE
+				var anda := 0.0
+				for k in 420:
+					var antes := mar.sitio
+					mar._navega(atan2(va.x, va.y), Mar.TOPE, true, 1.0 / 60.0)
+					anda += antes.distance_to(mar.sitio)
+					_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
+		_comprueba("%s: de frente contra %d orillas y nunca dentro" % [CartaDatos.ZONAS[zona[1]]["nombre"], mar.islas.estorbos.size()], _pisa == 0)
+		# fuera de su mar no se sale
+		var fuera := 0
+		for k in 24:
+			var va := Vector2.from_angle(TAU * k / 24.0)
+			mar.sitio = mar.islas.limite[k * mar.islas.limite.size() / 24] - va * 50.0 - mar.origen
+			for i in 300:
+				mar._navega(atan2(va.x, va.y), Mar.TOPE, true, 1.0 / 60.0)
+			fuera += int(not Geometry2D.is_point_in_polygon((mar.sitio + mar.origen).lerp(IslasMar.sitio(zona[0]), 0.0005), mar.islas.limite))
+		_comprueba("y del borde de su mar no se sale", fuera == 0)
+		# de cualquier isla a cualquier otra hay camino
+		var sin_camino := []
+		var ids := CartaDatos.ISLAS.keys().filter(func(q: String) -> bool: return CartaDatos.ISLAS[q]["zona"] == zona[1])
+		for q: String in ids:
+			for w: String in CartaDatos.ISLAS[q]["vecinas"]:
+				if CartaDatos.ISLAS[w]["zona"] != zona[1]:
+					continue
+				var a: Array = mar.islas.atraque(q, {}, IslasMar.sitio(w))
+				var b: Array = mar.islas.atraque(w, {}, IslasMar.sitio(q))
+				var r := mar.islas.ruta(a[0], b[0])
+				for i in r.size() - 1:
+					if not mar.islas.libre(r[i], r[i + 1], 0.5):
+						sin_camino.append("%s-%s" % [q, w])
+						break
+		_comprueba("hay camino limpio entre vecinas %s" % ", ".join(sin_camino), sin_camino.is_empty())
+		await _desembarca()
+
+
+func _deriva() -> void:
+	await _embarca("albada")
+	_pisa = 0
+	var base := Vector2(200.0, mar.mandos.size.y - 260.0)
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var segundos := 0.0
+	var lejos := 0.0
+	var origenes := {}
+	_toca(1, base, true)
+	var antes := base
+	while segundos < 600.0:
+		var p := base + Vector2.from_angle(r.randf() * TAU) * r.randf_range(40.0, 120.0)
+		await _mueve(1, antes, p, 2)
+		antes = p
+		segundos += await _hasta(func() -> bool: return false, r.randf_range(2.0, 14.0))
+		lejos = maxf(lejos, (mar.sitio + mar.origen).distance_to(IslasMar.sitio("albada")))
+		origenes[mar.origen] = true
+		if r.randf() < 0.2:      # suelta un rato, gira la vista y vuelve
+			_toca(1, antes, false)
+			await _hasta(func() -> bool: return false, 2.0)
+			_toca(2, Vector2(mar.mandos.size.x * 0.75, mar.mandos.size.y * 0.5), true)
+			await _mueve(2, Vector2(mar.mandos.size.x * 0.75, mar.mandos.size.y * 0.5), Vector2(mar.mandos.size.x * 0.6, mar.mandos.size.y * 0.5), 5)
+			_toca(2, Vector2(mar.mandos.size.x * 0.6, mar.mandos.size.y * 0.5), false)
+			_toca(1, base, true)
+			antes = base
+	_toca(1, antes, false)
+	await _espera(2)
+	print("      diez minutos: hasta %.0f m de Albada, %d origenes" % [lejos, origenes.size()])
+	_comprueba("diez minutos cambiando de rumbo sin pisar tierra", _pisa == 0)
+	# y muy lejos: el origen se cambia sin que se note
+	var antes_mundo := mar.sitio + mar.origen
+	mar.sitio = Vector2(4001.0, 0.0)
+	mar.origen = antes_mundo - mar.sitio
+	var h := AguaMar.altura(mar.sitio, mar._t, 0)
+	mar._muda_origen()
+	_comprueba("al cambiar el origen, ni el barco ni las olas saltan", (mar.sitio + mar.origen).distance_to(antes_mundo) < 0.01 and mar.sitio.length() < 400.0 and absf(AguaMar.altura(mar.sitio, mar._t, 0) - h) < 0.004)
+	await _desembarca()
+
+
+func _carta() -> void:
+	await _embarca("albada")
+	await _pincha(_c(mar.estado()["boton_carta"]))
+	var c := mar.carta
+	_comprueba("abre a pantalla completa", c.abierta and c.size == mar.mandos.size)
+	_comprueba("en el mar el juego sigue", not get_tree().paused)
+	var quieto := c.sitio("albada")
+	var a := c.size * 0.5
+	_toca(1, a, true)
+	await _mueve(1, a, a + Vector2(90.0, 60.0), 6)
+	_toca(1, a + Vector2(90.0, 60.0), false)
+	await _espera(2)
+	_comprueba("con un dedo se arrastra", (c.sitio("albada") - quieto).distance_to(Vector2(90.0, 60.0)) < 16.0)
+	_comprueba("y arrastrar no elige nada ni mueve el barco ni la camara", c._elegida == "" and juego.entrada.vector == Vector2.ZERO and mar.vel.length() < 0.05)
+	var zoom := c._zoom
+	_toca(1, a - Vector2(80.0, 0.0), true)
+	_toca(2, a + Vector2(80.0, 0.0), true)
+	await _espera(1)
+	await _mueve(2, a + Vector2(80.0, 0.0), a + Vector2(240.0, 0.0), 8)
+	_toca(1, a - Vector2(80.0, 0.0), false)
+	_toca(2, a + Vector2(240.0, 0.0), false)
+	await _espera(2)
+	_comprueba("con dos se acerca (de %.2f a %.2f)" % [zoom, c._zoom], c._zoom > zoom * 1.7)
+	_comprueba("tocar donde esta el joystick no lo mueve", await _no_pasa(Vector2(200.0, c.size.y - 260.0)))
+	_comprueba("reto segun el nivel: Albada a tu alcance, Modorra dificil, Fuerte Cerrojo una locura, Socaire base", [c.reto("albada"), c.reto("modorra"), c.reto("fuerte_cerrojo"), c.reto("socaire")] == [0, 1, 2, 3])
+	await _pincha(c.caja_cierra().get_center())
+	_comprueba("el aspa la cierra", not c.abierta)
+	await _desembarca()
+	# en tierra, sola
+	var t := Carta.new()
+	_capa.add_child(t)
+	var elige := []
+	var cierra := [0]
+	t.elige.connect(func(id: String) -> void: elige.append(id))
+	t.cerrada.connect(func() -> void: cierra[0] += 1)
+	t.abre("albada", 6)
+	await _espera(2)
+	_comprueba("en tierra detiene el juego", get_tree().paused and t.abierta)
+	await _pincha(t.sitio("migas"))
+	_comprueba("en tierra tambien se toca una isla", t._elegida == "migas" and t.pega("migas") == "")
+	await _pincha(t.caja_rumbo().get_center())
+	_comprueba("elige avisa de la isla, se cierra una vez y el juego sigue", elige == ["migas"] and cierra[0] == 1 and not get_tree().paused)
+	t.abre("albada", 6)
+	await _espera(2)
+	await _pincha(t.sitio("albada"))
+	_comprueba("a donde ya se esta no se le pone rumbo", t.pega("albada") != "")
+	t.cierra()
+	_comprueba("cierra() avisa", cierra[0] == 2 and not get_tree().paused)
+	t.queue_free()
+	await _espera(2)
+
+
+func _no_pasa(p: Vector2) -> bool:
+	_toca(1, p, true)
+	await _mueve(1, p, p + Vector2(60.0, 0.0), 3)
+	var v: Vector2 = juego.entrada.vector
+	_toca(1, p + Vector2(60.0, 0.0), false)
+	await _espera(1)
+	return v == Vector2.ZERO
+
+
+# ---------------------------------------------------------------- fotos
+
+func _fotos() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await _embarca("albada", "socaire")
+	await _hasta(func() -> bool: return mar.islas.pendientes() == 0, 10.0)
+	await _foto("1_sale")
+	await _hasta(func() -> bool: return mar.vel.length() > 15.0, 20.0)
+	await _hasta(func() -> bool: return false, 6.0)
+	await _foto("2_navega")
+	for d: float in [1300.0, 500.0, 160.0]:
+		await _hasta(func() -> bool: return mar._falta() < d, 120.0)
+		await _foto("3_isla_%d" % d)
+	mar._abre_carta()
+	await _espera(3)
+	await _foto("4_carta")
+	mar.carta._escoge("faro_tuerto")
+	await _espera(3)
+	await _foto("5_carta_ficha")
+	mar.carta.cierra()
+	await _desembarca()
