@@ -109,6 +109,8 @@ func _coloca(cam: Camera3D, dt: float) -> void:
 		if e is Bot and not _se_ve(cam, e.pecho()):
 			_avisa_fuera(cam, e as Bot, puestos)
 			continue
+		if e is Dueno and not (e as Dueno).espera:      # la suya va arriba, en grande (BarraDueno)
+			continue
 		var alto := e.global_position + Vector3.UP * (e.alto + 0.28)
 		if cam.is_position_behind(alto):
 			continue

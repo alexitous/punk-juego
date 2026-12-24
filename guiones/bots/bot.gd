@@ -14,6 +14,7 @@ var primera := ""                     ## fruta con la que empieza; vacia, una al
 var pelea := true                     ## false: se queda quieto (pruebas)
 var salud := VIDA                     ## la vida con que sale
 var muertes := 0
+var vuelve := true                    ## false: caido, se queda fuera hasta que lo llamen (Duelo)
 
 var _piel: ShaderMaterial
 var _nace := 0.0                      ## 0..1: crece al aparecer
@@ -179,8 +180,24 @@ func _caido(dt: float) -> void:
 	if antes < SE_VA and _caido_t >= SE_VA:
 		esconde(true)
 		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.25, color().lightened(0.25), 12, 0.32)
-	if _caido_t >= TARDA:
+	if _caido_t >= TARDA and vuelve:
 		_vuelve()
+
+
+## Se va entre humo sin que nadie lo haya tumbado, y no vuelve hasta que `vuelve` sea verdad otra vez
+func se_aparta() -> void:
+	vuelve = false
+	if not en_pie():
+		return
+	vida = 0.0
+	_suelta_boton()
+	_corta()
+	_usa = null
+	_idea = null
+	entrada.vector = Vector2.ZERO
+	_caido_t = SE_VA      # como quien ya lleva ese rato en el suelo
+	esconde(true)
+	Efectos.humo(get_parent(), global_position + Vector3.UP * 0.8, color().lightened(0.25), 10, 0.3)
 
 
 func _vuelve() -> void:

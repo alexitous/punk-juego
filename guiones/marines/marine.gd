@@ -10,11 +10,13 @@ const BANDO := 2                       ## el de todos los marines
 const RASO := 45.0                     ## su vida: menos de la mitad que un rival con fruta
 const ROJO := Color(0.80, 0.16, 0.18)  ## panuelo, borla y cinta
 const AZUL := Color(0.24, 0.34, 0.62)  ## su humo y su ficha
+const OCRE := Color(0.58, 0.40, 0.18)  ## los de un contrabandista
 const DESCOMPONE := 8.0                ## un golpe de tanto dano le quita la punteria
 const CORPULENCIA := 0.24              ## para su puntuacion: menos de la mitad de vida y de pegada que un jugador que empieza
 const MANEJA := 0.02                   ## y lo que sabe de su arma, de 0 a 1
 
 var arma := Arma.SABLE
+var ropa := "marine"                   ## de quien va vestido (Uniforme): la tropa de cada isla
 var mando := false                     ## no es un raso: sabe pelear (Escalafon)
 # las armas las lleva Arsenal, como las de quien juega
 var encarado: bool:                    ## el fusil en la cara
@@ -48,9 +50,11 @@ func _ready() -> void:
 
 ## Lleva siempre las dos armas y se ve una: asi cambiar no cuesta nada
 func _carga_modelo() -> void:
-	_piel = Uniforme.pintura()
+	if Escenario.actual != null and Escenario.actual.datos != null:
+		ropa = Islas.ficha(Escenario.actual.datos.id).get("tropa", "marine")
+	_piel = Uniforme.pintura(ropa)
 	_piel.set_shader_parameter("color_zona", ROJO)
-	_modelo = Uniforme.viste(_piel)
+	_modelo = Uniforme.viste(_piel, ropa)
 	_pinturas = [_piel]
 	arsenal.cuelga(_modelo)
 
@@ -111,7 +115,7 @@ func ficha() -> FichaPoder:
 
 
 func color() -> Color:
-	return AZUL
+	return AZUL if ropa == "marine" else OCRE
 
 
 func rotulo() -> String:

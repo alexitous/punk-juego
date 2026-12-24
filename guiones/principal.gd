@@ -20,6 +20,8 @@ var auto_boton := BotonAuto.new()   ## pelea solo mientras se pulsa; ni en las p
 var viaje := Viaje.new()            ## el muelle, el barco y las demas islas
 var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
 var tablon := Tablon.new()          ## los encargos de las bases
+var barra_dueno := BarraDueno.new()
+var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
 var encargos_renglones := RenglonesEncargos.new()
 var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
 var listo := false                  ## ya esta preparado todo lo de la carga
@@ -65,6 +67,7 @@ func _ready() -> void:
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	capa.add_child(marcador)
+	capa.add_child(barra_dueno)
 	capa.add_child(entrada)
 	capa.add_child(encargos_renglones)      # debajo de la lista de frutas, que al abrirse los tapa
 	capa.add_child(botonera)   # detras del joystick y de la camara: recibe los toques antes que ellos
@@ -260,6 +263,8 @@ func puebla(cerca := false) -> void:
 			b.global_position = b._sitio()
 			b.reset_physics_interpolation()
 		b.pelea = _empezado
+	if duelo != null and _pedido("dueno") != "0":
+		duelo.prepara()
 
 
 ## La del jugador y, al azar, las que caben. En la web, ?frutas=idolo,azar pone esas
@@ -428,6 +433,7 @@ func pon_isla(id: String) -> void:
 	tablon.pon_isla(id)
 	minimapa.tablon = ficha.get("tablon", Vector3.INF)
 	escenario.destrozos.roto.connect(_han_roto)
+	duelo = Duelo.pon(self, id)
 	if ficha.has("cofre"):
 		Cofre.pon(self, id, ficha["cofre"], ficha.get("cofre_mira", 0.0), jugador)
 	var vivo := "res://islas/%s/vivo.gd" % id      # lo que se mueve en ella: la noria, el haz del faro
@@ -436,6 +442,9 @@ func pon_isla(id: String) -> void:
 		n.name = "Vivo"
 		add_child(n)
 	_de_la_isla = get_children().slice(antes)
+	if duelo != null:      # lo que hace su dueno, listo antes de que lo haga. Despues de apuntar lo que es de la isla: el hueco donde se prepara se va solo
+		var suya: String = ficha["dueno"]["fruta"]
+		_calienta(suya, Frutas.tecnicas(suya))
 
 
 ## Lo que rompe quien juega cuenta para sus encargos. Los bichos no se rompen: huyen
@@ -447,10 +456,12 @@ func _han_roto(o: int) -> void:
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
-	for n in _de_la_isla:
-		_conserva_sombreadores(n)
+	for n: Variant in _de_la_isla:
+		if is_instance_valid(n):
+			_conserva_sombreadores(n)
 	_de_la_isla.clear()
 	escenario = null
+	duelo = null
 	await despeja()
 
 
@@ -670,6 +681,8 @@ func _estado() -> Dictionary:
 	e["derrotas"] = derrota.veces
 	e["encargos"] = jugador.progreso.encargos.a_datos() if jugador.progreso != null else {}
 	e["tablon"] = tablon.estado()
+	if duelo != null:
+		e["duelo"] = duelo.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

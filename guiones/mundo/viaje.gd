@@ -178,6 +178,7 @@ func _llega(isla: String) -> void:
 		if juego.escenario.entera():
 			break
 		await get_tree().process_frame
+	await juego._preparado()      # la fruta de su dueno, si tiene
 	await _abre()
 	if vuelve:
 		juego.botonera.avisa("Sin conexión: has vuelto a %s" % Islas.ficha(isla)["nombre"])
