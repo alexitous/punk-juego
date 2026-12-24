@@ -292,7 +292,7 @@ func cede(cual: int, v: float) -> bool:
 	if v <= ARROLLA or not _duenos.has(cual):
 		return false
 	for o: int in _duenos[cual]:
-		if _estado[o] == ENTERO and _d[o * _n + AGUANTE] > v * EMBISTE:
+		if _estado[o] == ENTERO and (_d[o * _n + AGUANTE] > v * EMBISTE or nombre(o) in ANIMALES):
 			return false
 	return true
 
