@@ -400,7 +400,9 @@ func _vigila(dt: float) -> void:
 	if villa == null:
 		return
 	_mira_en -= dt
-	if _mira_en <= 0.0:
+	# de lejos, menos veces: buscar el camino de una punta a otra del pueblo cuesta catorce veces mas que por el barrio
+	var lejos := global_position.distance_squared_to(presa.global_position) > LEJANO * LEJANO
+	if _mira_en <= 0.0 and (not lejos or _mira_en <= -0.4 or global_position.distance_to(_esquina) < 1.0):
 		_mira_en = 0.12
 		_a_la_vista = not villa.tapa(global_position + Vector3.UP * 1.1, presa.global_position + Vector3.UP * 1.1, 0.12)
 		_esquina = villa.camino(global_position, presa.global_position)

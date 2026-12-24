@@ -1,13 +1,10 @@
 extends "res://pruebas/base_prueba.gd"
-## La villa: paredes que no se atraviesan, camara que no entra en las casas, `corta` y `libre`, y una pelea larga con tres bots.
-## VILLA=paredes,camara,cuentas,pelea,coste,fotos elige partes. PELEA=<segundos>
+## El pueblo: paredes que no se atraviesan, camara que no entra en las casas, `corta` y `libre`, y una pelea larga por los cinco barrios.
+## VILLA=paredes,camara,cuentas,pelea,coste elige partes. PELEA=<segundos> BARRIO=<id> lo limita a ese
 
-const OJOS := [Vector2(0, 0), Vector2(0, 10), Vector2(-9, 8), Vector2(10, -9), Vector2(-11, -11), Vector2(0, -20), Vector2(-3, -29), Vector2(3.4, -37), Vector2(-3, -44), Vector2(2, -49), Vector2(-12.5, -30), Vector2(-12.5, -46),
-	Vector2(20, 0), Vector2(23, 12), Vector2(20, 31), Vector2(0, 19), Vector2(0, 26), Vector2(4, 36), Vector2(-6, 40), Vector2(3, 50)]
 const ENTRA := 0.02            ## metros que se admite que el cuerpo se meta en una pared al empujar
-## Donde mas se ve con la camara alta, segun un barrido de todo el mapa
-const OJOS_ALTOS := [Vector2(-3.5, 48.0), Vector2(-0.5, 54.0), Vector2(2.5, 49.5), Vector2(0.0, 14.0), Vector2(0.0, -48.0), Vector2(-12.5, -45.0)]
-
+const TOPE_TRI := 60000        ## lo que puede costar el pueblo en un cuadro
+const TOPE_DIB := 45
 var e: Escenario
 var j: Jugador
 
@@ -15,6 +12,20 @@ var j: Jugador
 func _toca_hacer(que: String) -> bool:
 	var solo := OS.get_environment("VILLA")
 	return solo == "" or que in solo.split(",")
+
+
+## Un sitio al azar por el que se puede andar, con ese hueco alrededor
+func _al_azar(b := "", hueco := 0.4) -> Vector3:
+	if b == "":
+		b = OS.get_environment("BARRIO")
+	if b == "":
+		b = VillaDatos.BARRIOS.keys().pick_random()
+	var d: Array = VillaDatos.BARRIOS[b]
+	for k in 4000:
+		var p := Vector3(randf_range(d[1], d[3]), 0.0, randf_range(d[2], d[4]))
+		if e.libre(p, hueco) and not e._ruta.is_point_solid(e._celda(p)):
+			return p
+	return Vector3.ZERO
 
 
 func _corre() -> void:
@@ -59,12 +70,13 @@ func _cuentas() -> void:
 	for c: Array in VillaDatos.CAJAS + VillaDatos.CILINDROS.map(func(q: Array) -> Array: return [q[0], q[1]]):
 		dentro += int(e.libre(Vector3(c[0], 0.0, c[1]), 0.3))
 	_comprueba("dentro de una casa nunca esta libre (%d)" % dentro, dentro == 0)
-	_comprueba("fuera del mapa tampoco", not e.libre(Vector3(60.0, 0.0, 0.0), 0.3) and not e.libre(Vector3(0.0, 0.0, -62.0), 0.3))
+	var s0: Array = VillaDatos.SUELO
+	_comprueba("fuera del mapa y en el mar tampoco", not e.libre(Vector3(s0[0] + s0[2] + 2.0, 0.0, 0.0), 0.3) and not e.libre(Vector3(0.0, 0.0, s0[1] - 2.0), 0.3) and not e.libre(Vector3(s0[0] + 2.0, 0.0, 0.0), 0.3))
 	var malos := 0
 	var lejos := 0.0
 	seed(3)
-	for i in 400:
-		var p := Vector3(randf_range(-24.0, 26.0), 0.4, randf_range(-58.0, 58.0))
+	for i in 1200:
+		var p := Vector3(randf_range(s0[0], s0[0] + s0[2]), 0.4, randf_range(s0[1], s0[1] + s0[3]))
 		var s := e.sitio_libre(p, 0.34)
 		malos += int(not e.libre(s, 0.34) or _hondo(s) < 0.33 or s.y != p.y)
 		if e.libre(p, 0.34):
@@ -76,8 +88,8 @@ func _cuentas() -> void:
 	var fallos := 0
 	var error := 0.0
 	var tocan := 0
-	for i in 600:
-		var a := Vector3(randf_range(-14.0, 14.0), randf_range(0.3, 3.0), randf_range(-14.0, 14.0)) if i % 2 == 0 else Vector3(randf_range(-4.0, 4.0), 1.2, randf_range(-49.0, -17.0))
+	for i in 900:
+		var a := Vector3(randf_range(-14.0, 14.0), randf_range(0.3, 3.0), randf_range(-14.0, 14.0)) if i % 3 == 0 else _al_azar() + Vector3.UP * randf_range(0.6, 2.0)
 		var radio: float = [0.0, 0.1, 0.35, 0.8][i % 4]
 		if not e.libre(a, radio + 0.05):
 			continue
@@ -87,29 +99,41 @@ func _cuentas() -> void:
 		while t < 1.0 and (_lejos(a.lerp(b, t)) > radio):
 			t += 0.002
 		if c.is_empty() != (t >= 1.0):
-			fallos += int(t < 0.995 or not c.is_empty() and c["punto"].distance_to(b) > 0.4)
+			# a pasos se puede saltar una esquina que corta si ve: entonces, que de verdad toque ahi
+			fallos += int(t < 0.995 if c.is_empty() else absf(_lejos(c["punto"] + c["normal"] * radio) - radio) > 0.02)
 		elif not c.is_empty():
 			tocan += 1
 			var centro: Vector3 = c["punto"] + c["normal"] * radio
-			error = maxf(error, centro.distance_to(a.lerp(b, t)))
+			error = maxf(error, absf(_lejos(centro) - radio))
 			fallos += int(absf(c["normal"].length() - 1.0) > 0.01 or c["normal"].dot(b - a) > 0.0)
-	_comprueba("corta acierta donde toca cada tramo (%d tocan, error maximo %.3f m, %d mal)" % [tocan, error, fallos], fallos == 0 and tocan > 150 and error < 0.12)
+	_comprueba("corta acierta donde toca cada tramo (%d tocan, a %.3f m de la pared como mucho, %d mal)" % [tocan, error, fallos], fallos == 0 and tocan > 150 and error < 0.02)
 	_comprueba("lo que sale de pegado a una pared no choca con ella", not e.corta(Vector3(0.0, 1.0, -15.0), Vector3(0.0, 1.0, 0.0), 0.5) and e.corta(_junto() + Vector3.UP, Vector3.UP, 0.6).is_empty())
-	# caminos: siguiendolos se llega
-	var pares := [[Vector3(3, 0, 8), Vector3(-12.5, 0, -30)], [Vector3(0, 0, -47), Vector3(-12.5, 0, -20)], [Vector3(-14, 0, 12), Vector3(3, 0, -45)], [Vector3(4.5, 0, -48), Vector3(-14, 0, -14)]]
-	if e.libre(Vector3(0, 0, 30), 0.4):
-		pares += [[Vector3(20, 0, 0), Vector3(0, 0, 30)], [Vector3(0, 0, 45), Vector3(-12.5, 0, -40)], [Vector3(23, 0, 20), Vector3(3, 0, -40)]]
+	# caminos: siguiendolos se llega, tambien de un barrio a otro
+	var pares := [[Vector3(3, 0, 8), Vector3(-12.5, 0, -30)], [Vector3(-14, 0, 12), Vector3(3, 0, -45)], [Vector3(20, 0, 0), Vector3(0, 0, 30)]]
+	for b: String in VillaDatos.BARRIOS:
+		pares.append([Vector3.ZERO, _al_azar(b)])
+		pares.append([_al_azar(b), _al_azar(b)])
+		pares.append([_al_azar(b), _al_azar(VillaDatos.BARRIOS.keys().pick_random())])
+	var llegan := 0
+	var anda := 0.0
+	var roza := INF
+	var peores := []
 	for par: Array in pares:
 		var p: Vector3 = e.sitio_libre(par[0], 0.4)
 		var fin: Vector3 = e.sitio_libre(par[1], 0.4)
-		var anda := 0.0
-		var roza := INF
-		while p.distance_to(fin) > 0.3 and anda < 260.0:
-			var q := p.move_toward(e.camino(p, fin), 0.1)
-			anda += 0.1
-			p = q
-			roza = minf(roza, _lejos(p + Vector3.UP * 0.5))
-		_comprueba("camino lleva de %s a %s en %.0f m sin rozar nada (%.2f m)" % [par[0], par[1], anda, roza], p.distance_to(fin) <= 0.3 and roza > 0.33)
+		var suyo := 0.0
+		var hueco := INF
+		while p.distance_to(fin) > 0.3 and suyo < 700.0:
+			p = p.move_toward(e.camino(p, fin), 0.1)
+			suyo += 0.1
+			hueco = minf(hueco, _lejos(p + Vector3.UP * 0.5))
+		anda += suyo
+		roza = minf(roza, hueco)
+		if p.distance_to(fin) <= 0.3 and hueco > 0.33:
+			llegan += 1
+		else:
+			peores.append([par, snappedf(hueco, 0.01), p])
+	_comprueba("camino lleva en %d de %d viajes, %.0f m en total, sin rozar nada (%.2f m) %s" % [llegan, pares.size(), anda, roza, peores], llegan == pares.size())
 
 
 ## Microsegundos por llamada, para saber lo que se puede pedir en cada paso
@@ -117,14 +141,13 @@ func _mide() -> void:
 	seed(4)
 	var puntos: Array[Vector3] = []
 	while puntos.size() < 200:
-		var p := Vector3(randf_range(-16.0, 24.0), 1.0, randf_range(-50.0, 54.0))
-		if e.libre(p, 0.4):
-			puntos.append(p)
+		puntos.append(_al_azar() + Vector3.UP)
 	var que := {
 		"corta 16 m": func(a: Vector3, b: Vector3) -> void: e.corta(a, a + (b - a).normalized() * 16.0, 0.3),
 		"corta 1 m": func(a: Vector3, b: Vector3) -> void: e.corta(a, a + (b - a).normalized(), 0.3),
 		"libre": func(a: Vector3, _b: Vector3) -> void: e.libre(a, 0.34),
-		"camino": func(a: Vector3, b: Vector3) -> void: e.camino(a, b),
+		"camino por el barrio": func(a: Vector3, b: Vector3) -> void: e.camino(a, a + (b - a).limit_length(25.0)),
+		"camino de punta a punta": func(a: Vector3, b: Vector3) -> void: e.camino(a, b),
 		"vista": func(a: Vector3, b: Vector3) -> void: e.vista(a, a + (b - a).normalized() * 4.5),
 	}
 	var dice := []
@@ -173,11 +196,11 @@ func _paredes() -> void:
 	var fuera := 0
 	var veces := 0
 	j.entrada.vector = Vector2.ZERO
-	for i in 90:
+	for i in 200:
 		var p := Vector3.ZERO
-		for k in 60:   # cerca de una pared cualquiera
-			p = Vector3(randf_range(-16.0, 25.0), 0.0, randf_range(-51.0, 54.0))
-			if e.libre(p, 0.45) and not e.libre(p, 1.6):
+		for k in 60:   # cerca de una pared cualquiera, o de la orilla
+			p = _al_azar("", 0.45)
+			if not e.libre(p, 1.6):
 				break
 		if not e.libre(p, 0.45):
 			continue
@@ -194,7 +217,7 @@ func _paredes() -> void:
 			peor = minf(peor, _hondo(j.global_position) - 0.32)
 			fuera += int(not e.libre(j.global_position, 0.0) or absf(j.global_position.y) > 0.05)
 	j.entrada.vector = Vector2.ZERO
-	_comprueba("%d carreras contra las paredes: el cuerpo se mete %.3f m como mucho y no sale del mapa (%d)" % [veces, -peor, fuera], veces >= 60 and -peor < ENTRA + 0.01 and fuera == 0)
+	_comprueba("%d carreras contra las paredes: el cuerpo se mete %.3f m como mucho y no sale del mapa (%d)" % [veces, -peor, fuera], veces >= 150 and -peor < ENTRA + 0.01 and fuera == 0)
 	# de golpe dentro de una casa: sale
 	var mal := 0
 	var paso := 0.0
@@ -223,10 +246,8 @@ func _camara() -> void:
 	var n := 0
 	var cerca := INF
 	j.set_physics_process(false)
-	for i in 700:
-		var p := Vector3(randf_range(-16.0, 25.0), 0.0, randf_range(-51.0, 54.0))
-		if not e.libre(p, 0.36):
-			continue
+	for i in 900:
+		var p := _al_azar("", 0.36)
 		n += 1
 		j.global_position = p
 		for k in 2:
@@ -281,7 +302,14 @@ func _pelea() -> void:
 	juego._bot("", Vector3(3.0, 0.0, -6.0))      # uno con fruta, aunque no salga en la partida: sus habilidades tambien tienen que respetar las paredes
 	for b: Bot in juego.bots:
 		b.pelea = true
-	var metas := [Vector3(0, 0, -30), Vector3(0, 0, -47), Vector3(-12.5, 0, -40), Vector3(-12, 0, -14), Vector3(10, 0, 8), Vector3(20, 0, 0), Vector3(23, 0, 24), Vector3(5, 0, 32), Vector3(-6, 0, 44), Vector3(0, 0, 20), Vector3(-10, 0, 10)]
+	# la villa de punta a punta y, de ahi, una vuelta por los demas barrios
+	var metas := [Vector3(0, 0, -30), Vector3(-12.5, 0, -40), Vector3(-12, 0, -14), Vector3(10, 0, 8), Vector3(23, 0, 24), Vector3(5, 0, 32)]
+	for b: String in VillaDatos.BARRIOS:
+		if b != "villa":
+			metas.append_array([_al_azar(b), _al_azar(b), _al_azar(b)])
+	if OS.get_environment("BARRIO") != "":
+		metas = range(12).map(func(_i: int) -> Vector3: return _al_azar())
+		j.global_position = metas[0]
 	metas = metas.filter(func(p: Vector3) -> bool: return e.libre(p, 0.4))
 	var va := 0
 	var quieto := {}
@@ -345,7 +373,7 @@ func _pelea() -> void:
 	_comprueba("no atacan a traves de una pared (%d de %d)" % [tapados, lanzan], tapados <= lanzan / 50)
 
 
-## Lo que cuesta dibujar solo la villa: desde cada sitio, en ocho direcciones y en las dos formas de pantalla
+## Lo que cuesta dibujar solo el pueblo: en cada barrio, las casillas desde las que mas se ve y otras al azar, en ocho direcciones y en las dos formas de pantalla
 func _coste() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -358,35 +386,55 @@ func _coste() -> void:
 	j.visible = false
 	var ojo := Camera3D.new()
 	ojo.near = 0.08
-	ojo.far = 260.0
+	ojo.far = j.camara.lente.far
 	juego.add_child(ojo)
 	ojo.current = true
 	var v := get_viewport().get_visible_rect().size
 	ojo.fov = CamaraTercera.CAMPO_ALTO if v.x < v.y else CamaraTercera.CAMPO
-	var tri := 0
-	var dib := 0
-	var donde := ""
-	var donde_d := ""
-	var n := 0
+	var tris := e._trozos.map(func(m: MeshInstance3D) -> int: return m.mesh.surface_get_array_index_len(0) / 3)
+	seed(6)
 	RenderingServer.render_loop_enabled = true
-	for i in OJOS.size() + OJOS_ALTOS.size():
-		var alto := i >= OJOS.size()   # con alguien por el aire la camara sube y ve por encima
-		var p: Vector2 = OJOS_ALTOS[i - OJOS.size()] if alto else OJOS[i]
-		if not e.libre(Vector3(p.x, 0.0, p.y), 0.3):
+	for b: String in VillaDatos.BARRIOS:
+		if OS.get_environment("BARRIO") not in ["", b]:
 			continue
-		for k in 8:
-			ojo.position = Vector3(p.x, 4.2 if alto else 1.9, p.y)
-			ojo.rotation = Vector3(-0.3 if alto else -0.12, k * TAU / 8.0, 0.0)
-			await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			var t := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-			var d := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-			n += 1
-			if t > tri:
-				tri = t
-				donde = "%s a %d grados y %.1f m" % [p, k * 45, ojo.position.y]
-			if d > dib:
-				dib = d
-				donde_d = "%s a %d grados y %.1f m" % [p, k * 45, ojo.position.y]
+		var sitios: Array[Vector3] = []
+		for piso in 2:      # a la altura normal y con alguien por el aire, que la camara sube y ve por encima
+			var lista := []
+			for z in VillaVistas.FONDO:
+				for x in VillaVistas.ANCHO:
+					var p := Vector3(VillaDatos.SUELO[0] + (x + 0.5) * VillaVistas.LADO, 0.0, VillaDatos.SUELO[1] + (z + 0.5) * VillaVistas.LADO)
+					if Escenario.barrio(p) != b or not e.libre(p, 0.3):
+						continue
+					var k := e._ve_desde(p, piso)
+					var suma := 0
+					for i in tris.size():
+						suma += tris[i] * ((e._ve[k + (i >> 3)] >> (i & 7)) & 1)
+					lista.append([suma, p + Vector3.UP * (4.2 if piso else 1.9)])
+			lista.sort_custom(func(a: Array, c: Array) -> bool: return a[0] > c[0])
+			for q: Array in lista.slice(0, 5):
+				sitios.append(q[1])
+		for k in 6:
+			sitios.append(_al_azar(b) + Vector3.UP * 1.9)
+		var tri := 0
+		var dib := 0
+		var donde := ""
+		var donde_d := ""
+		var suma_t := 0.0
+		for p in sitios:
+			for k in 8:
+				ojo.position = p
+				ojo.rotation = Vector3(-0.3 if p.y > 3.0 else -0.12, k * TAU / 8.0, 0.0)
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var t := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+				var d := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+				suma_t += t
+				if t > tri:
+					tri = t
+					donde = "%s a %d grados" % [p, k * 45]
+				if d > dib:
+					dib = d
+					donde_d = "%s a %d grados" % [p, k * 45]
+		_comprueba("%s cuesta como mucho %d triangulos (%s) y %d dibujos (%s); de media, %d en %d vistas" % [b, tri, donde, dib, donde_d, suma_t / (8 * sitios.size()), 8 * sitios.size()], tri <= TOPE_TRI and dib <= TOPE_DIB)
 	RenderingServer.render_loop_enabled = false
-	_comprueba("la villa cuesta como mucho %d triangulos (%s) y %d dibujos (%s) en %d vistas" % [tri, donde, dib, donde_d, n], tri <= 45000 and dib <= 35)
+	print("-- texturas en la tarjeta: %d MB; mallas: %d MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576])
