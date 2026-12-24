@@ -17,13 +17,13 @@ cámara libre, minimapa, diecisiete frutas con cinco habilidades cada una y mari
 - El selector cambia entre ataques **físicos** y de **fruta** (solo si el personaje ha comido una fruta prohibida).
 - **Fruta Panal:** barreras de vidrio liso. *Domo* y *Muro* (cuadrado) duran mientras se mantiene pulsado; *Muro lanzado* sale al instante de un toque; *Domo aplastante* encierra al enemigo elegido, encoge 3 s y lo aplasta; *Tenaza* cierra dos barreras cuadradas a los lados del enemigo elegido.
 - **Elegir enemigo:** tocándolo (o con F). Sin elegir, vale el que quede más centrado delante.
-- **Temple:** la fuerza de voluntad que refuerza los golpes. Se aprende con los talentos.
+- **Temple:** la voluntad. Se aprende con los talentos, en tres ramas: Armadura, Observación y Conquistador (`docs/TEMPLE.md`).
 - `guiones/combate/`: vida, golpes, enemigos y barreras. `guiones/frutas/`: una carpeta por fruta. `guiones/interfaz/`: botones y barras de vida.
 - El mundo, los nombres y los personajes son propios.
 
 ## Talentos y puntuación de poder
 Pelear da experiencia; la experiencia, niveles, y cada nivel un punto para gastar en cuatro ramas: **Temple**, **Armas de fuego**, **Espadas** y **Fruta prohibida**. El botón de al lado de la fruta (tecla T) abre la pantalla y para el juego. Todo, en `docs/TALENTOS.md`: la fórmula, los grados, las ramas, cómo se añade una quinta y el equilibrio.
-- **Puntuación de poder**, de 1 a 1000 (`Luchador.poderio()`): resume lo que cada personaje sabe hacer, con la misma fórmula para todos. Un raso, 7; el jugador al empezar, entre 24 y 69 según su fruta; al máximo, 825. Se ve junto a la barra de cada rival. No multiplica el daño: solo la usan los destrozos y el choque de ataques.
+- **Puntuación de poder**, de 1 a 1000 (`Luchador.poderio()`): resume lo que cada personaje sabe hacer, con la misma fórmula para todos. Un raso, 7; el jugador al empezar, entre 24 y 69 según su fruta; al máximo, 803. Se ve junto a la barra de cada rival. No multiplica el daño: solo la usan los destrozos y el choque de ataques.
 - El primer talento de Espadas da el **sable** y el primero de Armas de fuego, el **fusil**, cada uno con su postura en el selector.
 - **Sin nivel ni talentos el juego es el de siempre**, y así corren las pruebas: ni leen ni escriben la partida. La que la necesite llama a `juego.empieza_carrera()` y cambia antes `Partida.archivo`.
 - La partida se guarda sola en `user://partida.json` (en la web, IndexedDB) y sobrevive a recargar la página.

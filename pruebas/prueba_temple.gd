@@ -26,6 +26,8 @@ func _corre() -> void:
 	for cual: String in partes:
 		if solo.is_empty() or cual in solo:
 			await (partes[cual] as Callable).call()
+	if "fotos" in solo:      # SOLO=fotos pruebas/corre.sh temple <carpeta> 780x1688
+		await _fotos()
 
 
 ## correr: puntos de velocidad. 0, 6,6 m/s; 100, 46; 150, 66
@@ -491,6 +493,86 @@ func _esquiva() -> void:
 func _le_da(cantidad: float, _d: Vector3) -> void:
 	if cantidad >= j.vida_maxima * float(RamaTemple.N["paso_minimo"]) * 0.7:      # ya con sus defensas puestas
 		_dados += 1
+
+
+# ---------------------------------------------------------------- para mirarlo
+
+func _fotos() -> void:
+	juego.entrada.set_process(false)
+	var otros: Array[Marine] = [m]
+	for donde: Vector3 in [Vector3(-3.2, 0, 3.4), Vector3(3.4, 0, 2.6)]:
+		otros.append(juego._marine("sable", donde))
+	for q in otros:
+		q.pelea = false
+	await _espera(10)
+	var sitios := [Vector3(0, 0, 4.6), Vector3(-3.0, 0, 3.0), Vector3(3.2, 0, 2.4)]
+	var pon := func(que: Dictionary, nivel: int, vida := 400.0) -> void:
+		_con(que, nivel)
+		_centra()
+		juego.camara.guinada = PI + 0.35
+		for i in otros.size():
+			_pon(otros[i], sitios[i], vida)
+	# el cuerpo de bronce, de cara
+	pon.call({"pulso": 1, "bronce": 4}, 20)
+	juego.camara.guinada = 0.45
+	j.dotes.gana_latidos(5)
+	await _espera(40)
+	await _foto("bronce")
+	# el mandato: cargado, la onda, los que caen y el sello
+	pon.call({"pulso": 1, "oido": 1, "presencia": 3, "mandato": 1, "distancia": 3, "eco": 1, "sello": 1}, 40, 45.0)
+	j.puntos_fijos = 400
+	otros[0].puntos_fijos = 380
+	otros[1].puntos_fijos = 30
+	otros[2].puntos_fijos = 150
+	otros[0].vida_maxima = 400.0
+	otros[0].vida = 400.0
+	j.repertorio.modo = Repertorio.Modo.FISICO
+	j.repertorio.lanza(j.tecnica("mandato"), j)
+	await _espera(62)
+	await _foto("mandato_carga")
+	j.tecnica("mandato").suelta(j)
+	await _espera(10)
+	await _foto("mandato_onda")
+	await _espera(26)
+	await _foto("mandato_cae")
+	await _espera(60)
+	await _foto("mandato_sello")
+	for n in juego.get_children():
+		if n is SelloTemple:
+			n.queue_free()
+	# el punnetazo que llega sin tocar
+	pon.call({"oido": 1, "distancia": 3}, 40, 400.0)
+	j.repertorio.modo = Repertorio.Modo.FISICO
+	j.repertorio.lanza(j.repertorio.fisico[0], j)
+	for k in 30:
+		await _espera(1)
+		if otros[0].vida < 400.0:
+			break
+	await _espera(2)
+	await _foto("sin_tocar")
+	# los avisos, y el corazon de quien no se ve
+	pon.call({"oido": 1, "reflejo": 4, "flaco": 2}, 40, 400.0)
+	_pon(otros[1], Vector3(1.6, 0, 8.0))
+	otros[1].oculto = true      # despues de ponerlo, que eso lo descubre
+	await _espera(12)
+	_pon(otros[0], Vector3(0.5, 0, 1.5))
+	_pon(otros[2], Vector3(1.5, 0, -0.6))
+	for q: Marine in [otros[0], otros[2]]:
+		q.presa = j
+		q.seleccion.elegido = j
+		q.repertorio.lanza(q.repertorio.fisico[0], q)
+	await _espera(15)
+	await _foto("avisos")
+	for k in 40:
+		await _espera(1)
+		if j.dotes.voluntad.evitados > 0:
+			break
+	await _espera(4)
+	await _foto("paso_al_lado")
+	otros[1].oculto = false
+	j.puntos_fijos = 0
+	for q in otros:
+		q.puntos_fijos = 0
 
 
 # ---------------------------------------------------------------- y despues, como estaba

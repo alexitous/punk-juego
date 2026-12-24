@@ -79,7 +79,7 @@ func dobla(e: Luchador, fuerza: float, dura: float) -> void:
 	var f := clampf(fuerza * (1.0 + t.v("rodillas")), 0.0, 1.0)
 	dura *= 1.0 + t.v("rodillas")
 	e.frena(1.0 - 0.60 * f, dura)
-	var parte := 1.0 - 0.45 * f
+	var parte := 1.0 - 0.55 * f
 	if e._flojo_t <= 0.0 or parte <= e._flojo:      # manda lo que mas afloje
 		e.afloja(parte, dura)
 	bajo[e] = maxf(bajo.get(e, 0.0), dura)

@@ -6,9 +6,9 @@ Pelear da experiencia, la experiencia sube el nivel, y cada nivel da un punto pa
 
 Se calcula en `FichaPoder` (`guiones/progreso/ficha_poder.gd`) y se pide con `Luchador.poderio()`:
 
-    poder = 380 · cuerpo + 140 · temple + 140 · espadas + 140 · armas de fuego + 50 · fruta/10 + 150 · dominio · (0,5 + fruta/20)
+    poder = 478 · cuerpo + 171 · temple + 98 · espadas + 98 · armas de fuego + 49 · fruta/10 + 105 · dominio · (0,5 + fruta/20)
 
-- **cuerpo:** `corpulencia · (nivel + 4,2) / 104,2`. La corpulencia es 1 en quien juega y 0,24 en un marine raso, que tiene menos de la mitad de vida y de pegada.
+- **cuerpo:** `corpulencia · (nivel + 3,2) / 103,2`. La corpulencia es 1 en quien juega y 0,24 en un marine raso, que tiene menos de la mitad de vida y de pegada.
 - **temple, espadas, armas de fuego y dominio** (de la fruta): parte de su rama que tiene aprendida, de 0 a 1.
 - **fruta:** su nivel, de 1 a 10. Llevarla sin saber usarla vale 50 puntos como mucho; lo demás es dominarla.
 
@@ -26,7 +26,7 @@ La puntuación **resume, no multiplica**. Los talentos mejoran el daño, el agua
 | Emperador pirata | 800–949 | nivel 95 con fruta 9: **913** · el jugador al máximo con fruta 10: **825** |
 | Dios | 950–1000 | todo lleno, con fruta 10: **1000** |
 
-Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no se tocan; los de en medio son relleno. **El jugador no llega a dios:** tiene 99 puntos y las cuatro ramas suman 145. Los grados sin personaje en el juego son fichas inventadas en `pruebas/prueba_poderio.gd`.
+Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no se tocan; los de en medio son relleno. **El jugador no llega a dios:** tiene 99 puntos y las cuatro ramas suman 172. Los grados sin personaje en el juego son fichas inventadas en `pruebas/prueba_poderio.gd`.
 
 ## Nivel y experiencia
 
@@ -64,9 +64,9 @@ Las tres empiezan en 100 y crecen con cada nivel (`guiones/progreso/estadisticas
 
 ## Las ramas
 
-Reglas comunes: cada fila pide llevar gastados en la rama 0, 1, 4, 8, 13, 18 y 24 puntos. Una línea entera en la pantalla es un requisito; una a trazos, que basta con uno de los que llegan. En cada bifurcación se elige un camino y el otro se cierra hasta reiniciar. El primer talento de Espadas da el sable y el primero de Armas de fuego, el fusil, con su postura nueva en el selector.
+Reglas comunes: cada fila pide llevar gastados en la rama 0, 1, 4, 8, 13, 18 y 24 puntos (Temple, que son tres ramas en una, tiene las suyas). Una línea entera en la pantalla es un requisito; una a trazos, que basta con uno de los que llegan. En cada bifurcación se elige un camino y el otro se cierra hasta reiniciar. El primer talento de Espadas da el sable y el primero de Armas de fuego, el fusil, con su postura nueva en el selector.
 
-- **Temple** es la fuerza de voluntad: pelear acelera el pulso y cada latido pega. Mejora los puños y el aguante. **Esta rama se va a sustituir por otra versión**, así que aquí no se detalla; lo que hay ahora está en `ramas/rama_temple.gd` (18 talentos, 36 puntos, dos bifurcaciones y dos cumbres).
+- **Temple** es la voluntad, y son tres ramas en una pestaña: **Armadura** (endurece el cuerpo), **Observación** (se adelanta al golpe) y **Conquistador** (cae sobre los demás). Son 34 talentos y 63 puntos, casi el doble que otra rama, y pesa en proporción. Todo, en `docs/TEMPLE.md`.
 - **Armas de fuego** va de qué metes en la recámara: balas que atraviesan o que rebotan, tres de golpe o una enorme.
 - **Espadas** va de ritmo: mano ligera que hace sangrar o mano pesada que aturde, y media luna que vuela o remolino.
 - **Fruta prohibida** es la planta que te crece dentro, y vale para las 17 frutas porque no toca ninguna: fruta madura (esperar y pegar más) o verde (recargar antes), y doble fruto o injerto.
@@ -197,7 +197,7 @@ Con eso sale su pestaña, cuenta en la puntuación (los mil puntos se reparten e
 
     "afilar": {"nombre": "Afilar", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["sable", "mas"], "pide": ["sable"], "da": {"dano_espadas": 0.30}, "texto": "…"}
 
-- `sitio`: columna (0 a 4) y fila (0 a 6). `pide`: hacen falta todos. `uno`: basta uno. `cierra`: el del otro lado de la bifurcación, y al revés en el otro. `cumbre` y `tecnica`, a `true` si lo es o si da una habilidad.
+- `sitio`: columna (0 a 4; la rama puede decir otra cosa con `COLUMNAS`) y fila (0 a 6). `pide`: hacen falta todos. `uno`: basta uno. `cierra`: el del otro lado de la bifurcación, y al revés en el otro. `cumbre` y `tecnica`, a `true` si lo es o si da una habilidad.
 - `da`: lo que suma cada rango. `dano_`, `prisa_`, `robo_`, `poder_` y `empuje_` seguidos de una rama (`cuerpo`, `espadas`, `fuego`, `fruta`) funcionan solos; el resto son claves que lee alguien.
 - `texto`: `{clave}` pone un número de `N` y `{%clave}`, en tanto por ciento.
 - `icono`: una o dos figuras de `iconos_talentos.gd`.

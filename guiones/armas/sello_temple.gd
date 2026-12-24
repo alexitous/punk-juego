@@ -61,6 +61,7 @@ static func _nuevo(j: Jugador, que_: int, modo: float) -> SelloTemple:
 
 static func carga(j: Jugador) -> SelloTemple:
 	var s := _nuevo(j, CARGA, SELLO)
+	s._q.set_shader_parameter("denso", 0.74)
 	s.crece(0.0)
 	j.get_parent().add_child(s)
 	s.reset_physics_interpolation()
@@ -90,6 +91,7 @@ static func onda(j: Jugador, lejos: float, fuerza_: float, tarda_ := 0.0) -> Sel
 static func queda(j: Jugador) -> SelloTemple:
 	var s := _nuevo(j, QUEDA, SELLO)
 	s.radio = T["sello_radio"]
+	s._q.set_shader_parameter("trazo", 0.020)
 	s.scale = Vector3(s.radio, 1.0, s.radio)
 	s._q.set_shader_parameter("t", 1.0)
 	s._q.set_shader_parameter("vivo", 0.0)

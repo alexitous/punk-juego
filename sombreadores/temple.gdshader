@@ -7,6 +7,8 @@ uniform float modo = 0.0;
 uniform float t = 0.0;                                   // cuanto ha crecido
 uniform float vivo = 1.0;                                // se apaga
 uniform float azar = 0.0;
+uniform float trazo = 0.050;                             // grueso del latido estampado: en el grande, fino, que en el suelo se tienen que ver los ataques de otros
+uniform float denso = 0.42;                              // cuanto tapa el lacre: al cargar, casi del todo; el que se queda deja ver el suelo
 uniform vec3 color : source_color = vec3(0.64, 0.13, 0.18);
 uniform vec3 tinta : source_color = vec3(0.05, 0.04, 0.047);
 uniform vec3 aviso : source_color = vec3(0.10, 0.42, 0.39);
@@ -43,13 +45,13 @@ void fragment() {
 		float fuera = 0.90 + onda(a);
 		float dentro = step(r, fuera);
 		float canto = smoothstep(fuera - 0.075, fuera - 0.075 + f, r);                 // el reborde que se levanta
-		float aro = smoothstep(0.030, 0.030 - f, abs(r - 0.70));
-		float marca = smoothstep(0.050, 0.050 - f, latido(p * 1.02));
+		float aro = smoothstep(trazo * 0.6, trazo * 0.6 - f, abs(r - 0.70));
+		float marca = smoothstep(trazo, trazo - f, latido(p * 1.02));
 		c = mix(color * 0.86, color * 1.28, canto);
 		c = mix(c, color * 0.42, max(aro, marca));
 		float linea = smoothstep(fuera + 0.026 + f, fuera + 0.026, r);
 		c = mix(tinta, c, smoothstep(fuera + f, fuera, r));
-		alfa = linea * mix(0.40 + 0.12 * canto, 0.94, max(max(aro, marca), 1.0 - dentro));
+		alfa = linea * mix(denso + 0.14 * canto, mix(0.62, 0.95, step(0.04, trazo)), max(max(aro, marca), 1.0 - dentro));
 		alfa = max(alfa, dentro * canto * 0.85);
 		alfa *= vivo;
 	} else if (modo < 1.5) {

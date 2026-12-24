@@ -1,6 +1,6 @@
 class_name TecnicaMandato
 extends Tecnica
-## Mandato: se cruza de brazos mientras carga, con el sello creciendo a sus pies, y al soltar los abre y su voluntad se extiende en una onda. Lo que le
+## Mandato: abre los brazos en cruz mientras carga, con el sello creciendo a sus pies, y al soltar los alza y su voluntad se extiende en una onda. Lo que le
 ## hace a cada uno lo decide la puntuacion de los dos (Voluntad.manda). Cuanta mas carga, mas lejos y mas fuerte.
 
 const T := RamaTemple.N
@@ -80,7 +80,7 @@ func _suelta_onda(j: Jugador) -> void:
 	_sello = null
 	j.postura(true, 0.6, "invoca")
 	j.camara.sacude(0.04 + 0.06 * c, 0.4)
-	Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.1, RamaTemple.LACRE.lightened(0.35), 12, 0.24, 5.0, 0.6, 0.5)
+	Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.1, RamaTemple.LACRE.darkened(0.08), 14, 0.09, 6.5, 0.55, 1.6)      # gotas de lacre
 	SelloTemple.onda(j, lejos, fuerza)
 	if eco:
 		SelloTemple.onda(j, lejos, fuerza * float(T["eco_parte"]), T["eco_tarda"])
@@ -98,7 +98,7 @@ func _acaba(j: Jugador, parte := 1.0) -> void:
 	_sello = null
 
 
-## Se la quitan a medias (cambia de talentos, de fruta o renace): que no se quede cruzado de brazos
+## Se la quitan a medias (cambia de talentos, de fruta o renace): que no se quede con los brazos en cruz
 func deja() -> void:
 	if activa and is_instance_valid(_de):
 		_de.postura(false)
