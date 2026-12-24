@@ -103,6 +103,9 @@ func _pon(postura: String) -> void:
 ## El quite para el golpe y deja vendido a quien lo da; plantar cara aguanta casi todo
 func _defensas() -> void:
 	_t.aprende("plantar")
+	m._limpia()      # el Mandato lo ha tumbado: vale 7 puntos
+	m._caido_t = -1.0
+	m.vida = m.vida_maxima
 	for id: String in ["quite", "plantar"]:
 		_pon("espada" if id == "quite" else "fisico")
 		m.global_position = j.global_position + j.global_basis.z * 1.4
