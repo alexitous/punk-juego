@@ -43,7 +43,7 @@ class Herida:
 	var normal := Vector3.UP
 	var curva := 0.0              ## radio de la torre; 0, pared plana
 	var tope := Vector4.ZERO      ## izquierda, derecha, abajo y arriba de su cara, desde el centro
-	var hondo := 0.0              ## de la habitacion; 0, muro macizo
+	var hondo := 0.0              ## de la habitacion; en un muro macizo, la del mordisco y en negativo
 	var cara := -1                ## numero del obstaculo * 4 + lado
 	var azar := 0.0
 	var radio := 0.0              ## el que tendra
@@ -302,7 +302,7 @@ func _cara(punto: Vector3, normal: Vector3) -> Dictionary:
 		n = Vector3(punto.x - c[0], 0.0, punto.z - c[1]).normalized()
 		var medio_giro: float = PI * 0.92 * c[2]
 		return {"cara": mejor * 4, "normal": n, "curva": c[2], "punto": Vector3(c[0] + n.x * c[2], y, c[1] + n.z * c[2]), "tope": Vector4(-medio_giro, medio_giro, -y, c[3] - 0.35 - y),
-				"hondo": minf(HONDO, c[2] * 1.5) if c[2] > 0.9 else 0.0, "limite": c[2] * 0.95 if c[2] > 0.9 else SOLO_GRIETAS}
+				"hondo": minf(HONDO, c[2] * 1.5) if c[2] > 0.9 else -0.2, "limite": c[2] * 0.95 if c[2] > 0.9 else SOLO_GRIETAS}
 	var c := casa._cajas[mejor]
 	var eje := lado >> 1
 	var s := 1.0 if lado & 1 else -1.0
@@ -343,7 +343,7 @@ func _cara(punto: Vector3, normal: Vector3) -> Dictionary:
 	var limite := MAYOR_PARED
 	if grueso < 0.55 or alto < 1.6 or tope.y - tope.x < 1.3:
 		limite = SOLO_GRIETAS
-	return {"cara": mejor * 4 + lado, "normal": n, "curva": 0.0, "punto": en, "tope": tope, "hondo": clampf(grueso - 2.0 * MURO, 0.0, HONDO) if grueso > 1.8 else 0.0, "limite": limite}
+	return {"cara": mejor * 4 + lado, "normal": n, "curva": 0.0, "punto": en, "tope": tope, "hondo": clampf(grueso - 2.0 * MURO, 0.0, HONDO) if grueso > 1.8 else -clampf(grueso * 0.27, 0.12, 0.45), "limite": limite}
 
 
 func _en_caja(c: PackedFloat32Array, x: float, z: float) -> Vector2:
@@ -786,18 +786,39 @@ func _de_piedra(b: String, p: Vector3) -> bool:
 
 # ---------------------------------------------------------------- carga
 
-## Un poco de todo, para que los sombreadores se compilen durante la carga y no con el primer golpe
+## Un poco de todo, con una herida y un crater puestos, para que los sombreadores se compilen durante la carga y no con el primer golpe
 func muestra(padre: Node3D) -> void:
-	var b: String = Escenario.PRIMERO
 	for k in 2:
 		var m := MeshInstance3D.new()
 		m.mesh = PlaneMesh.new()
 		m.rotation.x = PI * 0.5
-		m.material_override = material_herido(b) if k == 0 else material_suelo(b)
+		var mat: ShaderMaterial = (material_herido(Escenario.PRIMERO) if k == 0 else material_suelo(Escenario.PRIMERO)).duplicate()
+		m.material_override = mat
 		m.tree_exiting.connect(func() -> void: m.material_override = null)
 		padre.add_child(m)
+		var p := m.global_position
+		var n := m.global_basis.y.normalized()
+		if k == 0:
+			mat.set_shader_parameter("heridas", 1)
+			for q: Array in [["herida_sitio", Vector4(p.x, p.y, p.z, 1.0)], ["herida_cara", Vector4(n.x, n.y, n.z, 0.0)], ["herida_tope", Vector4(-9.0, 9.0, -9.0, 9.0)], ["herida_que", Vector4(0.0, 1.2, 2.0, 2.0)], ["herida_color", Vector4(1.0, 1.0, 1.0, 0.0)]]:
+				mat.set_shader_parameter(q[0], _lista(q[1], POR_BARRIO))
+		else:
+			mat.set_shader_parameter("crateres", 1)
+			mat.set_shader_parameter("crater", _lista(Vector4(p.x, p.z, 1.0, 1.0), CRATERES))
+			mat.set_shader_parameter("crater_que", _lista(Vector4(0.2, 0.1, 1.0, 0.0), CRATERES))
 	var c := Cascotes.new()
+	c.top_level = true      # su sombreador trabaja en metros del mundo: no puede heredar la talla de la caja
 	padre.add_child(c)
-	c.suelta(Vector3.ZERO, Vector3.UP, 3, 0.3, YESO, 0.5)
+	c.global_transform = Transform3D.IDENTITY
+	c.suelta(padre.global_position, Vector3.UP, 3, 0.05, YESO, 0.1)
 	c.set_process(false)
-	Explosion.Nube.crea(padre, Vector3.ZERO, 1).bocanada(Vector3.ZERO, Vector3.ZERO, 0.5, 9.0)
+	var humo := Explosion.Nube.crea(padre, Vector3.ZERO, 1)
+	humo.bocanada(Vector3.ZERO, Vector3.ZERO, 0.5, 9.0)
+	humo.set_process(false)
+
+
+func _lista(v: Vector4, cuantos: int) -> PackedVector4Array:
+	var l := PackedVector4Array()
+	l.resize(cuantos)
+	l[0] = v
+	return l

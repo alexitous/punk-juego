@@ -21,7 +21,7 @@ uniform vec4 herida_sitio[14];          // xyz: centro, sobre la pared que se ve
 uniform vec4 herida_cara[14];           // xyz: normal hacia la calle; w: radio de la torre (0, pared plana)
 uniform vec4 herida_tope[14];           // hasta donde llega esa cara desde el centro: izquierda, derecha, abajo y arriba
 uniform vec4 herida_color[14];          // rgb: el de la pared; w: de que es: 0 ladrillo con revoque, 1 sillares, 2 madera
-uniform vec4 herida_que[14];            // azar, radio del desconchon, alcance de las grietas y hondura de la habitacion (0, muro macizo)
+uniform vec4 herida_que[14];            // azar, radio del desconchon, alcance de las grietas y hondura de la habitacion; negativa, la del mordisco en un muro macizo
 uniform sampler2D grietas : filter_linear_mipmap, repeat_enable;      // sombreadores/heridas_grietas.png
 
 float dado(vec2 p) {
@@ -247,7 +247,7 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 		float tinta_borde = 1.0 - smoothstep(trazo - pixel * 0.6, trazo + pixel * 0.6, borde);
 		if (!esta) {
 			// dentro del muro: de medio en medio ladrillo hasta topar con uno
-			float fondo = que.w > 0.0 ? obra.grueso : 0.17;
+			float fondo = que.w > 0.0 ? obra.grueso : max(-que.w, 0.12);
 			float t = 0.0;
 			float lado = 0.0;      // 1: costado; 2: arriba o abajo
 			vec2 va = sign(ritmo);
@@ -279,15 +279,16 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 				float da = lado < 1.5 ? -va.x * rumbo.x : -va.y;      // le da la luz del cielo o del sol
 				dentro = pinta_obra(lado < 1.5 ? vec2(t + m * 0.16, h.y) : vec2(h.x, t * 0.98 + 0.01), grad, obra);
 				vec3 tono = da > 0.0 ? mix(vec3(0.86, 0.86, 0.98), vec3(1.10, 1.08, 1.04), sol) : (lado > 1.5 ? vec3(0.50, 0.46, 0.66) : vec3(0.66, 0.62, 0.80));
-				dentro = mix(dentro, REVOCO * 0.80, herida_color[i].w < 1.5 ? smoothstep(fondo - 0.050, fondo - 0.040, t) : 0.0) * tono;
+				dentro = mix(dentro, REVOCO * 0.80, herida_color[i].w < 1.5 && que.w > 0.0 ? smoothstep(fondo - 0.050, fondo - 0.040, t) : 0.0) * tono;
 				float corrido = lado < 1.5 ? abs(ritmo.x) : abs(ritmo.y);
 				dentro = mix(dentro, dentro * TINTA_HERIDA, 1.0 - smoothstep(trazo * 0.5, trazo * 1.3, (fondo - t) * corrido));
 			} else if (que.w > 0.0) {
 				vec2 g = e + ritmo * fondo;
 				dentro = habitacion(vec2(g.x - tope.x, g.y + donde.y), ritmo, tope.y - tope.x, que.w, fondo, herida_color[i].w, azar, rumbo, sol, vec2(-tope.x, donde.y), r, tope, grad, pixel);
-			} else {      // muro macizo: mas ladrillo al fondo del mordisco
+			} else {      // muro macizo: mas obra al fondo del mordisco, con la luz que entra por el
 				vec2 h = b + ritmo * fondo;
-				dentro = pinta_obra(h + vec2(0.11, mide.y), grad, obra) * vec3(0.62, 0.56, 0.74);
+				float da = smoothstep(0.03, -0.03, mancha(h - origen + rumbo.xy / max(rumbo.z, 0.30) * fondo, r, azar, tope, 0.32)) * (rumbo.z > 0.12 ? sol : 0.0);
+				dentro = pinta_obra(h + vec2(0.11, mide.y), grad, obra) * mix(vec3(0.60, 0.56, 0.74), vec3(0.94, 0.92, 0.95), da);
 			}
 			c = mix(dentro, TINTA_HERIDA * 0.9, tinta_borde);
 			return true;

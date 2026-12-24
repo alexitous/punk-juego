@@ -55,6 +55,8 @@ func _corre() -> void:
 			await _precio()
 		if _solo.is_empty() or "igual" in _solo:
 			await _igual()
+		if _solo.is_empty() or "carga" in _solo:
+			await _carga()
 		await _fotos()
 
 
@@ -276,6 +278,32 @@ func _distintos(a: Image, b: Image) -> int:
 		if absi(p[i] - q[i]) + absi(p[i + 1] - q[i + 1]) + absi(p[i + 2] - q[i + 2]) > 6:
 			n += 1
 	return n
+
+
+## Lo que se prepara durante la carga se tiene que dibujar en su hueco, y no verse en la pantalla
+func _carga() -> void:
+	ojo.set_cull_mask_value(juego.CAPA_TIBIA, false)
+	ojo.look_at_from_position(Vector3(-13.0, 1.7, -20.0), Vector3(-10.6, 1.5, -22.8))
+	await _espera(3)
+	await _foto("carga_antes")
+	var a := get_viewport().get_texture().get_image()
+	var caja: Node3D = juego._caja_tibia()
+	var hueco := caja.get_viewport() as SubViewport
+	hueco.size = Vector2i(256, 256)
+	casa.heridas.muestra(caja)
+	RenderingServer.render_loop_enabled = true
+	var dibujos := 0
+	var distintos := 0
+	for k in 3:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if is_instance_valid(hueco) and not hueco.is_queued_for_deletion():
+			dibujos = maxi(dibujos, RenderingServer.viewport_get_render_info(hueco.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+			hueco.get_texture().get_image().save_png("%s/carga_hueco.png" % _dir)
+		distintos = maxi(distintos, _distintos(a, get_viewport().get_texture().get_image()))
+	RenderingServer.render_loop_enabled = false
+	await _espera(10)
+	_comprueba("en la carga se dibuja todo lo nuevo en su hueco (%d dibujos) y no se ve en la pantalla (%d pixeles)" % [dibujos, distintos], dibujos >= 4 and distintos < 200)
 
 
 # ---------------------------------------------------------------- capturas
