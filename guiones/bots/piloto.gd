@@ -361,7 +361,7 @@ func _empieza(lejos: float) -> void:
 	if _idea.id in GIRAN:      # empiezan a contar desde donde esta la camara: la de verdad
 		_mira(_de_verdad)
 	var r := _rayo()
-	if r > 0.0:      # llega y se clava; y no se entretiene: un par de golpes y a por otro
+	if r > 0.0:      # llega y se clava; y no se entretiene: un combo y a por otro
 		quien.rapidez = minf(quien.rapidez, VUELTAS)
 		_plan["toques"] = roundi(lerpf(_plan["toques"], minf(_plan["toques"], TOQUES), r))
 		_plan["ritmo"] = float(_plan["ritmo"]) / quien.presteza()
@@ -400,10 +400,13 @@ func _sigue(dt: float, lejos: float) -> void:
 	if r > 0.0 and _plan["hace"] == "ataca":
 		var cae := not is_instance_valid(_a_quien) or not _a_quien.en_pie()
 		_dio_hace += dt
-		if cae or _a_quien.vida < _le_queda - 0.01:
+		if cae:
 			_ha_dado = true
-			_dio_hace = 0.0
-		if not cae:
+			_dio_hace = CALMA
+		else:
+			if _a_quien.vida < _le_queda - 0.01:
+				_ha_dado = true
+				_dio_hace = 0.0
 			_le_queda = _a_quien.vida
 		if _plan["como"] == Tacticas.SERIE:
 			if cae:
