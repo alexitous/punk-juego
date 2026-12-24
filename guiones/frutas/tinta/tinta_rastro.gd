@@ -7,6 +7,7 @@ const FRENO := 0.5
 
 var quien: Luchador           ## null: es solo un dibujo
 var vive := 3.0
+var sujeto := false           ## quien lo pinta lo sigue usando: aunque se seque, no se borra hasta que avise con `acaba`
 var avance := 0.0:            ## metros pintados; los pone quien lo pinta
 	set(v):
 		if v != avance:
@@ -92,7 +93,7 @@ func _physics_process(dt: float) -> void:
 	_cuando.append(Vector2(avance, _edad))
 	while not _cuando.is_empty() and _edad - _cuando[0].y > vive:
 		_seco = _cuando.pop_front().x
-	if (_acabado or _edad - _ultimo > 1.0) and _seco >= avance - 0.01:   # si quien lo pintaba desaparece, se seca igual
+	if (_acabado or (not sujeto and _edad - _ultimo > 1.0)) and _seco >= avance - 0.01:   # si quien lo pintaba desaparece, se seca igual
 		queue_free()
 		return
 	if quien == null:

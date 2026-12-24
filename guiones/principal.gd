@@ -17,6 +17,7 @@ var _empezado := false    ## el jugador ya ha tocado algo
 
 const BOTS := 3
 const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
+const ESPERA_MAXIMA := 900 ## cuadros que se le dan como mucho al navegador para compilar lo que falte
 const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los bots.
                            ## Con todas, la espera de la carga creceria con cada fruta nueva
 
@@ -29,6 +30,8 @@ var _tibias := {}         ## frutas cuyos sombreadores ya estan compilados
 ## que se lanza la habilidad lo compila de nuevo, con un tiron cada vez
 var _guardados := {}
 var _en_camino := ""      ## fruta sin preparar que ha pedido el jugador y se esta preparando
+var _huecos := 0          ## cosas que se estan preparando ahora mismo
+var _pereza: Variant = null     ## en la web, web_pereza.js: cuantos programas faltan por compilar
 var _quiere := ""         ## la ultima que ha pedido
 
 
@@ -78,6 +81,7 @@ func _ready() -> void:
 		_enemigo(Enemigo.Tipo.PEGADOR, Vector3(-2.6, 0.0, -8.0))
 		_enemigo(Enemigo.Tipo.LANZADOR, Vector3(3.2, 0.0, -9.5))
 	_precalienta()
+	_a_jugar()
 	if not munecos:
 		_salen_los_bots()
 	jugador.fruta_cambiada.connect(_calienta_fruta)
@@ -123,8 +127,7 @@ func _salen_los_bots() -> void:
 		aviso.text = "Preparando las frutas: %d de %d" % [hechas, mesa.size()]
 		await get_tree().process_frame
 		_calienta(id, Frutas.tecnicas(id))
-		for k in 6:
-			await get_tree().process_frame
+		await _preparado()
 	aviso.queue_free()
 	Bot.mesa = mesa
 	var cuantos := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else BOTS
@@ -159,11 +162,10 @@ func _trae(id: String) -> void:
 	if id not in _tibias:
 		for i in tecnicas.size():
 			botonera.avisa("Preparando %s: %d de %d" % [nombre, i + 1, tecnicas.size()])
-			for k in 2:   # que se vea el aviso antes del paron
+			for k in 2:   # que se vea el aviso, por si es de los que se paran
 				await get_tree().process_frame
 			tecnicas[i].muestra(_caja_tibia())
-		for k in 5:
-			await get_tree().process_frame
+			await _preparado()
 		_tibias[id] = true
 	_en_camino = ""
 	if _quiere != id:
@@ -350,9 +352,27 @@ func _caja_tibia() -> Node3D:
 
 
 func _enfria(hueco: SubViewport, caja: Node3D) -> void:
+	_huecos += 1
 	for i in 4:
 		await get_tree().process_frame
-	if not is_instance_valid(hueco) or hueco.is_queued_for_deletion():
+		if i in [0, 3]:
+			_guarda_todo(caja)      # cuanto antes: hay efectos que se acaban solos, y con ellos se iria su sombreador
+	# en la web, jugando, se van compilando sin parar el juego: espera a que esten, y dos cuadros mas para que se dibujen una vez
+	var lleva := 0
+	while _faltan() > 0 and lleva < ESPERA_MAXIMA:
+		lleva += 1
+		await get_tree().process_frame
+	for i in (2 if lleva > 0 else 0):
+		await get_tree().process_frame
+	_huecos -= 1
+	if is_instance_valid(hueco) and not hueco.is_queued_for_deletion():
+		_guarda_todo(caja)
+		hueco.queue_free()
+
+
+## Conserva los materiales de todo lo que cuelgue de ahi
+func _guarda_todo(caja: Node3D) -> void:
+	if not is_instance_valid(caja):
 		return
 	for n in caja.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
@@ -370,7 +390,25 @@ func _enfria(hueco: SubViewport, caja: Node3D) -> void:
 		if malla:
 			for i in malla.get_surface_count():
 				_guarda(malla.surface_get_material(i))
-	hueco.queue_free()
+
+
+## Hasta que no quede nada preparandose
+func _preparado() -> void:
+	while _huecos > 0:
+		await get_tree().process_frame
+
+
+## Programas que el navegador tiene aun por compilar. Fuera de la web se compilan al dibujar y no falta nunca ninguno
+func _faltan() -> int:
+	return int(_pereza.faltan) if _pereza else 0
+
+
+## Lo de la carga ya esta: desde ahora, preparar algo no debe parar el juego
+func _a_jugar() -> void:
+	await _preparado()
+	if OS.has_feature("web") and JavaScriptBridge.eval("!!window.pereza", true):   # con ?sinpereza=1 no esta
+		_pereza = JavaScriptBridge.get_interface("pereza")
+		_pereza.jugando = true
 
 
 ## Uno por sombreador basta: los demas materiales que lo usen ya no lo compilan

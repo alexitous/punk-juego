@@ -12,7 +12,7 @@ if (!url) {
   }).listen(0, '127.0.0.1'); await new Promise(o => srv.once('listening', o)); url = `http://127.0.0.1:${srv.address().port}/`
 }
 const espera = ms => new Promise(o => setTimeout(o, ms)); let fallos = 0; const mira = (q, ok) => { console.log((ok ? 'OK    ' : 'FALLO ') + q); if (!ok) fallos++ }
-const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] })
 const w = 390, h = 844, c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), err = []
 p.on('pageerror', e => err.push('PAGINA ' + String(e).slice(0, 300))); p.on('crash', () => err.push('LA PAGINA SE HA CAIDO')); p.on('console', m => { if (m.type() === 'error' || /ERROR/.test(m.text())) err.push(m.text().slice(0, 300)) })
 await p.addInitScript(() => {

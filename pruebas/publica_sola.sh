@@ -25,7 +25,7 @@ date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
 nice -n -5 ./exporta_web.sh | tail -1
 nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1; cut -c1-300 "$T/web.txt" | tail -12
 grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"; date +%T; exit 1; }
-timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"
+for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
 timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza,nimbo,geoda,tinta,forja" > "$T/negro.txt" 2>&1; N=$(tail -1 "$T/negro.txt" | cut -c1-160); echo "manchas negras: $N"
 [ "$(echo "$N" | grep -oE 'peor [0-9]+' | tr -dc 0-9)" -lt 40 ] 2>/dev/null || PEOR="$PEOR manchas-negras"

@@ -44,6 +44,8 @@ func _manda() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if _suelta:      # `queue_free` espera al final del cuadro: si le toca otro paso, la volveria a apartar y ya no quedaria quien la devolviera
+		return
 	queda -= dt
 	if queda > 0.0:
 		_manda()

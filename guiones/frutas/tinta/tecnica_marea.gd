@@ -36,13 +36,21 @@ func sigue(quien: Luchador, dt: float) -> void:
 	var j := quien as Jugador
 	_t += dt
 	if _ola != null and _t >= ALZA:
-		_ola.corre()
+		if is_instance_valid(_ola):
+			_ola.corre()
+			j.camara.sacude(0.06, 0.6)
 		_ola = null
-		j.camara.sacude(0.06, 0.6)
 	if _t >= ALZA + BAJA:
 		activa = false
 		j.apunta = NAN
 		j.postura(false)
+
+
+## Si la pierde con los brazos en alto, la ola no llega a salir
+func deja() -> void:
+	if is_instance_valid(_ola):
+		_ola.baja()
+	_ola = null
 
 
 func paso() -> float:

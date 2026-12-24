@@ -10,7 +10,7 @@ if (!/^http/.test(donde)) {
   srv = http.createServer((q, r) => { const f = path.join(donde, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!f.startsWith(donde) || !fs.existsSync(f)) { r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r) })
   await new Promise(o => srv.listen(0, '127.0.0.1', o)); url = `http://127.0.0.1:${srv.address().port}/`
 }
-const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] })
 const w = 234, h = 506, c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = new Set()
 p.on('console', m => { if (m.type() === 'error') errores.add(m.text().slice(0, 160)) }); p.on('pageerror', e => errores.add('PAGINA ' + String(e).slice(0, 160)))
 await p.addInitScript(() => {

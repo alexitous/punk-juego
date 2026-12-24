@@ -54,6 +54,7 @@ static func levanta(j: Jugador, dir: Vector3) -> TintaOla:
 	o._rastro = TintaRastro.crea(j.get_parent(), o._origen - dir * 1.2, dir, ANCHO, RECORRE + 1.6, 3.0, 0.45)
 	o._rastro.comba = COMBA
 	o._rastro.quien = j
+	o._rastro.sujeto = true
 	return o
 
 
@@ -114,7 +115,19 @@ func _carril(x: float) -> int:
 	return clampi(int((x / ANCHO + 0.5) * CARRILES), 0, CARRILES - 1)
 
 
+## No llega a salir: quien la levantaba ha caido o ha cambiado de fruta. Se deshace donde esta
+func baja() -> void:
+	if not _corre and _fin < 0.0:
+		_fin = 0.0
+		_rastro.acaba()
+
+
 func _physics_process(dt: float) -> void:
+	if not _corre and _fin < 0.0:
+		if not quien.en_pie():
+			baja()
+			return
+		dt *= quien.tempo      # se anuncia al compas de quien la levanta: si le paran el tiempo, espera con el
 	_edad += dt
 	if _fin >= 0.0:
 		_fin += dt
@@ -226,6 +239,8 @@ func _acaba() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_rastro):
+		_rastro.acaba()
 	_suelta_a(func(_p: Array) -> bool: return true)   # si se borra a medias, nadie se queda preso
 
 
