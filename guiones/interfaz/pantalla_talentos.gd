@@ -21,6 +21,7 @@ enum { NADA, CIERRA, REINICIA, APRENDE, QUITA }
 var quien: Jugador
 var sueltan: Array[Node] = []  ## los mandos: al abrirla, sueltan los dedos que tuvieran puestos
 var abierta := false
+var juego_boton: BotonTalentos ## el que la abre
 
 var _hoja: Hoja
 var _rama := 0
@@ -104,6 +105,16 @@ func cierra() -> void:
 	visible = false
 	get_tree().paused = false
 	quien.progreso.escribe()
+
+
+## Lo que leen las pruebas del navegador: la carrera y donde se toca, en partes de la pantalla
+func estado() -> Dictionary:
+	if quien == null or quien.progreso == null:
+		return {}
+	var t := _t()
+	var donde := func(q: Rect2) -> Array: return [snappedf(q.get_center().x / _hoja.size.x, 0.0001), snappedf(q.get_center().y / _hoja.size.y, 0.0001)]
+	return {"nivel": t.nivel, "xp": snappedf(quien.progreso.xp, 0.01), "total": snappedf(quien.progreso.total, 0.01), "puntos": t.libres(), "poder": quien.poderio(), "talentos": t.rangos,
+		"guarda": quien.progreso.guarda, "abre": donde.call(juego_boton.caja()) if juego_boton != null else [], "aprende": donde.call(caja_aprende()), "cierra": donde.call(caja_cierra())}
 
 
 # ---------------------------------------------------------------- donde va cada cosa

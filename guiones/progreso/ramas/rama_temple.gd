@@ -27,21 +27,21 @@ const N := {
 }
 
 const TALENTOS := {
-	"pulso": {"nombre": "Pulso", "sitio": Vector2i(2, 0), "icono": ["latido"], "da": {"latido_dano": 0.04, "temple": 2.0},
+	"pulso": {"nombre": "Pulso", "sitio": Vector2i(2, 0), "icono": ["latido"], "da": {"latido_dano": 0.055, "temple": 2.0},
 		"texto": "Cada golpe que das o que recibes te sube un latido, hasta {latidos}. Cada latido da más daño a tus puños, y tus puñetazos ya chocan con los ataques del rival. Sin pelear, se pierden."},
 
-	"nudillos": {"nombre": "Nudillos", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["puno"], "pide": ["pulso"], "da": {"dano_cuerpo": 0.10},
+	"nudillos": {"nombre": "Nudillos", "sitio": Vector2i(0, 1), "rangos": 5, "icono": ["puno"], "pide": ["pulso"], "da": {"dano_cuerpo": 0.16},
 		"texto": "Puñetazos, ganchos y pisotones hacen más daño."},
 	"aguante": {"nombre": "Aguante", "sitio": Vector2i(2, 1), "rangos": 5, "icono": ["corazon"], "pide": ["pulso"], "da": {"vida": 0.06},
 		"texto": "Aguantas más pelea: más vida."},
 	"firme": {"nombre": "Pies firmes", "sitio": Vector2i(4, 1), "rangos": 2, "icono": ["bota"], "pide": ["pulso"], "da": {"firme": 0.25},
 		"texto": "Los golpes te empujan menos y te dejan aturdido menos tiempo."},
 
-	"caliente": {"nombre": "Sangre caliente", "sitio": Vector2i(0, 2), "icono": ["llama"], "pide": ["nudillos"], "cierra": "fria", "da": {"latido_dano": 0.04},
+	"caliente": {"nombre": "Sangre caliente", "sitio": Vector2i(0, 2), "icono": ["llama"], "pide": ["nudillos"], "cierra": "fria", "da": {"latido_dano": 0.055},
 		"texto": "Cada latido pega el doble y tarda {baja_caliente} s en enfriarse. Con menos de media vida, los latidos suben de dos en dos."},
 	"fria": {"nombre": "Sangre fría", "sitio": Vector2i(1, 2), "icono": ["gota"], "pide": ["nudillos"], "cierra": "caliente", "da": {"fria": 1.0},
 		"texto": "Con todos los latidos, el siguiente golpe que recibas te hace solo la mitad. Gasta los latidos y tu próximo puñetazo pega el doble."},
-	"voluntad": {"nombre": "Voluntad", "sitio": Vector2i(3, 2), "rangos": 4, "icono": ["escudo"], "uno": ["aguante", "firme"], "da": {"temple": 1.5, "menos_dano": 0.035},
+	"voluntad": {"nombre": "Voluntad", "sitio": Vector2i(3, 2), "rangos": 4, "icono": ["escudo"], "uno": ["aguante", "firme"], "da": {"temple": 1.5, "menos_dano": 0.025},
 		"texto": "Recibes menos daño y tus puños pueden con ataques cada vez más fuertes."},
 
 	"gancho": {"nombre": "Gancho hondo", "sitio": Vector2i(0, 3), "icono": ["gancho"], "uno": ["caliente", "fria"], "tecnica": true,

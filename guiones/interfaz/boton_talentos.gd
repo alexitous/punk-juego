@@ -36,6 +36,7 @@ func _ready() -> void:
 func pon(j: Jugador, p: PantallaTalentos) -> void:
 	quien = j
 	pantalla = p
+	p.juego_boton = self
 	visible = true
 	j.progreso.sube.connect(_sube)
 

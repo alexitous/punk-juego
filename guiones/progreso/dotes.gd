@@ -144,7 +144,7 @@ func dano(e: Luchador, cantidad: float, rama: StringName, id: String) -> float:
 
 ## Lo que confia un bot en esa tecnica: cuanto mejor la hace, mas la usa
 func confia(tec: Tecnica) -> float:
-	return pow(float(_dano.get(tec.rama, 1.0)), 1.6)
+	return pow(float(_dano.get(tec.rama, 1.0)) * (1.0 + tope * _latido if tec.rama == Autoria.CUERPO else 1.0), 1.2)
 
 
 func empuja(rama: StringName) -> float:

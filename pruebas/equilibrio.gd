@@ -2,7 +2,7 @@ extends SceneTree
 ## El equilibrio de los talentos, peleando: bots contra bots, sin pantalla.
 ##  - ramas: dos personajes del mismo nivel y la misma fruta que han gastado todos sus puntos en ramas distintas. Cada uno deberia ganar entre el 35 y el 65 %.
 ##  - doble: el mismo personaje contra otro con el doble de puntuacion. Este deberia ganar mas del 85 %.
-##  - ritmo: un jugador (llevado por un bot) contra tres marines rasos, para medir la experiencia por minuto.
+##  - ritmo: un jugador (llevado por un bot) contra tres marines rasos, para medir la experiencia por minuto. Una persona con el movil tumba menos que el.
 ## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio.gd -- --escenario equilibrio <carpeta> <duelos por pareja> <parte> <de cuantas> [ramas|doble|ritmo]
 ## Con "resumen" en vez del numero de duelos, suma lo escrito. Todo junto: pruebas/equilibrio.sh <carpeta> [duelos]
 
@@ -12,10 +12,23 @@ const LEJOS := 7.0
 const NIVELES := [13, 25, 37]                             ## con uno mas que los puntos que caben en una rama
 const FRUTAS := ["nimbo", "geoda", "zarza", "forja", "tinta", "orbita", "gambito", "eclipse"]
 const BAJOS := [4, 10, 20, 35]                            ## niveles del flojo en los de doble
+const RITMOS := [[1, "panal"], [1, "geoda"], [1, "tinta"], [5, "panal"], [10, "panal"], [10, "zarza"]]      ## con Panal se empieza
 
 var juego: Node
 var _base: Array[Node] = []
 var _dos: Array[Bot] = []
+
+
+## Un bot que apunta cuanto dano ha hecho con cada rama
+class Duelista:
+	extends Bot
+
+	var hecho := {}
+
+	func ha_dado(a: Luchador, quita: float, rama: StringName, id: String) -> void:
+		var que := String(rama) if id != Autoria.ECO else "talento"
+		hecho[que] = snappedf(hecho.get(que, 0.0) + quita, 0.1)
+		super(a, quita, rama, id)
 
 
 func _initialize() -> void:
@@ -42,10 +55,17 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int, solo: String
 	juego.enemigos.clear()
 	juego.jugador.global_position = Vector3(0, 0, 400)
 	juego.jugador.oculto = true
+	for n: Node in [juego.jugador, juego.botonera, juego.seleccion, juego.marcador, juego.minimapa, juego.camara]:      # nadie mira: solo gastan
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+	juego.set_process(false)
 	for k in 2:
-		var b: Bot = juego._bot(FRUTAS[k], Vector3(0, 0, -4 - 7 * k))
-		b.humano = null
+		var b := Duelista.new()
+		b.bando = 10 + k
+		b.primera = FRUTAS[k]
+		b.position = Vector3(0, 0, -4 - 7 * k)
 		b.pelea = false
+		juego.add_child(b)
+		juego.bots.append(b)
 		_dos.append(b)
 	for k in 10:
 		await process_frame
@@ -80,10 +100,11 @@ func _corre(carpeta: String, cuantos: int, parte: int, partes: int, solo: String
 		d.merge({"que": t[0], "nivel": t[1], "fruta": fruta})
 		f.store_line(JSON.stringify(d))
 		f.flush()
-	if solo in ["", "ritmo"] and parte == 0:
-		for nivel: int in [1, 5, 10]:
-			f.store_line(JSON.stringify(await _ritmo(nivel)))
-			f.flush()
+	if solo in ["", "ritmo"]:
+		for i in RITMOS.size():
+			if i % partes == parte:
+				f.store_line(JSON.stringify(await _ritmo(RITMOS[i][0], RITMOS[i][1])))
+				f.flush()
 	f.close()
 	quit()
 
@@ -119,7 +140,10 @@ static func _plan(r: Script) -> Array:
 		var otro: String = r.TALENTOS[id].get("cierra", "")
 		if otro != "" and id < otro:
 			fuera.append(id if randf() < 0.5 else otro)
-	return r.TALENTOS.keys().filter(func(id: String) -> bool: return not id in fuera)
+	var plan: Array = r.TALENTOS.keys().filter(func(id: String) -> bool: return not id in fuera)
+	if randf() < 0.5:      # unos llenan cada fila antes de pasar a la siguiente; otros van a salto de mata
+		plan.shuffle()
+	return plan
 
 
 func puntos(t: Talentos, fruta: String) -> int:
@@ -159,11 +183,13 @@ func _duelo(ta: Talentos, tb: Talentos, fruta: String, vuelta: bool) -> Dictiona
 	var va := a.vida / a.vida_maxima
 	var vb := b.vida / b.vida_maxima
 	var gana := 0.5 if absf(va - vb) < PARECIDO else float(va > vb)
-	var d := {"gana": gana, "s": snappedf(t / 60.0, 0.1), "pa": a.poderio(), "pb": b.poderio(), "ua": a.usadas.duplicate(), "ub": b.usadas.duplicate()}
+	var d := {"gana": gana, "s": snappedf(t / 60.0, 0.1), "pa": a.poderio(), "pb": b.poderio(), "ua": a.usadas.duplicate(), "ub": b.usadas.duplicate(),
+		"va": snappedf(va, 0.01), "vb": snappedf(vb, 0.01), "ha": (a as Duelista).hecho.duplicate(), "hb": (b as Duelista).hecho.duplicate()}
 	for q in _dos:      # lo que quede en el aire es de este duelo
 		q.pelea = false
 		q._suelta_boton()
 		q._corta()
+		q.repertorio.come(q.repertorio.id_fruta)      # habilidades nuevas: las de antes no pueden seguir moviendo lo que se va a borrar
 	for k in 3:
 		await process_frame
 	for n in juego.get_children():
@@ -191,15 +217,17 @@ func _prepara(b: Bot, t: Talentos, fruta: String, donde: Vector3) -> void:
 	for q in b.repertorio.todas():
 		q.recarga = 0.0
 	b.vida = b.vida_maxima
-	b.dotes.limpia()
+	(b as Duelista).hecho = {}
+	if b.dotes != null:
+		b.dotes.limpia()
 
 
 ## Dos minutos de un jugador de ese nivel, con lo que tendria aprendido, contra tres rasos. Lo lleva un bot, pero recupera vida como un jugador
-func _ritmo(nivel: int) -> Dictionary:
+func _ritmo(nivel: int, fruta: String) -> Dictionary:
 	seed(nivel)
 	var b := _dos[0]
 	var t := mezcla(nivel, RamaFruta, RamaEspadas)
-	_prepara(b, t, "nimbo", Vector3.ZERO)
+	_prepara(b, t, fruta, Vector3.ZERO)
 	_dos[1].global_position = Vector3(0, 0, 600)
 	b.regenera = 14.0
 	b.aguante = 0.6
@@ -222,7 +250,7 @@ func _ritmo(nivel: int) -> Dictionary:
 			b.vida = b.vida_maxima
 			b._caido_t = -1.0
 			b._limpia()
-	var d := {"que": "ritmo", "nivel": nivel, "por_minuto": snappedf(pr.total / 2.0, 0.1), "bajas": suyos.reduce(func(s: int, m: Marine) -> int: return s + m.muertes, 0) / 2.0,
+	var d := {"que": "ritmo", "nivel": nivel, "fruta": fruta, "por_minuto": snappedf(pr.total / 2.0, 0.1), "bajas": suyos.reduce(func(s: int, m: Marine) -> int: return s + m.muertes, 0) / 2.0,
 		"caidas": caidas, "pide": Experiencia.pide(nivel), "subidos": sube[0], "poder": b.poderio()}
 	for m in suyos:
 		juego.bots.erase(m)
@@ -242,6 +270,9 @@ func _resume(carpeta: String) -> void:
 	var doble := {}
 	var ritmo := []
 	var usos := {}
+	var fuente := {}      # rama -> {con que: dano}
+	var segundos := {}
+	var margen := {}
 	for n in DirAccess.get_files_at(carpeta):
 		if not n.ends_with(".jsonl"):
 			continue
@@ -268,6 +299,15 @@ func _resume(carpeta: String) -> void:
 						for u: String in d[par[4]]:
 							var s: Dictionary = usos.get_or_add(par[0], {})
 							s[u] = s.get(u, 0) + d[par[4]][u]
+						var suyo: Array = [d["ha"], d["va"] - d["vb"]] if par[4] == "ua" else [d["hb"], d["vb"] - d["va"]]
+						for que: String in suyo[0]:
+							var s: Dictionary = fuente.get_or_add(par[0], {})
+							s[que] = s.get(que, 0.0) + suyo[0][que]
+						segundos[par[0]] = segundos.get(par[0], 0.0) + d["s"]
+						for clave: Array in [[par[0], par[1]], [par[0], int(d["nivel"])]]:
+							var m: Array = margen.get_or_add(clave, [0.0, 0])
+							m[0] += suyo[1]
+							m[1] += 1
 	var nombres := Ramas.TODAS.map(func(r: Script) -> String: return String(r.ID))
 	for nivel: Variant in NIVELES + ["todos"]:
 		if not ramas.has([nivel, nombres[0], "todas"]):
@@ -284,8 +324,11 @@ func _resume(carpeta: String) -> void:
 		for nivel: int in doble:
 			var c: Array = doble[nivel]
 			print("nivel %3d: %4d contra %4d, gana el %3.0f%% de %d (%.0f s)" % [nivel, roundi(c[2] / c[1]), roundi(c[3] / c[1]), 100.0 * c[0] / c[1], c[1], c[4] / c[1]])
+	ritmo.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["nivel"] < y["nivel"])
 	for d: Dictionary in ritmo:
-		print("ritmo, nivel %d (%d de poder): %.0f de experiencia por minuto, %.1f rasos por minuto, %d caidas; el nivel pide %.0f: %.1f minutos" % [d["nivel"], d["poder"], d["por_minuto"], d["bajas"], d["caidas"], d["pide"], d["pide"] / maxf(0.1, d["por_minuto"])])
+		print("ritmo con %s, nivel %d (%d de poder): %.0f de experiencia por minuto, %.1f rasos por minuto, %d caidas; el nivel pide %.0f: %.1f minutos" % [d["fruta"], d["nivel"], d["poder"], d["por_minuto"], d["bajas"], d["caidas"], d["pide"], d["pide"] / maxf(0.1, d["por_minuto"])])
 	if "usos" in OS.get_cmdline_user_args():
 		for r: String in usos:
-			print(r, " ", usos[r])
+			print("%-8s dano por segundo %s" % [r, "  ".join(fuente.get(r, {}).keys().map(func(q: String) -> String: return "%s %.1f" % [q, fuente[r][q] / segundos[r]]))])
+			print("         margen de vida %s" % "  ".join(margen.keys().filter(func(q: Array) -> bool: return q[0] == r).map(func(q: Array) -> String: return "%s %+.2f" % [q[1], margen[q][0] / margen[q][1]])))
+			print("         usa %s" % ", ".join(usos[r].keys().map(func(u: String) -> String: return "%s %d" % [u, usos[r][u]])))

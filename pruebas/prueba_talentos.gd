@@ -185,7 +185,7 @@ func _pelea_con_talentos() -> void:
 	_coloca(1.1)
 	var antes := m.vida
 	await _golpes(1)
-	_comprueba("Nudillos: el primer punetazo quita %.1f" % (antes - m.vida), absf(antes - m.vida - 6.0 * j.dotes._nivel * 1.5) < 0.05)
+	_comprueba("Nudillos: el primer punetazo quita %.1f" % (antes - m.vida), absf(antes - m.vida - 6.0 * j.dotes._nivel * (1.0 + _da("nudillos", "dano_cuerpo"))) < 0.05)
 	_con(["aguante"])
 	_comprueba("Aguante: vida %d" % j.vida_maxima, j.vida_maxima > 500.0)
 	_con(["pulso"])
@@ -197,7 +197,7 @@ func _pelea_con_talentos() -> void:
 	m.recibe(6.0, Vector3.BACK)
 	Autoria.quita()
 	var mas := (antes - m.vida) / (6.0 * j.dotes._nivel) - 1.0
-	_comprueba("cinco latidos: +%d %%" % roundi(100.0 * mas), absf(mas - 0.20) < 0.01)
+	_comprueba("cinco latidos: +%d %%" % roundi(100.0 * mas), absf(mas - 5.0 * _da("pulso", "latido_dano")) < 0.01)
 	_con(["pulso", "fria"])
 	j.dotes.latidos = j.dotes.tope
 	var v := j.vida
@@ -216,11 +216,11 @@ func _pelea_con_talentos() -> void:
 	antes = m.vida
 	m.vida = m.vida_maxima
 	antes = m.vida
-	m.recibe(5.0, Vector3.BACK)
+	m.recibe(1.0, Vector3.BACK)
 	Autoria.quita()
 	var golpe := antes - m.vida
 	await _espera(244)
-	_comprueba("Mano ligera: un corte sangra %.1f más" % (antes - golpe - m.vida), absf(antes - golpe - m.vida - golpe * 0.35) < 0.3)
+	_comprueba("Mano ligera: un corte sangra %.1f más" % (antes - golpe - m.vida), absf(antes - golpe - m.vida - golpe * _da("ligera", "corte")) < 0.3)
 	# fruta: savia, cosecha, semilla
 	await _come("panal")
 	j.repertorio.cambia(Repertorio.Modo.FRUTA)
@@ -228,7 +228,7 @@ func _pelea_con_talentos() -> void:
 	var q := j.repertorio.fruta[0]
 	q.recarga = 5.0
 	await _espera(60)
-	_comprueba("Savia: en un segundo se recargan %.2f" % (5.0 - q.recarga), absf(5.0 - q.recarga - (1.0 + 0.32)) < 0.06)
+	_comprueba("Savia: en un segundo se recargan %.2f" % (5.0 - q.recarga), absf(5.0 - q.recarga - (1.0 + _da("savia", "prisa_fruta"))) < 0.06)
 	_con(["cosecha"])
 	q.recarga = 5.0
 	j.repertorio.fruta[1].recarga = 7.0
@@ -246,6 +246,11 @@ func _pelea_con_talentos() -> void:
 	_comprueba("Lo prohibido y la madura cambian el daño de la fruta (%.2f)" % j.dotes.dano(m, 1.0, Autoria.FRUTA, j.dotes._la_lenta()), j.dotes.dano(m, 1.0, Autoria.FRUTA, j.dotes._la_lenta()) > 1.7)
 	j.pon_talentos(null)
 	_comprueba("al quitarlos vuelve a ser el de siempre", j.vida_maxima == 100.0 and j.dotes == null)
+
+
+## Lo que da entero ese talento en esa clave
+func _da(id: String, clave: String) -> float:
+	return float(Ramas.ficha(id)["da"][clave]) * Ramas.rangos(id)
 
 
 func _modo(id: String) -> int:

@@ -5,7 +5,7 @@ extends RefCounted
 signal cambia
 
 const NIVEL_MAXIMO := 100
-const VIDA_NIVEL := 0.032       ## parte de la vida del principio que da cada nivel: con 100, 3,2 puntos
+const VIDA_NIVEL := 0.036       ## parte de la vida del principio que da cada nivel: con 100, 3,6 puntos
 const DANO_NIVEL := 0.010       ## y lo que crece todo el dano que hace
 
 var nivel := 1
