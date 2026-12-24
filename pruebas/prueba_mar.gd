@@ -22,9 +22,11 @@ func _corre() -> void:
 	_capa = juego.entrada.get_parent()
 	if not Islas.hecha("socaire"):
 		Mar.fingidas["socaire"] = {"muelle": Vector3(86.0, 0.0, -4.0), "mira": PI * 0.5}
+	if not Islas.hecha("migas"):
+		Mar.fingidas["migas"] = {"muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI}
 	await _espera(3)
 	var pide := OS.get_environment("MAR")
-	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "viaje", "mano", "choca", "carta", "deriva", "cuesta", "fotos", "real"])):
+	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "viaje", "mano", "idas", "rumbos", "choca", "carta", "deriva", "cuesta", "fotos", "real"])):
 		print("--- ", que)
 		await call("_" + que)
 	Mar.fingidas.clear()
@@ -150,8 +152,8 @@ func _mano() -> void:
 	_pisa = 0
 	_tope = 0.0
 	var a: Array = mar.islas.atraque("socaire", Mar._ficha("socaire"), mar.sitio + mar.origen)
-	var ante: Vector2 = a[0] + a[1] * 70.0
-	var camino := mar.islas.ruta(mar.sitio + mar.origen, ante)
+	var ante: Vector2 = a[0] + a[1] * 30.0
+	var camino: PackedVector2Array = mar.islas.ruta(mar.sitio + mar.origen, ante)[0]
 	var i := [1]
 	var meta := func() -> Vector2:
 		if i[0] < camino.size() - 1 and camino[i[0]].distance_to(mar.sitio + mar.origen) < 60.0:
@@ -256,7 +258,16 @@ func _choca() -> void:
 					mar._navega(atan2(va.x, va.y), Mar.TOPE, true, 1.0 / 60.0)
 					anda += antes.distance_to(mar.sitio)
 					_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
+				# y parado contra ella, con la proa a tierra, se sale
+				var alli := mar.sitio
+				mar.vel = Vector2.ZERO
+				mar.rumbo = atan2(va.x, va.y)
+				for k in 600:
+					mar._navega(atan2(-va.x, -va.y), Mar.TOPE, true, 1.0 / 60.0)
+				if alli.distance_to(mar.sitio) < 20.0:
+					clavado.append([e["id"], (alli + mar.origen - c).round()])
 		_comprueba("%s: de frente contra %d orillas y nunca dentro" % [CartaDatos.ZONAS[zona[1]]["nombre"], mar.islas.estorbos.size()], _pisa == 0)
+		_comprueba("%s: y de ninguna cuesta despegarse %s" % [CartaDatos.ZONAS[zona[1]]["nombre"], str(clavado) if not clavado.is_empty() else ""], clavado.is_empty())
 		# fuera de su mar no se sale
 		var fuera := 0
 		for k in 24:
@@ -264,6 +275,11 @@ func _choca() -> void:
 			mar.sitio = mar.islas.limite[k * mar.islas.limite.size() / 24] - va * 50.0 - mar.origen
 			for i in 300:
 				mar._navega(atan2(va.x, va.y), Mar.TOPE, true, 1.0 / 60.0)
+			var borde := mar.sitio
+			mar.vel = Vector2.ZERO
+			for i in 600:
+				mar._navega(atan2(-va.x, -va.y), Mar.TOPE, true, 1.0 / 60.0)
+			fuera += int(borde.distance_to(mar.sitio) < 20.0)
 			fuera += int(not Geometry2D.is_point_in_polygon((mar.sitio + mar.origen).lerp(IslasMar.sitio(zona[0]), 0.0005), mar.islas.limite))
 		_comprueba("y del borde de su mar no se sale", fuera == 0)
 		# de cualquier isla a cualquier otra hay camino
@@ -275,13 +291,78 @@ func _choca() -> void:
 					continue
 				var a: Array = mar.islas.atraque(q, {}, IslasMar.sitio(w))
 				var b: Array = mar.islas.atraque(w, {}, IslasMar.sitio(q))
-				var r := mar.islas.ruta(a[0], b[0])
+				var r: PackedVector2Array = mar.islas.ruta(a[0], b[0])[0]
 				for i in r.size() - 1:
 					if not mar.islas.libre(r[i], r[i + 1], 0.5):
 						sin_camino.append("%s-%s" % [q, w])
 						break
 		_comprueba("hay camino limpio entre vecinas %s" % ", ".join(sin_camino), sin_camino.is_empty())
 		await _desembarca()
+
+
+## De muelle a muelle entre todas las islas hechas del primer mar
+func _idas() -> void:
+	var hechas := CartaDatos.ISLAS.keys().filter(func(q: String) -> bool: return CartaDatos.ISLAS[q]["zona"] == 0 and Mar.hecha(q))
+	for a: String in hechas:
+		for b: String in hechas:
+			if a == b:
+				continue
+			await _embarca(a)
+			mar.set_physics_process(false)
+			_pisa = int(mar.islas.en_tierra(mar.sitio + mar.origen))
+			var t0 := Time.get_ticks_usec()
+			mar.pon_rumbo(b)
+			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+			var falta := mar._falta()
+			var pasos := 0
+			while llegadas.is_empty() and pasos < (falta / Mar.TOPE + 45.0) * 60.0:
+				mar._physics_process(1.0 / 60.0)
+				pasos += 1
+				_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
+			_comprueba("de %s a %s: %.0f m en %.0f s, trazado en %.0f ms" % [CartaDatos.ISLAS[a]["nombre"], CartaDatos.ISLAS[b]["nombre"], falta, pasos / 60.0, ms], llegadas == [b] and _pisa == 0)
+			await _desembarca()
+
+
+## Solo, desde muchos sitios y con cualquier rumbo, a cada isla hecha de ese mar: siempre se llega y nunca se pisa tierra
+func _rumbos() -> void:
+	await _embarca("albada")
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	mar.set_physics_process(false)
+	for id: String in CartaDatos.ISLAS:
+		if CartaDatos.ISLAS[id]["zona"] != 0 or not Mar.hecha(id):
+			continue
+		var mal := []
+		var de_mas := 0.0
+		_pisa = 0
+		for k in 14:
+			var p := Vector2.ZERO
+			for i in 200:
+				p = IslasMar.sitio(id) + Vector2.from_angle(r.randf() * TAU) * r.randf_range(130.0, 1500.0)
+				if Geometry2D.is_point_in_polygon(p, mar.islas.limite) and mar.islas.aparta(p) == p:
+					break
+			llegadas.clear()
+			mar._atracado = false
+			mar._salio = k % 2 == 0
+			mar.desde = "albada"
+			mar.sitio = p - mar.origen
+			mar.rumbo = r.randf_range(-PI, PI)
+			mar.vel = Vector2.ZERO
+			mar.pon_rumbo(id)
+			var tope: float = mar._falta() / Mar.TOPE + 40.0
+			var pasos := 0
+			while llegadas.is_empty() and pasos < tope * 60.0:
+				mar._physics_process(1.0 / 60.0)
+				pasos += 1
+				_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
+			de_mas = maxf(de_mas, pasos / 60.0 - (tope - 40.0))
+			if llegadas != [id]:
+				mal.append(k)
+				print("      %s desde %s: se queda en %s, a %.0f m, tramo %d de %s" % [id, (p - IslasMar.sitio(id)).round(), (mar.sitio + mar.origen - IslasMar.sitio(id)).round(), mar._falta(), mar._tramo, Array(mar._ruta).map(func(q: Vector2) -> Vector2: return (q - IslasMar.sitio(id)).round())])
+		_comprueba("a %s se llega solo desde 14 sitios (%.0f s mas que en linea recta, como mucho)" % [CartaDatos.ISLAS[id]["nombre"], de_mas], mal.is_empty())
+		_comprueba("y sin pisar tierra", _pisa == 0)
+	mar.set_physics_process(true)
+	await _desembarca()
 
 
 func _deriva() -> void:
