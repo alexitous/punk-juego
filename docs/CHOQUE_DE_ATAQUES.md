@@ -12,13 +12,13 @@ Las frutas **no están equilibradas** a propósito: cada una lleva un ranking de
 - `PAREJO := 1`: con una diferencia de 1 o menos se anulan los dos. Con más, gana el mayor y sigue **intacto**.
 
 ### Ranking
-Panal 10, Péndulo 9, Tinta 8, Nimbo 7, Zarza 5, Forja 4, Geoda 4.
+Ídolo 10, Panal 10, Eclipse 9, Péndulo 9, Abismo 8, Tinta 8, Nimbo 7, Órbita 7, Zarza 7, Gambito 6, Geoda 6, Azar 5, Forja 5, Hilván 4, Pliego 3, Siesta 2, Verbena 1.
 
-Sale de `pruebas/torneo.sh`: duelos de bot contra bot de las 21 parejas, con el choque apagado. Victorias: Péndulo 72 %, Panal 71 %, Tinta 61 %, Nimbo 54 %, Zarza 37 %, Geoda 31 %, Forja 25 % (unos 7 puntos de margen). Se aparta del torneo en dos sitios:
-- **Panal por delante de Péndulo.** En el torneo empatan, y para una persona es más fácil aguantar un botón de escudo que medir los tiempos del Péndulo.
-- **Forja igual que Geoda.** La Forja alcanza de 14 a 18 m, y los bots se acercan en vez de aprovecharlo.
+Las diez últimas en llegar tienen el nivel por diseño; las siete primeras, por el torneo. `pruebas/torneo.sh` enfrenta bot contra bot a todas las parejas con el choque apagado, para que el ranking no se alimente a sí mismo. Con las 17 juntas (136 parejas, tres duelos cada una, unos 7 puntos de margen) ganan: Péndulo 83 %, Ídolo 79 %, Panal 75 %, Nimbo 71 %, Abismo 70 %, Eclipse 69 %, Tinta 68 %, Zarza 59 %, Órbita 55 %, Gambito 54 %, Geoda 51 %, Forja 39 %, Azar 30 %, Hilván 28 %, Pliego 9 %, Siesta 9 % y Verbena 0 %.
+- **Zarza, Geoda y Forja subieron** a 7, 6 y 5: entre siete parecían flojas, pero ganan lo mismo que las nuevas de esos niveles.
+- **Panal por delante de Péndulo.** Para una persona es más fácil aguantar un botón de escudo que medir los tiempos del Péndulo.
 
-El ajuste de cada habilidad está en `Frutas.ATAQUES`. El **Filo** va a 0 y no a -1: con 3 empataría con un disparo suelto, y partirlo es su gracia.
+El ajuste de cada habilidad está en `Frutas.ATAQUES`. El **Filo** va a 0 y no a -1: con 4 empataría con un disparo suelto, y partirlo es su gracia.
 
 ## Qué choca
 Lo que viaja o golpea. No lo que defiende, cura, esconde o cambia un estado.

@@ -112,7 +112,8 @@ func _sale(j: Jugador) -> void:
 	j.en_aire(false)
 	j.gesto("salto")
 	j.camara.sacude(0.07)
-	_buzo.acaba()
+	if is_instance_valid(_buzo):
+		_buzo.acaba()
 	_buzo = null
 	var pie := j.global_position * Vector3(1, 0, 1)
 	TintaColumna.brota(j.get_parent(), pie, COLUMNA)

@@ -17,7 +17,7 @@ const _FICHAS := {
 
 ## Lo fuerte que es cada fruta, de 1 a 10. No estan equilibradas a proposito: se puede cambiar a mano.
 ## Sale del torneo de bots (pruebas/torneo.sh) y de lo facil que es de usar para una persona
-const _PODER := {"panal": 10, "pendulo": 9, "tinta": 8, "nimbo": 7, "zarza": 5, "forja": 4, "geoda": 4}
+const _PODER := {"panal": 10, "pendulo": 9, "tinta": 8, "nimbo": 7, "zarza": 7, "geoda": 6, "forja": 5}
 
 ## Habilidades que chocan con los ataques del enemigo: de que fruta son y lo que suman o restan a su poder.
 ## -1 lo que se repite sin parar; 0 lo normal; +1 lo que tarda en recargarse; +2 lo mas fuerte de la fruta. Las que no estan aqui no chocan.

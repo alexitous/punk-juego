@@ -68,6 +68,7 @@ func muestra(padre: Node3D) -> void:
 	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	m.multimesh.mesh = s.mesh
 	m.multimesh.instance_count = 1
+	m.multimesh.set_instance_transform(0, Transform3D())   # sin sitio no se dibuja, y entonces no se compila
 	m.material_override = s.material_override
 	padre.add_child(m)
 	s.free()

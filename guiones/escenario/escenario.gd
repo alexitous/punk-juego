@@ -20,6 +20,7 @@ const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
 var _cilindros: Array[PackedFloat32Array] = []   ## x, z, radio, alto
 var _vuelos: Array[AABB] = []
+var _nadie := PackedInt32Array()
 var _indice := {}                                ## casilla -> numeros de caja; los cilindros, a partir de _cajas.size()
 var _ruta := AStarGrid2D.new()
 var _dentro := PackedByteArray()                 ## 1 si desde esa celda se llega andando a la plaza
@@ -185,6 +186,10 @@ func _choques() -> void:
 		f.height = c[3] + 1.0
 		_forma(cuerpo, f, Transform3D(Basis.IDENTITY, Vector3(c[0], (c[3] - 1.0) * 0.5, c[1])))
 		_apunta(_cajas.size() + _cilindros.size() - 1, Rect2(c[0] - c[2], c[1] - c[2], c[2] * 2.0, c[2] * 2.0))
+	var m := Muralla.new()
+	m.name = "Muralla"
+	m.casa = self
+	add_child(m)
 	for v: Array in VillaDatos.VUELOS:
 		_vuelos.append(AABB(Vector3(v[0] - v[2], v[4], v[1] - v[3]), Vector3(v[2] * 2.0, v[5] - v[4], v[3] * 2.0)).grow(OJO * 0.7))
 
@@ -206,13 +211,20 @@ func _apunta(i: int, r: Rect2) -> void:
 
 
 ## Numeros de los obstaculos que hay en ese rectangulo, sin repetir
-func _cercanos(x0: float, z0: float, x1: float, z1: float) -> Array:
-	var vistos := {}
-	for x in range(floori(x0 / CASILLA), floori(x1 / CASILLA) + 1):
-		for z in range(floori(z0 / CASILLA), floori(z1 / CASILLA) + 1):
-			for i: int in _indice.get(Vector2i(x, z), PackedInt32Array()):
-				vistos[i] = true
-	return vistos.keys()
+func _cercanos(x0: float, z0: float, x1: float, z1: float) -> PackedInt32Array:
+	var c0 := floori(x0 / CASILLA)
+	var c1 := floori(x1 / CASILLA)
+	var f0 := floori(z0 / CASILLA)
+	var f1 := floori(z1 / CASILLA)
+	if c0 == c1 and f0 == f1:   # lo normal en un disparo: lo que avanza en un paso cabe en una casilla
+		return _indice.get(Vector2i(c0, f0), _nadie)
+	var vistos := PackedInt32Array()
+	for x in range(c0, c1 + 1):
+		for z in range(f0, f1 + 1):
+			for i: int in _indice.get(Vector2i(x, z), _nadie):
+				if not vistos.has(i):
+					vistos.append(i)
+	return vistos
 
 
 ## Primer punto en que algo de ese radio que va de `a` a `b` toca una pared: {} o {"punto", "normal"}, como en Barrera.corta.
@@ -254,6 +266,8 @@ func _con_caja(c: PackedFloat32Array, a: Vector3, b: Vector3, radio: float) -> V
 	var t := 0.0
 	if fuera == Vector3.ZERO:   # el centro ya esta dentro: por la cara mas cercana
 		n = Vector3(signf(p.x), 0.0, 0.0) if c[2] - absf(p.x) < c[3] - absf(p.z) else Vector3(0.0, 0.0, signf(p.z))
+		if d.dot(n) > 0.0:      # lo que estalla en la pared tambien da a los de fuera
+			return nada
 	elif fuera.length_squared() < radio * radio:
 		n = fuera.normalized()
 		if d.dot(n) >= 0.0:
@@ -317,7 +331,7 @@ func _con_cilindro(c: PackedFloat32Array, a: Vector3, b: Vector3, radio: float) 
 	var d := Vector2(b.x - a.x, b.z - a.z)
 	if p.length() < c[2] and a.y < c[3]:
 		var m := p.normalized() if p.length() > 0.001 else Vector2.RIGHT
-		return Vector4(m.x, 0.0, m.y, 0.0)
+		return nada if d.dot(m) > 0.0 else Vector4(m.x, 0.0, m.y, 0.0)
 	var r := _con_circulo(p, d, c[2] + radio)
 	if r.z <= 1.0:
 		var largo := a.distance_to(b)

@@ -466,7 +466,7 @@ func _anima(dt: float) -> void:
 
 
 func estado() -> Dictionary:
-	var domos := get_tree().get_nodes_in_group(Barrera.GRUPO).filter(func(b: Barrera) -> bool: return b.bloquea())
+	var domos := get_tree().get_nodes_in_group(Barrera.GRUPO).filter(func(b: Barrera) -> bool: return b.bloquea() and not b is Muralla)
 	return {
 		"vida": snappedf(vida, 0.1), "fruta": repertorio.id_fruta, "modo": repertorio.modo, "tecnica": repertorio.en_marcha().id if repertorio.en_marcha() else "", "domo": domos.size(), "paradas": domos[0].paradas if domos else 0,
 		"x": snappedf(global_position.x, 0.01), "z": snappedf(global_position.z, 0.01), "y": snappedf(global_position.y, 0.001),

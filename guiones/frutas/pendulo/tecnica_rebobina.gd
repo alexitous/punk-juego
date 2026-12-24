@@ -94,7 +94,8 @@ func _vuelve(j: Jugador, dt: float) -> void:
 	j.rotation.y = j.rumbo
 	while not _poses.is_empty() and _poses[-1]["n"] - (_n - _sitios.size()) - 1 >= x:
 		_silueta(j, _poses.pop_back())
-	_guia.global_position = _suave((1.0 - smoothstep(0.0, 1.0, (_t + ADELANTA) / DURA)) * ultimo)
+	if is_instance_valid(_guia):
+		_guia.global_position = _suave((1.0 - smoothstep(0.0, 1.0, (_t + ADELANTA) / DURA)) * ultimo)
 	if _t >= DURA:
 		_llega(j)
 
@@ -111,6 +112,8 @@ func _suave(x: float) -> Vector3:
 func _silueta(j: Jugador, p: Dictionary, primera := false) -> void:
 	var donde: Vector3 = (p["donde"] as Transform3D).origin
 	# ni amontonadas ni encima de donde va a aparecer el
+	if not is_instance_valid(_siluetas):
+		return
 	if primera or (donde.distance_to(_ultima) > SEPARA and donde.distance_to(_sitios[0]) > SEPARA * 1.5):
 		_ultima = donde
 		_siluetas.deja(j.transforma.get_skeleton(), p)

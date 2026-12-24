@@ -80,6 +80,8 @@ func _traza(j: Jugador, dir: Vector3) -> void:
 		var q := p + dir * DISTANCIA
 		if i < TRAMOS:
 			q = p + dir * DISTANCIA * (i + s * 0.16) / TRAMOS + lado * s * VAIVEN * randf_range(0.8, 1.2)
+			if Escenario.actual and Escenario.actual.tapa(_nudos[-1] + Vector3.UP, q + Vector3.UP, CUERPO):
+				q = p + dir * DISTANCIA * (i + s * 0.16) / TRAMOS      # junto a una casa, sin vaiven: si no, se acabaria en la primera esquina
 		var a := _nudos[-1] + Vector3.UP
 		var choca := {}
 		var con: Barrera

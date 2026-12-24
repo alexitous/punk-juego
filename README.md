@@ -27,6 +27,7 @@ Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es pla
   - `corta(a, b, radio)`: primer punto en que un ataque toca una pared, con el mismo formato que `Barrera.corta`. `tapa(a, b)`: si hay pared en medio.
   - `libre(p, radio)`, `sitio_libre(p, radio)` y `camino(desde, hasta)`, que devuelve el punto hacia el que andar en línea recta (la siguiente esquina).
   - Quien acaba dentro de una casa sale solo al sitio libre más cercano.
+- `guiones/escenario/muralla.gd`: las paredes vistas como una barrera más, para que los ataques no las atraviesen. Prueba: `pruebas/seco.sh tapias`.
 - `escenario/`: malla, texturas y mapas de luz. `sombreadores/villa*.gdshader`: casas, suelo, cielo y pompas. `villa_datos.gd` (choques) y `villa_vistas.gd` (qué trozos se ven desde cada casilla) los escribe el generador: no se tocan a mano.
 - Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita la villa y deja los bots.
 - `pruebas/corre.sh villa`: paredes, cámara, caminos, 100 s de pelea y lo que cuesta dibujarla (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes). `pruebas/corre.sh villa_fotos`: cámaras fijas.

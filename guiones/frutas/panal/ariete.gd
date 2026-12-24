@@ -67,7 +67,7 @@ func _avanza(dt: float) -> void:
 	# domos y muros paran cualquier ataque, tambien este
 	for x: float in [0.0, -0.7, 0.7]:
 		var p := medio * x + Vector3.UP * 1.2
-		if Barrera.detiene(get_tree(), antes + p, sitio.origin + p, 0.05, duenno, 1.6, choque) != null:
+		if Barrera.detiene(get_tree(), antes + p, sitio.origin + p, 0.05, duenno, 1.6, choque, x != 0.0) != null:
 			_acaba(-1.2)
 			return
 	choque.frente(antes, sitio.origin, medio, GROSOR, LADO)
