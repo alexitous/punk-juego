@@ -70,6 +70,8 @@ static func llega(quien: Luchador, a: Vector3, b: Vector3, radio: float, fuerza 
 			con = q
 	if con != null:
 		con.impacto(fin, fuerza)
+		if con is Muralla:
+			(con as Muralla).alcanza(a, b, quien, ficha)
 	return fin
 
 

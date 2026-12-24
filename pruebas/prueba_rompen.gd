@@ -4,6 +4,7 @@ extends "res://pruebas/base_prueba.gd"
 
 const Tapias := preload("res://pruebas/prueba_tapias.gd")
 const MIRA := 420
+const ALTOS := ["puesto", "farola", "arbol", "carro", "frutal", "tendedero"]      ## para lo que pasa por encima de un barril
 const TRASTOS := ["barril", "cajon", "macetero", "tina", "cesta", "cesto", "saco", "barrica", "velador", "valla", "carretilla", "maceta", "bolardo"]
 
 ## Las que no tienen por que romper, y por que
@@ -63,8 +64,10 @@ func _mide(lista: Array, i: int, de: String) -> bool:
 	var lejos := maxf(1.6, como[1])
 	var dice := []
 	var algo := false
-	for lado: bool in [false, true]:
-		var s := _sitio(lejos, lado)
+	for vez in 3:
+		if vez == 2 and algo:
+			break
+		var s := _sitio(lejos, vez == 1, ALTOS if vez == 2 else TRASTOS)
 		if s.is_empty():
 			dice.append("sin sitio")
 			continue
@@ -80,16 +83,18 @@ func _mide(lista: Array, i: int, de: String) -> bool:
 		for x in des._lleva:
 			lleva = maxf(lleva, x)
 		algo = algo or des.cuenta > antes or lleva > 0.0
-		dice.append("%s%s (hiere %.0f)" % [", ".join(n.keys().map(func(k: String) -> String: return k + (" x%d" % n[k] if n[k] > 1 else ""))) if not n.is_empty() else "nada", " y golpea por %.1f" % lleva if lleva > 0.0 else "", _dano])
+		var suelo := casa.heridas.crateres.map(func(q: Heridas.Herida) -> String: return "%.1f" % q.mayor)
+		var pared := casa.heridas.paredes.map(func(q: Heridas.Herida) -> String: return "%.1f" % q.mayor)
+		dice.append("%s%s%s%s (hiere %.0f)" % [", ".join(n.keys().map(func(k: String) -> String: return k + (" x%d" % n[k] if n[k] > 1 else ""))) if not n.is_empty() else "nada", " y golpea por %.1f" % lleva if lleva > 0.0 else "", " SUELO " + ",".join(suelo) if not suelo.is_empty() else "", " PARED " + ",".join(pared) if not pared.is_empty() else "", _dano])
 	var p := Frutas.poder(h) if Frutas.ATAQUES.has(h) else -1
-	print("-- %-8s %-13s poder %2d, fuerza %4.1f, a %.1f m | en medio: %s | al lado: %s%s" % [de, h, p, Destrozos.fuerza(p, j.poderio()) if p >= 0 else 0.0, lejos, dice[0], dice[1], "" if algo else "   <<<"])
+	print("-- %-8s %-13s poder %2d, fuerza %4.1f, a %.1f m | en medio: %s | al lado: %s%s%s" % [de, h, p, Destrozos.fuerza(p, j.poderio()) if p >= 0 else 0.0, lejos, dice[0], dice[1], " | algo alto en medio: " + dice[2] if dice.size() > 2 else "", "" if algo else "   <<<"])
 	return algo
 
 
 ## Donde ponerse: [quien ataca, el enemigo], con un trasto en la linea o, si `lado`, pegado al enemigo. La linea, despejada de todo lo demas
-func _sitio(lejos: float, lado: bool) -> Array:
+func _sitio(lejos: float, lado: bool, cuales: Array) -> Array:
 	for o in VillaRompible.CUANTOS:
-		if not des.nombre(o) in TRASTOS or des._d[o * des._n + Destrozos.AGUANTE] > 3.0 or not des.entero(o) or des._choques[o].is_empty():
+		if not des.nombre(o) in cuales or des._d[o * des._n + Destrozos.AGUANTE] > (3.0 if cuales == TRASTOS else 6.0) or not des.entero(o) or des._choques[o].is_empty():
 			continue
 		var c := des.centro(o)
 		c.y = 0.0
@@ -144,10 +149,10 @@ func _lanza(t: Tecnica, i: int, dedo: int, p: Vector3, e: Vector3) -> void:
 	await _espera(12)
 	_dano = 0.0
 	juego.botonera._pulsa(i)
-	for k in MIRA:
+	for k in (720 if t.id == "totalidad" else MIRA):
 		await _espera(1)
 		a.vida = a.vida_maxima
 		if k == dedo:
 			juego.botonera._suelta(i)
-		if t.recarga > 0.0 and j.repertorio.en_marcha() == null and k > 260:
+		if t.recarga > 0.0 and j.repertorio.en_marcha() == null and k > 260 and t.id != "totalidad":
 			break

@@ -13,6 +13,8 @@ func corta(a: Vector3, b: Vector3, _radio: float) -> Dictionary:
 
 ## Un ataque de `de` va de `a` a `b` y ha dado en `c`: rompe lo que pueda y, si le sobra fuerza, sigue. Devuelve lo que lo para de verdad, o {}
 func encaja(c: Dictionary, a: Vector3, b: Vector3, de: Luchador, ficha: Choque.Ataque) -> Dictionary:
+	if ficha == null:      # quien pregunta sin ficha solo mira si hay algo en medio
+		return c
 	var hacia := (b - a).normalized()
 	for vez in 4:
 		var pasa := casa.destrozos.da_en(casa.cual, c, hacia, de, ficha)
@@ -22,3 +24,10 @@ func encaja(c: Dictionary, a: Vector3, b: Vector3, de: Luchador, ficha: Choque.A
 		if c.is_empty():
 			break
 	return c
+
+
+## Lo mismo para quien busca por su cuenta donde se para (rayos y chorros): lo que hay de `a` a `b` encaja el ataque
+func alcanza(a: Vector3, b: Vector3, de: Luchador, ficha: Choque.Ataque) -> void:
+	var c := casa.corta(a, b, 0.0, true)
+	if not c.is_empty():
+		encaja(c, a, b, de, ficha)

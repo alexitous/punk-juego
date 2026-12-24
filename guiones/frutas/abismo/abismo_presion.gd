@@ -125,6 +125,7 @@ func _aprieta(dt: float) -> void:
 		Efectos.aro(get_parent(), Vector3(centro.x, 0.0, centro.z), 2.1 if ultimo else 1.7, AbismoMalla.PIEL.lightened(0.15), 0.35, 0.24)
 		_sacude(0.055 if ultimo else 0.025, 0.25)
 		e.recibe(DANOS[dados - 1], Vector3.ZERO, 0.0)
+		Destrozos.sacude(centro, 2.1 if ultimo else 1.4, quien, "presion", 0.5 if ultimo else 0.0)
 	if _dentro >= SUELTA:
 		_escupe()
 

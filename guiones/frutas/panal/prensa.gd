@@ -178,6 +178,7 @@ func _aplasta() -> void:
 	_aplastado = true
 	_estrella.visible = true
 	cautivo.recibe(DANO, Vector3.ZERO, 0.0)
+	Destrozos.sacude(global_position, 1.6, quien, "", 0.6)
 	_suelta_preso()
 
 

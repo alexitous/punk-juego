@@ -27,6 +27,17 @@ const CELDAS := 40            ## las que se miran en cada paso para abrir camino
 const BOLSA := 400            ## celdas que se pueden abrir, como mucho, al romper algo
 const ANCHO := 512
 const POLVO := 40
+const SUELO := 0.32           ## metros de crater por punto de fuerza
+const SOBRE_SUELO := 1.0      ## por encima de esta altura lo que cae no hunde el suelo
+const RAYOS := 12             ## direcciones en las que se busca una pared alrededor de lo que cae
+const PAREDES := 3            ## paredes que se agrietan, como mucho, por cada cosa que cae
+const MOTIVO := &"roto"       ## por que tiene Heridas apartado un trozo: que hay objetos rotos en el
+
+## Lo que cae o revienta en el suelo lo hunde: cuanto, en veces lo que le toca por su fuerza. Lo que no esta aqui no lo toca (cortes, viento, luz, sonido)
+const HUNDE := {
+	"menhir": 1.0, "fauces": 0.9, "buceo": 0.6, "palma": 1.15, "plegaria": 0.8, "manotazo": 0.7, "despertar": 1.0, "ballena": 1.1, "tentaculos": 0.6,
+	"dados": 0.6, "ruleta": 0.6, "bote": 1.0, "peon": 0.6, "caballo": 0.9, "jaque": 1.0, "ingravidez": 0.8, "colapso": 1.1, "mediodia": 1.1, "campanada": 0.5, "tijera": 0.4,
+}
 
 static var actual: Destrozos
 
@@ -49,8 +60,7 @@ var _abiertas := {}                   ## objeto -> celdas que se han abierto al 
 var _por_mirar: Array[Vector2i] = []  ## (objeto, celda) por abrir
 var _por_quitar: Array[int] = []      ## choques que se van al acabar el paso
 var _heridos := {}                    ## trozo -> cuantos objetos rotos tiene
-var _de_serie := {}                   ## trozo -> su material de siempre
-var _materiales := {}                 ## barrio -> material de los trozos con algo roto
+var _materiales: Array[ShaderMaterial] = []      ## los de Heridas que ya saben de piezas: uno por barrio
 var _reloj := 1.0
 var _mueve_hasta := 0.0
 var _imagen: Image
@@ -145,6 +155,21 @@ static func fuerza_de(de: Luchador, ficha: Choque.Ataque = null) -> float:
 	return fuerza(nivel, de.poderio())
 
 
+## Metros de crater, y de boquete en una pared, que abre esa fuerza. grosor: el del ataque; una bala deja un agujero mas pequeno que un puno con lo mismo
+static func crater(f: float) -> float:
+	return SUELO * f
+
+
+static func boquete(f: float, grosor := 1.0) -> float:
+	return 0.135 * pow(maxf(f, 0.0), 1.1) * lerpf(0.5, 1.0, clampf(grosor / 0.3, 0.0, 1.0))
+
+
+## Un golpe que no lleva ficha: lo que haya a ese alcance lo nota. id: la habilidad, si esta en Frutas.ATAQUES; hunde: como en HUNDE
+static func sacude(punto: Vector3, radio: float, de: Luchador, id := "", hunde := 0.0) -> void:
+	if actual:
+		actual.estalla(punto, radio, de, hunde, fuerza(Frutas.poder(id), de.poderio()) if Frutas.ATAQUES.has(id) else fuerza_de(de))
+
+
 func nombre(o: int) -> String:
 	return VillaRompible.NOMBRES[int(_d[o * _n + NOMBRE])]
 
@@ -191,47 +216,59 @@ func pasan(ataques: Array[Choque.Ataque]) -> void:
 			hiere(x)
 
 
-## Un ataque pasa por ahi, o hiere en este instante
-func hiere(x: Choque.Ataque) -> void:
+## Un ataque pasa por ahi o, si `cae`, hiere en este instante
+func hiere(x: Choque.Ataque, cae := false) -> void:
 	var paso := Engine.get_physics_frames()
 	if x.rompio == paso:
 		return
 	x.rompio = paso
 	var f := fuerza(x.poder, x.poderio)
+	var clave := x.get_instance_id()
 	var disco := x.forma == Choque.ARCO or x.a.distance_squared_to(x.b) < 0.0004
-	var ancho := x.radio > 1.0
-	for o in _cerca(x.a, x.a if x.forma == Choque.ARCO else x.b, x.radio, x.bajo - 0.2, x.alto + 0.2):
+	var hunde: float = HUNDE.get(x.id, 0.0) if cae and disco and x.bajo < SOBRE_SUELO else 0.0
+	var radio := maxf(x.radio, _hoyo(f * hunde, x.radio))
+	for o in _cerca(x.a, x.a if disco else x.b, radio, x.bajo - 0.2, x.alto + 0.2):
 		var c := centro(o)
 		var fuera := Vector2(c.x, c.z) - x.a
 		if x.forma == Choque.ARCO and fuera.dot(x.b) < fuera.length() * x.coseno - _d[o * _n + RADIO] - 0.25:
 			continue
-		if ancho and _tapado(o, Vector3(x.a.x, clampf(x.bajo + 0.9, 0.6, 2.5), x.a.y)):
+		if x.radio > 1.0 and _tapado(o, Vector3(x.a.x, clampf(x.bajo + 0.9, 0.6, 2.5), x.a.y)):
 			continue
 		var va := fuera if disco else x.b - x.a
-		golpea(o, f, Vector3(va.x, 0.0, va.y).normalized(), x.get_instance_id())
-	if disco and x.forma == Choque.TRAMO and x.bajo < 0.5 and x.radio >= 1.2:
-		_retumba(Vector3(x.a.x, 0.0, x.a.y), x.radio, f, x.get_instance_id())
+		golpea(o, f if fuera.length() < x.radio + 0.5 else f * 0.6, Vector3(va.x, 0.0, va.y).normalized(), clave)
+	if not cae:
+		return
+	if hunde > 0.0:
+		_retumba(Vector3(x.a.x, maxf(x.bajo, 0.0), x.a.y), x.radio, f * hunde)
+	elif x.forma == Choque.ARCO:      # el tajo o el puno que llega a la pared la marca
+		var a := Vector3(x.a.x, x.bajo + 1.05, x.a.y)
+		var va := Vector3(x.b.x, 0.0, x.b.y)
+		var c := casa.corta(a, a + va * x.radio, 0.0, true)
+		if not c.is_empty() and not _duenos.has(casa.cual):
+			_marca(c, f, va, clave, 0.3)
 
 
 ## Explosion suelta. La fuerza baja hacia el borde
-func estalla(punto: Vector3, radio: float, de: Luchador) -> void:
-	var f := fuerza_de(de) * 1.15
+func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0) -> void:
+	if f < 0.0:
+		f = fuerza_de(de) * 1.15
 	var p := Vector2(punto.x, punto.z)
-	for o in _cerca(p, p, radio, punto.y - radio, punto.y + radio):
+	var r := maxf(radio, _hoyo(f * hunde, radio))
+	for o in _cerca(p, p, r, punto.y - r, punto.y + r):
 		if _tapado(o, punto + Vector3.UP * 0.6):
 			continue
 		var c := centro(o)
 		var fuera := Vector3(c.x - punto.x, 0.0, c.z - punto.z)
-		golpea(o, f * (1.0 - 0.5 * clampf(fuera.length() / radio, 0.0, 1.0)), fuera.normalized())
-	if punto.y < radio * 0.5:
-		_retumba(punto, radio, f, 0)
+		golpea(o, f * (1.0 - 0.5 * clampf(fuera.length() / r, 0.0, 1.0)), fuera.normalized())
+	if hunde > 0.0:
+		_retumba(punto, radio, f * hunde)
 
 
 ## Un ataque ha dado en ese choque del pueblo. Devuelve si lo ha roto y le sobra fuerza para seguir. Lo llama Muralla
 func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque.Ataque) -> bool:
 	var f := fuerza_de(de, ficha)
 	if not _duenos.has(cual):
-		_marca(c, f, hacia, ficha)
+		_marca(c, f, hacia, ficha.get_instance_id(), ficha.radio if ficha.forma == Choque.TRAMO else 0.3)
 		return false
 	var p: Vector3 = c["punto"]
 	var mejor := -1
@@ -244,7 +281,7 @@ func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque
 				mejor = o
 	if mejor < 0:
 		return true      # es de algo que acaba de romperse
-	golpea(mejor, f, hacia, ficha.get_instance_id() if ficha else 0)
+	golpea(mejor, f, hacia, ficha.get_instance_id())
 	return casa._sobran[cual] == 1 and f >= _d[mejor * _n + AGUANTE] * SIGUE
 
 
@@ -339,6 +376,7 @@ func _escribe(i: int, c: Color) -> void:
 
 ## Todo como el primer dia
 func limpia() -> void:
+	casa.heridas.limpia()
 	for o: int in rotos.duplicate():
 		rehace(o)
 	_por_mirar.clear()
@@ -414,8 +452,8 @@ func _process(dt: float) -> void:
 		_sucia = false
 		_textura.update(_imagen)
 	if _reloj < _mueve_hasta + 0.1:
-		for b: String in _materiales:
-			(_materiales[b] as ShaderMaterial).set_shader_parameter("reloj", _reloj)
+		for m in _materiales:
+			m.set_shader_parameter("reloj", _reloj)
 	if _polvo.visible and _polvo._reloj > _polvo._hasta:
 		_polvo.visible = false
 
@@ -435,10 +473,9 @@ func _devuelve(t: int) -> void:
 	_heridos[t] -= 1
 	if _heridos[t] == 0:
 		_heridos.erase(t)
-		var m := casa._trozos[t]
-		if m and _de_serie.has(t):
-			m.material_override = _de_serie[t]
-			m.extra_cull_margin = 0.0
+		casa.heridas.devuelve_trozo(t, MOTIVO)
+		if casa._trozos[t]:
+			casa._trozos[t].extra_cull_margin = 0.0
 
 
 ## Tambien lo llama Escenario al cargar un barrio en el que ya se habia roto algo
@@ -446,23 +483,16 @@ func al_cargar(t: int) -> void:
 	var m := casa._trozos[t]
 	if m == null or not _heridos.has(t):
 		return
-	_de_serie[t] = m.material_override
-	m.material_override = material(VillaVistas.TROZOS[t].get_slice("_", 0), m.material_override)
+	casa.heridas.aparta_trozo(t, MOTIVO)
 	m.extra_cull_margin = 4.0      # las piezas salen de la caja del trozo
 
 
-func material(barrio: String, de: ShaderMaterial) -> ShaderMaterial:
-	if not _materiales.has(barrio):
-		var q := ShaderMaterial.new()
-		q.shader = load("res://sombreadores/villa_rota.gdshader")
-		for p: String in ["capas", "luz", "pared", "pegado"]:
-			q.set_shader_parameter(p, de.get_shader_parameter(p))
-		q.set_shader_parameter("piezas", _piezas)
-		q.set_shader_parameter("rotos", _textura)
-		q.set_shader_parameter("reloj", _reloj)
-		casa._mats.append(q)
-		_materiales[barrio] = q
-	return _materiales[barrio]
+## Lo llama Heridas al hacer el material de un barrio
+func prepara(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("piezas", _piezas)
+	m.set_shader_parameter("rotos", _textura)
+	m.set_shader_parameter("reloj", _reloj)
+	_materiales.append(m)
 
 
 func _polvareda(o: int, v: float) -> void:
@@ -479,11 +509,46 @@ func _polvareda(o: int, v: float) -> void:
 			talla * randf_range(0.7, 1.2), randf_range(0.45, 0.8))
 
 
-## El golpe llega al suelo y a las paredes de alrededor
-func _retumba(_punto: Vector3, _radio: float, _f: float, _clave_: int) -> void:
-	pass
+# ---------------------------------------------------------------- suelo y paredes
+
+## Lo que mide el crater que deja algo de ese alcance
+func _hoyo(f: float, radio: float) -> float:
+	return minf(crater(f), radio * 1.7 + 0.4)
 
 
-## Marca en una pared que sigue en pie
-func _marca(_c: Dictionary, _f: float, _hacia: Vector3, _ficha: Choque.Ataque) -> void:
-	pass
+## Algo cae o revienta ahi: hunde el suelo y agrieta las paredes que tenga alrededor
+func _retumba(punto: Vector3, radio: float, f: float) -> void:
+	var r := _hoyo(f, radio)
+	if punto.y < SOBRE_SUELO:
+		casa.heridas.suelo(punto, r)
+	var llega := maxf(radio, r)
+	var de := Vector3(punto.x, clampf(punto.y, 0.0, 3.0) + 1.1, punto.z)
+	var hay := {}
+	for k in RAYOS:
+		var d := Vector3(cos(TAU * k / RAYOS), 0.0, sin(TAU * k / RAYOS))
+		var c := casa.corta(de, de + d * llega, 0.0, true)
+		if c.is_empty() or _duenos.has(casa.cual):
+			continue
+		var lejos := de.distance_to(c["punto"])
+		if not hay.has(casa.cual) or lejos < hay[casa.cual][0]:
+			hay[casa.cual] = [lejos, c, d]
+	var l := hay.values()
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for q: Array in l.slice(0, PAREDES):
+		var ancho: float = boquete(f) * (1.0 - 0.65 * q[0] / llega)
+		if ancho > 0.2:
+			casa.heridas.pared(q[1]["punto"], q[1]["normal"], ancho, q[2])
+
+
+## Marca en una pared que sigue en pie. Lo que se mantiene contra ella (un chorro, un rayo) la abre poco a poco
+func _marca(c: Dictionary, f: float, hacia: Vector3, clave: int, grosor: float) -> void:
+	var p: Vector3 = c["punto"]
+	var r := boquete(f, grosor)
+	var paso := Engine.get_physics_frames()
+	var antes: Array = _pared_antes.get(clave, [])
+	if not antes.is_empty() and paso - int(antes[0]) < CADA and p.distance_to(antes[1]) < maxf(r, 0.5):
+		return
+	if _pared_antes.size() > 64:
+		_pared_antes.clear()
+	_pared_antes[clave] = [paso, p]
+	casa.heridas.pared(p, c["normal"], r, hacia)

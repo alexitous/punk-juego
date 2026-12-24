@@ -147,6 +147,7 @@ func revienta() -> void:
 			continue
 		e.recibe(dano(), d if d.length() > 0.05 else quien.global_basis.z, EMPUJE)
 	var fuerza := clampf(parado / LLENA, 0.0, 1.0)
+	Destrozos.sacude(centro, RADIO, quien, "punos", 0.8 * fuerza)
 	var lista := []
 	for i in 26:
 		var a := TAU * (i + randf_range(-0.3, 0.3)) / 13.0

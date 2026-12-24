@@ -199,6 +199,8 @@ func _quema(pega: bool) -> void:
 	if tapa != null:
 		if pega:
 			tapa.impacto(tapa.corta(pecho, punto + Vector3.UP * 0.5, 0.2).get("punto", punto), 0.6)
+			if tapa is Muralla:
+				(tapa as Muralla).alcanza(pecho, punto + Vector3.UP * 0.5, quien, ficha)
 		var c := tapa.corta(pecho, punto + Vector3.UP * 0.5, 0.2)
 		if not c.is_empty():
 			punto = Vector3(c["punto"].x, 0.0, c["punto"].z)

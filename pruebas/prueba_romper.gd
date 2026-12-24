@@ -149,7 +149,9 @@ func _ataques() -> void:
 	fuerte.poderio = 500
 	var para := Barrera.detiene(get_tree(), a, b, 0.0, j, 1.0, fuerte)
 	_comprueba("uno fuerte lo rompe", not des.entero(o))
-	_comprueba("y no se para en el (%s)" % ["sigue" if para == null else "lo para otra cosa"], para == null or not casa.cual in des._choques[o])
+	casa.cual = -1
+	casa.corta(a, b, 0.0, true)
+	_comprueba("y no se para en el (%s)" % ["sigue" if para == null else "lo para otra cosa"], not casa.cual in des._choques[o])
 	_comprueba("en el mismo paso, quien pregunte por el punto del golpe lo encuentra", not casa.corta(a, b, 0.0).is_empty())
 	await _espera(2)
 	des.limpia()

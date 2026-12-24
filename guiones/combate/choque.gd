@@ -139,7 +139,7 @@ class Ataque:
 		if vivo and poder > 0 and Choque.activo:
 			Choque._al_instante(self)
 		if vivo and Destrozos.actual:
-			Destrozos.actual.hiere(self)
+			Destrozos.actual.hiere(self, true)
 		return vivo
 
 	## Contra otro, seguiria intacto

@@ -185,6 +185,8 @@ func _traza(a: Vector3, pega: bool) -> void:
 		_tramos.append([a, b, GRUESO, tapa.is_empty()])
 		if pega and not tapa.is_empty():
 			(tapa[1] as Barrera).impacto(tapa[0], 0.5)
+			if tapa[1] is Muralla:
+				(tapa[1] as Muralla).alcanza(cuerpo, a + _dir * alcance, quien, ficha)
 		return
 	var e: Luchador = c[1]
 	var p: Vector3 = cuerpo + _dir * maxf(DENTRO, c[0])

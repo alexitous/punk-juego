@@ -185,6 +185,7 @@ func _rayo() -> void:
 	var ojo := TrazosNimbo.llano(quien.camara.lente.global_position - b).normalized()
 	luces.rayo(a, b + ojo * 0.30 + Vector3.DOWN * 0.15, 0.22, 0.0, 0.46, 0.20)
 	presa.recibe(DANO, TrazosNimbo.llano(b - a), 0.0)
+	Destrozos.sacude(presa.global_position, 1.1, quien, "nube", 0.3)
 
 
 static func _teje() -> ArrayMesh:
