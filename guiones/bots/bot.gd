@@ -17,8 +17,6 @@ var muertes := 0
 
 var _piel: ShaderMaterial
 var _nace := 0.0                      ## 0..1: crece al aparecer
-var _caido_t := -1.0
-var _cae_hacia := -1.0
 
 # lo que se le pregunta a su cabeza desde fuera
 var humano: Jugador:                  ## alrededor de el aparece
@@ -165,8 +163,7 @@ func _al_recibir(cantidad: float) -> void:
 			cabeza.se_revuelve()
 		return
 	muertes += 1
-	_caido_t = 0.0
-	_cae_hacia = -1.0 if empuje.dot(global_basis.z) <= 0.0 else 1.0
+	_se_desploma()
 	_suelta_boton()
 	_corta()
 	_usa = null
@@ -178,10 +175,7 @@ func _al_recibir(cantidad: float) -> void:
 ## Cae de espaldas o de bruces segun de donde venga el golpe, se deshace en humo y al rato vuelve
 func _caido(dt: float) -> void:
 	var antes := _caido_t
-	_caido_t += dt
-	var u := clampf(_caido_t / 0.42, 0.0, 1.0)
-	vuelco = _cae_hacia * PI * 0.5 * (u * u + 0.10 * sin(u * PI))
-	_modelo.position.y = 0.15 * u
+	_va_al_suelo(dt)
 	if antes < SE_VA and _caido_t >= SE_VA:
 		esconde(true)
 		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.25, color().lightened(0.25), 12, 0.32)

@@ -3,6 +3,7 @@ extends Luchador
 ## Personaje: se mueve segun el joystick, relativo a la camara, y mezcla reposo, paseo, trote y carrera sin patinar.
 
 signal fruta_cambiada
+signal cae                     ## lo han tumbado. Solo a quien es `mortal`; los rivales caen a su manera (Bot)
 
 const CAMINA := 1.45
 const TROTA := 4.6
@@ -73,6 +74,9 @@ var suelto_hace := 99.0        ## segundos desde que salio del ultimo encierro
 var lanzo_hace := 99.0         ## segundos desde que uso una habilidad
 var _aturdido := 0.0           ## segundos que le quedan sin poder moverse ni atacar
 var _sube := 0.0               ## velocidad hacia arriba que le acaban de dar
+var mortal := false            ## se le puede tumbar (Derrota). Entrenando y en las pruebas, no: se queda con un punto de vida
+var _caido_t := -1.0           ## segundos desde que cayo; -1, en pie
+var _cae_hacia := -1.0
 var _chafado := 0.0            ## segundos que sigue aplastado
 var _deforme := false          ## el modelo no tiene su talla: hay que devolversela
 var _tempo_visto := 1.0
@@ -216,6 +220,9 @@ func _prepara_muelles() -> void:
 
 func _physics_process(dt: float) -> void:
 	dt *= tempo   # su propio tiempo: lento en un remanso, parado en una pausa
+	a_salvo = maxf(0.0, a_salvo - dt)
+	if _caido_t >= 0.0 and mortal:
+		_va_al_suelo(dt)
 	if piloto != null and not de_viaje:
 		piloto.paso(dt)
 	if dotes != null:
@@ -513,6 +520,7 @@ func _limpia() -> void:
 	_freno_t = 0.0
 	_flojo_t = 0.0
 	_flojo = 1.0
+	_caido_t = -1.0
 	if dotes != null:
 		dotes.limpia()
 	_modelo.position = Vector3.ZERO
@@ -717,7 +725,7 @@ func ha_encajado(quita: float) -> void:
 
 func ha_dado(a: Luchador, quita: float, rama: StringName, id: String) -> void:
 	if progreso != null:
-		progreso.por_dano(a, quita)
+		progreso.por_dano(a, quita, rama)
 	if dotes != null:
 		dotes.ha_dado(a, quita, rama, id)
 
@@ -766,10 +774,30 @@ func _descoloca(cantidad: float) -> void:
 ## En el entrenamiento no se muere: se queda con un hilo de vida y se recupera
 func _al_recibir(cantidad: float) -> void:
 	_descoloca(cantidad)
-	vida = maxf(1.0, vida)
 	_sin_dano = 0.0
 	_destello = 1.0
 	gesto("dano")
+	if mortal and vida <= 0.0:
+		_se_desploma()
+		if piloto != null:
+			piloto.suelta()
+		_corta()
+		cae.emit()
+	else:
+		vida = maxf(1.0, vida)
+
+
+## Empieza a caer, de espaldas o de bruces segun de donde venga el golpe
+func _se_desploma() -> void:
+	_caido_t = 0.0
+	_cae_hacia = -1.0 if empuje.dot(global_basis.z) <= 0.0 else 1.0
+
+
+func _va_al_suelo(dt: float) -> void:
+	_caido_t += dt
+	var u := clampf(_caido_t / 0.42, 0.0, 1.0)
+	vuelco = _cae_hacia * PI * 0.5 * (u * u + 0.10 * sin(u * PI))
+	_modelo.position.y = 0.15 * u
 
 
 func _process(dt: float) -> void:
@@ -779,6 +807,8 @@ func _process(dt: float) -> void:
 		_arbol.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE if tempo == 1.0 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	if tempo != 1.0:
 		_arbol.advance(dt * tempo)
+	if a_salvo > 0.0:      # recien levantado: parpadea mientras nada lo hiere
+		_destello = 0.42 * (0.5 + 0.5 * sin(a_salvo * 21.0))
 	if _destello > 0.0:
 		_destello = maxf(0.0, _destello - dt * 5.0)
 		for p in _pinturas:

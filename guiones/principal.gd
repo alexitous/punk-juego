@@ -18,8 +18,12 @@ var talentos_boton := BotonTalentos.new()
 var talentos_pantalla := PantallaTalentos.new()
 var auto_boton := BotonAuto.new()   ## pelea solo mientras se pulsa; ni en las pruebas ni en el entrenamiento
 var viaje := Viaje.new()            ## el muelle, el barco y las demas islas
+var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
+var tablon := Tablon.new()          ## los encargos de las bases
+var encargos_renglones := RenglonesEncargos.new()
 var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
 var listo := false                  ## ya esta preparado todo lo de la carga
+var _de_la_isla: Array[Node] = []   ## el escenario, el bote, el cofre: lo que se va con ella y no antes
 var _fijos := {}                    ## lo que se queda al cambiar de isla: numero de cada nodo
 var _empezado := false    ## el jugador ya ha tocado algo
 
@@ -48,6 +52,8 @@ func _ready() -> void:
 	_encaja()
 	add_child(calidad)
 	add_child(paquetes)
+	derrota.juego = self
+	add_child(derrota)
 	var isla := _donde_empieza()
 	if not IslaDatos.hay(isla):
 		isla = await _espera_la_isla(isla)
@@ -60,12 +66,16 @@ func _ready() -> void:
 	add_child(capa)
 	capa.add_child(marcador)
 	capa.add_child(entrada)
+	capa.add_child(encargos_renglones)      # debajo de la lista de frutas, que al abrirse los tapa
 	capa.add_child(botonera)   # detras del joystick y de la camara: recibe los toques antes que ellos
 	capa.add_child(minimapa)   # y el mapa antes que nadie, porque abierto tapa lo demas
 	capa.add_child(talentos_boton)
 	capa.add_child(auto_boton)
 	viaje.juego = self
 	capa.add_child(viaje)
+	tablon.juego = self
+	tablon.pantalla.sueltan = [entrada, botonera, minimapa, auto_boton]
+	capa.add_child(tablon)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
@@ -85,6 +95,8 @@ func _ready() -> void:
 		pon_auto()
 		if escenario != null:
 			viaje.donde = isla
+			if _pedido("inmortal") != "1":      # las pruebas del navegador que lo dejan quieto entre enemigos
+				derrota.pon(jugador)
 	choque.jugador = jugador
 	add_child(choque)
 	# empieza de frente a la camara para que se vea el personaje
@@ -183,6 +195,8 @@ func empieza_carrera() -> void:
 	jugador.progreso = carrera
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)
+	encargos_renglones.pon(jugador)
+	tablon.pantalla.quien = jugador
 	talentos_pantalla.quien = jugador
 	talentos_pantalla.sueltan = [entrada, botonera, minimapa, auto_boton]
 
@@ -399,6 +413,7 @@ func pon_villa() -> void:
 
 ## Cambia el plano vacio por esa isla. Si se estaba en otra, antes hay que quitarla
 func pon_isla(id: String) -> void:
+	var antes := get_child_count()
 	escenario = Escenario.new(id)
 	add_child(escenario)
 	ambiente.sky.sky_material = Escenario.cielo()
@@ -409,21 +424,39 @@ func pon_isla(id: String) -> void:
 	var ficha := Islas.ficha(id)
 	if minimapa.muelle.is_finite():
 		Amarre.pon(self, id, escenario.datos.nivel_del_mar)
+	tablon.juego = self
+	tablon.pon_isla(id)
+	minimapa.tablon = ficha.get("tablon", Vector3.INF)
+	escenario.destrozos.roto.connect(_han_roto)
 	if ficha.has("cofre"):
 		Cofre.pon(self, id, ficha["cofre"], ficha.get("cofre_mira", 0.0), jugador)
+	_de_la_isla = get_children().slice(antes)
+
+
+## Lo que rompe quien juega cuenta para sus encargos. Los bichos no se rompen: huyen
+func _han_roto(o: int) -> void:
+	var d := escenario.destrozos
+	if jugador.progreso != null and d.de_quien == jugador.get_instance_id() and not d.nombre(o) in Destrozos.ANIMALES:
+		jugador.progreso.encargos.rompe()
 
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
 	_conserva_sombreadores(escenario)
+	_de_la_isla.clear()
+	escenario = null
+	await despeja()
+
+
+## Se lleva a los rivales y lo que haya por ahi suelto, y deja la isla
+func despeja() -> void:
 	seleccion.elige(null)
 	marcador.olvida()
 	bots.clear()
 	enemigos.clear()
 	for n in get_children():
-		if not _fijos.has(n.get_instance_id()):
+		if not _fijos.has(n.get_instance_id()) and not n in _de_la_isla:
 			n.queue_free()
-	escenario = null
 	for i in 2:
 		await get_tree().process_frame
 
@@ -628,6 +661,9 @@ func _estado() -> Dictionary:
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
 	e["carrera"] = talentos_pantalla.estado()
 	e["viaje"] = viaje.estado()
+	e["derrotas"] = derrota.veces
+	e["encargos"] = jugador.progreso.encargos.a_datos() if jugador.progreso != null else {}
+	e["tablon"] = tablon.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

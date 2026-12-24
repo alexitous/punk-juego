@@ -22,7 +22,7 @@ await p.addInitScript(pinta => {
   mira(['bufferData', 'bufferSubData'], 'memoria')
   mira(['createBuffer', 'deleteBuffer', 'createVertexArray', 'deleteVertexArray'], 'crea'); mira(['uniform1f', 'uniform1i', 'uniform2fv', 'uniform3fv', 'uniform4fv', 'uniformMatrix4fv', 'uniform1ui', 'uniform2f', 'uniform4f'], 'uniformes')
 }, !!process.env.DIBUJA)
-await p.goto(url + `?escala=0.25&fruta=nimbo&bots=3${extra}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk && window.punk.bots.length === 3', null, { timeout: 400000 })
+await p.goto(url + `?escala=0.25&inmortal=1&fruta=nimbo&bots=3${extra}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk && window.punk.bots.length === 3', null, { timeout: 400000 })
 const s = await c.newCDPSession(p), espera = ms => new Promise(o => setTimeout(o, ms)), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 await T('touchStart', [1, 60, 110]); await T('touchMove', [1, 60, 90]); await espera(1500); await T('touchEnd'); await p.evaluate('window.anula = true'); await espera(8000)
 await s.send('Profiler.enable'); await s.send('Profiler.setSamplingInterval', { interval: 500 })

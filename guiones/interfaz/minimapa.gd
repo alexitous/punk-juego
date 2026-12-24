@@ -38,6 +38,8 @@ var _letra: Font
 var _mapa: Texture2D
 var _datos: IslaDatos
 var _ancla := Node2D.new()    ## el muelle: de lejos, en el borde
+var _papel := Node2D.new()    ## y el tablon de encargos, si lo hay
+var tablon := Vector3.INF     ## donde esta el de los encargos; INF, no hay
 var muelle := Vector3.INF     ## donde esta; INF, no se ensena
 
 
@@ -61,6 +63,9 @@ func _ready() -> void:
 	_ancla.draw.connect(_pinta_ancla)
 	_ancla.visible = false
 	add_child(_ancla)
+	_papel.draw.connect(_pinta_papel)
+	_papel.visible = false
+	add_child(_papel)
 	_flecha.draw.connect(_pinta_flecha)
 	add_child(_flecha)
 
@@ -177,6 +182,10 @@ func _process(_dt: float) -> void:
 	if _ancla.visible:
 		var s := sitio(muelle)
 		_ancla.position = s if abierto else centro() + (s - centro()).limit_length(radio() * (LLENO - 0.10))
+	_papel.visible = tablon.is_finite()
+	if _papel.visible:
+		var s := sitio(tablon)
+		_papel.position = s if abierto else centro() + (s - centro()).limit_length(radio() * (LLENO - 0.10))
 	_pon_puntos()
 
 
@@ -213,6 +222,14 @@ func _pon_puntos() -> void:
 func _pinta_punto(l: Node2D) -> void:
 	l.draw_circle(Vector2.ZERO, PUNTO + 2.5, TINTA)
 	l.draw_circle(Vector2.ZERO, PUNTO, AMIGO if l.get_meta(&"amigo", false) else RIVAL)
+
+
+func _pinta_papel() -> void:
+	_papel.draw_circle(Vector2.ZERO, 14.0, TINTA)
+	_papel.draw_circle(Vector2.ZERO, 11.5, Color(0.52, 0.33, 0.18))
+	_papel.draw_rect(Rect2(-5.0, -7.0, 10.0, 13.0), CREMA)
+	for k in 3:
+		_papel.draw_line(Vector2(-3.0, -4.0 + 3.4 * k), Vector2(3.0, -4.0 + 3.4 * k), TINTA, 1.4)
 
 
 func _pinta_ancla() -> void:

@@ -24,7 +24,7 @@ p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.lo
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 const est = () => p.evaluate('window.punk.carrera')
 async function abre(mas = '', plano = true) {      // en el plano carga antes; la partida es la misma, que va por sitio y no por direccion
-  await p.goto(`${url}?escala=0.5${plano ? '&plano=1' : ''}${mas}`, { waitUntil: 'commit', timeout: 90000 })
+  await p.goto(`${url}?escala=0.5&inmortal=1${plano ? '&plano=1' : ''}${mas}`, { waitUntil: 'commit', timeout: 90000 })
   await p.waitForFunction('window.punk && window.punk.carrera', null, { timeout: 240000 }); return est()
 }
 const toca = async ([x, y], ms = 160) => { await T('touchStart', [1, x * w, y * h]); await espera(ms); await T('touchEnd'); await espera(700) }

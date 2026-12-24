@@ -81,7 +81,7 @@ func _viaja(a: String) -> bool:
 
 ## Lo que cuelga del juego y no es de siempre
 func _restos() -> Array:
-	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and n != juego.escenario and n.name != &"Avisos" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
+	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and n != juego.escenario and n.name != &"Avisos" and n.name != &"Llamada" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
 
 
 ## Lo que no esta como en quien acaba de empezar
@@ -176,7 +176,7 @@ func _con_la_carta() -> void:
 	_toca(5, v.carta.caja_rumbo().get_center(), false)
 	await _espera(6)
 	_comprueba("se elige %s y se vuelve al juego (%s)" % [a, v.rumbo], v.rumbo == a and not v.carta.abierta and not get_tree().paused)
-	_comprueba("el boton del muelle ya dice a donde: %s" % v._dice, v._dice.contains(CartaDatos.ISLAS[a]["nombre"]))
+	_comprueba("el boton del muelle ya dice a donde: %s" % v._boton.dice, v._boton.dice.contains(CartaDatos.ISLAS[a]["nombre"]))
 	await _foto("con_rumbo")
 	v.rumbo = ""
 	await _espera(3)

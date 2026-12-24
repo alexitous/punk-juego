@@ -22,6 +22,7 @@ var preso := false:            ## encerrado por una habilidad: ni anda, ni ataca
 			_al_encerrar()
 
 # estados que ponen y quitan las habilidades
+var a_salvo := 0.0             ## segundos, recien levantado, en los que nada lo hiere
 var intocable := false         ## no recibe dano ni empujones: bajo el suelo, convertido en rayo...
 var encaja := 1.0              ## multiplica el dano que recibe: 0.3 con una coraza
 var aplomo := 1.0              ## multiplica los empujones que recibe: 0 no lo mueve nada
@@ -79,6 +80,8 @@ func ficha() -> FichaPoder:
 
 
 func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
+	if a_salvo > 0.0:
+		return
 	if not en_pie() or intocable:
 		if intocable and dotes != null and dotes.voluntad.quiebro != null:      # le pasa por encima en pleno quiebro
 			dotes.voluntad.esquiva(cantidad, Autoria.busca(self), direccion)
@@ -128,7 +131,7 @@ func _al_recibir(_cantidad: float) -> void:
 
 ## Quita vida sin interrumpir lo que este haciendo: sangrar o pisar tinta no es un golpe. El que lo tumba si va por recibe()
 func desgasta(cantidad: float, color := Color(0.36, 0.32, 0.74)) -> void:
-	if not en_pie() or intocable:
+	if not en_pie() or intocable or a_salvo > 0.0:
 		return
 	var de := Autoria.busca(self)
 	var rama := Autoria.rama

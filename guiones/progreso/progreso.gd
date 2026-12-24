@@ -24,6 +24,7 @@ var _hace := 0.0
 var _choque_t := 0.0
 var isla := ""                 ## la ultima en la que ha desembarcado
 var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
+var encargos: Encargos
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
 var _mira_t := 0.0
@@ -31,6 +32,9 @@ var _mira_t := 0.0
 
 func _init(j: Jugador) -> void:
 	quien = j
+	encargos = Encargos.new(self)
+	encargos.cumple.connect(_paga)
+	encargos.avanza.connect(func() -> void: _sucio = true)
 	talentos.cambia.connect(func() -> void:
 		_sucio = true
 		_hace = GUARDA_CADA)
@@ -41,17 +45,30 @@ func hasta_subir() -> float:
 
 
 ## Le ha quitado esa vida a un rival. Los munecos de entrenamiento y los senuelos no ensenan nada
-func por_dano(e: Luchador, quita: float) -> void:
+func por_dano(e: Luchador, quita: float, rama := &"") -> void:
 	if not e is Bot or quita <= 0.0:
 		return
 	var parte := Experiencia.POR_DANO * quita / e.vida_maxima + (0.0 if e.en_pie() else 1.0 - Experiencia.POR_DANO)
 	_usa(Estadisticas.FUERZA, PEGAR * quita / e.vida_maxima)
 	suma(Experiencia.vale(e.poderio(), quien.poderio()) * parte)
+	if not e.en_pie():
+		encargos.tumba(e, rama)
 
 
 ## Ha perdido esa vida
 func por_encajar(quita: float) -> void:
 	_usa(Estadisticas.VIDA, ENCAJAR * quita / quien.vida_maxima)
+	if not quien.en_pie():
+		encargos.cae()
+
+
+## Lo que da un encargo cumplido
+func _paga(e: Dictionary) -> void:
+	var cuanta := roundf(float(e["parte"]) * Experiencia.pide(talentos.nivel)) if talentos.nivel < Talentos.NIVEL_MAXIMO else 0.0
+	premia.emit(["¡Encargo cumplido!", Encargos.titulo(e), "+%d de experiencia" % cuanta if cuanta > 0.0 else ""])
+	suma(cuanta)
+	_sucio = true
+	escribe()
 
 
 func _usa(cual: StringName, cuanto: float) -> void:
@@ -85,6 +102,7 @@ func suma(cuanta: float) -> void:
 
 
 func paso(dt: float) -> void:
+	encargos.paso(dt)
 	_choque_t -= dt
 	_hace += dt
 	_mira_t -= dt
@@ -123,12 +141,14 @@ func abre_cofre(cual: String) -> bool:
 	_sucio = true
 	escribe()
 	premia.emit(["¡Un cofre!", "+1 punto de talento", "%d de %d islas" % [cofres.size(), CartaDatos.ISLAS.size()]])
+	encargos.abre_cofre(cual)
 	return true
 
 
 ## Ha desembarcado ahi: si se cierra el juego, volvera a esa isla
 func llega_a(cual: String) -> void:
 	isla = cual
+	encargos.llega(cual)
 	_sucio = true
 	escribe()
 
@@ -147,6 +167,7 @@ func a_datos() -> Dictionary:
 		d["isla"] = isla
 	if not cofres.is_empty():
 		d["cofres"] = cofres.duplicate()
+	d["encargos"] = encargos.a_datos()
 	return d
 
 
@@ -162,6 +183,7 @@ func de_datos(d: Dictionary) -> void:
 	xp = _numero(d.get("xp", 0.0))
 	total = _numero(d.get("total", 0.0))
 	isla = str(d.get("isla", ""))
+	encargos.de_datos(d.get("encargos"))      # despues del nivel y de los cofres: de ellos sale lo que se pide
 	if talentos.nivel >= Talentos.NIVEL_MAXIMO:
 		xp = 0.0
 	elif xp >= Experiencia.pide(talentos.nivel):   # la curva ha cambiado de una version a otra
