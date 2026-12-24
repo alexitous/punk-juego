@@ -76,7 +76,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 	super(quien, dt)
 	_pausa = maxf(0.0, _pausa - dt)
 	if not activa:
-		if _aparta and _pausa <= 0.0:
+		# si ya hay otra en marcha, espera a que acabe: un golpe fisico no devuelve la camara y se quedaria lejos
+		if _aparta and _pausa <= 0.0 and (quien as Jugador).repertorio.en_marcha() == null and not IdoloCamara.ocupada(quien as Jugador):
 			_acerca()
 		return
 	var j := quien as Jugador

@@ -566,6 +566,9 @@ func _carreras() -> void:
 	await _espera(4)
 	var e := Escenario.actual
 	var velocidades := Array(OS.get_environment("VELOCIDADES").split(",")).map(func(x: String) -> float: return float(x)) if OS.get_environment("VELOCIDADES") != "" else [1.0, 3.0, 6.0, 10.0]
+	var antes_media := get_window().size
+	get_window().size = Vector2i(780, 1688)      # donde menos se ve a los lados
+	juego._encaja()
 	var m: Marine = juego._marine("sable", Vector3.ZERO)
 	m.pelea = false
 	m.vida_maxima = 1000000.0
@@ -577,6 +580,9 @@ func _carreras() -> void:
 		var hijos := j.get_child_count()
 		var trazos := 0
 		var salto := 0.0
+		var fuera := 0
+		var seguidos := 0
+		var mas_fuera := 0
 		var lente := cam.lente.global_position
 		var metros := 0.0
 		var tarda := 0.0
@@ -616,6 +622,11 @@ func _carreras() -> void:
 				antes = cam.guinada
 				hace += p.distance_to(ultimo)
 				trazos += int(j._trazos != null and j._trazos.visible)
+				var ve := cam.lente.unproject_position(j.pecho())
+				var se_ve := not cam.lente.is_position_behind(j.pecho()) and get_viewport().get_visible_rect().has_point(ve)
+				seguidos = 0 if se_ve else seguidos + 1
+				fuera += int(not se_ve)
+				mas_fuera = maxi(mas_fuera, seguidos)
 				if k > 30:
 					salto = maxf(salto, cam.lente.global_position.distance_to(lente) - maxf(p.distance_to(ultimo), Jugador.CORRE / 60.0))
 				lente = cam.lente.global_position
@@ -647,10 +658,13 @@ func _carreras() -> void:
 		_comprueba("a %.1f m/s cruza el pueblo %d veces y llega siempre %s, a %.1f m/s de media y sin dar rodeos (%.0f m de %.0f)" % [fondo, viajes, no_llega, metros / tarda, hace, metros], no_llega.is_empty() and hace < metros * 1.25)
 		_comprueba("   nunca mas de 3 s atascado (%.1f s en %s) y la camara gira %.2f grados por cuadro como mucho" % [peor, donde, rad_to_deg(giro)], peor <= 3.0 and rad_to_deg(giro) < 4.0)
 		_comprueba("   la camara no da saltos ni al doblar las esquinas: en un cuadro anda como mucho %.2f m mas que el" % salto, salto < 1.5)
+		_comprueba("   y no se le sale de la pantalla en vertical: fuera el %.1f %% del tiempo, %.2f s seguidos como mucho" % [100.0 * fuera / pasos, mas_fuera / 60.0], mas_fuera <= 18)
 		if v >= 3.0:
 			_comprueba("   deja trazos al correr, se apagan al parar y no se cuelga ningun nodo por el camino", trazos > pasos * 0.4 and not j._trazos.visible and j.get_child_count() == hijos)
 	_con(1.0)
 	await _quita_todos()
+	get_window().size = antes_media
+	juego._encaja()
 
 
 ## Metros del camino mas corto, con las esquinas recortadas

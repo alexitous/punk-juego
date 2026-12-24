@@ -23,6 +23,7 @@ const LANZADO_ABRE := 15.0     ## grados que se abre yendo a todo lo que se pued
 const LANZADO_ALEJA := 2.4     ## ...y metros que se queda atras
 const SE_QUEDA := 8.0          ## con el boton Auto y a esa velocidad, lo que tira de ella quien corre (14 siempre): llega un poco despues que el
 const CORREA := 5.0            ## y metros que se le puede escapar
+const APRIETA := 90.0          ## lo que tira de mas de ella si se le esta saliendo por un lado
 const SE_PIERDE := 12.0        ## metros en un cuadro que no son correr: ha aparecido en otro lado
 # Girar sola, con el boton Auto puesto: arranca y frena con suavidad, y nunca de golpe aunque el rival este a la espalda
 const GIRA := 3.3              ## radianes por segundo, como mucho
@@ -127,7 +128,7 @@ func _actualiza(dt: float) -> void:
 		_lanzado = lerpf(_lanzado, lanzado, 1.0 - exp(-(4.0 if lanzado > _lanzado else (0.5 if suelta else 2.2)) * dt))
 		var tira := 1.0 - exp(-(lerpf(14.0, SE_QUEDA, _lanzado) if suelta else 14.0) * dt)
 		if _lanzado > 0.01:
-			_sigue_el_rastro(meta, tira)
+			_sigue_el_rastro(meta, tira, dt)
 		else:
 			_rastro.clear()
 			_foco.x = lerpf(_foco.x, meta.x, tira)
@@ -158,7 +159,7 @@ func _actualiza(dt: float) -> void:
 
 ## A toda carrera no va hacia el en linea recta: al doblar una esquina atravesaria la casa y daria un salto. Va por donde el ha pasado, que siempre hay sitio, a los
 ## mismos metros que se habria quedado atras
-func _sigue_el_rastro(meta: Vector3, tira: float) -> void:
+func _sigue_el_rastro(meta: Vector3, tira: float, dt: float) -> void:
 	var p := Vector2(meta.x, meta.z)
 	if _rastro.is_empty():
 		_rastro.append(Vector2(_foco.x, _foco.z))
@@ -170,7 +171,11 @@ func _sigue_el_rastro(meta: Vector3, tira: float) -> void:
 		_foco.x = p.x
 		_foco.z = p.y
 		return
-	_atras = minf((_atras + anda) * (1.0 - tira), CORREA)
+	# en vertical se ve muy poco a los lados: si al doblar una esquina se le va a salir de la pantalla, aprieta
+	var va := Vector2(p.x - _foco.x, p.y - _foco.z)
+	var de_lado := absf(va.x * cos(guinada) - va.y * sin(guinada)) / (tan(medio_ancho()) * maxf(1.0, lente.global_position.distance_to(meta)))
+	var encima := (va.x * sin(guinada) + va.y * cos(guinada)) / maxf(1.0, _tope)      # y si viene hacia ella, que no la adelante
+	_atras = minf((_atras + anda) * (1.0 - tira) * exp(-APRIETA * clampf(maxf(de_lado, encima) - 0.35, 0.0, 2.5) * dt), CORREA)
 	if n > 1 and _rastro[n - 2].distance_to(p) < 0.10:
 		_rastro[n - 1] = p
 	else:
