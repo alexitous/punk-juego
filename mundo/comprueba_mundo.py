@@ -65,7 +65,7 @@ def dist_poli(a, b):
     return float(np.sqrt(((a[:, None] - b[None]) ** 2).sum(-1)).min())
 
 
-def km_ruta(r): return float(np.hypot(*np.diff(P.linea_ruta(D, r, True), axis=0).T).sum()) - sum(sum(I[r[k]]['tamano_m']) / 4000 for k in ('de', 'a'))   # de orilla a orilla, con las islas a su tamaño real
+def km_ruta(r): return max(0.0, float(np.hypot(*np.diff(P.linea_ruta(D, r, True), axis=0).T).sum()) - sum(sum(I[r[k]]['tamano_m']) / 4000 for k in ('de', 'a')))   # de orilla a orilla, con las islas a su tamaño real; nunca negativo, o `camino` no acabaria
 
 
 def camino(desde, valen):
