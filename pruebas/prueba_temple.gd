@@ -437,7 +437,7 @@ func _esquiva() -> void:
 	_aparta_a_m()
 	j.golpeado.connect(_le_da)
 	var peor := 0.0
-	var solo := OS.get_environment("CONTRA").split(",", false)      # CONTRA=forja,nimbo y CASO=3: solo esos, para afinar los numeros
+	var solo := OS.get_environment("CONTRA").split(",", false)      # CONTRA=forja,nimbo y CASO=2,3: solo esos, para afinar los numeros
 	for contra: String in ["tres marines", "forja", "nimbo"]:
 		if not solo.is_empty() and not contra in solo:
 			continue
@@ -454,7 +454,7 @@ func _esquiva() -> void:
 			b.humano = j
 			b.pelea = true
 		for caso: String in casos:
-			if OS.get_environment("CASO") != "" and casos.keys().find(caso) != int(OS.get_environment("CASO")):
+			if OS.get_environment("CASO") != "" and not str(casos.keys().find(caso)) in OS.get_environment("CASO").split(","):
 				continue
 			_con(casos[caso][0], 30, casos[caso][2])
 			_centra()
@@ -465,7 +465,9 @@ func _esquiva() -> void:
 			var v := j.dotes.voluntad
 			v.evitados = 0
 			var q := j.tecnica("quiebro")
-			for k in MINUTO:
+			var k := 0
+			while k < MINUTO or k < 4 * MINUTO and v.evitados + _dados < 60:      # con veinte golpes un porcentaje no dice nada
+				k += 1
 				await _espera(1)
 				j.vida = j.vida_maxima
 				if casos[caso][1] and v._ve != null and q.puede() and v._ve.avisos.any(func(a: Vector3) -> bool: return a.z >= 0.97) and j.puede_actuar():
@@ -473,7 +475,7 @@ func _esquiva() -> void:
 					j.repertorio.lanza(q, j)
 			var parte := 100.0 * v.evitados / maxf(1.0, v.evitados + _dados)
 			peor = maxf(peor, parte)
-			print("-- %s, contra %s: evita %d de %d golpes en un minuto, el %.0f %%" % [caso, contra, v.evitados, v.evitados + _dados, parte])
+			print("-- %s, contra %s: evita %d de %d golpes, el %.0f %%; le dan %.0f por minuto" % [caso, contra, v.evitados, v.evitados + _dados, parte, 3600.0 * _dados / k])
 			if caso == "quieto":
 				_comprueba("sin aprender a esquivar no evita ninguno", v.evitados == 0)
 			elif caso == "con el quiebro en el último momento":

@@ -2,7 +2,8 @@ class_name TecnicaQuiebro
 extends Tecnica
 ## Quiebro: un salto corto hacia donde apunte el joystick y, si esta suelto, hacia el lado. Mientras dura, nada le da ni lo atrapa. Si un ataque estaba a
 ## punto de alcanzarlo, lo ha clavado: vuelve antes y quien ha fallado ensena el punto flaco. Lo de volver antes no pasa dos veces seguidas, y saltar gasta
-## tambien el paso al lado: si no, clavandolos todos no habria quien le diera (medido en la prueba `temple`, parte esquiva).
+## tambien parte del paso al lado: si no, clavandolos todos no habria quien le diera; y si lo gastara entero, usarlo seria peor que estarse quieto
+## (medido en la prueba `temple`, parte esquiva).
 ## Lanzado a la carrera no la pierde: el salto va mas deprisa de lo que venia (a 66 m/s, 30 m en vez de 22) y sale corriendo igual hacia ese lado.
 
 const T := RamaTemple.N
@@ -50,7 +51,7 @@ func pulsa(quien: Luchador) -> void:
 	if j.dotes != null:
 		j.dotes.voluntad.aparta = T["quiebro_dura"]
 		j.dotes.voluntad.quiebro = self
-		j.dotes.voluntad.espera = maxf(j.dotes.voluntad.espera, j.dotes.voluntad.cada())
+		j.dotes.voluntad.espera = maxf(j.dotes.voluntad.espera, j.dotes.voluntad.cada() * float(T["quiebro_gasta"]))
 		_mira_si_justo(j)
 	j.gesto("salto")
 	j.ladea(_va)
