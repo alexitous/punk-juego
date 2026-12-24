@@ -12,7 +12,10 @@ const SUYA := 2.0                      ## segundos que la camara es de quien la 
 const PACIENCIA := 1.2                 ## segundos que guarda la habilidad que se ha pulsado con otra a medias
 const FRENADA := 0.70                  ## parte de lo que puede frenar con la que cuenta para pararse a tiempo
 const VUELTAS := 3.0                   ## metros por segundo a los que da vueltas alrededor de su presa, corra lo que corra
-const ESQUINA := 4.8                   ## a los que dobla una esquina cerrada
+const DESPACIO := 2.8                  ## a los que llega a una pared
+const SE_ABRE := 0.45                  ## metros que puede abrirse al doblar una esquina
+const RAYO := 4.0                      ## con tantas veces mas de velocidad ya pelea a carreras: se planta delante, pega y a por el siguiente
+const PEGADO := 1.15                   ## metros a los que se planta delante de su presa
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
 const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
 const ESPERA := 0.9                    ## segundos que espera como mucho a que la camara llegue a verla
@@ -33,8 +36,12 @@ var _suya_t := 0.0
 var _suya_sale := false                ## ya esta en marcha
 var _suya_dedo := false                ## y sigue pulsandola
 var _espera := 0.0
+var mps := 0.0                         ## metros por segundo a los que quiere ir
 var _via := PackedVector2Array()       ## camino hasta su presa, de medio en medio metro
-var _dobla := INF                      ## metros por segundo con los que llegar a la siguiente esquina
+var _en_via := 0                       ## hasta donde lo tiene ya repartido en esquinas
+var _hitos: Array[Vector3] = []        ## esas esquinas
+var _hasta := Vector3.ZERO             ## donde estaba su presa cuando lo busco
+var _busca_en := 0.0
 
 
 func _init(j: Jugador) -> void:
@@ -67,7 +74,10 @@ func pulsa() -> void:
 	_a_la_vista = true
 	_parado = 0.0
 	_suelta_t = 0.0
+	mps = 0.0
 	_via.clear()
+	_hitos.clear()
+	_busca_en = 0.0
 	_memoria.clear()
 
 
@@ -240,12 +250,14 @@ func _elige_presa() -> void:
 		_elige_en = 0.5
 		if presa != _suyo:
 			_idea = null
+			_hitos.clear()
 			_via.clear()
 			presa = _suyo
 		return
 	var antes := presa
 	super()
 	if presa != antes:
+		_hitos.clear()
 		_via.clear()
 
 
@@ -253,6 +265,8 @@ func _elige_presa() -> void:
 
 func _pon(v: Vector2) -> void:
 	quien.entrada.solo = v
+	if v == Vector2.ZERO:
+		mps = 0.0
 
 
 func _palanca() -> Vector2:
@@ -312,26 +326,28 @@ func _encuadra() -> void:
 
 
 # ---------------------------------------------------------------- los pies, a cualquier velocidad
+# Nada de lo que sigue da por hecho cuanto se puede llegar a correr: todo sale de `quien.velocidad` y de lo que corre en ese momento
 
-## Lo que hay que inclinar el joystick para ir a esos metros por segundo: lo contrario de lo que hace Jugador con el
-func _inclina(mps: float) -> float:
-	var trote := quien.trota()
-	if mps <= 0.05:
-		return 0.0
-	if mps <= Jugador.CAMINA:
-		return remap(maxf(mps, 0.8), 0.8, Jugador.CAMINA, EntradaTactil.MUERTA + 0.01, 0.55)
-	if mps <= trote:
-		return remap(mps, Jugador.CAMINA, trote, 0.55, 1.0)
-	var pronto := Jugador.CORRE * minf(quien.velocidad, Jugador.DE_PRONTO)
-	var fondo := Jugador.CORRE * quien.velocidad
-	if mps <= pronto or fondo <= pronto:
-		return EntradaTactil.A_TOPE if mps > lerpf(trote, pronto, 0.5) else 1.0
-	return remap(minf(mps, fondo), pronto, fondo, EntradaTactil.A_TOPE, Jugador.A_FONDO)
+## Hacia donde (relativo a su cabeza) y a cuantos metros por segundo. Jugador va a esos, sin pasar por el joystick: a diez veces la velocidad de cualquiera,
+## entre medio joystick y el joystick a fondo hay demasiado para afinar con el
+func _ve(hacia: Vector2, a: float) -> void:
+	mps = clampf(a, 0.0, Jugador.CORRE * quien.velocidad)
+	quien.entrada.solo = hacia.normalized() if mps > 0.05 else Vector2.ZERO
 
 
-## A cuanto puede ir y aun pararse en esos metros
+## Los pies los lleva el, y no el dedo
+func lleva_los_pies() -> bool:
+	return puesto and quien.entrada.mano == Vector2.ZERO
+
+
+## Lo que frena en un segundo, contando con un margen
+func _freno() -> float:
+	return Jugador.FRENA * quien.velocidad * FRENADA
+
+
+## A cuanto puede ir y aun pararse en esos metros. Descuenta lo que anda en medio paso de fisica: a 66 m/s, mas de medio metro
 func _que_pueda_parar(metros: float) -> float:
-	return sqrt(2.0 * Jugador.FRENA * quien.velocidad * FRENADA * maxf(metros, 0.0))
+	return sqrt(2.0 * _freno() * maxf(metros - quien.rapidez / 120.0, 0.0))
 
 
 ## Metros por segundo que se le escapa la presa
@@ -341,107 +357,175 @@ func _huye() -> float:
 	return clampf(presa.velocity.dot(d.normalized()), 0.0, Jugador.CORRE)
 
 
-## Corre a fondo hasta donde le conviene y llega frenando; alli da vueltas despacio
+## De 0 a 1: cuanto se fia de sus piernas. Con las de cualquiera pelea desde donde le alcanza; con muchas mas, se planta delante, pega y se va a por otro
+func _rayo() -> float:
+	return clampf((quien.velocidad - 1.0) / RAYO, 0.0, 1.0)
+
+
+## A cuantos metros de su presa se planta para usar esa
+func _parada(plan: Dictionary) -> float:
+	var desde: float = plan.get("desde", 0.0)
+	var hasta: float = plan.get("hasta", 8.0)
+	var lejos := maxf(desde + 0.4, minf(hasta * 0.75, hasta - 0.5))
+	return lerpf(lejos, clampf(desde + 0.35, PEGADO, maxf(PEGADO, hasta - 0.3)), _rayo())
+
+
+## Corre todo lo que puede hasta donde le conviene y llega frenando; alli da vueltas despacio
 func _anda(lejos: float) -> void:
 	if not _a_la_vista:      # la direccion se la da el camino
-		_pon(Vector2(0.0, -Jugador.A_FONDO))
+		_ve(Vector2(0.0, -1.0), Jugador.CORRE * quien.velocidad)
 		return
 	var desde: float = _plan.get("desde", 0.0)
 	var hasta: float = _plan.get("hasta", 8.0)
-	var para := maxf(desde + 0.4, minf(hasta * 0.75, hasta - 0.5))
-	if lejos > maxf(para, hasta * 0.92):
-		_pon(Vector2(_lado * 0.08, -1.0).normalized() * _inclina(maxf(_que_pueda_parar(lejos - para) + _huye(), 1.5)))
+	var para := _parada(_plan)
+	if lejos > maxf(para, lerpf(hasta * 0.92, para + 0.35, _rayo())):
+		_ve(Vector2(_lado * 0.08 * (1.0 - _rayo()), -1.0), maxf(_que_pueda_parar(lejos - para) + _huye(), 1.5))
 	elif lejos < desde + 0.3:
-		_pon(Vector2(_lado * 0.45, 0.9).normalized() * _inclina(Jugador.TROTA))
+		_ve(Vector2(_lado * 0.45, 0.9), minf(Jugador.TROTA * sqrt(quien.velocidad), _que_pueda_parar(desde + 0.8 - lejos) + 2.0))
 	elif lejos > 1.0:
-		_pon(Vector2(_lado, 0.0) * _inclina(VUELTAS))
+		_ve(Vector2(_lado, 0.0), VUELTAS)
 	else:
-		_pon(Vector2.ZERO)
+		_ve(Vector2.ZERO, 0.0)
 
 
 func _pisa(lejos: float) -> void:
 	match _plan["mueve"]:
 		"persigue":
-			_pon(Vector2(0.0, -_inclina(maxf(_que_pueda_parar(lejos - 0.9) + _huye(), 1.2))) if lejos > 0.95 else Vector2.ZERO)
+			_ve(Vector2(0.0, -1.0), maxf(_que_pueda_parar(lejos - 0.9) + _huye(), 1.2) if lejos > 0.95 else 0.0)
 		"rodea":
-			_pon(Vector2(_lado * 0.9, 0.44 if lejos < _plan["desde"] else 0.0) * _inclina(VUELTAS))
+			_ve(Vector2(_lado * 0.9, 0.44 if lejos < _plan["desde"] else 0.0), VUELTAS)
 		_:
-			_pon(Vector2.ZERO)
+			_ve(Vector2.ZERO, 0.0)
 
 
-## Lo mismo que un rival, mirando mas a menudo cuanto mas corre y con el camino guardado: buscarlo de punta a punta del pueblo cuesta
+## Lo mismo que un rival, pero mirando en cada paso que ande mas de un palmo y con el camino guardado: buscarlo de punta a punta del pueblo cuesta
 func _vigila(dt: float) -> void:
 	var villa := Escenario.actual
 	if villa == null:
 		return
 	_mira_en -= dt
-	if _mira_en <= 0.0:
-		_mira_en = 0.12 if quien.rapidez < 5.0 else 0.06
-		_a_la_vista = not villa.tapa(quien.global_position + Vector3.UP * 1.1, presa.global_position + Vector3.UP * 1.1, 0.12)
-		_esquina = _por_donde(villa, quien.global_position, presa.global_position)
+	_busca_en -= dt
+	if _mira_en <= 0.0 or _hitos.is_empty():
+		_mira_en = 0.12 if quien.rapidez < 2.0 else clampf(0.35 / quien.rapidez, 0.0, 0.12)
+		var aqui := quien.global_position
+		_a_la_vista = not villa.tapa(aqui + Vector3.UP * 1.1, presa.global_position + Vector3.UP * 1.1, 0.12)
+		_sigue_el_camino(villa, aqui, presa.global_position)
+		_esquina = _hitos[0]
 	_tapado = 0.0 if _a_la_vista else _tapado + dt
 	if _tapado > 0.3 and _pulsada and _plan["hace"] == "ataca":
 		_suelta_boton()
 
 
-## Como Escenario.camino, pero sin volver a buscarlo mientras sirva el que tiene. Apunta ademas a cuanto se puede llegar a esa esquina
-func _por_donde(villa: Escenario, desde: Vector3, hasta: Vector3) -> Vector3:
+## Las esquinas que le faltan, en `_hitos`: la primera es hacia donde andar y la ultima, su presa. Solo vuelve a buscar el camino si el que tiene ya no lleva a ella
+func _sigue_el_camino(villa: Escenario, aqui: Vector3, hasta: Vector3) -> void:
 	var alto := Vector3.UP * 0.5
-	_dobla = INF
-	if not villa.tapa(desde + alto, hasta + alto, Escenario.HOLGURA):
+	if not villa.tapa(aqui + alto, hasta + alto, Escenario.HOLGURA):
 		_via.clear()
-		return hasta
-	var aqui := Vector2(desde.x, desde.z)
-	var i0 := -1
-	if _via.size() > 1 and _parado < 0.3 and _via[-1].distance_to(Vector2(hasta.x, hasta.z)) < 2.0:      # si no avanza, algo ha cambiado: busca otro
-		var cerca := 1.6
-		for i in mini(_via.size(), 40):
-			var l := _via[i].distance_to(aqui)
-			if l < cerca:
-				cerca = l
-				i0 = i
-	if i0 < 0:
-		var a := villa._celda_libre(desde)
+		_hitos.assign([hasta])
+		return
+	var vale := _via.size() > 1 and not _hitos.is_empty() and _parado < 0.3
+	if vale:
+		if _hasta.distance_to(hasta) > 1.5:
+			vale = _busca_en > 0.0
+		elif villa.tapa(aqui + alto, _hitos[0] + alto, quien.radio - 0.06):      # se ha salido
+			vale = _busca_en > 0.12
+	if not vale:
+		# lejos no hace falta afinar tanto adonde va, y es cuando mas cuesta
+		_busca_en = 0.25 if aqui.distance_to(hasta) < LEJANO else 0.6
+		var a := villa._celda_libre(aqui)
 		var b := villa._celda_libre(hasta)
-		if a.x < 0 or b.x < 0:
-			return hasta
-		_via = villa._ruta.get_point_path(a, b)
-		i0 = 0
-	elif i0 > 0:
-		_via = _via.slice(i0)
-	if _via.size() < 2:
-		return hasta
-	var ve := 1
-	for i in range(mini(_via.size() - 1, 28), 1, -1):
-		if not villa.tapa(desde + alto, Vector3(_via[i].x, desde.y + 0.5, _via[i].y), Escenario.HOLGURA):
-			ve = i
+		_via = villa._ruta.get_point_path(a, b) if a.x >= 0 and b.x >= 0 else PackedVector2Array()
+		_hitos.clear()
+		_en_via = 0
+		_hasta = hasta
+		if _via.size() < 2:
+			_via.clear()
+			_hitos.assign([hasta])
+			return
+	# las que ya ha pasado, o a las que ya no hace falta llegar porque se ve la siguiente
+	var cerca := maxf(0.3, quien.rapidez / 60.0)
+	for i in 3:
+		if _hitos.size() > 1 and (not villa.tapa(aqui + alto, _hitos[1] + alto, Escenario.HOLGURA) or Vector2(_hitos[0].x - aqui.x, _hitos[0].z - aqui.z).length() < cerca):
+			_hitos.remove_at(0)
+		else:
 			break
-	var tramo := _via[ve] - aqui
-	var otro := _via[mini(ve + 5, _via.size() - 1)] - _via[ve]
-	if otro.length() > 0.1 and tramo.length() > 0.1:
-		_dobla = lerpf(Jugador.CORRE * quien.velocidad, ESQUINA, clampf(absf(tramo.angle_to(otro)) / 1.2, 0.0, 1.0))
-	return Vector3(_via[ve].x, desde.y, _via[ve].y)
+	_alarga(villa, aqui)
+
+
+## Saca del camino las esquinas que hacen falta para saber a tiempo cuanto hay que frenar, unas pocas cada vez
+func _alarga(villa: Escenario, aqui: Vector3) -> void:
+	var alto := Vector3.UP * 0.5
+	var hace_falta := 8.0 + 1.6 * quien.rapidez * quien.rapidez / (2.0 * _freno())
+	var hay := 0.0
+	var p := aqui
+	for h in _hitos:
+		hay += p.distance_to(h)
+		p = h
+	var ultima := _via.size() - 1
+	for n in 4:
+		if hay > hace_falta or _en_via >= ultima:
+			return
+		# la mas lejana a la que se llega en linea recta: a saltos cada vez mayores y luego por mitades
+		var bien := _en_via + 1
+		var salto := 2
+		var mal := -1
+		while mal < 0 and bien < ultima:
+			var i := mini(bien + salto, ultima)
+			if villa.tapa(p + alto, Vector3(_via[i].x, p.y, _via[i].y) + alto, Escenario.HOLGURA):
+				mal = i
+			else:
+				bien = i
+				salto *= 2
+		while mal > bien + 1:
+			var i := (mal + bien) >> 1
+			if villa.tapa(p + alto, Vector3(_via[i].x, p.y, _via[i].y) + alto, Escenario.HOLGURA):
+				mal = i
+			else:
+				bien = i
+		_en_via = bien
+		var h := Vector3(_via[bien].x, p.y, _via[bien].y)
+		hay += p.distance_to(h)
+		p = h
+		_hitos.append(h)
+
+
+## A cuanto puede ir ahora para doblar bien las esquinas que vienen
+func _tope_del_camino(aqui: Vector3) -> float:
+	var frena := _freno()
+	var hasta_parar := quien.rapidez * quien.rapidez / (2.0 * frena) + quien.rapidez / 30.0 + 1.0
+	var tope := INF
+	var s := -quien.rapidez / 60.0
+	var p := aqui
+	for i in _hitos.size() - 1:
+		var tramo := _hitos[i] - p
+		var otro := _hitos[i + 1] - _hitos[i]
+		s += Vector2(tramo.x, tramo.z).length()
+		if s > hasta_parar:
+			break
+		var gira := absf(Vector2(tramo.x, tramo.z).angle_to(Vector2(otro.x, otro.z)))
+		# se abre lo que anda mientras acaba de volverse
+		var dobla := SE_ABRE * Jugador.GIRO * sqrt(quien.velocidad) / maxf(gira, 0.02)
+		tope = minf(tope, sqrt(dobla * dobla + 2.0 * frena * maxf(s, 0.0)))
+		p = _hitos[i]
+	return tope
 
 
 ## Rodea las paredes como un rival y, ademas, no llega a ninguna mas deprisa de lo que puede frenar
 func _esquiva(dt: float) -> void:
 	super(dt)
-	var v := _palanca()
-	var pide := v.length()
-	if pide <= 1.0 and quien.rapidez < 5.0:
+	if quien.entrada.solo == Vector2.ZERO:
+		return
+	mps = maxf(mps, 1.2)
+	if _suelta_t > 0.0:      # saliendo de un rincon
+		mps = minf(mps, Jugador.TROTA)
 		return
 	var villa := Escenario.actual
 	var aqui := quien.global_position
-	var tope := INF
-	if _dobla < INF:
-		var l := Vector2(_esquina.x - aqui.x, _esquina.z - aqui.z).length()
-		tope = sqrt(_dobla * _dobla + 2.0 * Jugador.FRENA * quien.velocidad * FRENADA * l)
+	var tope := _tope_del_camino(aqui)
 	var va := Vector3(quien.velocity.x, 0.0, quien.velocity.z)
-	var pies := aqui + Vector3.UP * 0.5
 	if va.length() > 4.0:
-		var largo := va.length_squared() / (2.0 * Jugador.FRENA * quien.velocidad * FRENADA) + 0.4
-		var c := villa.corta(pies, pies + va.normalized() * largo, quien.radio + 0.04)
+		var pies := aqui + Vector3.UP * 0.5
+		var c := villa.corta(pies, pies + va.normalized() * (va.length_squared() / (2.0 * _freno()) + va.length() / 30.0 + 0.4), quien.radio + 0.02)
 		if not c.is_empty():
-			tope = minf(tope, maxf(ESQUINA * 0.6, _que_pueda_parar(((c["punto"] as Vector3) - pies).length() - quien.radio - 0.1)))
-	if tope < INF:
-		_pon(v.normalized() * minf(pide, _inclina(tope)))
+			tope = minf(tope, maxf(DESPACIO, _que_pueda_parar(((c["punto"] as Vector3) - pies).length() - quien.radio - 0.1)))
+	mps = minf(mps, tope)

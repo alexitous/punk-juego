@@ -1,7 +1,7 @@
 class_name Experiencia
 extends RefCounted
-## Cuanta experiencia da cada cosa y cuanta pide cada nivel. Con los tres rasos de hoy: el primer talento, en un par de minutos; una decena, en la primera
-## media hora. Habra que retocarlo cuando haya mas enemigos: todos los numeros estan aqui.
+## Cuanta experiencia da cada cosa y cuanta pide cada nivel. Con los marines del pueblo, que suben con quien juega (Escalafon): el primer talento, en un par
+## de minutos; una decena, en la primera media hora, y cada nivel cuesta un poco mas que el anterior. Se mide con `equilibrio_cuerpos relevos`.
 
 const RASO := 10.0             ## la de tumbar a un raso siendo novato
 const PUNTOS_RASO := 7.0       ## la puntuacion del raso, para medir a los demas
@@ -15,8 +15,8 @@ const POR_CHOQUE := 0.25       ## por ganarle un choque de ataques, lo que valga
 const DESCANSA := 1.5          ## segundos entre dos choques que cuentan
 
 const PRIMERO := 170.0         ## la que pide pasar del nivel 1 al 2
-const SUMA := 4.0              ## y lo que pide de mas cada nivel
-const CURVA := 1.6
+const SUMA := 21.0             ## y lo que pide de mas cada nivel
+const CURVA := 1.25
 
 
 ## Lo que vale entero un rival de esa puntuacion para alguien de esta otra

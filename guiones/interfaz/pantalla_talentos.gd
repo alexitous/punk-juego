@@ -23,7 +23,7 @@ const DEL_CUERPO := "cuerpo:"  ## y la estadistica, cuando lo elegido no es un t
 const TEXTO_CUERPO := {
 	&"vida": "Los golpes que aguantas antes de caer. Crece más si los encajas.",
 	&"fuerza": "Todo el daño que haces, sea con lo que sea. Crece más si pegas.",
-	&"velocidad": "Lo que corres y lo pronto que se recargan tus habilidades. Crece más si te mueves con enemigos cerca.",
+	&"velocidad": "Lo que corres, y lo deprisa que pegas, apuntas y recargas. Crece más si te mueves con enemigos cerca.",
 }
 
 enum { NADA, CIERRA, REINICIA, APRENDE, QUITA }

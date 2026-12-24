@@ -1,7 +1,8 @@
 class_name Marine
 extends Bot
-## Marine raso: no tiene fruta. Pelea con un sable de abordaje o con un fusil de cerrojo, que se sortea cada vez que vuelve, y no ataca a otros marines.
-## La cabeza es la de cualquier bot (Cabeza) con lo que cambia al llevar cada arma (CabezaMarine); aqui, el cuerpo y las armas.
+## Marine: no tiene fruta. Pelea con un sable de abordaje o con un fusil de cerrojo, que se sortea cada vez que vuelve, y no ataca a otros marines.
+## De que nivel viene, y si es raso o mando, lo dice Escalafon. La cabeza es la de cualquier bot (Cabeza) con lo que cambia al llevar cada arma
+## (CabezaMarine); aqui, el cuerpo y las armas.
 
 enum Arma { SABLE, FUSIL }
 
@@ -14,6 +15,7 @@ const CORPULENCIA := 0.24              ## para su puntuacion: menos de la mitad 
 const MANEJA := 0.02                   ## y lo que sabe de su arma, de 0 a 1
 
 var arma := Arma.SABLE
+var mando := false                     ## no es un raso: sabe pelear (Escalafon)
 # las armas las lleva Arsenal, como las de quien juega
 var encarado: bool:                    ## el fusil en la cara
 	get:
@@ -57,7 +59,7 @@ func _carga_modelo() -> void:
 func _prepara_animacion() -> void:
 	arsenal.toma_bibliotecas(_modelo)
 	super()
-	arsenal.engancha(_arbol)
+	arsenal.engancha(_arbol, true)
 
 
 # ---------------------------------------------------------------- el arma
@@ -83,7 +85,21 @@ func _equipa(id: String) -> void:
 	repertorio.nombre_fruta = ""
 	repertorio.modo = Repertorio.Modo.FISICO
 	arsenal.empunna(Arsenal.FUSIL if arma == Arma.FUSIL else Arsenal.SABLE)
+	Escalafon.prepara(self)
+	_piel.set_shader_parameter("color_zona", Escalafon.ORO if mando else ROJO)
 	cambia_poderio()
+
+
+## Lo que haya aprendido va con el arma que lleva, y las suyas de siempre siguen siendo las primeras: no cambia de postura
+func _pon_posturas() -> void:
+	var suyas: Array[Tecnica] = repertorio.fisico.slice(0, 2)
+	for r: Script in [RamaEspadas, RamaFuego]:
+		for id: String in r.TECNICAS:
+			if talentos != null and talentos.tiene(id):
+				var nueva: Tecnica = r.tecnica(id)
+				if suyas.all(func(t: Tecnica) -> bool: return t.id != nueva.id):
+					suyas.append(nueva)
+	repertorio.fisico = suyas
 
 
 ## Lo que sabe es manejar su arma
@@ -100,6 +116,11 @@ func color() -> Color:
 
 func rotulo() -> String:
 	return "Fusil" if arma == Arma.FUSIL else "Sable"
+
+
+## Lo que se lee encima de un mando: su grado. Los rasos no llevan nada
+func cargo() -> String:
+	return FichaPoder.grado(poderio()) if mando else ""
 
 
 ## Un golpe de verdad le quita la punteria; un rasguno, no

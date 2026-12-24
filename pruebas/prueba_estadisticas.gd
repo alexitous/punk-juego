@@ -14,6 +14,7 @@ func _corre() -> void:
 	_guardado()
 	await _peleando()
 	await _corriendo()
+	await _pegando()
 	await _paredes()
 
 
@@ -29,7 +30,7 @@ func _cuentas() -> void:
 		for n in range(2, 101):
 			x.sube(uso)
 			bien = bien and absf(x.suma() - Estadisticas.pide(n)) < 0.01
-		bien = bien and Estadisticas.CUALES.all(func(c: StringName) -> bool: return x.puntos[c] >= 49.4 and x.puntos[c] <= Estadisticas.TOPE + 0.01)
+		bien = bien and Estadisticas.CUALES.all(func(c: StringName) -> bool: return x.puntos[c] >= 99.0 * Estadisticas.FIJA - 0.1 and x.puntos[c] <= Estadisticas.TOPE + 0.01)
 		print("-- uso %s: %s" % [uso, x.a_datos()])
 	_comprueba("se use lo que se use, la suma es la de su nivel, ninguna pasa del tope y todas crecen", bien)
 	var t := Talentos.new()
@@ -88,7 +89,7 @@ func _peleando() -> void:
 	juego.entrada.vector = Vector2.ZERO
 	pr.uso = {&"velocidad": 5.0}
 	pr.suma(Experiencia.pide(1) + 0.1)
-	_comprueba("al subir de nivel crece mas la que ha usado: %s" % pr.talentos.cuerpo.a_datos(), pr.talentos.nivel == 2 and absf(pr.talentos.cuerpo.puntos[&"velocidad"] - 2.0) < 0.01 and pr.uso.is_empty())
+	_comprueba("al subir de nivel crece mas la que ha usado: %s" % pr.talentos.cuerpo.a_datos(), pr.talentos.nivel == 2 and absf(pr.talentos.cuerpo.puntos[&"velocidad"] - 3.0 * (Estadisticas.FIJA / 3.0 + 1.0 - Estadisticas.FIJA)) < 0.01 and pr.uso.is_empty())
 	_comprueba("   y ya corre mas: x%.3f" % j.velocidad, j.velocidad > 1.01)
 	j.progreso = null
 	juego.bots.erase(m)
@@ -112,6 +113,8 @@ func _con(puntos: float) -> void:
 
 ## Metros por segundo al cabo de dos segundos con el joystick asi
 func _marca(m: float) -> float:
+	j.global_position = Vector3(0.0, 0.0, 150.0)      # a diez veces, en dos segundos se sale del plano
+	j.reset_physics_interpolation()
 	juego.entrada.vector = Vector2(0.0, -m)
 	await _espera(120)
 	var a := j.global_position
@@ -131,11 +134,17 @@ func _corriendo() -> void:
 		_con(p)
 		var va := [await _marca(0.6), await _marca(1.0), await _marca(1.3), await _marca(1.7)]
 		print("-- velocidad %d: joystick a 0,6 %.1f m/s; a 1 %.1f; a 1,3 %.1f; a fondo %.1f" % [roundi(100.0 + p), va[0], va[1], va[2], va[3]])
-		_comprueba("con %d puntos corre x%.2f a fondo" % [p, va[3] / Jugador.CORRE], absf(va[3] - Jugador.CORRE * (1.0 + 0.01 * p)) < 0.1)
+		_comprueba("con %d puntos corre x%.2f a fondo" % [p, va[3] / Jugador.CORRE], absf(va[3] - Jugador.CORRE * (1.0 + 0.06 * p)) < 0.2)
 		_comprueba("   y a medio joystick se queda en %.1f" % va[0], va[0] < antes[0] * 1.6)
 		# frena en lo mismo que antes, en segundos
+		j.global_position = Vector3(0.0, 0.0, 150.0)
+		j.reset_physics_interpolation()
 		juego.entrada.vector = Vector2(0.0, -1.7)
-		await _espera(120)
+		var medio := 0
+		while j.rapidez < Jugador.CORRE * j.velocidad * 0.98 and medio < 200:
+			await _espera(1)
+			medio += 1
+		print("-- a mano tarda %.2f s y %.0f m en ir a fondo" % [medio / 60.0, Vector3(0.0, 0.0, 150.0).distance_to(j.global_position)])
 		juego.entrada.vector = Vector2.ZERO
 		var a := j.global_position
 		var k := 0
@@ -143,6 +152,37 @@ func _corriendo() -> void:
 			await _espera(1)
 			k += 1
 		_comprueba("   y para en %.2f s y %.1f m" % [k / 60.0, a.distance_to(j.global_position)], k < 40)
+
+
+## Una cadena de cuatro punetazos, con la animacion a la par: segundos que tarda y el brazo estirado en el momento de dar
+func _pegando() -> void:
+	var tarda := []
+	for p: float in [0.0, 99.0]:
+		if p > 0.0:
+			_con(p)
+		else:
+			j.pon_talentos(null)
+		var m: Marine = juego._marine("sable", j.global_position + j.global_basis.z * 1.2)
+		m.pelea = false
+		m.vida_maxima = 100000.0
+		m.vida = m.vida_maxima
+		j.repertorio.cambia(Repertorio.Modo.FISICO)
+		await _espera(20)
+		var golpe := j.repertorio.fisico[0] as Combo
+		var dado := [0]
+		m.golpeado.connect(func(_c: float, _d: Vector3) -> void: dado[0] += 1)
+		var k := 0
+		while dado[0] < 4 and k < 400:
+			juego.botonera._pulsa(0)
+			await _espera(1)
+			k += 1
+		tarda.append(k / 60.0)
+		while golpe.activa:
+			await _espera(1)
+		juego.bots.erase(m)
+		m.queue_free()
+		await _espera(30)
+	_comprueba("cuatro punetazos en %.2f s, y con velocidad 199 en %.2f" % tarda, tarda[1] < tarda[0] * 0.80 and tarda[1] > tarda[0] * 0.62)
 
 
 ## Contra las casas, a lo que mas se puede correr

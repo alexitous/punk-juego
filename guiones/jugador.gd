@@ -12,6 +12,8 @@ const FRENA := 17.0
 const GIRO := 11.0
 const A_FONDO := 1.6           ## parte del joystick con que corre todo lo que puede: entre A_TOPE y aqui va subiendo, para poder ir a medias
 const DE_PRONTO := 1.3         ## al llegar a A_TOPE, como mucho tantas veces CORRE
+const AL_TROTE := 1.75         ## con el dedo dentro del anillo, como mucho tantas veces TROTA: ahi se maneja igual corra lo que corra
+const SE_LANZA := 1.1          ## segundos que tarda en ir a fondo quien lo lleva con el joystick: da tiempo a corregir
 
 ## Metros que avanza cada ciclo de dos pasos, medidos en las animaciones (personaje/punk.json).
 var ciclo := {"walk": 1.02, "jog": 4.4, "sprint": 4.5}
@@ -28,8 +30,9 @@ var arsenal: Arsenal                  ## el sable y el fusil, si los lleva
 var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
 var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
 var piloto: Piloto                    ## el boton Auto: pelea por quien juega mientras lo tiene pulsado; null, si no hay
+var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 10
+var _presteza := 1.0
 var _polvo: Polvareda                 ## el que levantan los pies; solo si puede correr mas que los demas
-var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 2,5
 
 ## huesos que obedecen a la postura de la barrera mientras las piernas andan
 const ARRIBA := ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -73,6 +76,7 @@ var _tempo_visto := 1.0
 var _encogido := false         ## agachado porque el techo de su encierro no le deja estar de pie
 var _de_talento := {}          ## id -> tecnica que le ha dado un talento: siempre la misma, para que no pierda su recarga
 var _fruta_vista := ""
+var _ritmos := {}              ## gesto -> a que velocidad va, si no es la suya
 
 
 func _ready() -> void:
@@ -224,6 +228,8 @@ func _physics_process(dt: float) -> void:
 		meta = remap(minf(m, 1.0), 0.55, 1.0, CAMINA, trota())
 	elif m > 0.0:
 		meta = remap(m, EntradaTactil.MUERTA, 0.55, 0.8, CAMINA)
+	if piloto != null and piloto.lleva_los_pies():      # sabe a cuanto quiere ir: no pasa por el joystick
+		meta = piloto.mps
 	var marcha := repertorio.en_marcha()
 	if marcha != null:
 		meta = minf(meta, trota()) * marcha.paso()
@@ -251,7 +257,7 @@ func _physics_process(dt: float) -> void:
 	if is_nan(apunta):
 		_sentido = Vector3(sin(rumbo), 0.0, cos(rumbo))
 		_atras = false
-	rapidez = move_toward(rapidez, meta, (ACELERA if meta > rapidez else FRENA) * velocidad * dt)
+	rapidez = move_toward(rapidez, meta, (_acelera() if meta > rapidez else FRENA * velocidad) * dt)
 	_frena_empuje(dt)
 	velocity.x = _sentido.x * rapidez + empuje.x
 	velocity.z = _sentido.z * rapidez + empuje.z
@@ -294,9 +300,18 @@ func _physics_process(dt: float) -> void:
 	_anima(dt)
 
 
-## Al trote solo le llega la mitad de lo que corre de mas: con el joystick a medias tiene que poder ir despacio
+## Al trote solo le llega la mitad de lo que corre de mas, y hasta un tope: con el joystick a medias tiene que poder ir despacio
 func trota() -> float:
-	return TROTA * (1.0 + 0.5 * (velocidad - 1.0))
+	return TROTA * minf(1.0 + 0.5 * (velocidad - 1.0), AL_TROTE)
+
+
+## Lo que gana en un segundo. Llevado a mano, de ahi para arriba va cogiendo carrera: si saliera disparado no habria quien lo parase. Con el boton Auto, y
+## los rivales, todo de golpe
+func _acelera() -> float:
+	var pronto := CORRE * minf(velocidad, DE_PRONTO)
+	if self is Bot or rapidez < pronto or piloto != null and piloto.puesto:
+		return ACELERA * velocidad
+	return maxf(ACELERA, (CORRE * velocidad - pronto) / SE_LANZA)
 
 
 ## Ni preso, ni aturdido, ni con el tiempo parado
@@ -388,12 +403,18 @@ func postura(si: bool, aleja := 2.7, toma := "guardia") -> void:
 	camara.aleja = aleja if si else 0.0
 
 
-## Lanza una animacion de GESTOS
-func gesto(toma: String) -> void:
+## Lanza una animacion de GESTOS, mas deprisa si se le dice
+func gesto(toma: String, ritmo := 1.0) -> void:
 	if arsenal != null:
 		toma = arsenal.traduce(toma)
 		if toma == "":
 			return
+	if not is_equal_approx(_ritmos.get(toma, 1.0), ritmo):      # el mismo nodo lo usan otras habilidades: cada una lo pone al suyo
+		_ritmos[toma] = ritmo
+		var a := (_arbol.tree_root as AnimationNodeBlendTree).get_node(toma) as AnimationNodeAnimation
+		a.use_custom_timeline = true
+		a.stretch_time_scale = true
+		a.timeline_length = (_arbol.get_node(_arbol.anim_player) as AnimationPlayer).get_animation(a.animation).length / ritmo
 	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
@@ -471,8 +492,8 @@ func encara(hasta: float) -> void:
 			_encarar = atan2(d.x, d.z)
 
 
-func golpea(toma: String) -> void:
-	gesto(toma)
+func golpea(toma: String, ritmo := 1.0) -> void:
+	gesto(toma, ritmo)
 	empuje += Vector3(sin(_encarar), 0.0, cos(_encarar)) * 2.2
 
 
@@ -506,12 +527,18 @@ func _con_talentos() -> void:
 	var parte := vida / vida_maxima
 	vida_maxima = vida_base if nada else roundf(vida_base * talentos.cuerpo.veces(Estadisticas.VIDA) * (1.0 + talentos.v("vida")))
 	velocidad = 1.0 if nada else talentos.cuerpo.veces(Estadisticas.VELOCIDAD)
-	if velocidad > Polvareda.DESDE and _polvo == null and not self is Bot:
-		_polvo = Polvareda.new()
-		add_child(_polvo)
+	_presteza = 1.0 if nada else talentos.cuerpo.presteza()
+	_prepara_carrera()
 	vida = vida_maxima * parte
 	_pon_posturas()
 	cambia_poderio()
+
+
+## Lo que se ve cuando corre mas que cualquiera. Los nodos se cuelgan una sola vez, al ganar velocidad y no en plena carrera
+func _prepara_carrera() -> void:
+	if velocidad > Polvareda.DESDE and _polvo == null and not self is Bot:
+		_polvo = Polvareda.new()
+		add_child(_polvo)
 
 
 ## Las habilidades de los talentos: unas van con los golpes fisicos y otras traen su propia postura
@@ -573,7 +600,12 @@ func lanza_tercero() -> bool:
 
 
 func prisa(t: Tecnica) -> float:
-	return (dotes.prisa(t) if dotes != null else 1.0) * (1.0 + Estadisticas.RECARGA * (velocidad - 1.0))
+	return (dotes.prisa(t) if dotes != null else 1.0) * presteza()
+
+
+## Lo deprisa que pega, apunta y recarga
+func presteza() -> float:
+	return _presteza
 
 
 func ha_encajado(quita: float) -> void:
@@ -660,7 +692,7 @@ func _anima(dt: float) -> void:
 	else:
 		largo = lerpf(ciclo["jog"], ciclo["sprint"], minf(1.0, (rapidez - TROTA) / (CORRE - TROTA)))
 		if rapidez > CORRE:      # mas deprisa que la animacion: zancadas mas largas, y no los pies como un molinillo
-			largo *= pow(rapidez / CORRE, 0.55)
+			largo *= pow(rapidez / CORRE, 0.65)
 	_arbol.set("parameters/marcha/blend_position", clampf(rapidez, CAMINA, CORRE))
 	_arbol.set("parameters/ritmo/scale", rapidez / largo * (-1.0 if _atras else 1.0))
 	_arbol.set("parameters/mezcla/blend_amount", smoothstep(0.05, 0.75, rapidez))

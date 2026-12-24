@@ -40,9 +40,9 @@ func pulsa(quien: Luchador) -> void:
 	_t = 0.0
 	_tirado = false
 	_quedan = 0
-	_presto = 1.0
+	_presto = m.presteza()
 	if m.dotes != null:
-		_presto = maxf(0.4, 1.0 + m.dotes.t.v("apunta")) * (2.2 if m.dotes.ligero else 1.0)
+		_presto *= maxf(0.4, 1.0 + m.dotes.t.v("apunta")) * (2.2 if m.dotes.ligero else 1.0)
 		m.dotes.ligero = false
 		_paso = float(RamaFuego.N["enmarcha_paso"]) if m.dotes.t.tiene("enmarcha") else 0.0
 	# sin nadie delante, quien juega dispara hacia donde mira la camara

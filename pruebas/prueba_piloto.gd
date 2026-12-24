@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## El boton Auto con dedos de verdad: va a por el enemigo y lo tumba, se para al soltarlo, mandan los dedos, no se atasca ni con todas las estadisticas, no
 ## deja nada puesto y no pisa a ningun otro boton.
-##   PILOTO=basico,medidas,sueltos,cada_fruta,armas,pueblo,carreras   elige partes      SEGUNDOS=<por caso en el pueblo, 120>      VELOCIDADES=1,2,2.5
+##   PILOTO=basico,medidas,sueltos,cada_fruta,armas,pueblo,carreras   elige partes      SEGUNDOS=<por caso en el pueblo, 120>      VELOCIDADES=1,3,6,10
 
 ## Alguien que juega bien: no descansa entre una y otra, no espera a nada y escoge siempre lo que mas dano hace de lo que tiene listo. El boton no debe llegar a tanto
 class Persona:
@@ -79,14 +79,18 @@ func _con(velocidad: float, armas := false) -> void:
 	if velocidad <= 1.0 and not armas:
 		j.pon_talentos(null)
 		return
+	j.pon_talentos(_rapido(velocidad, ["sable", "fusil"] if armas else []))
+
+
+## Unos talentos que solo dan esa velocidad: ni mas vida ni mas fuerza
+func _rapido(velocidad: float, plan := []) -> Talentos:
 	var t := Talentos.new()
 	t.nivel = 100
-	t.cuerpo.puntos[&"velocidad"] = (velocidad - 1.0) * 100.0
 	for cual: StringName in [&"vida", &"fuerza"]:
 		t.cuerpo.puntos[cual] = 0.0
-	if armas:
-		t.sigue_plan(["sable", "fusil"], 6)
-	j.pon_talentos(t)
+	t.cuerpo.puntos[&"velocidad"] = (velocidad - 1.0) / float(Estadisticas.DA[&"velocidad"])
+	t.sigue_plan(plan, 6)
+	return t
 
 
 # ---------------------------------------------------------------- lo que promete el boton
@@ -427,12 +431,7 @@ func _caso(velocidad: float, con_boton: bool, segundos: int) -> Dictionary:
 		j.global_position = Vector3(0, 0, 400)
 		j.oculto = true
 		if velocidad > 1.0:
-			var t := Talentos.new()
-			t.nivel = 100
-			for cual: StringName in [&"vida", &"fuerza"]:
-				t.cuerpo.puntos[cual] = 0.0
-			t.cuerpo.puntos[&"velocidad"] = (velocidad - 1.0) * 100.0
-			u.pon_talentos(t)
+			u.pon_talentos(_rapido(velocidad))
 	var ellos: Array[Marine] = []
 	for i in 3:
 		var m: Marine = juego._marine("", Vector3(3.0 * (i - 1), 0.0, -8.0))
@@ -490,7 +489,7 @@ func _pueblo() -> void:
 		juego.pon_villa()
 	await _espera(4)
 	var segundos := int(OS.get_environment("SEGUNDOS")) if OS.get_environment("SEGUNDOS") != "" else 120
-	var velocidades := Array(OS.get_environment("VELOCIDADES").split(",")).map(func(x: String) -> float: return float(x)) if OS.get_environment("VELOCIDADES") != "" else [1.0, 2.0, 2.5]
+	var velocidades := Array(OS.get_environment("VELOCIDADES").split(",")).map(func(x: String) -> float: return float(x)) if OS.get_environment("VELOCIDADES") != "" else [1.0, 3.0, 6.0, 10.0]
 	for v: float in velocidades:
 		var r: Dictionary = await _caso(v, true, segundos)
 		print("-- Auto x%.1f: %s" % [v, r])
@@ -512,7 +511,7 @@ func _carreras() -> void:
 		juego.pon_villa()
 	await _espera(4)
 	var e := Escenario.actual
-	var velocidades := Array(OS.get_environment("VELOCIDADES").split(",")).map(func(x: String) -> float: return float(x)) if OS.get_environment("VELOCIDADES") != "" else [1.0, 2.0, 2.5]
+	var velocidades := Array(OS.get_environment("VELOCIDADES").split(",")).map(func(x: String) -> float: return float(x)) if OS.get_environment("VELOCIDADES") != "" else [1.0, 3.0, 6.0, 10.0]
 	var m: Marine = juego._marine("sable", Vector3.ZERO)
 	m.pelea = false
 	m.vida_maxima = 1000000.0
@@ -624,7 +623,7 @@ func _traza() -> void:
 		await get_tree().physics_frame
 		if k % 12 == 0:
 			var p := j.piloto
-			print("%4d (%.2f, %.2f) va %.1f esquina (%.2f, %.2f) dobla %.1f via %d ve %s solo %s parado %.2f suelta %.2f idea %s usa %s hueco %.2f camino %s" % [k, j.global_position.x, j.global_position.z, j.rapidez, p._esquina.x, p._esquina.z, p._dobla, p._via.size(), p._a_la_vista, juego.entrada.solo, p._parado, p._suelta_t, p._idea.id if p._idea else "-", p._usa.id if p._usa else "-", Escenario.actual._despejado(j.global_position, 0.8), Escenario.actual.camino(j.global_position, m.global_position)])
+			print("%4d (%.2f, %.2f) va %.1f quiere %.1f esquina (%.2f, %.2f) hitos %d via %d ve %s solo %s parado %.2f suelta %.2f idea %s usa %s hueco %.2f camino %s" % [k, j.global_position.x, j.global_position.z, j.rapidez, p.mps, p._esquina.x, p._esquina.z, p._hitos.size(), p._via.size(), p._a_la_vista, juego.entrada.solo, p._parado, p._suelta_t, p._idea.id if p._idea else "-", p._usa.id if p._usa else "-", Escenario.actual._despejado(j.global_position, 0.8), Escenario.actual.camino(j.global_position, m.global_position)])
 	_toca(3, a.centro(), false)
 	await _espera(10)
 	await _quita_todos()
@@ -658,7 +657,7 @@ func _fotos() -> void:
 	await _espera(20)
 	await _quita_todos()
 	# corriendo a todo lo que puede, con las cuatro posturas
-	_con(2.5, true)
+	_con(10.0, true)
 	j.repertorio.modo = Repertorio.Modo.FRUTA
 	_en_su_sitio()
 	j.global_position = Vector3(1.0, 0.0, 6.0)
