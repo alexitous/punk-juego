@@ -26,6 +26,9 @@ func _corre() -> void:
 	var antes := Time.get_ticks_msec()
 	juego.escenario = Escenario.new(id)
 	juego.add_child(juego.escenario)
+	var vivo := "res://islas/%s/vivo.gd" % id      # lo que se mueve en ella, como en principal.pon_isla
+	if ResourceLoader.exists(vivo):
+		juego.add_child(load(vivo).new())
 	juego.ambiente.sky.sky_material = Escenario.cielo()
 	juego._plano.visible = false
 	juego.minimapa.visible = true
