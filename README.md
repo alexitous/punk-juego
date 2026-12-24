@@ -28,7 +28,7 @@ Pelear da experiencia; la experiencia, niveles, y cada nivel un punto para gasta
 - **Sin nivel ni talentos el juego es el de siempre**, y así corren las pruebas: ni leen ni escriben la partida. La que la necesite llama a `juego.empieza_carrera()` y cambia antes `Partida.archivo`.
 - La partida se guarda sola en `user://partida.json` (en la web, IndexedDB) y sobrevive a recargar la página.
 - **Vida, fuerza y velocidad** (`guiones/progreso/estadisticas.gd`): suben con cada nivel, y más la que más se use peleando. La velocidad llega a diez veces la del principio (66 m/s): a más de 13 se lleva por delante puestos, vallas y toneles. Se ven en la pantalla de talentos y en el aviso de subir de nivel. Prueba: `estadisticas`; peleando, `pruebas/equilibrio_cuerpos.gd`.
-- En la web: `?nivel=40` empieza con ese nivel y sus puntos, `?talentos=libre` deja aprender y quitar sin límite (ninguno de los dos toca la partida guardada) y `?borra=1` empieza de cero.
+- En la web: `?nivel=40` empieza con ese nivel y sus puntos, `?velocidad=10` corre esas veces más sea cual sea el nivel, `?talentos=libre` deja aprender y quitar sin límite (ninguno de los tres toca la partida guardada) y `?borra=1` empieza de cero.
 - `guiones/progreso/` (cuentas, experiencia, partida y `ramas/`, un archivo por rama), `guiones/armas/` (sable, fusil y habilidades nuevas) e `interfaz/pantalla_talentos.gd`.
 - Pruebas: `talentos`, `efectos` (cada talento, uno a uno), `poderio`, `ventaja`, `autoria`, `armas`, `pantalla` y `pantalla_villa`; `pruebas/equilibrio.sh <carpeta>` enfrenta las ramas con bots, y `node pruebas/partida.mjs` comprueba el guardado en un navegador.
 

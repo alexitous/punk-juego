@@ -18,10 +18,13 @@ const DA := {VIDA: 0.036, FUERZA: 0.010, VELOCIDAD: 0.060}
 const PRESTEZA := 0.0035       ## y lo que cada punto de velocidad adelanta los golpes, la punteria y las recargas. Mucho menos: a diez veces no se verian
 
 var puntos := {VIDA: 0.0, FUERZA: 0.0, VELOCIDAD: 0.0}
+var de_prueba := 0.0           ## con ?velocidad=10 corre eso, diga lo que diga su nivel
 
 
 ## Por cuanto se multiplica lo que tenia al empezar
 func veces(cual: StringName) -> float:
+	if cual == VELOCIDAD and de_prueba > 0.0:
+		return de_prueba
 	return 1.0 + float(DA[cual]) * float(puntos[cual])
 
 
@@ -71,6 +74,7 @@ func reparte(nivel: int, uso := {}) -> void:
 func copia() -> Estadisticas:
 	var e := Estadisticas.new()
 	e.puntos = puntos.duplicate()
+	e.de_prueba = de_prueba
 	return e
 
 

@@ -35,16 +35,21 @@ Los cuatro grados que manda Alex (raso, almirante, emperador pirata y dios) no s
 - Los puntos se devuelven gratis con **Reiniciar**.
 - Sin nivel ni talentos el juego es el de siempre: `Jugador.dotes` es `null` y no se toca ningún daño. Las pruebas corren así.
 
-Subir del nivel 1 al 2 pide 170 puntos de experiencia y cada nivel pide más que el anterior (`PRIMERO`, `SUMA` y `CURVA` en `Experiencia`): los diez primeros talentos suman 2.235 y llenar una rama de 36, unos 22.600. **Medido con un bot** contra los tres rasos del pueblo, el primer talento llega en uno o dos minutos y el décimo, entre los quince y los veinticinco. El bot no descansa, así que una persona con el móvil irá más despacio; con nadie jugando no se ha medido. Si se queda lento, basta con bajar `PRIMERO`.
+Subir del nivel 1 al 2 pide 170 puntos de experiencia y cada nivel pide más que el anterior (`PRIMERO`, `SUMA` y `CURVA` en `Experiencia`): los diez primeros talentos suman 3.176 y llegar al nivel 100, unos 302.000. Los marines del pueblo suben con quien juega (`guiones/marines/escalafon.gd`), así que las peleas aprietan parecido a cualquier nivel.
 
-| Nivel | Fruta | Rasos por minuto | Experiencia por minuto | Pide el nivel |
-|---|---|---|---|---|
-| 1 | Geoda | 14 | 149 | 170 |
-| 1 | Panal | 9 | 81 | 170 |
-| 1 | Tinta | 13 | 135 | 170 |
-| 5 | Panal | 14 | 118 | 207 |
-| 10 | Panal | 14 | 103 | 305 |
-| 10 | Zarza | 21 | 164 | 305 |
+**Medido con un bot** que pelea sin descansar, tres tandas de dos minutos por nivel (`equilibrio_cuerpos.gd`, `relevos`). Una persona con el móvil irá más despacio; con nadie jugando no se ha medido. Si se queda lento, basta con bajar `SUMA`.
+
+| Nivel | Rasos por minuto | Mandos por minuto | Veces que cae por minuto | Experiencia por minuto | Minutos por nivel |
+|---|---|---|---|---|---|
+| 1 | 15,3 | — | 0,0 | 162 | 1,0 |
+| 4 | 17,0 | — | 0,0 | 201 | 1,3 |
+| 7 | 10,8 | 3,5 | 0,2 | 328 | 1,1 |
+| 12 | 11,5 | 3,5 | 0,5 | 405 | 1,5 |
+| 20 | 10,8 | 3,2 | 0,3 | 474 | 2,1 |
+| 32 | 10,8 | 4,0 | 0,3 | 680 | 2,5 |
+| 50 | 9,8 | 3,0 | 0,8 | 742 | 3,9 |
+| 75 | 13,0 | 4,7 | 1,0 | 1311 | 3,6 |
+| 100 | 14,2 | 4,0 | 0,2 | — | — |
 
 ### Vida, fuerza y velocidad
 
