@@ -9,6 +9,7 @@ const int HERIDAS_MAX = 14;             // como Heridas.POR_BARRIO
 const float MURO = 0.35;                // grueso de la pared
 const float RELIEVE = 0.036;            // lo que puede estar delante del plano y seguir siendo pared
 const float CAPA_TABLA = 8.0;
+const float ANCHO_TABLA = 0.20;
 const vec3 AL_SOL = vec3(-0.3263, 0.8480, 0.4176);
 const float FORJADO = 0.15;             // medio grueso del suelo entre dos pisos
 const float TABIQUE = 0.08;
@@ -158,6 +159,14 @@ vec3 habitacion(vec2 g, vec2 ritmo, float ancho, float hondo, float muro, float 
 	return mix(c, c * 0.42, 1.0 - smoothstep(ancho_linea * 0.5, ancho_linea * 1.4, linea));
 }
 
+// Metros que le quedan a la tabla j de una tarima desde donde se ha partido; negativo, ahi ya no hay. q: a lo largo y de traves, desde el centro; corre: donde cae el centro
+float tabla_rota(vec2 q, float j, float corre, float r, float azar) {
+	float y = (j + 0.5) * ANCHO_TABLA - corre;
+	float lado = step(0.0, q.x);
+	float largo = sqrt(max(r * r - y * y, 0.0)) * (0.72 + 0.52 * dado(vec2(j + 31.0, lado * 7.0 + azar)));
+	return abs(q.x) - largo - 0.10 * abs(fract((q.y + corre) * 11.0 + lado * 0.5) - 0.5) + step(r, abs(y)) * 9.0;
+}
+
 // c: color de la pared ya con su luz; bano: esa luz; sol: 1 si le da; p: posicion en el mundo; ojo: la camara, con su derecha y su arriba;
 // pixel: metros que mide uno a esa distancia. Devuelve false si ahi ya no hay nada.
 // No usa derivadas: dentro de un condicional no valen, y al borde de cada herida salian puntos negros
@@ -171,6 +180,32 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec
 			continue;
 		}
 		vec4 cara = herida_cara[i];
+		if (cara.y > 0.9) {      // lo que hay tendido en el suelo encima de un crater, a tres alturas como mucho: se abre, y por el hueco se ve el crater
+			float r = donde.w;
+			if (r <= 0.0 || min(min(abs(p.y - donde.y), abs(p.y - cara.w)), abs(p.y - herida_tope[i].x)) > 0.004) {
+				continue;
+			}
+			float f;
+			if (herida_color[i].w > 1.5) {      // tarima: cada tabla se parte por su sitio
+				vec2 q = que.w > 0.5 ? d.zx : d.xz;
+				float corre = que.w > 0.5 ? donde.x : donde.z;
+				float y = (q.y + corre) / ANCHO_TABLA;
+				float j = floor(y);
+				y -= j;
+				f = tabla_rota(q, j, corre, r, que.x);
+				if (tabla_rota(q, j + (y < 0.5 ? -1.0 : 1.0), corre, r, que.x) < 0.0) {
+					f = min(f, min(y, 1.0 - y) * ANCHO_TABLA);
+				}
+			} else {
+				f = mancha(d.xz, r, que.x, vec4(-99.0, 99.0, -99.0, 99.0), 0.0);
+			}
+			if (f < 0.0) {
+				return false;
+			}
+			float fino = clamp(pixel * 1.5, 0.010, 0.05);
+			c = mix(TINTA_HERIDA * 0.9, c, smoothstep(fino - pixel * 0.6, fino + pixel * 0.6, f));
+			continue;
+		}
 		vec3 n = cara.xyz;
 		vec3 q;
 		if (cara.w > 0.0) {      // torre: se desenrolla
