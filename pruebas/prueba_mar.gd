@@ -98,6 +98,16 @@ func _datos() -> void:
 		if IslasMar.contornos(id).is_empty() or not CartaDatos.EMBLEMAS.has(f["emblema"]) or not CartaDatos.BIOMAS.has(f["bioma"]) or f["vecinas"].any(func(v: String) -> bool: return not CartaDatos.ISLAS.has(v)):
 			malas.append(id)
 	_comprueba("cada una con su contorno, su emblema, su bioma y sus vecinas", malas.is_empty())
+	# el barco amarrado que se deja en los muelles
+	var b := Mar.bote()
+	add_child(b)
+	var caja := AABB()
+	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		if m.is_visible_in_tree():
+			var q := (b.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+			caja = q if caja.size == Vector3.ZERO else caja.merge(q)
+	_comprueba("Mar.bote(): de 6 a 8 m a lo largo de Z, a flote y sin logica (%s)" % caja, caja.size.z > 5.8 and caja.size.z < 8.2 and caja.size.x < 3.5 and caja.position.y < 0.0 and caja.end.y > 3.0 and b.get_script() == null)
+	b.queue_free()
 
 
 func _viaje() -> void:
@@ -239,6 +249,9 @@ func _real() -> void:
 	if Islas.hecha("socaire"):
 		await _de_verdad("albada", "socaire")
 		await _de_verdad("socaire", "albada")
+	if Islas.hecha("migas"):
+		await _de_verdad("albada", "migas")
+		await _de_verdad("migas", "albada")
 	Partida.borra()
 
 
