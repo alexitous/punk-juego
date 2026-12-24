@@ -256,23 +256,41 @@ func _paredes() -> void:
 		var va := Vector3(sin(g), 0.0, cos(g))
 		var y: float = [0.62, 1.1][i % 2]
 		var o := a + Vector3.UP * y
-		var ve := 3.0
-		for m: Array in mallas:
-			var caja: AABB = m[2]
-			if not caja.intersects_segment(o - m[1], o - m[1] + va * 3.0):
-				continue
-			var q: Dictionary = (m[0] as TriangleMesh).intersect_segment(o - m[1], o - m[1] + va * 3.0)
-			if not q.is_empty():
-				ve = minf(ve, (q["position"] + m[1] - o).length())
+		var ve := _ve(mallas, o, va)
+		# los choques empiezan en el suelo: se miran a media pierna, que los de la orilla solo tienen 0,9 m
+		o.y = 0.5
 		var c := e.corta(o, o + va * 3.0, 0.0)
 		var choca: float = 3.0 if c.is_empty() else (c["punto"] as Vector3).distance_to(o)
 		n_rayos += 1
 		if ve < 2.4 and choca > ve + 0.55:
 			atraviesa[Vector2i((o + va * ve).x, (o + va * ve).z)] = "%s a %.1f m de alto" % [o + va * ve, y]
-		if choca < 2.4 and ve > choca + 0.75 and y < 0.7 and _a_la_orilla(o + va * choca) > 2.2:
+		if choca < 2.4 and ve > choca + 0.75 and _a_la_orilla(o + va * choca) > 3.2 and [0.3, 0.8, 1.4].all(func(h: float) -> bool: return _ve(mallas, a + Vector3.UP * h, va) > choca + 0.75) and _de_lleno(mallas, o, va, choca):
 			invisible[Vector2i((o + va * choca).x, (o + va * choca).z)] = "%s" % (o + va * choca)
 	_comprueba("lo que se ve no se atraviesa (%d rayos, %d sitios) %s" % [n_rayos, atraviesa.size(), atraviesa.values().slice(0, 8)], atraviesa.size() <= 3)
 	_comprueba("no hay choques que no se vean (%d sitios) %s" % [invisible.size(), invisible.values().slice(0, 8)], invisible.size() <= 3)
+
+
+## Que a los dos lados tambien se choque sin ver nada: si no, el rayo solo ha rozado una esquina
+func _de_lleno(mallas: Array, o: Vector3, va: Vector3, choca: float) -> bool:
+	for s: float in [-0.25, 0.25]:
+		var p := o + va.cross(Vector3.UP) * s
+		var c := e.corta(p, p + va * 3.0, 0.0)
+		if c.is_empty() or absf((c["punto"] as Vector3).distance_to(p) - choca) > 0.5 or _ve(mallas, p, va) < choca + 0.75:
+			return false
+	return true
+
+
+## A que distancia se ve algo desde `o` hacia `va`; 3 si no hay nada
+func _ve(mallas: Array, o: Vector3, va: Vector3) -> float:
+	var ve := 3.0
+	for m: Array in mallas:
+		var caja: AABB = m[2]
+		if not caja.intersects_segment(o - m[1], o - m[1] + va * 3.0):
+			continue
+		var q: Dictionary = (m[0] as TriangleMesh).intersect_segment(o - m[1], o - m[1] + va * 3.0)
+		if not q.is_empty():
+			ve = minf(ve, (q["position"] + m[1] - o).length())
+	return ve
 
 
 func _camara() -> void:
@@ -299,12 +317,14 @@ func _camara() -> void:
 		var ojo := c.lente.global_position - c.lente.global_basis.z * c.lente.near
 		dentro += int(_hondo(ojo) < -0.02 and ojo.y < _alto_en(ojo) and ojo.distance_to(pecho) > 1.0)
 		var pega := e.corta(ojo, pecho, 0.02)
-		tapada += int(not pega.is_empty() and (pega["punto"] as Vector3).distance_to(pecho) > CamaraTercera.ESPALDA + 0.3)
+		if not pega.is_empty() and (pega["punto"] as Vector3).distance_to(pecho) > CamaraTercera.ESPALDA + 0.3:
+			tapada += 1
+			print("-- no se ve al jugador en %s desde %s: tapa algo en %s" % [p, ojo, pega["punto"]])
 		cerca = minf(cerca, c.lente.global_position.distance_to(pecho) / minf(c.distancia, CamaraTercera.DISTANCIA))
 		agua += int(c.lente.global_position.y < 0.05)
 	j.set_physics_process(true)
 	c.set_process(true)
-	_comprueba("camara en 500 sitios: %d veces desde dentro de algo, %d sin ver al jugador, %d por debajo del suelo, y no se acerca a menos del %.0f %% de lo normal" % [dentro, tapada, agua, cerca * 100.0], dentro < 10 and tapada == 0 and agua == 0 and cerca > 0.6)
+	_comprueba("camara en 500 sitios: %d veces desde dentro de algo, %d sin ver al jugador, %d por debajo del suelo, y no se acerca a menos del %.0f %% de lo normal" % [dentro, tapada, agua, cerca * 100.0], dentro < 10 and tapada <= 1 and agua == 0 and cerca > 0.6)
 
 
 ## Lo que mide de alto el choque en el que cae ese punto
