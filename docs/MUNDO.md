@@ -187,8 +187,8 @@ Los tres fuertes (Cerrojo, Aldaba y Candado) comparten piezas: muralla, torre, p
 - `mundo/letra/`: Merienda y Overlock, las dos con licencia OFL.
 - `mundo/.gdignore`: Godot no importa ni exporta la carpeta.
 
-## Por confirmar
+## Confirmado por Alex (24 de diciembre)
 
-1. **Que el jugador también suba de nivel** con la misma cuenta del 3 %. Sin eso, Cobre se hace muy cuesta arriba y Tizón es imposible.
-2. **Que se pueda caer en El Tragadero sin estar preparado.** Es lo que hace memorable el sitio, pero puede dejar a alguien atrapado en Rescoldo hasta que una derrota lo devuelva a la última base de Cobre.
-3. **Los nombres**, sobre todo el de la isla de partida (Albada) y los de los tres mares.
+1. **El jugador también sube de nivel**, del 1 al 100, con los talentos.
+2. **Se puede caer en El Tragadero sin estar preparado.** Puede dejar a alguien en Rescoldo hasta que una derrota lo devuelva a la última base de Cobre.
+3. **Los nombres** se quedan como están: Albada, Mar de Nácar, Mar de Cobre y Mar de Tizón. Los vio en el mapa y contestó «Déjalo así» a esta pregunta y a la anterior juntas.
