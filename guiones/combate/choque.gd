@@ -62,6 +62,7 @@ class Ataque:
 	var id := ""
 	var fruta := ""
 	var poder := 0
+	var poderio := 1           ## puntuacion de poder de quien lo lanza (Luchador.poderio), tambien la que tenia al lanzarlo
 	var clase := VUELA
 	var pierde: Callable       ## (punto, por): deshacer el ataque
 	var vence: Callable        ## (el otro, punto) -> bool: true si ya se ha encargado el de lo que le pasa al otro
@@ -153,6 +154,7 @@ static func nuevo(quien: Luchador, id: String, pierde := Callable(), clase := VU
 	var x := Ataque.new()
 	x.quien = quien
 	x.bando = quien.bando
+	x.poderio = quien.poderio()
 	x.id = id
 	x.fruta = Frutas.ATAQUES[id][0]
 	x.poder = Frutas.poder(id)
@@ -166,6 +168,7 @@ static func suelto(quien: Luchador, id: String, poder: int, pierde := Callable()
 	var x := Ataque.new()
 	x.quien = quien
 	x.bando = quien.bando
+	x.poderio = quien.poderio()
 	x.id = id
 	x.poder = poder
 	x.pierde = pierde

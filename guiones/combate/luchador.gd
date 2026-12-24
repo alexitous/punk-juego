@@ -46,6 +46,12 @@ func en_pie() -> bool:
 	return vida > 0.0
 
 
+## Puntuacion de poder del personaje, de 1 a 1000: un soldado raso, 5-10; un almirante, 700-800; un emperador pirata, 800-950; un dios, 950-1000.
+## Resume lo que sabe hacer (cuerpo, temple, espada, armas de fuego y fruta). Con el nivel de la habilidad decide cuanto rompe el escenario
+func poderio() -> int:
+	return 10
+
+
 func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 	if not en_pie() or intocable:
 		return
