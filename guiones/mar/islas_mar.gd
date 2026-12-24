@@ -25,6 +25,7 @@ var _mat := ShaderMaterial.new()
 var _mat_orilla: ShaderMaterial
 var _cola: Array[String] = []
 var _caminos: AStarGrid2D
+var _menudos := {}                        ## los de casillas menudas ya hechos, por su centro
 var _visto := Vector2.INF                 ## donde se miro por ultima vez que orillas hay a mano
 var _al_lado: Array[Dictionary] = []
 var _junto_al_borde := true
@@ -347,7 +348,13 @@ func _abierta(i: Vector2i) -> bool:
 
 ## Casillas menudas alrededor de un sitio: por donde cabe el barco, y mas caro cuanto mas pegado a la orilla
 func _menudo(c: Vector2, medio: float) -> AStarGrid2D:
+	var cual := Vector2i(c.round())
+	if _menudos.has(cual):      # el del muelle de destino sirve para todo el viaje: al soltar el joystick no hay que rehacerlo
+		return _menudos[cual]
+	if _menudos.size() > 5:
+		_menudos.clear()
 	var m := AStarGrid2D.new()
+	_menudos[cual] = m
 	var n := ceili(medio * 2.0 / MENUDA)
 	m.region = Rect2i(0, 0, n, n)
 	m.cell_size = Vector2.ONE * MENUDA
@@ -479,6 +486,8 @@ func prepara(cerca: Vector2) -> void:
 
 func _process(_dt: float) -> void:
 	if _cola.is_empty():
+		if _caminos == null:      # lo ultimo, para tenerlo ya al elegir rumbo
+			_traza()
 		set_process(false)
 		return
 	_siguiente()

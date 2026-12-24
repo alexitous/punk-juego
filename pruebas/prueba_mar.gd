@@ -352,13 +352,16 @@ func _idas() -> void:
 			var t0 := Time.get_ticks_usec()
 			mar.pon_rumbo(b)
 			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+			t0 = Time.get_ticks_usec()
+			mar._traza()
+			var otra := (Time.get_ticks_usec() - t0) / 1000.0
 			var falta := mar._falta()
 			var pasos := 0
 			while llegadas.is_empty() and pasos < (falta / Mar.TOPE + 45.0) * 60.0:
 				mar._physics_process(1.0 / 60.0)
 				pasos += 1
 				_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
-			_comprueba("de %s a %s: %.0f m en %.0f s, trazado en %.0f ms" % [CartaDatos.ISLAS[a]["nombre"], CartaDatos.ISLAS[b]["nombre"], falta, pasos / 60.0, ms], llegadas == [b] and _pisa == 0)
+			_comprueba("de %s a %s: %.0f m en %.0f s, trazado en %.0f ms y otra vez en %.0f" % [CartaDatos.ISLAS[a]["nombre"], CartaDatos.ISLAS[b]["nombre"], falta, pasos / 60.0, ms, otra], llegadas == [b] and _pisa == 0)
 			await _desembarca()
 
 
@@ -571,8 +574,8 @@ func _fotos() -> void:
 	_toca(1, base + Vector2(110.0, 0.0), false)
 	await _hasta(func() -> bool: return false, 6.0)
 	mar._delfines._t = 3.0
-	mar.camara.guinada = mar.rumbo + PI + 0.5
-	mar.camara.cabeceo = 0.2
+	mar.camara.guinada = mar.rumbo + PI
+	mar.camara.cabeceo = 0.30
 	await _hasta(func() -> bool: return false, 0.3)
 	await _foto("3b_delfines")
 	for q: Array in [["4_de_costado", mar.rumbo + PI * 0.5, 0.16], ["5_hacia_el_sol", 2.48, 0.22]]:
