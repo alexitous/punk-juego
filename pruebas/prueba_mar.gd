@@ -98,6 +98,16 @@ func _datos() -> void:
 		if IslasMar.contornos(id).is_empty() or not CartaDatos.EMBLEMAS.has(f["emblema"]) or not CartaDatos.BIOMAS.has(f["bioma"]) or f["vecinas"].any(func(v: String) -> bool: return not CartaDatos.ISLAS.has(v)):
 			malas.append(id)
 	_comprueba("cada una con su contorno, su emblema, su bioma y sus vecinas", malas.is_empty())
+	# el barco amarrado que se deja en los muelles
+	var b := Mar.bote()
+	add_child(b)
+	var caja := AABB()
+	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		if m.is_visible_in_tree():
+			var q := (b.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+			caja = q if caja.size == Vector3.ZERO else caja.merge(q)
+	_comprueba("Mar.bote(): %.1f m de punta a punta a lo largo de Z (7,2 de casco, mas el farol de proa y el timon), a flote y sin logica" % caja.size.z, caja.size.z > 8.0 and caja.size.z < 9.2 and caja.size.x < 3.5 and caja.position.y < 0.0 and caja.end.y > 3.0 and b.get_script() == null)
+	b.queue_free()
 
 
 func _viaje() -> void:
@@ -239,6 +249,9 @@ func _real() -> void:
 	if Islas.hecha("socaire"):
 		await _de_verdad("albada", "socaire")
 		await _de_verdad("socaire", "albada")
+	if Islas.hecha("migas"):
+		await _de_verdad("albada", "migas")
+		await _de_verdad("migas", "albada")
 	Partida.borra()
 
 
@@ -352,13 +365,16 @@ func _idas() -> void:
 			var t0 := Time.get_ticks_usec()
 			mar.pon_rumbo(b)
 			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+			t0 = Time.get_ticks_usec()
+			mar._traza()
+			var otra := (Time.get_ticks_usec() - t0) / 1000.0
 			var falta := mar._falta()
 			var pasos := 0
 			while llegadas.is_empty() and pasos < (falta / Mar.TOPE + 45.0) * 60.0:
 				mar._physics_process(1.0 / 60.0)
 				pasos += 1
 				_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
-			_comprueba("de %s a %s: %.0f m en %.0f s, trazado en %.0f ms" % [CartaDatos.ISLAS[a]["nombre"], CartaDatos.ISLAS[b]["nombre"], falta, pasos / 60.0, ms], llegadas == [b] and _pisa == 0)
+			_comprueba("de %s a %s: %.0f m en %.0f s, trazado en %.0f ms y otra vez en %.0f" % [CartaDatos.ISLAS[a]["nombre"], CartaDatos.ISLAS[b]["nombre"], falta, pasos / 60.0, ms, otra], llegadas == [b] and _pisa == 0)
 			await _desembarca()
 
 
@@ -571,8 +587,8 @@ func _fotos() -> void:
 	_toca(1, base + Vector2(110.0, 0.0), false)
 	await _hasta(func() -> bool: return false, 6.0)
 	mar._delfines._t = 3.0
-	mar.camara.guinada = mar.rumbo + PI + 0.5
-	mar.camara.cabeceo = 0.2
+	mar.camara.guinada = mar.rumbo + PI
+	mar.camara.cabeceo = 0.30
 	await _hasta(func() -> bool: return false, 0.3)
 	await _foto("3b_delfines")
 	for q: Array in [["4_de_costado", mar.rumbo + PI * 0.5, 0.16], ["5_hacia_el_sol", 2.48, 0.22]]:

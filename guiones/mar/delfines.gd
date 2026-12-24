@@ -62,5 +62,5 @@ func sigue(barco: Vector3, rumbo: float, corre: float, dt: float) -> void:
 	rotation.y = rumbo + PI
 	for i in 3:
 		var q := _ruedas[i]
-		q.position = Vector3(_lado * (6.5 + 2.1 * i), -HONDO - (1.0 - entra) * 3.6, -5.0 + 3.4 * i + 2.0 * sin(_t * 0.5 + i))
+		q.position = Vector3(_lado * (3.8 + 1.7 * i), -HONDO - (1.0 - entra) * 3.6, -13.0 + 3.6 * i + 2.0 * sin(_t * 0.5 + i))      # por delante de la proa: en vertical, a los lados no se ve
 		q.rotation.x = -(_t * 2.6 + i * 2.2)
