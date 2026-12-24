@@ -104,28 +104,22 @@ func _exit_tree() -> void:
 	material_override = null
 
 
-## Un canto de veinte caras y, encima, su copia del reves (UV.y = 1), que el sombreador hincha y pinta de tinta
+## Un bloque de ocho picos, que el sombreador deforma, y encima su copia del reves (UV.y = 1), que hincha y pinta de tinta
 static func _malla() -> ArrayMesh:
 	if _piedra:
 		return _piedra
-	var f := (1.0 + sqrt(5.0)) * 0.5
 	var v := PackedVector3Array()
-	for p: Vector3 in [Vector3(-1, f, 0), Vector3(1, f, 0), Vector3(-1, -f, 0), Vector3(1, -f, 0), Vector3(0, -1, f), Vector3(0, 1, f), Vector3(0, -1, -f), Vector3(0, 1, -f), Vector3(f, 0, -1), Vector3(f, 0, 1), Vector3(-f, 0, -1), Vector3(-f, 0, 1)]:
-		v.append(p.normalized())
-	var caras := [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]
-	var n := v.duplicate()
+	var n := PackedVector3Array()
 	var u := PackedVector2Array()
 	var c := PackedInt32Array()
-	for i in 12:
-		u.append(Vector2.ZERO)
-	v.append_array(v.duplicate())
-	n.append_array(n.duplicate())
-	for i in 12:
-		u.append(Vector2(0.0, 1.0))
-	for i in range(0, caras.size(), 3):      # Godot dibuja por delante las caras en el sentido de las agujas
-		c.append_array([caras[i], caras[i + 2], caras[i + 1]])
-	for i in range(0, caras.size(), 3):
-		c.append_array([caras[i] + 12, caras[i + 1] + 12, caras[i + 2] + 12])
+	for tinta in 2:
+		for i in 8:
+			v.append(Vector3(1.0 if i & 1 else -1.0, 1.0 if i & 2 else -1.0, 1.0 if i & 4 else -1.0))
+			n.append(v[-1].normalized())
+			u.append(Vector2(0.0, tinta))
+		for cara: Array in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+			var q := cara.map(func(k: int) -> int: return k + 8 * tinta)
+			c.append_array([q[0], q[2], q[1], q[0], q[3], q[2]] if tinta else [q[0], q[1], q[2], q[0], q[2], q[3]])
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
