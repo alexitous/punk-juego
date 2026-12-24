@@ -56,6 +56,14 @@ El escenario es un pueblo con casas, calles, plazas y canales. Las paredes está
 - **Agua:** no se entra en ella, la orilla frena a los personajes, pero los ataques pasan por encima. Lo que dibujes en el suelo va a y = 0 y sobre un canal quedaría en el aire: si es grande, mira `libre(p, 0.0)` en los bordes.
 - Lo que cae del cielo o brota a los pies del rival puede dar al otro lado: apúntalo en `SALTAN`, en `pruebas/prueba_tapias.gd`, con su porqué.
 
+## Lo que rompe
+Los barriles, puestos, farolas y árboles saltan en pedazos, y las paredes y el suelo quedan heridos (`docs/ROMPER.md`). Casi nada de eso se programa en la habilidad:
+- Si tu ataque lleva ficha (`Choque.nuevo` o `Choque.suelto`) y la pasa a `Barrera.detiene(..., ficha)`, ya rompe lo que toca, según su nivel y la puntuación de quien lo lanza. Una `Explosion`, también. **Quien solo mira** si el rival está tapado no pasa la ficha: mirar no hace boquetes.
+- Si cae o revienta en el suelo, apúntala en `Destrozos.HUNDE` con cuánto lo hunde (1, lo que le toca; 0,5, la mitad). Cortes, viento, luz y sonido no van ahí.
+- Si hiere sin ficha, avisa en el momento del golpe: `Destrozos.sacude(punto, radio, quien, "<habilidad>", hunde)`.
+- Si busca la pared por su cuenta, con un rayo, avisa al dar en ella: `Destrozos.topa(desde, hasta, quien, ficha)`. Si no, rebota en un barril sin tocarlo.
+- Pasa `FRUTA=<fruta> pruebas/seco.sh rompen`: dice qué rompe cada una. La que no tenga por qué romper va en su lista `NADA`, con el porqué.
+
 ## Trampas conocidas
 - Una habilidad guarda en variables cosas que pueden borrarse antes de que acabe (el rival, tu propio efecto, una barrera): pregunta `is_instance_valid(...)` antes de usarlas.
 - El tiempo se cuenta con `dt` o con `Engine.get_physics_frames()`, nunca con el reloj: las pruebas corren aceleradas.
