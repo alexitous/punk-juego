@@ -8,8 +8,8 @@ signal gana                    ## ha ganado experiencia
 
 const GUARDA_CADA := 12.0      ## segundos entre dos guardados si solo ha cambiado la experiencia
 # lo que cuenta cada cosa para repartir las estadisticas al subir de nivel. Medido con `equilibrio ritmo`: en una pelea corriente, las tres parecido
-const PEGAR := 1.0             ## por quitarle toda la vida a un rival
-const ENCAJAR := 4.0           ## por perder la vida entera
+const PEGAR := 0.5             ## por quitarle toda la vida a un rival
+const ENCAJAR := 6.0           ## por perder la vida entera
 const CORRER := 0.05           ## por metro andado con un rival cerca
 const RIVAL_CERCA := 14.0      ## metros
 

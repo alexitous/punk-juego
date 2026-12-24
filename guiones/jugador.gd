@@ -71,6 +71,7 @@ var _tempo_visto := 1.0
 var _encogido := false         ## agachado porque el techo de su encierro no le deja estar de pie
 var _de_talento := {}          ## id -> tecnica que le ha dado un talento: siempre la misma, para que no pierda su recarga
 var _fruta_vista := ""
+var _ritmos := {}              ## gesto -> a que velocidad va, si no es la suya
 
 
 func _ready() -> void:
@@ -379,12 +380,18 @@ func postura(si: bool, aleja := 2.7, toma := "guardia") -> void:
 	camara.aleja = aleja if si else 0.0
 
 
-## Lanza una animacion de GESTOS
-func gesto(toma: String) -> void:
+## Lanza una animacion de GESTOS, mas deprisa si se le dice
+func gesto(toma: String, ritmo := 1.0) -> void:
 	if arsenal != null:
 		toma = arsenal.traduce(toma)
 		if toma == "":
 			return
+	if not is_equal_approx(_ritmos.get(toma, 1.0), ritmo):      # el mismo nodo lo usan otras habilidades: cada una lo pone al suyo
+		_ritmos[toma] = ritmo
+		var a := (_arbol.tree_root as AnimationNodeBlendTree).get_node(toma) as AnimationNodeAnimation
+		a.use_custom_timeline = true
+		a.stretch_time_scale = true
+		a.timeline_length = (_arbol.get_node(_arbol.anim_player) as AnimationPlayer).get_animation(a.animation).length / ritmo
 	_arbol.set("parameters/toma_%s/request" % toma, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
@@ -460,8 +467,8 @@ func encara(hasta: float) -> void:
 			_encarar = atan2(d.x, d.z)
 
 
-func golpea(toma: String) -> void:
-	gesto(toma)
+func golpea(toma: String, ritmo := 1.0) -> void:
+	gesto(toma, ritmo)
 	empuje += Vector3(sin(_encarar), 0.0, cos(_encarar)) * 2.2
 
 
@@ -559,7 +566,12 @@ func lanza_tercero() -> bool:
 
 
 func prisa(t: Tecnica) -> float:
-	return (dotes.prisa(t) if dotes != null else 1.0) * (1.0 + Estadisticas.RECARGA * (velocidad - 1.0))
+	return (dotes.prisa(t) if dotes != null else 1.0) * presteza()
+
+
+## Lo deprisa que pega, apunta y recarga
+func presteza() -> float:
+	return 1.0 + Estadisticas.PRESTEZA * (velocidad - 1.0)
 
 
 func ha_encajado(quita: float) -> void:
