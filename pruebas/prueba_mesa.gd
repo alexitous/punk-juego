@@ -51,3 +51,10 @@ func _corre() -> void:
 	b._suelta(0)
 	await _espera(60)
 	_comprueba("en medio de una habilidad espera a que acabe (%s)" % j.repertorio.id_fruta, espera and j.repertorio.id_fruta == sin[3])
+	# si algo se lleva el hueco a medio preparar, hay que descontarlo igual: quien espera a que no quede ninguno no acabaria nunca
+	await juego._preparado()
+	var hueco: Node = juego._caja_tibia().get_parent().get_parent()
+	await _espera(2)
+	hueco.free()
+	await _espera(10)
+	_comprueba("si se borra el hueco a medio preparar, el juego no se queda esperando (%d)" % juego._huecos, juego._huecos == 0)

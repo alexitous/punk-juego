@@ -371,10 +371,10 @@ func _enfria(hueco: SubViewport, caja: Node3D) -> void:
 
 
 ## Conserva los materiales de todo lo que cuelgue de ahi
-func _guarda_todo(caja: Node3D) -> void:
+func _guarda_todo(caja: Variant) -> void:      # sin tipo: si ya se ha borrado, con tipo no llega ni a entrar, y corta a quien llama
 	if not is_instance_valid(caja):
 		return
-	for n in caja.find_children("*", "GeometryInstance3D", true, false):
+	for n in (caja as Node3D).find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
 		var malla: Mesh = null
 		_guarda(g.material_override)
