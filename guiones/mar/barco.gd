@@ -62,6 +62,7 @@ static func _bigote(l: float) -> ArrayMesh:
 		var q := [p.call(a, 0.0), p.call(b, 0.0), p.call(b, 1.0), p.call(a, 1.0)]
 		t.cara(q[0], q[1], q[2], q[3], c, 0.25, 4)
 		t.cara(q[1], q[0], q[3], q[2], c, 0.25, 4)
+	t.al_sol()      # la espuma no tiene cara de sombra
 	return t.malla(null)
 
 

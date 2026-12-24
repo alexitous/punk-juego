@@ -50,6 +50,7 @@ var zona := 0
 
 var _cielo: MeshInstance3D
 var _gaviotas: Gaviotas
+var _delfines: Delfines
 var _t := 0.0
 var _giro := 0.0
 var _suelto := 99.0                 ## segundos sin tocar el joystick
@@ -164,13 +165,15 @@ func _monta() -> void:
 	add_child(barco)
 	_gaviotas = Gaviotas.new(IslasMar.material(zona))
 	add_child(_gaviotas)
+	_delfines = Delfines.new(IslasMar.material(zona))
+	add_child(_delfines)
 	lente.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	lente.near = 0.5
 	lente.far = AguaMar.LEJOS * 1.1
 	add_child(lente)
 	mandos = MandosMar.new()
 	capa.add_child(mandos)
-	mandos.pide_carta.connect(_abre_carta)
+	mandos.pide_carta.connect(abre_carta)
 	mandos.atraca.connect(_atraca)
 	carta = Carta.new()
 	carta.para = false
@@ -305,7 +308,8 @@ func _physics_process(dt: float) -> void:
 	barco.flota(sitio, rumbo, _giro, corre, agua, dt)
 	estela.sigue(sitio, rumbo, corre, _t)
 	_lleva_al_timonel(dt)
-	_mira_las_islas()
+	if Engine.get_physics_frames() % 6 == 0:
+		_mira_las_islas()
 
 
 ## [hacia donde, a cuanto] para seguir el camino trazado
@@ -421,6 +425,7 @@ func _process(dt: float) -> void:
 	_mira(dt)
 	agua.sigue(lente.global_position, sitio, _t + (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second)
 	_gaviotas.sigue(barco.position, vel, dt)
+	_delfines.sigue(barco.get_global_transform_interpolated().origin, rumbo, vel.length() / TOPE, dt)
 	_cielo.position = Vector3(lente.global_position.x, 0.0, lente.global_position.z)
 	var angulo := 0.0
 	var nombre := ""
@@ -460,7 +465,10 @@ func _mira(dt: float) -> void:
 	lente.fov = (64.0 if alta else 50.0) + 8.0 * _abre
 
 
-func _abre_carta() -> void:
+## La abre sobre el mar. Viaje la llama al levantarse el telon si se sale sin destino; cerrarla sin elegir es navegar por libre
+func abre_carta() -> void:
+	if barco == null or _atracado:
+		return
 	carta.destino = destino
 	carta.barco = sitio + origen
 	carta.rumbo = rumbo

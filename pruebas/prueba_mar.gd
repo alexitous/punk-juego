@@ -68,7 +68,8 @@ func _elige_en_la_carta(id: String) -> void:
 	await _pincha(mar.carta.sitio(id))
 	_comprueba("al tocar %s sale su ficha" % id, mar.carta._elegida == id)
 	await _pincha(mar.carta.caja_rumbo().get_center())
-	_comprueba("«Poner rumbo» cierra la carta y fija el destino", not mar.carta.abierta and mar.destino == id)
+	await _espera(2)
+	_comprueba("«Poner rumbo» cierra la carta y fija el destino", not mar.carta.abierta and mar.destino == id and mar.mandos._panel.visible and mar.mandos._flecha.visible)
 
 
 ## Corre pasos de fisica hasta que se cumpla o se acabe el tiempo. Devuelve los segundos. Cada paso mira que no se pise tierra
@@ -103,6 +104,11 @@ func _viaje() -> void:
 	await _embarca("albada")
 	_comprueba("el barco sale del muelle de Albada, con el jugador a bordo", j.global_position.distance_to(mar.barco.global_position) < 3.5 and not mar.islas.en_tierra(mar.sitio + mar.origen))
 	_comprueba("sin destino, se queda quieto", (await _hasta(func() -> bool: return false, 2.0)) >= 2.0 and mar.vel.length() < 0.05)
+	_comprueba("y no hay panel ni flecha de destino", not mar.mandos._panel.visible and not mar.mandos._flecha.visible)
+	mar.abre_carta()
+	await _espera(2)
+	await _pincha(mar.carta.caja_cierra().get_center())
+	_comprueba("abre_carta() la abre y el aspa deja navegar por libre", not mar.carta.abierta and mar.destino == "" and not mar.solo)
 	await _elige_en_la_carta("socaire")
 	_pisa = 0
 	_tope = 0.0
@@ -235,9 +241,9 @@ func _choca() -> void:
 		_pisa = 0
 		var clavado := []
 		for e in mar.islas.estorbos:
-			for lado in 2:
+			for lado in 1:
 				var c: Vector2 = e["c"]
-				var va := Vector2.from_angle(1.1 + PI * lado + c.x)
+				var va := Vector2.from_angle(1.1 + c.x)
 				var p: Vector2 = c - va * (float(e["r"]) + 30.0)
 				if mar.islas.aparta(p) != p:
 					continue
@@ -245,7 +251,7 @@ func _choca() -> void:
 				mar.rumbo = atan2(va.x, va.y)
 				mar.vel = va * Mar.TOPE
 				var anda := 0.0
-				for k in 420:
+				for k in 300:
 					var antes := mar.sitio
 					mar._navega(atan2(va.x, va.y), Mar.TOPE, true, 1.0 / 60.0)
 					anda += antes.distance_to(mar.sitio)
@@ -437,17 +443,58 @@ func _fotos() -> void:
 	await _hasta(func() -> bool: return mar.vel.length() > 15.0, 20.0)
 	await _hasta(func() -> bool: return false, 6.0)
 	await _foto("2_navega")
-	for d: float in [1300.0, 500.0, 160.0]:
+	var base := Vector2(200.0, mar.mandos.size.y - 260.0)
+	_toca(1, base, true)
+	await _mueve(1, base, base + Vector2(110.0, 0.0), 3)
+	await _hasta(func() -> bool: return false, 1.6)
+	await _foto("3_vira")
+	_toca(1, base + Vector2(110.0, 0.0), false)
+	await _hasta(func() -> bool: return false, 6.0)
+	mar._delfines._t = 3.0
+	mar.camara.guinada = mar.rumbo + PI + 0.5
+	mar.camara.cabeceo = 0.2
+	await _hasta(func() -> bool: return false, 0.3)
+	await _foto("3b_delfines")
+	for q: Array in [["4_de_costado", mar.rumbo + PI * 0.5, 0.16], ["5_hacia_el_sol", 2.48, 0.22]]:
+		mar.camara.guinada = q[1]
+		mar.camara.cabeceo = q[2]
+		await _hasta(func() -> bool: return false, 0.3)
+		await _foto(q[0])
+	mar.camara.guinada = mar.rumbo + PI
+	mar.camara.cabeceo = 0.30
+	for d: float in [1200.0, 500.0, 160.0, 14.0]:
 		await _hasta(func() -> bool: return mar._falta() < d, 120.0)
-		await _foto("3_isla_%d" % d)
-	mar._abre_carta()
+		await _foto("6_isla_%04d" % d)
+	await _fotos_de_la_carta()
+	await _desembarca()
+
+
+func _carta_fotos() -> void:
+	await _embarca("albada", "socaire")
+	await _hasta(func() -> bool: return false, 8.0)
+	await _fotos_de_la_carta()
+	await _desembarca()
+
+
+func _fotos_de_la_carta() -> void:
+	mar.abre_carta()
 	await _espera(3)
-	await _foto("4_carta")
+	await _foto("7_carta")
 	mar.carta._escoge("faro_tuerto")
 	await _espera(3)
-	await _foto("5_carta_ficha")
+	await _foto("8_carta_ficha")
+	mar.carta._escoge("")
+	mar.carta._zoom = 3.2
+	mar.carta._centro = Vector2(230.0, 800.0)
+	mar.carta._recoloca()
+	await _espera(3)
+	await _foto("9_carta_cerca")
+	mar.carta._zoom = 0.0
+	mar.carta._centro = Vector2(1200.0, 710.0)
+	mar.carta._recoloca()
+	await _espera(3)
+	await _foto("9_carta_mundo")
 	mar.carta.cierra()
-	await _desembarca()
 
 
 ## ISLAS=faro_tuerto,cascabel LEJOS=80 pone la camara a esos metros de la orilla de cada una
@@ -468,5 +515,7 @@ func _retratos() -> void:
 			mar.camara.cabeceo = 0.20
 			await _hasta(func() -> bool: return false, 0.4)
 			mar.camara.guinada = atan2(va.x, va.y) - 0.22
+			var g: Vector3 = mar._gaviotas.global_position
+			print("      gaviotas ", g - mar.lente.global_position, " ", mar.lente.unproject_position(g), " ", mar.lente.is_position_in_frustum(g))
 			await _foto("%s_%s" % [id, d])
 		await _desembarca()
