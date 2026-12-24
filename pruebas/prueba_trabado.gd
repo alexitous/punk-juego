@@ -42,7 +42,7 @@ func _vigila(quien: String, que: String, pasa: bool, dt: float, detalle: Callabl
 
 ## El dios despierto de Idolo flota nueve segundos sin tener ninguna habilidad en marcha
 func _flota(u: Jugador) -> bool:
-	return juego.get_children().any(func(n: Node) -> bool: return n is IdoloDespierto and (n as IdoloDespierto).quien == u)
+	return u.get_children().any(func(n: Node) -> bool: return n is IdoloDespierto)      # cuelga del personaje
 
 
 ## Bajo un techo se agacha y al salir se levanta, tanto si le quitan antes el techo como si le quitan antes el encierro

@@ -43,6 +43,7 @@ func _corre() -> void:
 	await _tirador()
 	await _esquiva()
 	await _se_la_quitan()
+	await _se_esfuma()
 	await _tapado()
 	await _de_cerca()
 	await _espadachin()
@@ -191,6 +192,27 @@ func _se_la_quitan() -> void:
 		_comprueba("apuntando y %s: %s" % [que, "sigue y dispara" if tiro else "no dispara"], apuntaba and (sigue and tiro if que == "rasguno" else not sigue and not tiro))
 		m.preso = false
 		await _fuera([m])
+
+
+## Su blanco desaparece mientras apunta (un senuelo que se deshace): tira a donde estaba y sigue con lo suyo
+func _se_esfuma() -> void:
+	var m := _pon("fusil", Vector3(0, 0, -8), false)
+	var saco := Enemigo.new()
+	saco.objetivo = _j
+	juego.add_child(saco)
+	saco.global_position = Vector3(5, 0, -8)
+	await _espera(10)
+	m.seleccion.elegido = saco
+	m.repertorio.lanza(m.repertorio.fisico[0], m)
+	await _espera(20)
+	var apuntaba := m.encarado
+	saco.free()
+	var salio := false
+	for k in 90:
+		await _espera(1)
+		salio = salio or not _balas().is_empty()
+	_comprueba("si su blanco desaparece, tira a donde estaba y acaba", apuntaba and salio and not m.encarado and m.repertorio.en_marcha() == null)
+	await _fuera([m])
 
 
 ## Ni las barreras ni las paredes dejan pasar la bala

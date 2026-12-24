@@ -85,7 +85,7 @@ func sigue(quien: Luchador, dt: float) -> void:
 		var d := _hacia - m.global_position
 		m.apunta = atan2(d.x, d.z)
 		var fija := clampf((_t - APUNTA + FIJA) / 0.06, 0.0, 1.0)
-		if _blanco is Jugador and not _blanco is Bot:   # solo avisa a quien lo puede leer
+		if is_instance_valid(_blanco) and _blanco is Jugador and not _blanco is Bot:   # solo avisa a quien lo puede leer
 			var de := m.boca()
 			m.mira.pon(de, _hacia + (_hacia - de).normalized() * DE_MAS, smoothstep(0.12, 0.45, _t), fija)
 		if _t >= APUNTA:
