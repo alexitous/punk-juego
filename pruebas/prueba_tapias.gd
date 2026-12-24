@@ -59,6 +59,8 @@ func _corre() -> void:
 		j.repertorio.cambia(Repertorio.Modo.FRUTA)
 		for i in j.repertorio.fruta.size():
 			var h: String = j.repertorio.fruta[i].id
+			if h == "confeti":      # una de cada cuatro le dispara a quien lo lanza: aqui, nunca
+				(j.repertorio.fruta[i] as TecnicaConfeti).fuerza = 0
 			var como: Array = VIEJAS.get(h, [40, 3.0])
 			if Frutas.NUEVAS.has(id) and Frutas.NUEVAS[id][Frutas.CHOCAN].has(h):
 				var q: Array = Frutas.NUEVAS[id][Frutas.CHOCAN][h]
