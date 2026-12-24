@@ -19,7 +19,8 @@ let fallos = 0; const t0 = Date.now(), van = () => ((Date.now() - t0) / 1000).to
 const mira = (que, ok) => { console.log(`${ok ? 'OK    ' : 'FALLO '}${que}   (${van()} s)`); if (!ok) fallos++ }, espera = ms => new Promise(o => setTimeout(o, ms))
 const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const [w, h] = [296, 640], c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = []
-p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
+p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.location().url.endsWith('/favicon.ico')) return      // lo pide el navegador al ver suelta la imagen de `fuera`, no el juego
+  if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 const est = () => p.evaluate('window.punk.carrera')
 async function abre(mas = '', plano = true) {      // en el plano carga antes; la partida es la misma, que va por sitio y no por direccion
