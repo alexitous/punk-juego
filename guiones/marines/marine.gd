@@ -70,6 +70,10 @@ func _prepara_animacion() -> void:
 
 ## Al azar, pero que no vayan todos con la misma
 func _sortea(_tenia: String) -> String:
+	if Escenario.actual != null and Escenario.actual.datos != null:
+		var de_aqui: String = Islas.ficha(Escenario.actual.datos.id).get("arma", "")
+		if de_aqui != "":
+			return de_aqui
 	var otros := get_tree().get_nodes_in_group(GRUPO).filter(func(n: Node) -> bool: return n is Marine and n != self)
 	var con_fusil := otros.filter(func(n: Marine) -> bool: return n.arma == Arma.FUSIL).size()
 	if otros.size() > 1 and con_fusil in [0, otros.size()]:
