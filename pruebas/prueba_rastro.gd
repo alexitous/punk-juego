@@ -16,10 +16,9 @@ func _corre() -> void:
 	if OS.get_environment("FRUTA") != "":
 		await _come(OS.get_environment("FRUTA"))
 	j.puntos_fijos = int(OS.get_environment("PUNTOS"))
-	if OS.get_environment("SITIO") != "":
-		var s := OS.get_environment("SITIO").split_floats(",")
-		j.global_position = casa.sitio_libre(Vector3(s[0], 0.0, s[1]), 0.4)
-		j.reset_physics_interpolation()
+	var s := (OS.get_environment("SITIO") if OS.get_environment("SITIO") != "" else "11,14").split_floats(",")      # si no se dice, junto a los puestos: en la plaza no hay nada que romper
+	j.global_position = casa.sitio_libre(Vector3(s[0], 0.0, s[1]), 0.4)
+	j.reset_physics_interpolation()
 	for i in 3:
 		var b: Bot = juego._marine("", casa.sitio_libre(j.global_position + Vector3(4.0, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 3.0), 0.4))
 		b.pelea = true
