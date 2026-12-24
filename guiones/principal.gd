@@ -115,14 +115,16 @@ func _ready() -> void:
 
 
 ## La experiencia y los talentos de quien juega. En la web, ?nivel=40 empieza con ese nivel y sus puntos y ?talentos=libre deja aprender y quitar sin
-## limite; con cualquiera de los dos no se toca la partida guardada. ?borra=1 empieza de cero
+## limite. ?velocidad=10 corre esas veces mas, sea cual sea el nivel. Con cualquiera de los tres no se toca la partida guardada. ?borra=1 empieza de cero
 func empieza_carrera() -> void:
 	var carrera := Progreso.new(jugador)
 	var libre := _pedido("talentos") == "libre"
 	var nivel := int(_pedido("nivel"))
-	if nivel > 0 or libre:
-		carrera.talentos.nivel = clampi(maxi(1, nivel), 1, Talentos.NIVEL_MAXIMO)
+	var veces := float(_pedido("velocidad"))
+	if nivel > 0 or libre or veces > 0.0:
+		carrera.talentos.nivel = clampi(maxi(1 if veces <= 0.0 else 2, nivel), 1, Talentos.NIVEL_MAXIMO)      # a nivel 1 y sin nada aprendido no hay estadisticas
 		carrera.talentos.libre = libre
+		carrera.talentos.cuerpo.de_prueba = clampf(veces, 1.0, 1.0 + Estadisticas.TOPE * float(Estadisticas.DA[Estadisticas.VELOCIDAD])) if veces > 0.0 else 0.0
 	else:
 		if _pedido("borra") == "1":
 			Partida.borra()

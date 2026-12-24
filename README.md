@@ -27,8 +27,8 @@ Pelear da experiencia; la experiencia, niveles, y cada nivel un punto para gasta
 - El primer talento de Espadas da el **sable** y el primero de Armas de fuego, el **fusil**, cada uno con su postura en el selector.
 - **Sin nivel ni talentos el juego es el de siempre**, y así corren las pruebas: ni leen ni escriben la partida. La que la necesite llama a `juego.empieza_carrera()` y cambia antes `Partida.archivo`.
 - La partida se guarda sola en `user://partida.json` (en la web, IndexedDB) y sobrevive a recargar la página.
-- **Vida, fuerza y velocidad** (`guiones/progreso/estadisticas.gd`): suben con cada nivel, y más la que más se use peleando. Se ven en la pantalla de talentos y en el aviso de subir de nivel. Prueba: `estadisticas`; peleando, `pruebas/equilibrio_cuerpos.gd`.
-- En la web: `?nivel=40` empieza con ese nivel y sus puntos, `?talentos=libre` deja aprender y quitar sin límite (ninguno de los dos toca la partida guardada) y `?borra=1` empieza de cero.
+- **Vida, fuerza y velocidad** (`guiones/progreso/estadisticas.gd`): suben con cada nivel, y más la que más se use peleando. La velocidad llega a diez veces la del principio (66 m/s): a más de 13 se lleva por delante puestos, vallas y toneles. Se ven en la pantalla de talentos y en el aviso de subir de nivel. Prueba: `estadisticas`; peleando, `pruebas/equilibrio_cuerpos.gd`.
+- En la web: `?nivel=40` empieza con ese nivel y sus puntos, `?velocidad=10` corre esas veces más sea cual sea el nivel, `?talentos=libre` deja aprender y quitar sin límite (ninguno de los tres toca la partida guardada) y `?borra=1` empieza de cero.
 - `guiones/progreso/` (cuentas, experiencia, partida y `ramas/`, un archivo por rama), `guiones/armas/` (sable, fusil y habilidades nuevas) e `interfaz/pantalla_talentos.gd`.
 - Pruebas: `talentos`, `efectos` (cada talento, uno a uno), `poderio`, `ventaja`, `autoria`, `armas`, `pantalla` y `pantalla_villa`; `pruebas/equilibrio.sh <carpeta>` enfrenta las ramas con bots, y `node pruebas/partida.mjs` comprueba el guardado en un navegador.
 
@@ -60,8 +60,9 @@ En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro 
 - Antes de que salgan se preparan siete frutas, para que no haya tirones en plena pelea.
 - `pruebas/corre.sh bots`: las frutas en manos de un bot, muerte y vuelta, y 100 s de pelea libre. `node pruebas/bots.mjs`: la partida de verdad en un navegador.
 
-## Marines rasos
-Nunca tienen fruta y no se pegan entre ellos. Tienen 45 de vida; un rival, 100. `guiones/marines/`:
+## Marines
+Nunca tienen fruta y no se pegan entre ellos. Un raso tiene 45 de vida; un rival, 100. `guiones/marines/`:
+- `escalafon.gd`: de qué nivel viene cada uno. Los que vuelven están a la altura de quien juega: los rasos, al 80 % de su nivel; y desde el nivel 6 uno de los tres puede ser un mando, al 60 %, con cuerpo de jugador, su arma aprendida (remolino, perdigonada, petardo...), el pañuelo dorado y su grado escrito encima. Sin experiencia, los rasos de siempre. Prueba: `escalafon`; peleando, `equilibrio_cuerpos.gd` con `relevos`.
 - `marine.gd`: hereda de `Bot` y cambia el cuerpo, las armas y cómo se mueve con cada una. Lleva siempre las dos y se ve una. Nunca salen los tres con la misma.
 - **Sable** (`tecnica_sable.gd`, `tecnica_carga.gd`): hasta tres tajos seguidos y una embestida para acortar distancia.
 - **Fusil de cerrojo** (`tecnica_fusil.gd`, `bala.gd`): se planta, apunta 0,95 s y dispara a donde va a estar su presa. Una línea (`mira_marine.gd`) avisa al jugador: a rayas mientras lo sigue, entera cuando ya no; quien cambia de rumbo entonces se libra. Un golpe de 8 o más le quita la puntería. Entre tiro y tiro acciona el cerrojo. De cerca, culatazo (`tecnica_culatazo.gd`).

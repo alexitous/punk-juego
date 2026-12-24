@@ -26,6 +26,7 @@ nice -n -5 ./exporta_web.sh | tail -1
 nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1; cut -c1-300 "$T/web.txt" | tail -12
 grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"; date +%T; exit 1; }
 timeout 900 node pruebas/partida.mjs - "$T/partida" > "$T/partida.txt" 2>&1; echo "partida guardada: $(grep -c '^OK' "$T/partida.txt") bien; $(tail -1 "$T/partida.txt" | cut -c1-120)"; grep "^FALLO" "$T/partida.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/partida.txt" || PEOR="$PEOR partida-guardada"
+timeout 900 node pruebas/auto.mjs - 100 "$T/auto" > "$T/auto.txt" 2>&1; echo "boton Auto a diez veces: $(grep -c '^OK' "$T/auto.txt") bien; $(grep 'tumba a' "$T/auto.txt" | cut -c1-120)"; grep "^FALLO" "$T/auto.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/auto.txt" || PEOR="$PEOR boton-auto"
 for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
 timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza,nimbo,geoda,tinta,forja" > "$T/negro.txt" 2>&1; N=$(tail -1 "$T/negro.txt" | cut -c1-160); echo "manchas negras: $N"

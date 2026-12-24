@@ -289,7 +289,12 @@ func arrolla(l: Luchador, va: Vector3, dt: float) -> int:
 
 ## Quien vaya a `v` metros por segundo se lleva por delante ese choque del pueblo (Escenario.cual) y no hace falta que lo rodee
 func cede(cual: int, v: float) -> bool:
-	return v > ARROLLA and _duenos.has(cual) and _duenos[cual].all(func(o: int) -> bool: return _estado[o] != ENTERO or _d[o * _n + AGUANTE] <= v * EMBISTE)
+	if v <= ARROLLA or not _duenos.has(cual):
+		return false
+	for o: int in _duenos[cual]:
+		if _estado[o] == ENTERO and (_d[o * _n + AGUANTE] > v * EMBISTE or nombre(o) in ANIMALES):
+			return false
+	return true
 
 
 ## Un ataque ha dado en ese choque del pueblo. Devuelve si lo ha roto y le sobra fuerza para seguir. Lo llama Muralla

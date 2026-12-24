@@ -143,7 +143,7 @@ func _pinta_chapa(l: Node2D, e: Luchador) -> void:
 		l.draw_string_outline(_letra, pos, str(c[9]), HORIZONTAL_ALIGNMENT_LEFT, -1, letra, 6, Color(1.0, 1.0, 0.96))
 		l.draw_string(_letra, pos, str(c[9]), HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(0.06, 0.05, 0.06))
 	if c.size() > 10 and c[10] != "":   # el grado de un mando
-		_centrado(l, Vector2(0.0, -9.0 * c[8]), c[10], c[7], Escalafon.ORO.darkened(0.45), 6)
+		_centrado(l, Vector2(0.0, -14.0), c[10], maxi(20, c[7]), Escalafon.ORO.darkened(0.5), 7)
 	if c[6] != "":   # el nombre de su fruta, con su color
 		var b := e as Bot
 		var t: int = c[7]

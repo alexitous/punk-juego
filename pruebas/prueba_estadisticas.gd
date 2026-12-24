@@ -268,4 +268,8 @@ func _arrolla() -> void:
 		_comprueba("a %.0f m/s atraviesa %d de %d cosas; rotas en el pueblo, %d; animales heridos, %d" % [v, bien, todos, d.rotos.size(), animales], animales == 0 and todos > 20)
 		d.limpia()
 		await _espera(30)
+	var cede := {}
+	for v: float in [6.6, 25.0, 66.0]:
+		cede[v] = d._duenos.keys().filter(func(c: int) -> bool: return d.cede(c, v)).size()
+	_comprueba("   y sabe decir a que se lleva por delante: de %d choques, %s" % [d._duenos.size(), cede], cede[6.6] == 0 and cede[25.0] > 100 and cede[66.0] > cede[25.0])
 	_comprueba("   cuanto mas corre, menos lo para: %s; mirarlo cuesta %.0f us por paso" % [pasa, float(tarda) / maxi(1, pasos)], pasa[6.6][0] < pasa[25.0][0] and pasa[25.0][0] <= pasa[66.0][0] and pasa[66.0][0] > pasa[66.0][1] * 0.85)

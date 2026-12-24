@@ -13,8 +13,10 @@ const LEJOS := 7.0
 const NIVELES := [13, 25, 37]                             ## con uno mas que los puntos que caben en una rama
 const FRUTAS := ["nimbo", "geoda", "zarza", "forja", "tinta", "orbita", "gambito", "eclipse"]
 const BAJOS := [4, 10, 20, 35]                            ## niveles del flojo en los de doble
-## nivel de la isla, rasos a la vez, fruta del mando que va con ellos ("": ninguno) y la del jugador
-const ISLAS := [[3, 2, "", "panal"], [10, 3, "", "forja"], [19, 3, "pliego", "forja"], [27, 4, "", "geoda"], [38, 3, "forja", "geoda"], [48, 4, "nimbo", "nimbo"], [72, 5, "", "tinta"], [85, 4, "eclipse", "tinta"], [98, 5, "panal", "idolo"]]
+## nivel de la isla, rasos a la vez, fruta del mando que va con ellos ("": ninguno) y la del jugador. Sin rasos, es el dueno de la isla
+const ISLAS := [[3, 2, "", "panal"], [10, 3, "", "forja"], [19, 3, "pliego", "forja"], [20, 0, "pliego", "forja"], [27, 4, "", "geoda"], [38, 3, "forja", "geoda"], [48, 3, "nimbo", "nimbo"], [48, 4, "nimbo", "nimbo"],
+	[50, 0, "forja", "geoda"], [72, 5, "", "tinta"], [85, 4, "eclipse", "tinta"], [96, 0, "eclipse", "tinta"], [98, 5, "panal", "idolo"]]
+const MANDO := 0.66            ## nivel del mando que va con tropa, respecto al de la isla. El dueno, solo, tiene el de la isla
 const RITMOS := [[1, "panal"], [1, "geoda"], [1, "tinta"], [5, "panal"], [10, "panal"], [10, "zarza"]]      ## con Panal se empieza
 
 var juego: Node
@@ -201,10 +203,7 @@ func _duelo(ta: Talentos, tb: Talentos, fruta: String, vuelta: bool) -> Dictiona
 	var d := {"gana": gana, "s": snappedf(t / 60.0, 0.1), "pa": a.poderio(), "pb": b.poderio(), "ua": a.usadas.duplicate(), "ub": b.usadas.duplicate(),
 		"va": snappedf(va, 0.01), "vb": snappedf(vb, 0.01), "ha": (a as Duelista).hecho.duplicate(), "hb": (b as Duelista).hecho.duplicate(), "ca": _caminos(ta), "cb": _caminos(tb)}
 	for q in _dos:      # lo que quede en el aire es de este duelo
-		q.pelea = false
-		q._suelta_boton()
-		q._corta()
-		q.repertorio.come(q.repertorio.id_fruta)      # habilidades nuevas: las de antes no pueden seguir moviendo lo que se va a borrar
+		_calla(q)
 	for k in 3:
 		await process_frame
 	for n in juego.get_children():
@@ -249,6 +248,7 @@ func _isla(d: Array, k: int) -> Dictionary:
 	b.regenera = 14.0
 	b.aguante = 0.6
 	var ellos: Array[Bot] = []
+	var caidos: Array[Bot] = []
 	for i in int(d[1]):
 		var m: Marine = juego._marine("", Vector3(2.5 * (i - 1.5), 0, -9))
 		var t := Talentos.new()
@@ -258,7 +258,7 @@ func _isla(d: Array, k: int) -> Dictionary:
 	if d[2] != "":
 		var j: Bot = juego._bot(d[2], Vector3(0, 0, -11))
 		j.bando = Marine.BANDO
-		j.pon_talentos(mezcla(d[0], RamaFruta, RamaTemple))
+		j.pon_talentos(mezcla(roundi(d[0] * (MANDO if d[1] > 0 else 1.0)), RamaFruta, RamaTemple))
 		j.vida = j.vida_maxima
 		ellos.append(j)
 	var suma := 0
@@ -273,24 +273,36 @@ func _isla(d: Array, k: int) -> Dictionary:
 		await process_frame
 		t += 1
 		for e: Bot in ellos.duplicate():
-			if not e.en_pie():      # no vuelve: el grupo se acaba
+			if not e.en_pie():      # no vuelve: el grupo se acaba. Se borra al final, que lleva encima cosas de quien lo ha tumbado
 				ellos.erase(e)
 				juego.bots.erase(e)
-				e.queue_free()
+				_calla(e)
+				e.visible = false
+				e.process_mode = Node.PROCESS_MODE_DISABLED
+				caidos.append(e)
 	var r := {"que": "islas", "nivel": d[0], "rasos": d[1], "mando": d[2], "poder": b.poderio(), "suman": suma, "gana": float(ellos.is_empty() and b.en_pie()), "vida": snappedf(b.vida / b.vida_maxima, 0.01), "s": snappedf(t / 60.0, 0.1)}
-	b.pelea = false
-	for e in ellos:
-		juego.bots.erase(e)
-		e.queue_free()
+	for e: Bot in [b] + ellos:
+		_calla(e)
 	b.regenera = 0.0
 	b.aguante = 1.0
 	for i in 3:
 		await process_frame
-	for n in juego.get_children():
+	for e in ellos:
+		juego.bots.erase(e)
+	for n in juego.get_children():      # aqui van tambien los del grupo
 		if not n in _base:
 			n.queue_free()
 	await process_frame
 	return r
+
+
+## Deja de pelear y suelta lo que tuviera en marcha: habilidades nuevas, que las de antes no pueden seguir moviendo lo que se va a borrar
+func _calla(q: Bot) -> void:
+	q.pelea = false
+	q._suelta_boton()
+	q._corta()
+	if q.repertorio.id_fruta != "":
+		q.repertorio.come(q.repertorio.id_fruta)
 
 
 ## Dos minutos de un jugador de ese nivel, con lo que tendria aprendido, contra tres rasos. Lo lleva un bot, pero recupera vida como un jugador
@@ -355,7 +367,7 @@ func _resume(carpeta: String) -> void:
 				"ritmo":
 					ritmo.append(d)
 				"islas":
-					var c: Array = islas.get_or_add("nivel %2d: %d rasos%s" % [d["nivel"], d["rasos"], " y un mando con %s" % d["mando"] if d["mando"] != "" else ""], [0.0, 0, 0.0, 0.0, 0.0, 0.0])
+					var c: Array = islas.get_or_add("nivel %2d: %d rasos%s" % [d["nivel"], d["rasos"], (" y un mando con %s" if d["rasos"] > 0 else ", el dueno, con %s") % d["mando"] if d["mando"] != "" else ""], [0.0, 0, 0.0, 0.0, 0.0, 0.0])
 					for i in 6:
 						c[i] += [d["gana"], 1, d["poder"], d["suman"], d["s"], d["vida"]][i]
 				"doble":
