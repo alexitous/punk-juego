@@ -246,6 +246,7 @@ func _las_demas() -> void:
 		_comprueba("   y la partida lo sabe", Partida.lee().get("isla") == id)
 		await _espera(20)
 		await _foto("en_" + id)
+		v.esperan = false      # al alejarse para las fotos saldrian solos, y luego otra vez
 		await _fotos_en(OS.get_environment("SITIOS_" + id.to_upper()))
 		juego.puebla(true)
 		v.esperan = false
