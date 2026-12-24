@@ -18,7 +18,8 @@ var aparta := 0.0                 ## segundos que sigue apartandose: nada le da
 var quiebro: TecnicaQuiebro       ## el que esta dando; null si se ha apartado solo
 var espera := 0.0                 ## lo que falta para el siguiente paso al lado
 var abiertos := {}                ## rival -> [segundos que ensena el punto flaco, cuanto mas le duele]
-var esquivados := 0               ## golpes que no le han dado
+var esquivados := 0               ## veces que se ha apartado de un golpe
+var evitados := 0                 ## golpes que no le han dado: en un mismo salto pueden ser varios
 var _sabe := {}                   ## [rival, habilidad] -> veces que le ha dado
 var _rapido := 0.0
 var _seguidas := 0
@@ -117,11 +118,14 @@ func esquiva(cantidad: float, de: Luchador, direccion: Vector3) -> bool:
 	if Autoria.id == Autoria.ECO and de != null:
 		return false
 	if aparta > 0.0:
-		if quiebro != null and cantidad >= quien.vida_maxima * float(T["paso_minimo"]) and quiebro.clava(quien, de):
-			_ha_esquivado(de, true)
+		if cantidad >= quien.vida_maxima * float(T["paso_minimo"]):
+			evitados += 1
+			if quiebro != null and quiebro.clava(quien, de):
+				_ha_esquivado(de, true)
 		return true
 	if t.rango("reflejo") == 0 or espera > 0.0 or de == null or d.guardia != null or cantidad < quien.vida_maxima * float(T["paso_minimo"]) or not quien.puede_actuar():
 		return false
+	evitados += 1
 	espera = cada()
 	aparta = T["paso_dura"]
 	quiebro = null
@@ -186,8 +190,8 @@ func dano(e: Luchador) -> float:
 		m *= 1.0 + float(abiertos[e][1])
 	if t.v("contrapie") > 0.0 and e is Jugador and (e as Jugador).repertorio.en_marcha() != null:
 		m *= 1.0 + t.v("contrapie")
-	if t.v("plomo") > 0.0 and bajo.has(e):
-		m *= 1.0 + t.v("plomo")
+	if t.v("aire") > 0.0 and bajo.has(e):
+		m *= 1.0 + t.v("aire")
 	if en_sello > 0.0:
 		m *= 1.0 + float(T["sello_dano"])
 	return m

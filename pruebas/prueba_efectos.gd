@@ -150,50 +150,165 @@ func _punos(cuantos: int) -> void:
 
 
 func _temple() -> void:
+	await _armadura()
+	await _observacion()
+	await _conquistador()
+
+
+func _armadura() -> void:
+	var pulso := {"pulso": 1}
 	var llenos := func() -> float:
 		j.dotes.latidos = j.dotes.tope
 		return _pega(Autoria.CUERPO, "golpe")
-	await _mide("pulso", "un puñetazo de 10 con todos los latidos", {"aguante": 1}, llenos, _sube(5.0 * _da("pulso", "latido_dano")))
-	await _mide("nudillos", "un puñetazo de 10", {"pulso": 1}, func() -> float: return _pega(Autoria.CUERPO, "golpe"), _sube(_da("nudillos", "dano_cuerpo")))
-	await _mide("aguante", "vida", {"pulso": 1}, func() -> float: return j.vida_maxima, _sube(_da("aguante", "vida")))
-	await _mide("firme", "segundos aturdido", {"pulso": 1}, func() -> float:
-		j.aturde(1.0)
-		return j._aturdido, _baja(_da("firme", "firme")))
-	await _mide("caliente", "lo que suman todos los latidos a 10", {"pulso": 1}, func() -> float: return llenos.call() - 10.0, _sube(1.0))
-	await _mide("fria", "lo que llega de un golpe de 20 con todos los latidos", {"pulso": 1}, func() -> float:
+	await _mide("pulso", "un puñetazo de 10 con todos los latidos", {"oido": 1}, llenos, _sube(5.0 * _da("pulso", "latido_dano")))
+	await _mide("nudillos", "un puñetazo de 10", pulso, func() -> float: return _pega(Autoria.CUERPO, "golpe"), _sube(_da("nudillos", "dano_cuerpo")))
+	await _mide("bronce", "lo que llega de un golpe de 20", pulso, _encaja, _baja(_da("bronce", "menos_dano")))
+	_comprueba("   y sus puños chocan con más fuerza: %d" % j.temple, j.temple == 8)
+	await _mide("caliente", "lo que suman todos los latidos a 10", pulso, func() -> float: return llenos.call() - 10.0, _sube(1.0))
+	await _mide("fria", "lo que llega de un golpe de 20 con todos los latidos", pulso, func() -> float:
 		j.dotes.latidos = j.dotes.tope
 		return _encaja(), _baja(RamaTemple.N["fria_para"]))
-	await _mide("voluntad", "lo que llega de un golpe de 20", {"pulso": 1}, _encaja, _baja(_da("voluntad", "menos_dano")))
 	await _nueva("gancho")
 	await _nueva("plantar")
 	await _nueva("pisoton")
-	await _mide("resuello", "vida que recupera en 3 s al bajar del 35 %", {"pulso": 1}, func() -> float:
-		j.vida = j.vida_maxima * 0.36
-		_encaja(5.0)
-		var v := j.vida
-		await _espera(190)
-		return j.vida - v, func(a: float, b: float) -> bool: return a == 0.0 and absf(b / j.vida_maxima - _da("resuello", "resuello")) < 0.01)
-	await _mide("remate", "lo que pierde uno que está detrás con la cadena entera", {"pulso": 1}, func() -> float:
-		_pon(n, Vector3(0, 0, -1.6))
-		await _punos(4)
-		return VIDA - n.vida, _mas)
-	await _mide("lluvia", "golpes de la cadena", {"pulso": 1}, func() -> float:
-		await _punos(1)
-		return (j.repertorio.fisico[0] as Combo)._pasos.size(), func(a: float, b: float) -> bool: return b == a + float(RamaTemple.N["lluvia_golpes"]))
-	await _mide("cabezon", "un puñetazo de 10 con menos de media vida", {"pulso": 1}, func() -> float:
-		j.vida = j.vida_maxima * 0.45
-		return _pega(Autoria.CUERPO, "golpe"), _sube(_da("cabezon", "cabezon")))
-	await _mide("contagio", "un golpe de fruta de 10 con todos los latidos", {"pulso": 1}, func() -> float:
+	await _mide("yunque", "lo que pierde quien le pega 20 de cerca", pulso, func() -> float:
+		_encaja()
+		await _espera(3)
+		return VIDA - m.vida, func(a: float, b: float) -> bool: return a == 0.0 and absf(b - 20.0 * _da("yunque", "yunque")) < 0.1)
+	await _mide("prestado", "un tajo de 10 con todos los latidos", pulso, func() -> float:
 		j.dotes.latidos = j.dotes.tope
-		return _pega(Autoria.FRUTA, "filo"), _sube(5.0 * _da("pulso", "latido_dano") * _da("contagio", "contagio")))
-	await _mide("hondo", "latidos que caben", {"pulso": 1}, func() -> float: return j.dotes.tope, func(a: float, b: float) -> bool: return b == a + 2.0)
-	await _mide("corazonada", "un golpe de fruta de 10 al llegar al tope de latidos", {"pulso": 1}, func() -> float:
-		j.dotes.gana_latidos(9)
-		return _pega(Autoria.FRUTA, "filo"), _sube(RamaTemple.N["corazonada_dano"]))
-	await _mide("nimuerto", "vida tras un golpe que lo tumbaba", {"pulso": 1}, func() -> float:
+		return _pega(Autoria.ESPADAS, "sable"), _sube(5.0 * _da("pulso", "latido_dano") * _da("prestado", "contagio")))
+	await _mide("cincel", "un golpe de 10 a quien solo le llega la mitad", pulso, func() -> float:
+		m.encaja = 0.5
+		return _pega(Autoria.FUEGO, "bala"), _sube(_da("cincel", "atraviesa")))
+	await _mide("nimuerto", "vida tras un golpe que lo tumbaba", pulso, func() -> float:
 		j.vida = 5.0
 		_encaja(500.0)
 		return j.vida, func(a: float, b: float) -> bool: return a <= 1.0 and absf(b - 5.0 - float(RamaTemple.N["nimuerto_vida"]) * j.vida_maxima) < 1.0)
+	var v := _encaja(20.0)
+	j.aturde(1.0)
+	_comprueba("   y mientras es de bronce le llega la mitad (%.1f de 20) y nada lo aturde" % v, j.dotes.de_bronce() and absf(v - 10.0) < 0.1 and j._aturdido == 0.0)
+
+
+## Un golpe de 20 del que se aparta solo
+func _se_aparta() -> float:
+	j.dotes.voluntad.espera = 0.0
+	j.dotes.voluntad.aparta = 0.0
+	return _encaja()
+
+
+func _observacion() -> void:
+	var paso := {"reflejo": 1}
+	await _mide("oido", "corazones que oye de un enemigo escondido", {"pulso": 1}, func() -> float:
+		m.oculto = true
+		await _espera(25)
+		var ve := j.dotes.voluntad._ve
+		var hay := ve._tapados.size() if ve != null else 0
+		m.oculto = false
+		return hay, func(a: float, b: float) -> bool: return a == 0.0 and b == 1.0)
+	await _mide("reflejo", "lo que llega del primer golpe de 20", {"oido": 1}, _encaja, func(a: float, b: float) -> bool: return a == 20.0 and b == 0.0)
+	await _espera(40)
+	_comprueba("   y el siguiente le da: %.0f" % _encaja(), j.vida < j.vida_maxima)
+	await _mide("ligero", "lo que corre", {"oido": 1}, func() -> float: return j.velocidad, _sube(_da("ligero", "ligero")))
+	await _mide("flaco", "un golpe de 10 a quien acaba de esquivar", paso, func() -> float:
+		_se_aparta()
+		return _pega(Autoria.FUEGO, "bala"), _sube(_da("flaco", "flaco")))
+	await _mide("sabido", "el quinto golpe de 10 con la misma habilidad", {"oido": 1}, func() -> float:
+		for i in 4:
+			_encaja(10.0)
+		return _encaja(10.0), _baja(_da("sabido", "sabido") * float(RamaTemple.N["sabido_veces"])))
+	await _nueva("quiebro")
+	await _mide("nuca", "segundos aturdido", {"oido": 1}, func() -> float:
+		j.aturde(1.0)
+		return j._aturdido, _baja(RamaTemple.N["nuca_aturde"]))
+	var v := j.vida
+	Autoria.pon(m, Autoria.ESPADAS, "sable")
+	j.recibe(20.0, Vector3.BACK, 0.0)
+	Autoria.quita()
+	_comprueba("   y por la espalda le llegan %.1f de 20" % (v - j.vida), absf(v - j.vida - 20.0 * (1.0 - _da("nuca", "espalda"))) < 0.1)
+	await _mide("contra", "lo que pierde quien falla de cerca", paso, func() -> float:
+		_se_aparta()
+		await _espera(3)
+		return VIDA - m.vida, func(a: float, b: float) -> bool: return a == 0.0 and b >= float(RamaTemple.N["contra_dano"]))
+	await _mide("estela", "lo que corre tras esquivar", paso, func() -> float:
+		_se_aparta()
+		await _espera(2)
+		return j.impulso, _sube(RamaTemple.N["estela_corre"]))
+	await _mide("contrapie", "un golpe de 10 a quien está atacando", {"oido": 1}, func() -> float:
+		m.repertorio.lanza(m.repertorio.fisico[0], m)
+		return _pega(Autoria.FUEGO, "bala"), _sube(_da("contrapie", "contrapie")))
+	await _mide("calma", "segundos entre dos pasos al lado", paso, func() -> float: return j.dotes.voluntad.cada(), _baja(_da("calma", "calma")))
+	await _mide("instante", "a qué velocidad va el tiempo del rival tras esquivar tres golpes", paso, func() -> float:
+		for i in 3:
+			_se_aparta()
+		await _espera(3)
+		return m.tempo, func(a: float, b: float) -> bool: return a == 1.0 and is_equal_approx(b, RamaTemple.N["instante_tiempo"]))
+	await _espera(150)
+	_comprueba("   y después vuelve a ser el de siempre", m.tempo == 1.0)
+
+
+## Un Mandato cargado de verdad: el dedo puesto esos cuadros
+func _lanza_mandato(cuadros := 75) -> void:
+	await _postura("fisico")
+	j.repertorio.lanza(j.tecnica("mandato"), j)
+	await _espera(cuadros)
+	j.tecnica("mandato").suelta(j)
+
+
+func _conquistador() -> void:
+	var manda := {"mandato": 1}
+	j.puntos_fijos = 100
+	for q in [m, n]:
+		q.puntos_fijos = 100
+	await _mide("presencia", "lo que anda un rival igual que él a tres metros", {"oido": 1}, func() -> float:
+		_pon(m, Vector3(0, 0, 3))
+		await _espera(30)
+		return m.freno(), _menos)
+	await _nueva("mandato")
+	await _mide("distancia", "lo que pierde uno a cuatro metros con cuatro puñetazos", {"oido": 1}, func() -> float:
+		_pon(m, Vector3(0, 0, 4.4))
+		await _punos(4)
+		return VIDA - m.vida, func(a: float, b: float) -> bool: return a == 0.0 and b > 5.0)
+	var aturde := func() -> float:
+		j.dotes.voluntad.manda(m, 1.0)
+		return m._aturdido
+	await _mide("rodillas", "segundos que el Mandato aturde a un igual", manda, aturde, _mas)
+	await _mide("eco", "lo que pierde uno a diez metros con un Mandato entero", manda, func() -> float:
+		_pon(n, Vector3(0, 0, 10))
+		await _lanza_mandato()
+		await _espera(90)
+		return VIDA - n.vida, func(a: float, b: float) -> bool: return a == 0.0 and b > 5.0)
+	await _mide("seco", "cuadros que tarda en cargarse entero", manda, func() -> float:
+		await _postura("fisico")
+		var q := j.tecnica("mandato") as TecnicaMandato
+		j.repertorio.lanza(q, j)
+		var k := 0
+		while q.carga(j) < 1.0 and k < 200:
+			await _espera(1)
+			k += 1
+		q.suelta(j)
+		await _espera(60)
+		return k, _menos)
+	await _mide("herido", "segundos que aturde a un igual con un tercio de la vida", manda, func() -> float:
+		m.vida = VIDA * 0.33
+		return aturde.call(), _mas)
+	await _mide("aire", "un golpe de 10 a quien está bajo su voluntad", manda, func() -> float:
+		j.dotes.voluntad.dobla(m, 0.5, 2.0)
+		return _pega(Autoria.FUEGO, "bala"), _sube(_da("aire", "aire")))
+	await _mide("tributo", "vida que recupera al doblar a un igual", manda, func() -> float:
+		j.vida = 10.0
+		j.dotes.voluntad.manda(m, 1.0)
+		return j.vida - 10.0, func(a: float, b: float) -> bool: return a == 0.0 and absf(b - _da("tributo", "tributo") * j.vida_maxima) < 0.1)
+	await _mide("sello", "lo que un rival sigue frenado seis segundos después de un Mandato entero", manda, func() -> float:
+		_pon(m, Vector3(0, 0, 3))
+		await _lanza_mandato()
+		for k in 6:
+			await _espera(60)
+			m.global_position = Vector3(0, 0, 3)
+		return 1.0 - m.freno(), func(a: float, b: float) -> bool: return a == 0.0 and b > 0.1)
+	j.puntos_fijos = 0
+	for q in [m, n]:
+		q.puntos_fijos = 0
 
 
 # ---------------------------------------------------------------- armas de fuego

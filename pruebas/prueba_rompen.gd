@@ -12,11 +12,13 @@ const NADA := {
 	"domo": "protege", "muro": "protege", "aureola": "protege", "remanso": "protege", "remiendo": "protege", "caja": "esconde", "doble": "un senuelo",
 	"manta": "cura", "jardin": "cura y frena", "pinata": "distrae y cura", "globos": "vuela", "cambiazo": "cambia de sitio", "rebobina": "vuelve atras", "pausa": "para el tiempo",
 	"charco": "tinta en el suelo", "matasuegras": "soplidos", "quite": "protege", "plantar": "protege",
+	"quiebro": "se aparta",
 }
 ## Las que dan los talentos: [pasos con el dedo puesto, metros al enemigo]
 const ARMAS := {
 	"sable": [2, 1.4], "carga": [2, 4.0], "quite": [2, 1.4], "remolino": [2, 1.5], "tajofinal": [2, 5.0], "fusil": [2, 6.0], "culatazo": [2, 1.4], "perdigones": [2, 1.8],
 	"petardo": [2, 6.0], "plomo": [2, 6.0], "gancho": [2, 1.4], "plantar": [2, 1.4], "pisoton": [2, 1.8],
+	"quiebro": [2, 1.8], "mandato": [70, 2.6],
 }
 
 var casa: Escenario

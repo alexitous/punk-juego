@@ -301,7 +301,7 @@ func cuentas(t: Talentos) -> Array:
 			["menos_dano", "Daño que no te llega", "%"], ["firme", "Empujones que aguantas", "%"], ["yunque", "Lo que devuelves de cerca", "%"], ["atraviesa", "Daño que atraviesa defensas", "%"],
 			["enmovimiento", "En marcha, daño que no te llega", "%"], ["flaco", "Daño de más al punto flaco", "%"], ["sabido", "Menos daño por cada vez que te da", "%"],
 			["espalda", "Por la espalda, daño que no te llega", "%"], ["contrapie", "Daño de más a quien ataca", "%"], ["calma", "Esquivar vuelve antes", "%"],
-			["lejos", "Daño de lejos del puñetazo", "%"], ["rodillas", "Peso de tu voluntad", "%"], ["herido", "Lo que descuenta un rival sin vida", "%"], ["plomo", "Daño de más a quien doblas", "%"],
+			["lejos", "Daño de lejos del puñetazo", "%"], ["rodillas", "Peso de tu voluntad", "%"], ["herido", "Lo que descuenta un rival sin vida", "%"], ["aire", "Daño de más a quien doblas", "%"],
 			["tributo", "Vida que te da cada uno", "%"],
 			["puntilla", "Daño de más al rematar", "%"], ["guardia", "Con el sable, daño que no te llega", "%"], ["robo_espadas", "Vida que robas al cortar", "%"],
 			["robo_fruta", "Vida que robas con la fruta", "%"], ["corte", "Lo que sangra cada tajo", "%"], ["encadena", "Lo que adelanta cada tajo", "s"],

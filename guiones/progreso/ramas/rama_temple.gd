@@ -121,11 +121,11 @@ const TALENTOS := {
 		"texto": "El Mandato se carga entero en {seco_carga} s y se recarga un tercio antes."},
 	"herido": {"nombre": "Quien sangra, cede", "sitio": Vector2i(2, 5), "rangos": 2, "icono": ["gota", "sello"], "uno": ["eco", "seco"], "da": {"herido": 0.40},
 		"texto": "Para tu voluntad, un rival herido vale menos: cuanta menos vida le queda, menos cuenta su puntuación."},
-	"plomo": {"nombre": "Aire de plomo", "sitio": Vector2i(3, 5), "rangos": 3, "icono": ["mazo_aire"], "uno": ["eco", "seco"], "da": {"plomo": 0.07},
+	"aire": {"nombre": "Aire de plomo", "sitio": Vector2i(3, 5), "rangos": 3, "icono": ["mazo_aire"], "uno": ["eco", "seco"], "da": {"aire": 0.07},
 		"texto": "A quien está bajo tu voluntad todo lo tuyo le hace más daño."},
-	"tributo": {"nombre": "Tributo", "sitio": Vector2i(2, 6), "rangos": 3, "icono": ["corazon", "mas"], "uno": ["herido", "plomo"], "da": {"tributo": 0.025},
+	"tributo": {"nombre": "Tributo", "sitio": Vector2i(2, 6), "rangos": 3, "icono": ["corazon", "mas"], "uno": ["herido", "aire"], "da": {"tributo": 0.025},
 		"texto": "Por cada rival que se dobla ante tu Mandato recuperas parte de tu vida."},
-	"sello": {"nombre": "El sello", "sitio": Vector2i(3, 6), "cumbre": true, "icono": ["sello", "mas"], "uno": ["herido", "plomo"], "da": {"sello": 1.0},
+	"sello": {"nombre": "El sello", "sitio": Vector2i(3, 6), "cumbre": true, "icono": ["sello", "mas"], "uno": ["herido", "aire"], "da": {"sello": 1.0},
 		"texto": "Con la carga entera, el Mandato deja tu sello en el suelo {sello_dura} s. Dentro mandas tú: los demás siguen bajo tu voluntad, y tú pegas más y nada te aturde."},
 }
 

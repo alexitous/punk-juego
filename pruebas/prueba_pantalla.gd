@@ -60,12 +60,13 @@ func _corre() -> void:
 	await _pulsa(p.centro("compas"))
 	await _foto("3_espadas")
 	# las demas, a medio hacer, para verlas
-	t.sigue_plan(["pulso", "nudillos", "aguante", "fria", "voluntad"], 9)
+	t.sigue_plan(["pulso", "nudillos", "oido", "reflejo", "mandato"], 10)
 	t.sigue_plan(["hueso", "pulpa", "madura"], 5)
-	for par in [["temple", "fria"], ["fuego", "fusil"], ["fruta", "semilla"]]:
+	for par in [["temple", "presencia"], ["fuego", "fusil"], ["fruta", "semilla"]]:
 		await _pulsa(p.caja_pestanna(Ramas.TODAS.find(Ramas.rama(StringName(par[0])))).get_center())
 		await _pulsa(p.centro(par[1]))
 		await _foto("4_" + par[0])
+	await _tres_ramas(t)
 	# reiniciar pide confirmarlo
 	await _pulsa(p.caja_reinicia().get_center())
 	_comprueba("el primer toque en Reiniciar solo pregunta", t.gastados() > 0 and p._seguro)
@@ -84,6 +85,36 @@ func _corre() -> void:
 	await _selector()
 	Partida.borra()
 	Partida.archivo = "user://partida.json"
+
+
+## Temple, con las tres ramas a la vista: recien abierta, a medias y entera
+func _tres_ramas(t: Talentos) -> void:
+	var antes := t.rangos.duplicate()
+	var nivel := t.nivel
+	await _pulsa(p.caja_pestanna(Ramas.TODAS.find(RamaTemple)).get_center())
+	t.reinicia()
+	await _pulsa(p.centro("oido"))
+	await _foto("6_temple_vacio")
+	await _pulsa(p.centro("mandato"))
+	_comprueba("Conquistador está cerrado al empezar: %s" % t.pega("mandato"), t.pega("mandato") != "")
+	for id: String in ["pulso", "nudillos", "nudillos", "nudillos", "oido", "reflejo", "reflejo", "reflejo", "mandato"]:
+		await _pulsa(p.centro(id))
+		await _pulsa(p.caja_aprende().get_center())
+	_comprueba("y se abre con cuatro puntos en cada una de las otras: %s" % [t.rangos], t.tiene("mandato"))
+	await _foto("7_temple_abre")
+	t.nivel = 45
+	t.sigue_plan(["pulso", "nudillos", "bronce", "fria", "gancho", "yunque", "plantar", "cincel"], 18)
+	t.sigue_plan(["oido", "reflejo", "flaco", "sabido", "quiebro", "contra", "contrapie", "calma", "instante"], 16)
+	t.sigue_plan(["presencia", "mandato", "distancia", "eco"], 9)
+	await _pulsa(p.centro("instante"))
+	await _foto("8_temple_medio")
+	t.nivel = 100
+	t.sigue_plan(RamaTemple.TALENTOS.keys())
+	await _pulsa(p.centro("sello"))
+	await _foto("9_temple_entero")
+	t.nivel = nivel
+	t.rangos = antes
+	t.rehace()
 
 
 ## Un toque entero: baja, sube y deja que se pinte
