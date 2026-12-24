@@ -51,11 +51,9 @@ void fragment() {
 	vec2 b = min(canto, 1.0 - canto) / max(fwidth(canto), vec2(1e-5));
 	float g = clamp(7.0 / lejos, 0.35, 1.3);
 	c = mix(c, c * tinta, (1.0 - smoothstep(g - 0.3, g + 0.8, min(b.x, b.y))) * capa.y * clamp(1.25 - lejos * 0.016, 0.0, 1.0));
-	// --- las heridas. Las derivadas, fuera de los condicionales: dentro no valen en GLES 3
-	vec3 px = dFdx(sitio);
-	vec3 py = dFdy(sitio);
+	// --- las heridas
 	float pixel = lejos * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	if (pieza < 0.5 && !hiere(c, bano, smoothstep(0.66, 0.84, l.r), sitio, px, py, pixel, CAMERA_POSITION_WORLD)) {
+	if (pieza < 0.5 && !hiere(c, bano, smoothstep(0.66, 0.84, l.r), sitio, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX[0].xyz, INV_VIEW_MATRIX[1].xyz, pixel)) {
 		discard;
 	}
 	ALBEDO = mix(c, aire, niebla);

@@ -24,9 +24,12 @@ void vertex() {
 
 void fragment() {
 	float d = length(VERTEX);
-	vec2 dx = dFdx(mundo);
-	vec2 dy = dFdy(mundo);
 	float pixel = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	// lo que se mueve ese punto del suelo al pasar al pixel de al lado y al de arriba. Con dFdx salian puntos negros al borde de los crateres
+	vec3 mira = (vec3(mundo.x, 0.0, mundo.y) - CAMERA_POSITION_WORLD) / d;
+	mira.y = min(mira.y, -0.01);
+	vec2 dx = (INV_VIEW_MATRIX[0].xz - mira.xz * INV_VIEW_MATRIX[0].y / mira.y) * pixel;
+	vec2 dy = (INV_VIEW_MATRIX[1].xz - mira.xz * INV_VIEW_MATRIX[1].y / mira.y) * pixel;
 	float cual = smoothstep(0.42, 0.58, texture(luz, (mundo - zona.xy) / zona.zw).b);
 	float piedra = mix(firme.x, firme.y, cual);
 	Crater k = busca_crater(mundo, CAMERA_POSITION_WORLD, pixel * 1.6, piedra);

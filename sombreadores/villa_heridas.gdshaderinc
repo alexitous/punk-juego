@@ -3,7 +3,7 @@
 // del muro, y si no, una habitacion a oscuras. Lo que sobresale de la pared dentro del boquete se quita.
 // Lo incluyen villa_rota.gdshader y quien quiera lo mismo. Antes del #include hace falta `uniform sampler2DArray capas` (la de escenario/capas.png).
 //   en el vertice:   nada; basta pasar la posicion del mundo en un varying
-//   en el fragmento: if (!hiere(c, bano, sol, sitio, dFdx(sitio), dFdy(sitio), pixel)) { discard; }
+//   en el fragmento: if (!hiere(c, bano, sol, sitio, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX[0].xyz, INV_VIEW_MATRIX[1].xyz, pixel)) { discard; }
 
 const int HERIDAS_MAX = 14;             // como Heridas.POR_BARRIO
 const float MURO = 0.35;                // grueso de la pared
@@ -136,9 +136,10 @@ vec3 habitacion(vec2 g, vec2 ritmo, float ancho, float hondo, float azar, vec3 r
 	return mix(c, c * 0.42, 1.0 - smoothstep(ancho_linea * 0.5, ancho_linea * 1.4, linea));
 }
 
-// c: color de la pared ya con su luz; bano: esa luz; sol: 1 si le da; p: posicion en el mundo, con sus derivadas; pixel: metros que mide uno a esa distancia.
-// Devuelve false si ahi ya no hay nada
-bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 px, vec3 py, float pixel, vec3 ojo) {
+// c: color de la pared ya con su luz; bano: esa luz; sol: 1 si le da; p: posicion en el mundo; ojo: la camara, con su derecha y su arriba;
+// pixel: metros que mide uno a esa distancia. Devuelve false si ahi ya no hay nada.
+// No usa derivadas: dentro de un condicional no valen, y al borde de cada herida salian puntos negros
+bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 ojo, vec3 ojo_x, vec3 ojo_y, float pixel) {
 	for (int i = 0; i < heridas; i++) {
 		vec4 donde = herida_sitio[i];
 		vec4 que = herida_que[i];
@@ -181,15 +182,18 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 px, vec3 py, float p
 				continue;
 			}
 		}
-		vec3 v = p - ojo;
-		v = vec3(dot(v, u), dot(v, arriba), dot(v, n));
-		if (v.z > -1e-3) {
+		vec3 mira = normalize(p - ojo);
+		vec3 v = vec3(dot(mira, u), dot(mira, arriba), dot(mira, n));
+		if (v.z > -0.02) {
 			continue;
 		}
 		vec2 ritmo = v.xy / -v.z;
 		vec2 e = q.xy + ritmo * q.z;      // por donde cruza el rayo el plano de la pared
 		vec2 origen = vec2(azar * 5.0, donde.y);
 		vec2 b = e + origen;
+		// lo que se mueve ese punto al pasar al pixel de al lado y al de arriba, para elegir el tamano de las texturas
+		vec3 px = (ojo_x - mira * dot(ojo_x, n) / v.z) * pixel;
+		vec3 py = (ojo_y - mira * dot(ojo_y, n) / v.z) * pixel;
 		vec4 grad = vec4(dot(px, u), dot(px, arriba), dot(py, u), dot(py, arriba));
 		float trazo = clamp(pixel * 1.5, 0.0065, 0.05);
 		vec3 rumbo = vec3(dot(AL_SOL, u), AL_SOL.y, dot(AL_SOL, n));
@@ -285,7 +289,7 @@ bool hiere(inout vec3 c, vec3 bano, float sol, vec3 p, vec3 px, vec3 py, float p
 			vec2 g = vec2(e.x * gira.x - e.y * gira.y, e.x * gira.y + e.y * gira.x) / que.z;
 			if (f > 0.0 && dot(g, g) < 1.0) {
 				vec3 k = textureLod(grietas, g * 0.5 + 0.5, 0.0).rgb;
-				float gordo = (0.0065 + 0.0030 * que.z) * pow(max(1.0 - k.g, 0.0), 0.7);
+				float gordo = (0.0065 + 0.0030 * que.z) * pow(max(1.0 - k.g, 0.001), 0.7);
 				float raya = (1.0 - smoothstep(gordo - pixel * 0.4, gordo + pixel * 0.9, k.r * 0.10 * que.z)) * step(0.0005, gordo);
 				c = mix(c, c * TINTA_HERIDA * 1.25, raya * 0.92);
 			}
