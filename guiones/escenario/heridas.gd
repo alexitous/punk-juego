@@ -773,7 +773,9 @@ func _hay_suelo(b: String, p: Vector3) -> bool:
 ## De piedra o de tierra, segun la mascara del suelo del barrio
 func _de_piedra(b: String, p: Vector3) -> bool:
 	var d: Array = VillaDatos.BARRIOS[b]
-	if not _firme.has(b):
+	if (d[5] in DE_TIERRA) == (d[6] in DE_TIERRA):      # las dos texturas del barrio son de lo mismo: no hay que mirar cual toca
+		return not (d[5] in DE_TIERRA)
+	if not _firme.has(b):      # traerla de la tarjeta para el juego un momento: la de la villa, la unica que hace falta, se pide en la carga
 		var i: Image = (load("res://escenario/%s_suelo.png" % b) as Texture2D).get_image()
 		if i.is_compressed():
 			i.decompress()
@@ -788,6 +790,7 @@ func _de_piedra(b: String, p: Vector3) -> bool:
 
 ## Un poco de todo, con una herida y un crater puestos, para que los sombreadores se compilen durante la carga y no con el primer golpe
 func muestra(padre: Node3D) -> void:
+	_de_piedra(Escenario.PRIMERO, Vector3.ZERO)
 	for k in 2:
 		var m := MeshInstance3D.new()
 		m.mesh = PlaneMesh.new()
