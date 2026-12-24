@@ -196,7 +196,10 @@ func _pinta_consejo() -> void:
 
 func _pinta_globo() -> void:
 	var r := Rect2(-_talla * 0.5, _talla)
+	var charla := _tinte == Dueno.NEUTRO      # en blanco y con la letra oscura: no viene nada
+	var canto := TINTA if charla else CREMA
 	_ficha.bg_color = _tinte
+	_ficha.border_color = canto
 	var punta: PackedVector2Array
 	match _pico:
 		0:
@@ -206,15 +209,16 @@ func _pinta_globo() -> void:
 			punta = PackedVector2Array([Vector2(x - 5.0 * _pico, -14.0), Vector2(x - 5.0 * _pico, 14.0), Vector2(x + 21.0 * _pico, 0.0)])
 	var borde := punta.duplicate()
 	borde.append(punta[0])
-	_globo.draw_polyline(borde, CREMA, 8.0)
+	_globo.draw_polyline(borde, canto, 8.0)
 	_globo.draw_style_box(_ficha, r)
 	_globo.draw_colored_polygon(punta, _tinte)
-	_escribe(_globo, Vector2(0.0, _cuerpo() * 0.36), _que, _cuerpo(), CREMA, 7)
+	_escribe(_globo, Vector2(0.0, _cuerpo() * 0.36), _que, _cuerpo(), canto, 0 if charla else 7)
 
 
 func _escribe(l: Node2D, p: Vector2, que: String, talla: int, color: Color, borde: int) -> void:
 	var w := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
-	l.draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, TINTA)
+	if borde > 0:
+		l.draw_string_outline(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, borde, TINTA)
 	l.draw_string(_letra, p - Vector2(w * 0.5, 0.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, color)
 
 

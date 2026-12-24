@@ -12,7 +12,7 @@ const VIDA_DUENO := 440.0      ## antes de lo que da el nivel. Con la de rival y
 const CORPULENCIA := 2.2       ## para su puntuacion: pega mas o menos como quien juega, y aguanta el cuadruple
 const FASES := [0.5, 0.2]      ## partes de la vida en las que cambia de fase
 const SE_QUEDA := 3.6          ## segundos que sigue en la pista despues de caer
-const NEUTRO := Color(0.20, 0.16, 0.22)      ## el bocadillo de lo que no es un ataque
+const NEUTRO := Color(1.0, 0.98, 0.93)      ## el bocadillo de lo que no es un ataque: en blanco. Con color, siempre es que viene uno
 ## Uno por habilidad de la fruta, en su orden. Se distinguen tambien sin ver bien el rojo o el verde: cambia mucho lo claros que son
 const TINTES: Array[Color] = [Color(0.10, 0.58, 0.32), Color(0.88, 0.16, 0.50), Color(0.12, 0.44, 0.84), Color(0.93, 0.58, 0.05), Color(0.34, 0.18, 0.12)]
 

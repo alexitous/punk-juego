@@ -285,6 +285,7 @@ func _embarca_peleando() -> void:
 func _fotos() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	juego._ayuda.visible = false      # se va con el primer toque, y aqui no toca nadie
 	await _otra_visita()
 	for b: Bot in _demas():
 		b.pelea = false

@@ -109,6 +109,7 @@ func _ready() -> void:
 	viaje.prisa = clampf(float(_pedido("barco")), 1.0, 8.0)
 	if viaje.donde != "" and (viaje.donde != Islas.PRIMERA or _pedido("isla") != ""):      # donde lo dejo la ultima vez
 		viaje.pisa_tierra()
+	_al_sitio(_pedido("sitio"))
 	if OS.has_feature("web"):
 		var pedida := _pedido("fruta")
 		if pedida in Frutas.TODAS:
@@ -150,6 +151,26 @@ func _ready() -> void:
 	for n in get_children():
 		if n != escenario and not n is Luchador or n == jugador:
 			_fijos[n.get_instance_id()] = true
+
+
+## En la web, ?isla=cascabel&sitio=dueno empieza a la entrada de su pista; sitio=cofre, junto al cofre; sitio=12,-30, ahi mismo. Para probar sin ir andando
+func _al_sitio(cual: String) -> void:
+	if cual == "" or escenario == null:
+		return
+	var f := Islas.ficha(viaje.donde)
+	var mira := Vector3.ZERO
+	var p := Vector3.INF
+	if cual == "dueno" and f.has("pista"):
+		mira = f["pista"]
+		p = mira + (Vector3(-mira.x, 0.0, -mira.z).normalized() if mira.length() > 1.0 else Vector3.BACK) * (Duelo.ENTRA + 2.0)
+	elif cual == "cofre" and f.has("cofre"):
+		mira = f["cofre"]
+		p = mira + Vector3(sin(f.get("cofre_mira", 0.0)), 0.0, cos(f.get("cofre_mira", 0.0))) * 5.0
+	elif cual.split_floats(",").size() == 2:
+		p = Vector3(cual.split_floats(",")[0], 0.0, cual.split_floats(",")[1])
+	if p.is_finite():
+		var q := escenario.sitio_libre(p, jugador.radio + 0.1)
+		jugador.desembarca(q, atan2(mira.x - q.x, mira.z - q.z))
 
 
 ## La isla en la que se quedo la ultima vez. En la web, ?isla=socaire empieza en esa; con lo demas que no toca la partida, y al borrarla, en la primera
