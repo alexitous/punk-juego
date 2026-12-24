@@ -112,6 +112,7 @@ func _corre() -> void:
 	juego._salen_los_bots()
 	while juego.bots.size() < 3:
 		await _espera(1)
+	juego._bot("", j.global_position + Vector3(3.0, 0.0, -6.0))      # uno con fruta, aunque no salga en la partida: es quien encierra, aturde y levanta
 	for q: Bot in juego.bots:
 		q.pelea = true
 	j.repertorio.cambia(Repertorio.Modo.FRUTA)

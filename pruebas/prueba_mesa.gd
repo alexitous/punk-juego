@@ -14,12 +14,13 @@ func _corre() -> void:
 		await _espera(1)
 	var rivales: Array = juego.bots.filter(func(q: Bot) -> bool: return not q is Marine)
 	_comprueba("salen %d rivales y %d marines con %d frutas preparadas: %s" % [rivales.size(), juego.bots.size() - rivales.size(), juego._tibias.size(), juego._tibias.keys()], rivales.size() == juego.RIVALES and juego.bots.size() == juego.RIVALES + juego.MARINES and juego._tibias.size() == juego.MESA)
+	var rival: Bot = rivales[0] if rivales else juego._bot()
 	var fuera := 0
 	for k in 300:
-		rivales[k % rivales.size()]._vuelve()
-		if rivales[k % rivales.size()].repertorio.id_fruta not in juego._tibias:
+		rival._vuelve()
+		if rival.repertorio.id_fruta not in juego._tibias:
 			fuera += 1
-	_comprueba("300 vueltas de los rivales, todas con frutas de la partida (%d fuera)" % fuera, fuera == 0)
+	_comprueba("300 vueltas de un rival con fruta, todas con frutas de la partida (%d fuera)" % fuera, fuera == 0)
 	for q: Bot in juego.bots:
 		q.global_position = Vector3(0, 0, 60)
 	var sin: Array = Frutas.TODAS.filter(func(f: String) -> bool: return f not in juego._tibias)

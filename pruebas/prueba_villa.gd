@@ -278,6 +278,7 @@ func _pelea() -> void:
 	j.global_position = Vector3.ZERO
 	j.reset_physics_interpolation()
 	await juego._salen_los_bots()
+	juego._bot("", Vector3(3.0, 0.0, -6.0))      # uno con fruta, aunque no salga en la partida: sus habilidades tambien tienen que respetar las paredes
 	for b: Bot in juego.bots:
 		b.pelea = true
 	var metas := [Vector3(0, 0, -30), Vector3(0, 0, -47), Vector3(-12.5, 0, -40), Vector3(-12, 0, -14), Vector3(10, 0, 8), Vector3(20, 0, 0), Vector3(23, 0, 24), Vector3(5, 0, 32), Vector3(-6, 0, 44), Vector3(0, 0, 20), Vector3(-10, 0, 10)]

@@ -1,5 +1,5 @@
 extends "res://pruebas/base_prueba.gd"
-## Los marines y el rival peleando en la villa, vistos como los ve el jugador. Fotos en los momentos que cuentan
+## Los marines peleando en la villa, vistos como los ve el jugador. Fotos en los momentos que cuentan
 
 func _corre() -> void:
 	juego.pon_villa()
@@ -14,7 +14,7 @@ func _corre() -> void:
 	await _espera(20)
 	juego._salen_los_bots()
 	for k in 1500:
-		if juego.bots.size() == 4:
+		if not juego.bots.is_empty():
 			break
 		await _espera(1)
 	await _espera(60)

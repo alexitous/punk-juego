@@ -15,11 +15,11 @@ var ambiente := Environment.new()
 var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var _empezado := false    ## el jugador ya ha tocado algo
 
-const RIVALES := 1         ## con fruta
+const RIVALES := 0         ## con fruta. De momento no sale ninguno; en la web, ?bots=1&marines=3 pone uno
 const MARINES := 3         ## con sable o fusil
 const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
 const ESPERA_MAXIMA := 900 ## cuadros que se le dan como mucho al navegador para compilar lo que falte
-const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los bots.
+const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los rivales.
                            ## Con todas, la espera de la carga creceria con cada fruta nueva
 
 var _plano: MeshInstance3D
@@ -110,7 +110,7 @@ func _pedido(que: String) -> String:
 	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true)) if OS.has_feature("web") else ""
 
 
-## El rival puede salir con cualquier fruta, asi que antes se preparan todas, de una en una, para que no haya tirones en plena pelea
+## Antes se preparan las frutas de la partida, de una en una, para que ni un rival que vuelve con otra ni el jugador al cambiar den tirones en plena pelea
 func _salen_los_bots() -> void:
 	var aviso := Label.new()
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

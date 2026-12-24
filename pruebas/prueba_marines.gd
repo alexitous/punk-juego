@@ -60,7 +60,7 @@ func _reparto() -> void:
 			break
 		await _espera(1)
 	var suyos: Array = juego.bots.filter(func(b: Bot) -> bool: return b is Marine)
-	_comprueba("salen %d marines y %d rival con fruta" % [suyos.size(), juego.bots.size() - suyos.size()], suyos.size() == 3 and juego.bots.size() == 4)
+	_comprueba("salen %d marines y %d rivales con fruta" % [suyos.size(), juego.bots.size() - suyos.size()], suyos.size() == 3 and juego.bots.size() == 3)
 	var armas := {"sable": 0, "fusil": 0}
 	var iguales := 0
 	var con_fruta := 0
@@ -71,8 +71,8 @@ func _reparto() -> void:
 		con_fruta += 1 if m.repertorio.id_fruta != "" or not m.repertorio.fruta.is_empty() or m._sable.visible == m._fusil.visible else 0
 		iguales += 1 if suyos.all(func(q: Marine) -> bool: return q.arma == m.arma) else 0
 	_comprueba("300 vueltas: ninguno con fruta (%d), siempre un arma sola y nunca los tres con la misma (%d): %s" % [con_fruta, iguales, armas], con_fruta == 0 and iguales == 0 and armas["sable"] > 90 and armas["fusil"] > 90)
-	var rival: Bot = juego.bots.filter(func(b: Bot) -> bool: return not b is Marine)[0]
-	_comprueba("el rival si tiene fruta (%s) y lleva su color" % rival.repertorio.id_fruta, rival.repertorio.fruta.size() == 5 and (rival._piel.get_shader_parameter("color_zona") as Color).is_equal_approx(rival.color()))
+	var rival: Bot = juego._bot()
+	_comprueba("si se pide un rival, ese si tiene fruta (%s) y lleva su color" % rival.repertorio.id_fruta, rival.repertorio.fruta.size() == 5 and (rival._piel.get_shader_parameter("color_zona") as Color).is_equal_approx(rival.color()))
 	await _fuera(juego.bots.duplicate())
 
 

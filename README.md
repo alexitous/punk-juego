@@ -1,7 +1,7 @@
 # Punk
 
 Prototipo de juego Android en tercera persona hecho con Godot 4.7. De momento: una villa por la que pelear, joystick en pantalla,
-cámara libre, diecisiete frutas con cinco habilidades cada una, marines rasos con sable o fusil y un rival con fruta.
+cámara libre, diecisiete frutas con cinco habilidades cada una y marines rasos con sable o fusil.
 
 **Jugar en el navegador:** <https://alexitous.github.io/punk-juego/>
 
@@ -34,7 +34,7 @@ Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es pla
 - `pruebas/corre.sh villa`: paredes, cámara, caminos, 100 s de pelea y lo que cuesta dibujarla (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes). `pruebas/corre.sh villa_fotos`: cámaras fijas.
 
 ## Rivales
-En cada partida, tres **marines rasos** y un **rival con fruta**. Al morir vuelven a los 3 s en otro sitio: el rival, con otra fruta; el marine, con el arma que le toque.
+En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro sitio con el arma que les toque. El **rival con fruta** está hecho, pero de momento no sale ninguno (`RIVALES` en `principal.gd`); vuelve con otra fruta cada vez.
 - `guiones/bots/bot.gd`: el rival con fruta. Hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira. De cuerpo, la malla sencilla del personaje teñida del color de su fruta.
 - Rodean las paredes, no atacan a través de ellas y aparecen siempre en sitio libre.
 - `guiones/bots/tacticas.gd`: a qué distancia y cómo usa cada habilidad. Una habilidad nueva necesita ahí su línea.
