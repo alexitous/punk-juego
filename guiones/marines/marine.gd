@@ -1,7 +1,7 @@
 class_name Marine
 extends Bot
 ## Marine raso: no tiene fruta. Pelea con un sable de abordaje o con un fusil de cerrojo, que se sortea cada vez que vuelve, y no ataca a otros marines.
-## La cabeza es la de cualquier bot; cambian el cuerpo, las armas y como se mueve con cada una.
+## La cabeza es la de cualquier bot (Cabeza) con lo que cambia al llevar cada arma (CabezaMarine); aqui, el cuerpo y las armas.
 
 enum Arma { SABLE, FUSIL }
 
@@ -9,13 +9,7 @@ const BANDO := 2                       ## el de todos los marines
 const RASO := 45.0                     ## su vida: menos de la mitad que un rival con fruta
 const ROJO := Color(0.80, 0.16, 0.18)  ## panuelo, borla y cinta
 const AZUL := Color(0.24, 0.34, 0.62)  ## su humo y su ficha
-const GUARDIA := 5.0                   ## metros a los que levanta el sable
-const VIGILA := 16.0                   ## metros a los que el del fusil ya no le quita ojo a su presa
-const CALMA := 0.62                    ## como de deprisa anda el del fusil mientras no tenga que correr (parte del joystick)
-const ENCIMA := 2.6                    ## metros a los que ya piensa en el culatazo
 const DESCOMPONE := 8.0                ## un golpe de tanto dano le quita la punteria
-const RESUELLO := Vector2(1.1, 2.5)    ## segundos entre un ataque y el siguiente: mas que un rival con fruta, que ellos vienen de tres en tres
-const RONDA := {"desde": 2.0, "hasta": 4.5}     ## metros a los que da vueltas el del sable mientras recobra el aliento
 const CORPULENCIA := 0.24              ## para su puntuacion: menos de la mitad de vida y de pegada que un jugador que empieza
 const MANEJA := 0.02                   ## y lo que sabe de su arma, de 0 a 1
 
@@ -43,8 +37,6 @@ func _init() -> void:
 	corpulencia = CORPULENCIA
 	bando = BANDO
 	salud = RASO
-	cede = 0.0
-	respiro = RESUELLO
 
 
 func _ready() -> void:
@@ -119,45 +111,8 @@ func _al_recibir(cantidad: float) -> void:
 	super(cantidad)
 
 
-# ---------------------------------------------------------------- como se mueve
-
-func _piensa(dt: float) -> void:
-	super(dt)
-	if not puede_actuar():
-		return
-	var d := presa.global_position - global_position if presa != null else Vector3.ZERO
-	d.y = 0.0
-	if arma == Arma.FUSIL:
-		if _usa == null:   # anda hacia donde haga falta sin darle la espalda
-			apunta = atan2(d.x, d.z) if presa != null and _a_la_vista and d.length() < VIGILA else NAN
-	else:
-		postura(presa != null and d.length() < GUARDIA and _usa == null, 0.0, "sable/sable_guardia")
-
-
-## Mientras no tenga nada listo, cada uno guarda la distancia que le conviene a su arma
-func _ten_una_idea(lejos: float) -> void:
-	super(lejos)
-	if _idea == null:
-		_plan = Tacticas.de("fusil") if arma == Arma.FUSIL else Tacticas.BASE.merged(RONDA, true)
-
-
-## Con el fusil no va a buscar el cuerpo a cuerpo; pero si se le echan encima, primero el culatazo
-func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
-	if arma == Arma.FUSIL and (t is TecnicaCulatazo) != (lejos < ENCIMA and _culatazo_listo()):
-		return 0.0
-	return super(t, p, lejos)
-
-
-func _culatazo_listo() -> bool:
-	return repertorio.fisico[1].recarga <= 0.0
-
-
-func _anda(lejos: float) -> void:
-	if arma == Arma.FUSIL and _idea is TecnicaFusil and lejos < ENCIMA and _culatazo_listo():      # iba a disparar y se le han echado encima
-		_ten_una_idea(lejos)
-	super(lejos)
-	if arma == Arma.FUSIL and lejos < VIGILA:
-		entrada.vector = entrada.vector.limit_length(CALMA)
+func _nueva_cabeza() -> Cabeza:
+	return CabezaMarine.new(self)
 
 
 func _limpia() -> void:
