@@ -13,7 +13,7 @@ const HECHAS := {
 
 
 static func hecha(id: String) -> bool:
-	return HECHAS.has(id) and IslaDatos.hay(id)
+	return HECHAS.has(id) and Paquetes.existe(id)
 
 
 static func ficha(id: String) -> Dictionary:
