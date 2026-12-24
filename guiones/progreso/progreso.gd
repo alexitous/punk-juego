@@ -5,6 +5,7 @@ extends RefCounted
 
 signal sube(nivel: int)        ## ha subido de nivel
 signal gana                    ## ha ganado experiencia
+signal premia(dice: Array)     ## le han dado algo: titular, que es y de donde
 
 const GUARDA_CADA := 12.0      ## segundos entre dos guardados si solo ha cambiado la experiencia
 # lo que cuenta cada cosa para repartir las estadisticas al subir de nivel. Medido con `equilibrio ritmo`: en una pelea corriente, las tres parecido
@@ -22,6 +23,7 @@ var _sucio := false
 var _hace := 0.0
 var _choque_t := 0.0
 var isla := ""                 ## la ultima en la que ha desembarcado
+var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
 var _mira_t := 0.0
@@ -111,6 +113,19 @@ func escribe() -> void:
 	_sucio = false
 
 
+## Un punto de talento por el cofre de esa isla, una sola vez
+func abre_cofre(cual: String) -> bool:
+	if cofres.has(cual):
+		return false
+	cofres.append(cual)
+	talentos.regalo = cofres.size()
+	talentos.cambia.emit()
+	_sucio = true
+	escribe()
+	premia.emit(["¡Un cofre!", "+1 punto de talento", "%d de %d islas" % [cofres.size(), CartaDatos.ISLAS.size()]])
+	return true
+
+
 ## Ha desembarcado ahi: si se cierra el juego, volvera a esa isla
 func llega_a(cual: String) -> void:
 	isla = cual
@@ -130,10 +145,19 @@ func a_datos() -> Dictionary:
 	d["total"] = snappedf(total, 0.01)
 	if isla != "":
 		d["isla"] = isla
+	if not cofres.is_empty():
+		d["cofres"] = cofres.duplicate()
 	return d
 
 
 func de_datos(d: Dictionary) -> void:
+	cofres.clear()
+	var suyos: Variant = d.get("cofres", [])
+	if suyos is Array:
+		for id: Variant in suyos:
+			if id is String and CartaDatos.ISLAS.has(id) and not cofres.has(id):
+				cofres.append(id)
+	talentos.regalo = cofres.size()      # antes que los talentos, que se vuelven a aprender con los puntos que haya
 	talentos.de_datos(d)
 	xp = _numero(d.get("xp", 0.0))
 	total = _numero(d.get("total", 0.0))

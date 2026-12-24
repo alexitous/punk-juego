@@ -41,6 +41,7 @@ func pon(j: Jugador, p: PantallaTalentos) -> void:
 	p.juego_boton = self
 	visible = true
 	j.progreso.sube.connect(_sube)
+	j.progreso.premia.connect(_anuncia)
 	_tenia = _cuerpo()
 
 
@@ -59,6 +60,13 @@ func _cuerpo() -> Dictionary:
 	return {Estadisticas.VIDA: roundi(quien.vida_maxima), Estadisticas.FUERZA: c.ensena(Estadisticas.FUERZA), Estadisticas.VELOCIDAD: c.ensena(Estadisticas.VELOCIDAD)}
 
 
+## Tres renglones grandes en medio de la pantalla
+func _anuncia(que: Array) -> void:
+	_dice = que
+	_aviso_t = DURA
+	_aviso.queue_redraw()
+
+
 func _sube(nivel: int) -> void:
 	var tiene := _cuerpo()
 	var suben := []
@@ -66,9 +74,7 @@ func _sube(nivel: int) -> void:
 		if tiene[cual] > int(_tenia.get(cual, tiene[cual])):
 			suben.append("%s +%d" % [Estadisticas.NOMBRES[cual], tiene[cual] - int(_tenia[cual])])
 	_tenia = tiene
-	_dice = ["¡Nivel %d!" % nivel, "+1 punto de talento", " · ".join(suben)]
-	_aviso_t = DURA
-	_aviso.queue_redraw()
+	_anuncia(["¡Nivel %d!" % nivel, "+1 punto de talento", " · ".join(suben)])
 	Efectos.aro(quien.get_parent(), quien.global_position + Vector3.UP * 0.03, 2.4, LIMA, 0.7, 0.3)
 	Efectos.chispas(quien.get_parent(), quien.pecho(), Vector3.UP, LIMA, 16)
 

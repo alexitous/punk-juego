@@ -382,6 +382,9 @@ func pon_isla(id: String) -> void:
 	minimapa.pon_isla(escenario.datos)
 	minimapa.muelle = Islas.ficha(id)["muelle"] if viaje.donde != "" or not _entrena() else Vector3.INF
 	minimapa.visible = true
+	var ficha := Islas.ficha(id)
+	if ficha.has("cofre"):
+		Cofre.pon(self, id, ficha["cofre"], ficha.get("cofre_mira", 0.0), jugador)
 
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
@@ -446,6 +449,7 @@ func _precalienta() -> void:
 	Marine.muestra(caja)
 	SelloTemple.muestra(caja)
 	Mar.muestra(caja)
+	Cofre.muestra(caja)
 	if escenario:
 		escenario.muestra(caja)
 
