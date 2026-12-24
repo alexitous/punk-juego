@@ -25,6 +25,9 @@ const HONDO := 3.4            ## metros de habitacion que se ven por el boquete
 const MURO := 0.35            ## grueso de la pared, como en el sombreador
 const POR_CUADRO := 1500      ## microsegundos por cuadro para buscar la pared y los trozos de cada herida. Lo caro es preparar un trozo la primera vez: uno por cuadro
 const DESAJUSTE := 0.32       ## lo que puede estar la pared que se ve delante o detras de la de los choques
+const DESAJUSTE_TORRE := 1.1  ## y en los faros y molinos, que se estrechan hacia arriba, detras
+const SIN_CASA := 40.0        ## los cilindros mas altos son los troncos gigantes: ahi no se abre nada
+const TABLAS := 6
 const DE_TIERRA := ["hierba", "tierra"]
 
 const LADRILLO := Color(0.82, 0.52, 0.40)
@@ -55,6 +58,10 @@ class Herida:
 	var puntos: Array[Vector3] = []           ## y lo que se ha encontrado hasta ahora
 	var normales: Array[Vector3] = []
 	var hallados := PackedInt32Array()
+	var caras := PackedInt32Array()           ## trozo y triangulo de cada uno
+	var sale := Vector3.UP        ## hacia donde saltan los trozos
+	var obra := 0                 ## de que es la pared: 0 ladrillo con revoque, 1 sillares, 2 madera
+	var color := Color(0.95, 0.90, 0.84)
 	var trozos := PackedInt32Array()
 	var barrios: Array[String] = []
 
@@ -77,6 +84,7 @@ var _suelo_de := {}           ## barrio -> numero del trozo de su suelo
 var _firme := {}              ## barrio -> imagen pequena de su suelo: que textura toca en cada sitio
 var _por_mirar: Array[Array] = []      ## [herida, trozo]: falta saber si le llega
 var _listos := {}             ## trozos que ya tienen hecho el arbol de triangulos con el que se buscan los rayos
+var _tablas := {}             ## trozo -> [indices, CUSTOM0, colores] de los ultimos en los que se ha mirado de que es la pared
 var _sucios := {}             ## barrios que hay que volver a mandar a la tarjeta
 var _polvo := 0.0             ## segundos hasta que se pueda soltar otra nube
 
@@ -289,7 +297,7 @@ func _cara(punto: Vector3, normal: Vector3) -> Dictionary:
 	var y := maxf(punto.y, 0.15)
 	if mejor >= casa._cajas.size():
 		var c := casa._cilindros[mejor - casa._cajas.size()]
-		if c[2] < 0.5 or c[3] < 1.5:      # farolas, troncos y barriles
+		if c[2] < 0.5 or c[3] < 1.5 or c[3] > SIN_CASA:      # farolas, troncos y barriles
 			return {}
 		n = Vector3(punto.x - c[0], 0.0, punto.z - c[1]).normalized()
 		var medio_giro: float = PI * 0.92 * c[2]
@@ -365,7 +373,9 @@ func _asienta(h: Herida) -> bool:
 		return true
 	h.puntos.clear()
 	h.normales.clear()
+	h.caras.clear()
 	h.edad = 0.0
+	_saltan(h, h.punto, h.radio)
 	for i in _candidatos(h):
 		if h.hallados.has(i):
 			_alcanza(h, i)
@@ -392,14 +402,15 @@ func _tantea(h: Herida, i: int) -> void:
 				n = h.normal.rotated(Vector3.UP, x / h.curva)
 				p = h.punto - h.normal * h.curva + n * h.curva
 			p.y = y
-			var c := malla.intersect_segment(p + n * DESAJUSTE - de, p - n * DESAJUSTE - de)
+			var c := malla.intersect_segment(p + n * DESAJUSTE - de, p - n * (DESAJUSTE if h.curva == 0.0 else minf(DESAJUSTE_TORRE, h.curva * 0.6)) - de)
 			if c.is_empty():
 				continue
 			var m: Vector3 = c["normal"]
 			if m.dot(n) < 0.0:
 				m = -m
-			if m.dot(n) < 0.97:
+			if m.dot(n) < (0.97 if h.curva == 0.0 else 0.92):
 				continue
+			h.caras.append_array([i, c["face_index"]])
 			h.puntos.append((c["position"] as Vector3) + de)
 			h.normales.append(m)
 			if not h.hallados.has(i):
@@ -415,8 +426,9 @@ func _elige(h: Herida, ya: bool) -> bool:
 		var v := 0.0
 		if h.curva > 0.0:      # en la torre se vota la distancia al eje
 			var r := _al_eje(h, h.puntos[k])
+			var cae := h.normales[k].y / sqrt(1.0 - h.normales[k].y * h.normales[k].y)
 			for q in h.puntos:
-				v += float(absf(_al_eje(h, q) - r) < 0.03)
+				v += float(absf(_al_eje(h, q) - r + (q.y - h.puntos[k].y) * cae) < 0.03)
 			v += 5.0 * float(absf(r - h.curva + 0.10) < 0.06)
 		else:
 			for q in h.puntos:
@@ -430,13 +442,16 @@ func _elige(h: Herida, ya: bool) -> bool:
 	if votos < (3.0 if ya else 14.0):
 		return false
 	if h.curva > 0.0:
-		var r := _al_eje(h, h.puntos[mejor])
+		var y := h.normales[mejor].y
+		var r := _al_eje(h, h.puntos[mejor]) + (h.puntos[mejor].y - h.punto.y) * y / sqrt(1.0 - y * y)
 		h.punto += h.normal * (r - h.curva)
 		h.curva = r + 0.012      # los costados son planos: en medio de cada uno la pared queda algo mas adentro
+		h.normal = Vector3(h.normal.x * sqrt(1.0 - y * y), y, h.normal.z * sqrt(1.0 - y * y))
 	else:
 		var n := h.normales[mejor]
 		h.punto += h.normal * ((h.puntos[mejor] - h.punto).dot(n) / h.normal.dot(n))
 		h.normal = n
+	_de_que(h, h.caras[mejor * 2], h.caras[mejor * 2 + 1])
 	return true
 
 
@@ -445,8 +460,21 @@ func _triangulos(i: int) -> TriangleMesh:
 	return casa._trozos[i].mesh.generate_triangle_mesh()      # la malla lo guarda: solo cuesta la primera vez
 
 
+## De que esta hecha y de que color es, segun el triangulo con el que ha dado el rayo
+func _de_que(h: Herida, i: int, cara: int) -> void:
+	if not _tablas.has(i):
+		if _tablas.size() >= TABLAS:
+			_tablas.clear()
+		var a := casa._trozos[i].mesh.surface_get_arrays(0)
+		_tablas[i] = [a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_CUSTOM0], a[Mesh.ARRAY_COLOR]]
+	var v: int = _tablas[i][0][cara * 3]
+	var capa := int(fposmod(_tablas[i][1][v * 4 + 2], 64.0))
+	h.obra = 1 if capa == 7 else (2 if capa in [5, 8] else 0)
+	h.color = _tablas[i][2][v]
+
+
 func _al_eje(h: Herida, p: Vector3) -> float:
-	var e := h.punto - h.normal * h.curva
+	var e := h.punto - Vector3(h.normal.x, 0.0, h.normal.z).normalized() * h.curva
 	return Vector2(p.x - e.x, p.z - e.z).length()
 
 
@@ -643,6 +671,7 @@ func _manda_paredes(b: String) -> void:
 	var cara := PackedVector4Array()
 	var tope := PackedVector4Array()
 	var que := PackedVector4Array()
+	var color := PackedVector4Array()
 	for h in paredes:
 		if not h.asentada or not h.barrios.has(b):
 			continue
@@ -651,6 +680,7 @@ func _manda_paredes(b: String) -> void:
 		sitio.append(Vector4(h.punto.x, h.punto.y, h.punto.z, maxf(h.radio * 0.86, 0.38) * k if abre else 0.0))
 		cara.append(Vector4(h.normal.x, h.normal.y, h.normal.z, h.curva))
 		tope.append(h.tope)
+		color.append(Vector4(h.color.r, h.color.g, h.color.b, h.obra))
 		que.append(Vector4(h.azar, maxf((h.radio * 1.04 + 0.12 if abre else h.radio * 0.66) * k, 0.02), maxf((h.radio * 1.5 + 0.75 if abre else h.radio * 2.1 + 0.35) * k, 0.05), h.hondo))
 	var m := material_herido(b)
 	m.set_shader_parameter("heridas", sitio.size())
@@ -658,10 +688,12 @@ func _manda_paredes(b: String) -> void:
 	cara.resize(POR_BARRIO)
 	tope.resize(POR_BARRIO)
 	que.resize(POR_BARRIO)
+	color.resize(POR_BARRIO)
 	m.set_shader_parameter("herida_sitio", sitio)
 	m.set_shader_parameter("herida_cara", cara)
 	m.set_shader_parameter("herida_tope", tope)
 	m.set_shader_parameter("herida_que", que)
+	m.set_shader_parameter("herida_color", color)
 
 
 func _manda_crateres(b: String) -> void:
@@ -684,17 +716,21 @@ func _manda_crateres(b: String) -> void:
 # ---------------------------------------------------------------- lo que salta
 
 func _efectos_pared(h: Herida, punto: Vector3, radio: float, hacia: Vector3) -> void:
-	var n := h.normal
-	if h.curva == 0.0:
-		punto += n * (h.punto - punto).dot(n)
-	var sale := n
-	if hacia != Vector3.ZERO:      # rebota: por donde venia, pero de vuelta
-		sale = (n * 1.4 + hacia.normalized().bounce(n) * 0.6).normalized()
-	var abre := h.radio > SOLO_GRIETAS
-	cascotes.suelta(punto + n * 0.08, sale, clampi(roundi(3.0 + radio * 9.0), 3, 36), clampf(0.05 + radio * 0.045, 0.05, 0.15), LADRILLO if abre else YESO, 2.2 + radio * 1.2)
+	var n := Vector3(h.normal.x, 0.0, h.normal.z).normalized()
+	h.sale = n if hacia == Vector3.ZERO else (n * 1.4 + hacia.normalized().bounce(n) * 0.6).normalized()      # rebota: por donde venia, pero de vuelta
+	_nube(punto + n * 0.15, h.sale, radio, Color(0.93, 0.89, 0.86), Color(0.76, 0.71, 0.76))
+	if h.asentada:
+		_saltan(h, punto, radio)
+
+
+## Los trozos de pared, del color que tenga
+func _saltan(h: Herida, punto: Vector3, radio: float) -> void:
+	var p := punto + h.sale * 0.10
+	var suyo := h.color.lerp(YESO, 0.35) if h.obra == 0 else h.color * Color(0.92, 0.90, 0.92)
+	var abre := h.radio > SOLO_GRIETAS and h.obra == 0
+	cascotes.suelta(p, h.sale, clampi(roundi(3.0 + radio * 9.0), 3, 36), clampf(0.05 + radio * 0.045, 0.05, 0.15), LADRILLO if abre else suyo, 2.2 + radio * 1.2)
 	if abre:
-		cascotes.suelta(punto + n * 0.08, sale, clampi(roundi(2.0 + radio * 6.0), 3, 22), clampf(0.05 + radio * 0.035, 0.05, 0.13), YESO, 2.6 + radio * 1.3)
-	_nube(punto + n * 0.15, sale, radio, Color(0.93, 0.89, 0.86), Color(0.76, 0.71, 0.76))
+		cascotes.suelta(p, h.sale, clampi(roundi(2.0 + radio * 6.0), 3, 22), clampf(0.05 + radio * 0.035, 0.05, 0.13), suyo, 2.6 + radio * 1.3)
 
 
 func _efectos_suelo(p: Vector3, radio: float, b: String) -> void:
