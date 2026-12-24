@@ -577,7 +577,7 @@ def rotulos(v, datos):
             if any(c[0] < b[2] + 5 and b[0] < c[2] + 5 and c[1] < b[3] + 3 and b[1] < c[3] + 3 for b in tapa): continue
             n = co * 14 + suma(c) / (w * h / q / q) * 100
             if que == 'isla':
-                if v.tipo != 'movil' and o.get('rotulo') and {'abajo': cy < y1, 'arriba': cy > y0, 'derecha': cx < x1, 'izquierda': cx > x0}[o['rotulo']]: n += 500
+                if v.tipo != 'movil' and o.get('rotulo') and {'abajo': cy < y1 or not x0 < cx < x1, 'arriba': cy > y0 or not x0 < cx < x1, 'derecha': cx < x1, 'izquierda': cx > x0}[o['rotulo']]: n += 500
                 mia, otra = hueco(c, cajas[o['id']]), min([hueco(c, b) for k_, b in cajas.items() if k_ != o['id']] or [1e9]); n += 170 * float(np.clip((mia + t * .55 - otra) / (t * .55), 0, 1.6))
             if mejor is None or n < mejor[0]: mejor = (n, c)
         if mejor is None: sal.append({'que': que, 'id': o['id'], 'texto': s, 'caja': None}); continue

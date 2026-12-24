@@ -7,7 +7,7 @@
 De ahí sale todo lo demás: por qué hay tres mares, por qué cada uno es más peligroso, dónde están las fronteras y por qué el mapa se acaba donde se acaba. El detalle de cada isla (contorno en metros, lugares, tropa, vecinas) está en `mundo/mundo.json`, que es la fuente de verdad; este documento lo explica.
 
 - **Tamaño:** 24 x 14,2 km. 57 islas con nombre y 235 islotes de adorno. Agua: más del 90 %.
-- **Tiempo de mar:** con un barco a 16 m/s (dos veces y media lo que corre el protagonista), de una isla a la siguiente se tarda entre 40 s y tres minutos y medio; lo normal, 1 min 45 s. La ruta principal son 39 km, unos 41 minutos de navegación en total.
+- **Tiempo de mar:** con un barco a 16 m/s (dos veces y media lo que corre el protagonista), de una isla a la siguiente se tarda entre uno y tres minutos y medio; lo normal, 1 min 45 s. La ruta principal son 39 km, unos 41 minutos de navegación en total.
 - **En el dibujo** las islas salen 3,5 veces mayores de lo que son respecto a las distancias. Los metros de las tablas son los reales.
 
 ## Los tres mares
