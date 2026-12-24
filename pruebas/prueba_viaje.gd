@@ -262,7 +262,10 @@ func _las_demas() -> void:
 func _cada_fruta() -> void:
 	var turno := 0
 	for id: String in _frutas():
-		j.come(id)
+		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null, 400)      # con una habilidad en marcha no se cambia de fruta
+		if not j.come(id) or j.repertorio.id_fruta != id:
+			_comprueba("se pone %s" % id, false)
+			continue
 		turno += 1
 		for k in (j.repertorio.fruta.size() if OS.get_environment("TODAS") == "1" else 1):
 			await _embarca_en_medio(id, Repertorio.Modo.FRUTA, turno + k)
@@ -315,17 +318,23 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	for b: Bot in juego.bots:
 		b.pelea = false
 	await _espera(3)
-	juego.bots[0].global_position = juego.escenario.sitio_libre(j.global_position - Vector3(sin(juego.camara.guinada), 0.0, cos(juego.camara.guinada)) * 2.6, 0.4)
 	j.repertorio.modo = modo
 	for t: Tecnica in suyas:
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null and j.puede_actuar(), 300)
 		if not t.puede():
 			raro.append(t.id + " no se puede lanzar")
+		var blanco: Bot = juego.bots[0]      # con alguien delante: hay habilidades que sin blanco no salen
+		blanco._limpia()
+		blanco.vida = blanco.vida_maxima
+		blanco.global_position = juego.escenario.sitio_libre(j.global_position - Vector3(sin(juego.camara.guinada), 0.0, cos(juego.camara.guinada)) * 2.6, 0.4)
+		await _espera(2)
 		t.pulsa(j)
 		await _espera(3)
 		if not t.activa and t.recarga <= 0.0:
 			raro.append(t.id + " no sale")
 		t.suelta(j)
+	if modo == Repertorio.Modo.FRUTA and j.repertorio.id_fruta != id:
+		raro.append("lleva " + j.repertorio.id_fruta)
 	_comprueba("%s, embarcando en medio de %s: vuelve como nuevo %s %s %s y anda %.1f m" % [id, en_medio, raro, restos, en_mar.slice(1), anda], bien and raro.is_empty() and restos.is_empty() and en_mar.size() == 1 and anda > 0.8)
 
 
