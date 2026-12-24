@@ -242,8 +242,8 @@ func _sitio() -> Vector3:
 				continue
 		var libre := INF
 		for n in get_tree().get_nodes_in_group(GRUPO):
-			if n != self:
-				libre = minf(libre, (n as Luchador).global_position.distance_to(p))
+			# donde acaba de morir cuenta como ocupado: siempre vuelve en otro sitio
+			libre = minf(libre, (n as Luchador).global_position.distance_to(p) * (2.0 if n == self else 1.0))
 		if libre > hueco:
 			hueco = libre
 			mejor = p
