@@ -28,6 +28,8 @@ const DESAJUSTE := 0.32       ## lo que puede estar la pared que se ve delante o
 const DESAJUSTE_TORRE := 1.1  ## y en los faros y molinos, que se estrechan hacia arriba, detras
 const SIN_CASA := 40.0        ## los cilindros mas altos son los troncos gigantes: ahi no se abre nada
 const TABLAS := 6
+const AFUERA := 1.28          ## hasta donde llegan las losas levantadas de un crater, en radios
+const TENDIDO := 0.07         ## metros: lo que esta tendido en el suelo y no levanta mas (tarimas, cesped, rosas de los vientos) se abre con el crater que tiene debajo
 const DE_TIERRA := ["hierba", "tierra"]
 
 const LADRILLO := Color(0.82, 0.52, 0.40)
@@ -64,6 +66,12 @@ class Herida:
 	var color := Color(0.95, 0.90, 0.84)
 	var trozos := PackedInt32Array()
 	var barrios: Array[String] = []
+	# solo de los crateres, lo que tienen encima
+	var altos := PackedFloat32Array()         ## a que alturas hay algo tendido en el suelo
+	var tablas := 0               ## 1, tarima con las tablas a lo largo de x; 2, de z
+	var blando := false           ## madera, cesped o arena: debajo se ve tierra, sin losas
+	var encima: Array[String] = []            ## barrios de los trozos que lo llevan
+	var debe := 0.0               ## radio del golpe cuyos trozos aun no han saltado: falta saber de que color
 
 	func ahora() -> float:
 		var a := clampf(edad / ABRE, 0.0, 1.0)
@@ -84,7 +92,7 @@ var _suelo_de := {}           ## barrio -> numero del trozo de su suelo
 var _firme := {}              ## barrio -> imagen pequena de su suelo: que textura toca en cada sitio
 var _por_mirar: Array[Array] = []      ## [herida, trozo]: falta saber si le llega
 var _listos := {}             ## trozos que ya tienen hecho el arbol de triangulos con el que se buscan los rayos
-var _tablas := {}             ## trozo -> [indices, CUSTOM0, colores] de los ultimos en los que se ha mirado de que es la pared
+var _tablas := {}             ## trozo -> [indices, CUSTOM0, colores, vertices, UV] de los ultimos en los que se ha mirado de que es la pared
 var _sucios := {}             ## barrios que hay que volver a mandar a la tarjeta
 var _polvo := 0.0             ## segundos hasta que se pueda soltar otra nube
 
@@ -112,7 +120,8 @@ func pared(punto: Vector3, normal: Vector3, radio: float, hacia := Vector3.ZERO)
 	for h in paredes:
 		if h.cara == c["cara"] and h.cierra < 0.5 and _hasta(h, punto) < maxf(h.radio * 0.92, 0.22):
 			_agranda(h, radio, MAYOR_PARED)
-			_efectos_pared(h, punto, radio * 0.6, hacia)
+			if _polvo <= 0.0:      # con una rafaga o un rayo mantenido, los trozos se reutilizarian antes de llegar al suelo
+				_efectos_pared(h, punto, radio * 0.6, hacia)
 			return
 	var h := Herida.new()
 	h.cara = c["cara"]
@@ -141,7 +150,9 @@ func suelo(punto: Vector3, radio: float) -> void:
 	for h in crateres:
 		if h.cierra < 0.5 and h.punto.distance_to(p) < h.radio * 0.8:
 			_agranda(h, radio, MAYOR_SUELO)
-			_efectos_suelo(p, radio * 0.6, b)
+			if _polvo <= 0.0:
+				_nube_suelo(p, radio * 0.6, b)
+				_saltan_suelo(h, p, radio * 0.6)
 			return
 	var h := Herida.new()
 	h.suelo = true
@@ -160,7 +171,13 @@ func suelo(punto: Vector3, radio: float) -> void:
 	for i in h.trozos:
 		aparta_trozo(i, h)
 	_ensucia(h)
-	_efectos_suelo(p, radio, b)
+	h.obra = int(_de_piedra(b, p))
+	h.color = PIEDRA if h.obra else TIERRA
+	h.debe = radio
+	for i in _encima(h):
+		_por_mirar.append([h, i])
+	_nube_suelo(p, radio, b)
+	_ya_se_sabe(h)
 	set_process(true)
 	_manda()
 
@@ -468,7 +485,7 @@ func _de_que(h: Herida, i: int, cara: int) -> void:
 		if _tablas.size() >= TABLAS:
 			_tablas.clear()
 		var a := casa._trozos[i].mesh.surface_get_arrays(0)
-		_tablas[i] = [a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_CUSTOM0], a[Mesh.ARRAY_COLOR]]
+		_tablas[i] = [a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_CUSTOM0], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_TEX_UV]]
 	var v: int = _tablas[i][0][cara * 3]
 	var capa := int(fposmod(_tablas[i][1][v * 4 + 2], 64.0))
 	h.obra = 1 if capa == 7 else (2 if capa in [5, 8] else 0)
@@ -492,6 +509,11 @@ func _candidatos(h: Herida) -> PackedInt32Array:
 	var caja := AABB(h.punto, Vector3.ZERO)
 	for q in [u, -u, h.normal * 1.7, -h.normal * 0.4, Vector3.UP * l, Vector3.DOWN * l]:
 		caja = caja.expand(h.punto + q)
+	return _en_cajon(caja)
+
+
+## Trozos de casas con algo dentro de esa caja
+func _en_cajon(caja: AABB) -> PackedInt32Array:
 	var r := PackedInt32Array()
 	for i in casa._trozos.size():
 		if casa._trozos[i] == null:
@@ -502,6 +524,66 @@ func _candidatos(h: Herida) -> PackedInt32Array:
 		if (_cajones[i] as AABB).has_volume() and (_cajones[i] as AABB).intersects(caja):
 			r.append(i)
 	return r
+
+
+## Los que pueden tener algo tendido en el suelo encima de ese crater
+func _encima(h: Herida) -> PackedInt32Array:
+	var l := h.radio * AFUERA
+	var r := PackedInt32Array()
+	for i in _en_cajon(AABB(h.punto + Vector3(-l, 0.006, -l), Vector3(l * 2.0, TENDIDO, l * 2.0))):
+		if not (VillaVistas.TROZOS[i] as String).ends_with("_d"):
+			r.append(i)
+	return r
+
+
+## Tiene ese trozo algo tendido encima del crater? Rayos hacia abajo, del centro hacia fuera; puede haber varias capas (una alfombra y su dibujo)
+func _tendido(h: Herida, i: int) -> bool:
+	var malla := _triangulos(i)
+	var de := casa._trozos[i].position
+	var hay := false
+	for a: Array in [[0.0, 1], [0.4, 6], [0.8, 9], [1.15, 12]]:
+		for k: int in a[1]:
+			var p: Vector3 = h.punto + Vector3(cos(TAU * k / a[1]), 0.0, sin(TAU * k / a[1])) * a[0] * h.radio - de
+			var y := TENDIDO - de.y
+			for capa in 3:
+				var c := malla.intersect_segment(Vector3(p.x, y, p.z), Vector3(p.x, 0.006 - de.y, p.z))
+				if c.is_empty():
+					break
+				y = (c["position"] as Vector3).y - 0.003
+				if absf((c["normal"] as Vector3).y) < 0.99:
+					continue
+				var alto := y + 0.003 + de.y
+				if h.altos.size() < 3 and not Array(h.altos).any(func(q: float) -> bool: return absf(q - alto) < 0.003):
+					h.altos.append(alto)
+				if a[0] < 0.5 and not h.blando or h.tablas == 0 and not hay:
+					_de_que_es(h, i, c["face_index"], a[0] < 0.5)
+				hay = true
+	return hay
+
+
+## Lo que hay tendido: de tablas (y hacia donde van), de piedra o blando
+func _de_que_es(h: Herida, i: int, cara: int, en_medio: bool) -> void:
+	var q := Herida.new()
+	_de_que(q, i, cara)
+	if q.obra == 2 and h.tablas == 0:
+		var t: Array = _tablas[i]
+		var v := [t[0][cara * 3], t[0][cara * 3 + 1], t[0][cara * 3 + 2]]
+		var e: Vector3 = t[3][v[1]] - t[3][v[0]]
+		var f: Vector3 = t[3][v[2]] - t[3][v[0]]
+		var du: float = t[4][v[1]].x - t[4][v[0]].x
+		var dw: float = t[4][v[2]].x - t[4][v[0]].x
+		h.tablas = 1 if absf(du * f.z - dw * e.z) > absf(dw * e.x - du * f.x) else 2
+	if en_medio:
+		h.blando = q.obra == 2 or q.obra == 0 and q.color.b < maxf(q.color.r, q.color.g) - 0.15
+		h.obra = q.obra
+		h.color = q.color if q.obra else (TIERRA if h.blando else PIEDRA)
+
+
+## Mirado todo lo que tiene encima, ya pueden saltar los trozos
+func _ya_se_sabe(h: Herida) -> void:
+	if h.debe > 0.0 and not _por_mirar.any(func(q: Array) -> bool: return q[0] == h):
+		_saltan_suelo(h, h.punto, h.debe)
+		h.debe = 0.0
 
 
 ## Le llega la herida a ese trozo? Rayos hacia dentro y a lo largo de la pared, que son los que dan en marcos, jambas y barrotes
@@ -534,7 +616,10 @@ func _alcanza(h: Herida, i: int) -> void:
 	if h.trozos.has(i):
 		return
 	var b := _barrio_de(i)
-	if not h.barrios.has(b):
+	if h.suelo:
+		if not h.encima.has(b):
+			h.encima.append(b)
+	elif not h.barrios.has(b):
 		_hueco(paredes, b, POR_BARRIO)
 		h.barrios.append(b)
 	h.trozos.append(i)
@@ -561,6 +646,7 @@ func _hueco(cuales: Array[Herida], b: String, caben: int) -> void:
 
 func _agranda(h: Herida, radio: float, mayor: float) -> void:
 	var antes := h.ahora()
+	var era := h.radio
 	h.mayor = maxf(h.mayor, radio)
 	var r := minf(sqrt(h.radio * h.radio + CRECE * radio * radio), minf(h.mayor * DE_MAS, mayor))
 	h.radio = minf(maxf(h.radio, r), h.limite)
@@ -568,8 +654,8 @@ func _agranda(h: Herida, radio: float, mayor: float) -> void:
 	h.antes = antes
 	h.edad = 0.0
 	h.quieta = false
-	if not h.suelo and h.asentada:
-		for i in _candidatos(h):      # al crecer puede llegar a otros
+	if h.asentada and h.radio > era + 0.01:
+		for i in _encima(h) if h.suelo else _candidatos(h):      # al crecer puede llegar a otros
 			if not h.trozos.has(i) and not _por_mirar.has([h, i]):
 				_por_mirar.append([h, i])
 	_ensucia(h)
@@ -586,6 +672,8 @@ func _cura(h: Herida) -> void:
 func _ensucia(h: Herida) -> void:
 	for b in h.barrios:
 		_sucios[("s" if h.suelo else "p") + b] = true
+	for b in h.encima:
+		_sucios["p" + b] = true
 
 
 ## La camara la tiene delante
@@ -653,8 +741,9 @@ func _busca() -> void:
 		if nuevos > 1:
 			return
 		_por_mirar.pop_front()
-		if casa._trozos[q[1]] and _le_llega(q[0], q[1]):
+		if casa._trozos[q[1]] and (_tendido(q[0], q[1]) if q[0].suelo else _le_llega(q[0], q[1])):
 			_alcanza(q[0], q[1])
+		_ya_se_sabe(q[0])
 
 
 ## Pasa a los materiales lo que haya cambiado
@@ -684,6 +773,15 @@ func _manda_paredes(b: String) -> void:
 		tope.append(h.tope)
 		color.append(Vector4(h.color.r, h.color.g, h.color.b, h.obra))
 		que.append(Vector4(h.azar, maxf((h.radio * 1.04 + 0.12 if abre else h.radio * 0.66) * k, 0.02), maxf((h.radio * 1.5 + 0.75 if abre else h.radio * 2.1 + 0.35) * k, 0.05), h.hondo))
+	for h in crateres:      # lo tendido en el suelo, encima de un crater: tres alturas, y a lo largo de que van las tablas
+		if h.altos.is_empty() or not h.encima.has(b) or sitio.size() >= POR_BARRIO:
+			continue
+		var r := h.ahora() * (0.92 if h.blando else AFUERA)
+		sitio.append(Vector4(h.punto.x, h.altos[0], h.punto.z, r))
+		cara.append(Vector4(0.0, 1.0, 0.0, h.altos[-1]))
+		tope.append(Vector4(h.altos[h.altos.size() >> 1], 0.0, 0.0, 0.0))
+		que.append(Vector4(h.azar, r * 1.2, r * 1.5, h.tablas - 1.0))
+		color.append(Vector4(1.0, 1.0, 1.0, 2.0 if h.tablas else 0.0))
 	var m := material_herido(b)
 	m.set_shader_parameter("heridas", sitio.size())
 	sitio.resize(POR_BARRIO)
@@ -705,7 +803,7 @@ func _manda_crateres(b: String) -> void:
 		if not h.barrios.has(b):
 			continue
 		var r := h.ahora()
-		sitio.append(Vector4(h.punto.x, h.punto.z, maxf(r, 0.05), 0.0 if h.radio < 0.85 else (1.0 if h.radio < 2.4 else 2.0)))
+		sitio.append(Vector4(h.punto.x, h.punto.z, maxf(r, 0.05), 3.0 if h.blando else (0.0 if h.radio < 0.85 else (1.0 if h.radio < 2.4 else 2.0))))
 		que.append(Vector4(clampf(0.10 + r * 0.075, 0.06, 0.55), clampf(0.05 + r * 0.045, 0.05, 0.30), cos(h.azar), sin(h.azar)))
 	var m := material_suelo(b)
 	m.set_shader_parameter("crateres", sitio.size())
@@ -735,12 +833,15 @@ func _saltan(h: Herida, punto: Vector3, radio: float) -> void:
 		cascotes.suelta(p, h.sale, clampi(roundi(2.0 + radio * 6.0), 3, 22), clampf(0.05 + radio * 0.035, 0.05, 0.13), suyo, 2.6 + radio * 1.3)
 
 
-func _efectos_suelo(p: Vector3, radio: float, b: String) -> void:
+func _nube_suelo(p: Vector3, radio: float, b: String) -> void:
 	var dura := _de_piedra(b, p)
-	cascotes.suelta(p + Vector3.UP * 0.12, Vector3.UP, clampi(roundi(4.0 + radio * 6.0), 4, 40), clampf(0.05 + radio * 0.040, 0.05, 0.26), PIEDRA if dura else TIERRA, 3.0 + radio * 0.9)
+	_nube(p + Vector3.UP * 0.15, Vector3.UP, radio, Color(0.89, 0.85, 0.82) if dura else Color(0.80, 0.70, 0.58), Color(0.72, 0.67, 0.72) if dura else Color(0.60, 0.49, 0.45))
+
+
+func _saltan_suelo(h: Herida, p: Vector3, radio: float) -> void:
+	cascotes.suelta(p + Vector3.UP * 0.12, Vector3.UP, clampi(roundi(4.0 + radio * 6.0), 4, 40), clampf(0.05 + radio * 0.040, 0.05, 0.26), h.color, 3.0 + radio * 0.9)
 	if radio > 0.8:
 		cascotes.suelta(p + Vector3.UP * 0.12, Vector3.UP, clampi(roundi(2.0 + radio * 3.0), 3, 20), clampf(0.05 + radio * 0.035, 0.05, 0.22), TIERRA, 3.0 + radio * 0.8)
-	_nube(p + Vector3.UP * 0.15, Vector3.UP, radio, Color(0.89, 0.85, 0.82) if dura else Color(0.80, 0.70, 0.58), Color(0.72, 0.67, 0.72) if dura else Color(0.60, 0.49, 0.45))
 
 
 ## Polvo, con las bocanadas de los canones y otros colores

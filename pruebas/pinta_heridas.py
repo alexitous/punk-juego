@@ -109,7 +109,7 @@ class Lamina:
             s.tapa(e < 1, np.clip(base + .20 + .10 * r.random() + tx * X + ty * Y, -1, 1), .55 + .40 * r.random() if losa else 0.0); s.raya(np.abs(e - 1) * min(w, h), .9 if losa else .7, np.abs(e - 1) < 1.2)
 
     def fin(s):
-        e = suave(ANCHO * .93, ANCHO * .985, np.maximum(np.abs(s.x), np.abs(s.y)))[..., None]; q = np.stack([np.clip(nd.gaussian_filter(s.H, .75), -1, 1) * .5 + .5, np.clip(s.d / LEJOS, 0, 1), s.mat, np.clip(s.f, 0, 1)], -1); return q * (1 - e) + np.array([.5, 1, .75, 0]) * e
+        e = suave(ANCHO * .93, ANCHO * .985, np.maximum(np.abs(s.x), np.abs(s.y)))[..., None]; q = np.stack([np.clip(nd.gaussian_filter(s.H, 1.15), -1, 1) * .5 + .5, np.clip(s.d / LEJOS, 0, 1), s.mat, np.clip(s.f, 0, 1)], -1); return q * (1 - e) + np.array([.5, 1, .75, 0]) * e
 
 
 def rajada(n):      # las losas se hunden un poco y se rajan

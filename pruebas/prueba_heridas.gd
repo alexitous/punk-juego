@@ -29,6 +29,10 @@ const SUELOS := {
 	"adoquin_6": [Vector3(0.0, 0.0, -4.0), 6.0, Vector3(1.5, 3.4, 9.0), Vector3(0.0, 0.6, -4.0), 60.0],
 	"hierba_1": [Vector3(-3.6, 0.0, 41.0), 1.0, Vector3(-1.4, 1.9, 45.0), Vector3(-3.6, 0.2, 41.0), 54.0],
 	"hierba_3": [Vector3(-3.6, 0.0, 41.0), 3.0, Vector3(-0.4, 2.6, 48.6), Vector3(-3.6, 0.2, 41.0), 56.0],
+	"agua_2": [Vector3(-46.6, 0.0, -10.4), 2.0, Vector3(-44.4, 2.5, -4.0), Vector3(-46.8, 0.2, -10.8), 56.0],
+	"tarima_1": [Vector3(-64.6, 0.0, -8.6), 1.2, Vector3(-59.6, 2.3, -7.0), Vector3(-64.8, 0.1, -8.8), 54.0],
+	"rosa_2": [Vector3(2.5, 0.0, -94.0), 2.0, Vector3(4.5, 2.7, -87.4), Vector3(2.5, 0.1, -94.2), 56.0],
+	"rosa_puerto_1": [Vector3(-44.4, 0.0, 0.6), 1.2, Vector3(-42.4, 2.3, 5.8), Vector3(-44.6, 0.1, 0.4), 54.0],
 }
 
 
@@ -211,6 +215,15 @@ func _logica() -> void:
 	h.pared(Vector3(0.0, 1.0, 0.0), Vector3.RIGHT, 1.0)
 	_comprueba("ni en un tejado ni donde no hay pared", h.paredes.is_empty())
 	h.limpia()
+
+	# --- lo que hay tendido en el suelo tapa el crater si no se abre con el
+	for q: Array in [["en la tarima del muelle se parten las tablas", Vector3(-64.6, 0.0, -8.6), true, true], ["en la rosa de los vientos del cuartel se levantan sus losas", Vector3(2.5, 0.0, -94.0), false, true], ["y en la plaza no hay nada que abrir", Vector3(0.0, 0.0, 0.0), false, false]]:
+		h.suelo(q[1], 1.5)
+		await _espera(20)
+		var c: Heridas.Herida = h.crateres[0]
+		_comprueba("%s (%d alturas)" % [q[0], c.altos.size()], (c.tablas > 0) == q[2] and c.blando == q[2] and c.altos.is_empty() != q[3] and c.debe == 0.0 and h.cascotes.vivos() > 0 and _cuadran(sanos))
+		h.limpia()
+	_comprueba("y al curarse, los materiales de antes", _materiales() == sanos and h._motivos.is_empty())
 
 
 # ---------------------------------------------------------------- lo que cuesta y si se nota al curarse
@@ -425,30 +438,11 @@ func _fotos() -> void:
 		casa.heridas.suelo(q[0], q[1])
 		await _espera(q[5] if q.size() > 5 else 100)
 		await _foto(n)
-	if _toca_esta("agua"):
-		await _foto_agua()
 	if _toca_esta("vuelo"):
 		await _foto_vuelo()
 	if _toca_esta("sombra"):
 		await _foto_sombra()
 	casa.heridas.limpia()
-
-
-## Un crater a la orilla: se busca un muelle con sitio para mirarlo desde tierra
-func _foto_agua() -> void:
-	var h := casa.heridas
-	h.limpia()
-	for k in 6000:
-		var p := Vector3(randf_range(-75.0, -24.0), 0.0, randf_range(-50.0, 55.0))
-		var d := Vector3(cos(k * 0.7), 0.0, sin(k * 0.7))
-		var mira := p - d * 6.5
-		if h._hay_suelo("puerto", p) and not h._hay_suelo("puerto", p + d * 1.4) and not h._hay_suelo("puerto", p + d * 5.0) and casa.libre(p, 0.8) and casa.libre(mira, 0.6) and not casa.tapa(mira + Vector3.UP, p + Vector3.UP * 0.5):
-			ojo.fov = 56.0
-			ojo.look_at_from_position(mira + Vector3.UP * 2.4, p + Vector3.UP * 0.2)
-			h.suelo(p, 2.0)
-			await _espera(100)
-			await _foto("agua_2")
-			return
 
 
 ## Recien roto: el polvo y los trozos en el aire
@@ -463,18 +457,22 @@ func _foto_vuelo() -> void:
 		await _foto("vuelo_%02d" % k)
 
 
-## El suelo roto sigue recibiendo la sombra de los personajes
+## El suelo roto sigue recibiendo la sombra de los personajes: la misma toma sin el, con el y sin crater
 func _foto_sombra() -> void:
 	casa.heridas.limpia()
 	juego.jugador.global_position = Vector3(0.4, 0.0, 0.0)
 	juego.jugador.reset_physics_interpolation()
-	juego.jugador.visible = true
 	ojo.fov = 50.0
-	ojo.look_at_from_position(Vector3(1.6, 2.2, 5.2), Vector3(0.2, 0.6, 0.0))
+	ojo.look_at_from_position(Vector3(3.6, 2.3, -4.0), Vector3(0.5, 0.5, -0.1))      # del lado hacia el que cae
+	juego.jugador.visible = true
+	await _espera(100)
+	await _foto("sombra_sano")
 	casa.heridas.suelo(Vector3(0.0, 0.0, 0.0), 1.8)
 	await _espera(100)
 	await _foto("sombra")
 	juego.jugador.visible = false
+	await _espera(2)
+	await _foto("sombra_sin_el")
 
 
 func _toca_esta(n: String) -> bool:
