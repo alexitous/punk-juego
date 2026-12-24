@@ -44,7 +44,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	lente.fov = CAMPO
 	lente.near = CERCANO
-	lente.far = 260.0
+	lente.far = 520.0       # el monte y el horizonte del mar
 	add_child(lente)
 	lente.current = true
 

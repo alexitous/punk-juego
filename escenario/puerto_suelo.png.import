@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y54rhk1wvxm6"
-path="res://.godot/imported/suelo_luz.png-771d15d195969f2fc9648bd642e778fd.ctex"
+uid="uid://glrfyhvc88k7"
+path="res://.godot/imported/puerto_suelo.png-0529fa73180361f3d5eeb38d1113d1e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://escenario/suelo_luz.png"
-dest_files=["res://.godot/imported/suelo_luz.png-771d15d195969f2fc9648bd642e778fd.ctex"]
+source_file="res://escenario/puerto_suelo.png"
+dest_files=["res://.godot/imported/puerto_suelo.png-0529fa73180361f3d5eeb38d1113d1e5.ctex"]
 
 [params]
 

@@ -1,10 +1,10 @@
 class_name Escenario
 extends Node3D
-## La villa: casas, suelo, cielo y pompas, y lo que el resto del juego necesita saber de sus paredes.
+## El pueblo: casas, suelo, agua, cielo y pompas de sus cinco barrios, y lo que el resto del juego necesita saber de sus paredes.
 ## Se pide siempre con `Escenario.actual`, que es null en el plano vacio de las pruebas:
 ##   var e := Escenario.actual
 ##   var c := e.corta(a, b, radio) if e else {}
-## La malla, los mapas de luz y villa_datos.gd los escribe /root/punk-escenario/genera.py.
+## Las mallas, los mapas de luz y villa_datos.gd los escribe /root/punk-escenario/junta.py.
 
 static var actual: Escenario = null
 
@@ -15,7 +15,10 @@ const DETALLE := 38.0         ## metros a los que se dejan de dibujar los adorno
 const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve media villa a la vez
 const OJO := 0.20             ## radio de la camara
 const OJO_ANCHO := 0.55       ## con este nota las esquinas antes de llegar, y se acerca sin tirones
-const TODO := (1 << 62) - 1   ## en VillaVistas.VE, las casillas a las que no se llega
+const TODO := -1              ## lo que da _ve_desde donde no se ha calculado: se dibuja todo
+const PRIMERO := "villa"      ## el barrio en el que se empieza. En la web los demas se cargan despues, uno cada pocos cuadros
+const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0}      ## lo que mide cada textura del suelo antes de repetirse
+const NIVEL_DEL_MAR := -1.1
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
@@ -26,11 +29,14 @@ var _indice := {}                                ## casilla -> numeros de caja; 
 var _ruta := AStarGrid2D.new()
 var _dentro := PackedByteArray()                 ## 1 si desde esa celda se llega andando a la plaza
 var _rutas := {}
-var _trozos: Array[MeshInstance3D] = []          ## en el orden de VillaVistas.TROZOS
-var _ve := PackedInt64Array()
+var _trozos: Array[MeshInstance3D] = []          ## en el orden de VillaVistas.TROZOS; null mientras no se carga su barrio
+var _visto := PackedByteArray()                  ## 1 los que se dibujan ahora
+var _ve := PackedByteArray()
 var mirilla := PackedVector3Array()              ## por donde se ve la villa con la camara metida en una pared (lo pone CamaraTercera); vacio, desde ella
-var _mascara := 0
-var _mat := ShaderMaterial.new()                 ## el de casas, torres y arboles
+var _desde := PackedInt32Array([-2])             ## casillas de las que salen los trozos que se dibujan ahora
+var _mats: Array[ShaderMaterial] = []            ## los de casas, torres y arboles, uno por barrio: solo cambia el mapa de luz
+var _moviles: Array[Array] = []                  ## [nodo, eje, radianes por segundo, metros que se mece, altura]
+var _reloj := 0.0
 var _pared := Vector4.ZERO
 var _pegado := Vector4.ZERO
 var _piso := 0                                   ## altura de la camara, segun VillaVistas.ALTURAS
@@ -49,7 +55,6 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	process_physics_priority = 100   # despues de que todos se hayan movido
 	_levanta()
-	_pon_suelo()
 	_choques()
 	_caminos()
 	_suelta_pompas()
@@ -58,26 +63,76 @@ func _ready() -> void:
 # ---------------------------------------------------------------- lo que se ve
 
 func _levanta() -> void:
-	var mat := _mat
+	_trozos.resize(VillaVistas.TROZOS.size())
+	_visto.resize(_trozos.size())
+	_ve = Marshalls.base64_to_raw(VillaVistas.VE).decompress(VillaVistas.ANCHO * VillaVistas.FONDO * VillaVistas.ALTURAS.size() * VillaVistas.OCTETOS, FileAccess.COMPRESSION_DEFLATE)
+	_pon_barrio(PRIMERO)
+	_pon_alrededor()
+	if OS.has_feature("web"):
+		_pon_los_demas()
+	else:
+		for b: String in VillaDatos.BARRIOS:
+			if b != PRIMERO:
+				_pon_barrio(b)
+
+
+## Uno cada pocos cuadros, para que el juego empiece antes y no se note un paron largo
+func _pon_los_demas() -> void:
+	for b: String in VillaDatos.BARRIOS:
+		if b == PRIMERO:
+			continue
+		for i in 6:
+			await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		_pon_barrio(b)
+
+
+func _pon_barrio(b: String) -> void:
+	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa.gdshader")
 	mat.set_shader_parameter("capas", load("res://escenario/capas.png"))
-	mat.set_shader_parameter("luz", load("res://escenario/luz.png"))
-	var villa: Node3D = load("res://escenario/villa.glb").instantiate()
-	add_child(villa)
-	for n in villa.find_children("*", "MeshInstance3D", true, false):
-		var m := n as MeshInstance3D
-		m.material_override = mat
+	mat.set_shader_parameter("luz", load("res://escenario/%s_luz.png" % b))
+	mat.set_shader_parameter("pared", _pared)
+	mat.set_shader_parameter("pegado", _pegado)
+	_mats.append(mat)
+	var barrio: Node3D = load("res://escenario/%s.glb" % b).instantiate()
+	for i in VillaVistas.TROZOS.size():
+		var nombre: String = VillaVistas.TROZOS[i]
+		if not nombre.begins_with(b + "_"):
+			continue
+		var m := barrio.find_child(nombre, true, false) as MeshInstance3D
+		if nombre.ends_with("_suelo"):
+			m.material_override = _mat_suelo(b)
+		elif nombre.ends_with("_agua"):
+			m.material_override = _mat_agua(b)
+		else:
+			m.material_override = mat
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		if m.name.ends_with("_d"):
-			m.visibility_range_end = DETALLE
-	for t: String in VillaVistas.TROZOS:
-		_trozos.append(villa.find_child(t, true, false) as MeshInstance3D)
-	_ve = Marshalls.base64_to_raw(VillaVistas.VE).decompress(VillaVistas.ANCHO * VillaVistas.FONDO * VillaVistas.ALTURAS.size() * 8, FileAccess.COMPRESSION_DEFLATE).to_int64_array()
+		if nombre.ends_with("_d"):
+			m.visibility_range_end = DETALLE_ALTO if _piso > 1 else DETALLE
+		if VillaDatos.MOVILES.has(nombre):
+			var q: Array = VillaDatos.MOVILES[nombre]
+			_moviles.append([m, Vector3(q[0][0], q[0][1], q[0][2]).normalized(), q[1], q[2], m.position.y])
+		m.visible = false
+		_trozos[i] = m
+		_visto[i] = 0
+	_desde = PackedInt32Array([-2])      # que se vuelva a mirar que se ve
+	add_child(barrio)
 
 
-## Apaga los trozos que tapan otras casas desde donde esta la camara
-func _process(_dt: float) -> void:
+## Apaga los trozos que tapan otras casas desde donde esta la camara, y mueve lo que se mueve
+func _process(dt: float) -> void:
+	_reloj += dt
+	for q in _moviles:
+		var m: MeshInstance3D = q[0]
+		if m.visible:
+			if q[2] != 0.0:
+				m.rotate(q[1], q[2] * dt)
+			if q[3] != 0.0:
+				m.position.y = q[4] + sin(_reloj * 1.3 + m.position.x) * q[3]
+				m.rotation = Vector3(sin(_reloj * 0.9 + m.position.z) * 0.03, 0.0, cos(_reloj * 1.1 + m.position.x) * 0.04)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -85,27 +140,33 @@ func _process(_dt: float) -> void:
 	var piso := 0
 	while piso < VillaVistas.ALTURAS.size() and p.y >= VillaVistas.ALTURAS[piso]:
 		piso += 1
-	var ve := 0
+	var desde := PackedInt32Array()
 	if piso < VillaVistas.ALTURAS.size():
 		if mirilla.is_empty():
-			ve = _ve_desde(p, piso)
+			desde.append(_ve_desde(p, piso))
 		else:
 			# metida en una pared: lo que se ve por los sitios de la calle a los que da. Los que caen dentro de otra casa no saben nada
 			for q in mirilla:
 				var suyo := _ve_desde(q, piso)
-				ve |= suyo if suyo != TODO else 0
-	if ve == 0:
-		ve = TODO
-	if ve == _mascara and piso == _piso:
+				if suyo != TODO and not desde.has(suyo):
+					desde.append(suyo)
+	if desde.is_empty():
+		desde.append(TODO)
+	if desde == _desde and piso == _piso:
 		return
-	_mascara = ve
+	_desde = desde
 	if (piso > 1) != (_piso > 1):
 		for m in _trozos:
-			if m.visibility_range_end > 0.0:
+			if m and m.visibility_range_end > 0.0:
 				m.visibility_range_end = DETALLE_ALTO if piso > 1 else DETALLE
 	_piso = piso
 	for i in _trozos.size():
-		_trozos[i].visible = (ve >> i) & 1 == 1
+		var si := 0
+		for d in desde:
+			si |= 1 if d == TODO else (_ve[d + (i >> 3)] >> (i & 7)) & 1
+		if si != _visto[i] and _trozos[i]:
+			_visto[i] = si
+			_trozos[i].visible = si == 1
 
 
 ## Aplasta contra esa pared los marcos y zocalos que la camara, metida en ella, veria por detras. `c` como lo da `corta`; cuanto, de 0 a 1
@@ -113,44 +174,79 @@ func aplasta(c: Dictionary, cuanto: float) -> void:
 	if c.is_empty() or cuanto <= 0.0:
 		if _pegado.w > 0.0:
 			_pegado.w = 0.0
-			_mat.set_shader_parameter("pegado", _pegado)
+			_a_todos("pegado", _pegado)
 		return
 	var p: Vector3 = c["punto"]
 	var n: Vector3 = c["normal"]
 	var plano := Vector4(n.x, n.y, n.z, n.dot(p))
 	if plano.distance_to(_pared) > 0.002:
 		_pared = plano
-		_mat.set_shader_parameter("pared", plano)
+		_a_todos("pared", plano)
 	if absf(_pegado.w - cuanto) > 0.02 or p.distance_to(Vector3(_pegado.x, _pegado.y, _pegado.z)) > 0.5:
 		_pegado = Vector4(p.x, p.y, p.z, cuanto)
-		_mat.set_shader_parameter("pegado", _pegado)
+		_a_todos("pegado", _pegado)
 
 
-## Trozos que se ven desde la casilla de ese sitio, un bit por trozo; TODO si no se ha calculado
+func _a_todos(que: String, cuanto: Variant) -> void:
+	for m in _mats:
+		m.set_shader_parameter(que, cuanto)
+
+
+## Donde empieza en _ve la casilla de ese sitio, con un bit por trozo; TODO si cae fuera
 func _ve_desde(p: Vector3, piso: int) -> int:
 	var x := floori((p.x - VillaDatos.SUELO[0]) / VillaVistas.LADO)
 	var z := floori((p.z - VillaDatos.SUELO[1]) / VillaVistas.LADO)
 	if x < 0 or z < 0 or x >= VillaVistas.ANCHO or z >= VillaVistas.FONDO:
 		return TODO
-	return _ve[(piso * VillaVistas.FONDO + z) * VillaVistas.ANCHO + x]
+	return ((piso * VillaVistas.FONDO + z) * VillaVistas.ANCHO + x) * VillaVistas.OCTETOS
 
 
-func _pon_suelo() -> void:
-	var malla := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(150.0, 260.0)
-	malla.mesh = plano
-	malla.position = Vector3(0.0, 0.0, -20.0)
-	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	malla.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+func _mat_suelo(b: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_suelo.gdshader")
-	for t: String in ["adoquin", "hierba"]:
-		mat.set_shader_parameter(t, load("res://escenario/%s.png" % t))
-	mat.set_shader_parameter("luz", load("res://escenario/suelo_luz.png"))
-	mat.set_shader_parameter("zona", Vector4(VillaDatos.SUELO[0], VillaDatos.SUELO[1], VillaDatos.SUELO[2], VillaDatos.SUELO[3]))
-	malla.material_override = mat
-	add_child(malla)
+	var d: Array = VillaDatos.BARRIOS.get(b, ["", 0.0, 0.0, 1.0, 1.0, "hierba", "hierba"])
+	mat.set_shader_parameter("suelo_a", load("res://escenario/%s.png" % d[5]))
+	mat.set_shader_parameter("suelo_b", load("res://escenario/%s.png" % d[6]))
+	mat.set_shader_parameter("metros", Vector2(METROS[d[5]], METROS[d[6]]))
+	if b != "":
+		mat.set_shader_parameter("luz", load("res://escenario/%s_suelo.png" % b))
+	mat.set_shader_parameter("zona", Vector4(d[1], d[2], d[3] - d[1], d[4] - d[2]))
+	return mat
+
+
+func _mat_agua(b: String) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://sombreadores/villa_agua.gdshader")
+	var d: Array = VillaDatos.BARRIOS.get(b, ["", 0.0, 0.0, 1.0, 1.0])
+	if b != "":
+		mat.set_shader_parameter("luz", load("res://escenario/%s_suelo.png" % b))
+	mat.set_shader_parameter("zona", Vector4(d[1], d[2], d[3] - d[1], d[4] - d[2]))
+	return mat
+
+
+## El campo y el mar que se pierden alrededor de los barrios
+func _pon_alrededor() -> void:
+	for que: Array in [[VillaDatos.FUERA, 0.0, _mat_suelo("")], [VillaDatos.MAR, NIVEL_DEL_MAR, _mat_agua("")]]:
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		for r: Array in que[0]:
+			for p: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[2], r[3]), Vector2(r[0], r[1]), Vector2(r[2], r[3]), Vector2(r[0], r[3])]:
+				v.append(Vector3(p.x, que[1], p.y))
+				n.append(Vector3.UP)
+		if v.is_empty():
+			continue
+		var datos := []
+		datos.resize(Mesh.ARRAY_MAX)
+		datos[Mesh.ARRAY_VERTEX] = v
+		datos[Mesh.ARRAY_NORMAL] = n
+		var malla := ArrayMesh.new()
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
+		var m := MeshInstance3D.new()
+		m.mesh = malla
+		m.material_override = que[2]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(m)
 
 
 ## Pompas de jabon por la arboleda y alguna que se escapa a la plaza. Las mueve el sombreador
@@ -190,6 +286,11 @@ func _pompas(sitios: Array[Vector3], azar: RandomNumberGenerator) -> MultiMeshIn
 func muestra(padre: Node3D) -> void:
 	var p := _pompas([Vector3.ZERO] as Array[Vector3], RandomNumberGenerator.new())
 	padre.add_child(p)
+	var agua := MeshInstance3D.new()
+	agua.mesh = PlaneMesh.new()
+	agua.material_override = _mat_agua("")
+	agua.rotation.x = PI * 0.5
+	padre.add_child(agua)
 
 
 ## Material del cielo, para el entorno de la escena
@@ -464,10 +565,15 @@ func _caminos() -> void:
 	_ruta.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_ruta.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_ruta.update()
-	for z in _celdas.y:
-		for x in _celdas.x:
-			if anda[z * _celdas.x + x] == 0:
-				_ruta.set_point_solid(Vector2i(x, z))
+	for z in _celdas.y:      # por tiras: de una en una serian doscientas mil llamadas
+		var fila := z * _celdas.x
+		var x := 0
+		while x < _celdas.x:
+			var sigue := anda.find(1 - anda[fila + x], fila + x)
+			var fin := _celdas.x if sigue < 0 else mini(sigue - fila, _celdas.x)
+			if anda[fila + x] == 0:
+				_ruta.fill_solid_region(Rect2i(x, z, fin - x, 1))
+			x = fin
 
 
 ## Celda por la que se puede andar mas cercana a ese punto

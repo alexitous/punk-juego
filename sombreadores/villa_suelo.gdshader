@@ -1,10 +1,11 @@
 shader_type spatial;
-// Suelo de la villa: empedrado y hierba con la sombra de las casas horneada y, encima, la de los personajes en tiempo real.
+// Suelo de cada barrio: dos texturas (empedrado, hierba, losas o tierra) con la sombra de las casas horneada y, encima, la de los personajes en tiempo real.
 render_mode ambient_light_disabled, specular_disabled, fog_disabled;
 
-uniform sampler2D adoquin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D hierba : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D luz : filter_linear, repeat_disable;   // r sol, g oclusion, b hierba
+uniform sampler2D suelo_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D suelo_b : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 metros = vec2(12.0, 8.0);                   // lo que mide cada una
+uniform sampler2D luz : filter_linear, repeat_disable, hint_default_white;   // r sol, g oclusion, b cual de las dos
 uniform vec4 zona = vec4(-36.0, -64.0, 64.0, 128.0);
 uniform vec3 sombra = vec3(0.82, 0.83, 0.95);
 uniform vec3 hueco = vec3(0.68, 0.69, 0.86);
@@ -19,8 +20,7 @@ void vertex() {
 
 void fragment() {
 	vec3 l = texture(luz, (mundo - zona.xy) / zona.zw).rgb;
-	float verde = smoothstep(0.42, 0.58, l.b);
-	vec3 c = mix(texture(adoquin, mundo / 12.0).rgb, texture(hierba, mundo / 8.0).rgb, verde);
+	vec3 c = mix(texture(suelo_a, mundo / metros.x).rgb, texture(suelo_b, mundo / metros.y).rgb, smoothstep(0.42, 0.58, l.b));
 	c *= mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	sol = smoothstep(0.40, 0.60, l.r);
 	float d = length(VERTEX);

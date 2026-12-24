@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfdjxv18p8bgk"
-path="res://.godot/imported/luz.png-e41fda9a395ab98c5a7556be3137055e.ctex"
+uid="uid://cjaekxqtu37pr"
+path="res://.godot/imported/cuartel_luz.png-c6709362c2b50ef25fdfa1c2ffc68da4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://escenario/luz.png"
-dest_files=["res://.godot/imported/luz.png-e41fda9a395ab98c5a7556be3137055e.ctex"]
+source_file="res://escenario/cuartel_luz.png"
+dest_files=["res://.godot/imported/cuartel_luz.png-c6709362c2b50ef25fdfa1c2ffc68da4.ctex"]
 
 [params]
 

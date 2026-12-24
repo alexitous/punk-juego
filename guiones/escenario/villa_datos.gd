@@ -1,10 +1,23 @@
 class_name VillaDatos
-## Medidas de la villa. Lo escribe /root/punk-escenario/genera.py junto con la malla y los mapas de luz: no se toca a mano.
+## Medidas del pueblo. Lo escribe /root/punk-escenario/junta.py junto con las mallas y los mapas de luz: no se toca a mano.
 
-## trozo del plano que cubren suelo_luz.png y la cuadricula: x, z de la esquina, ancho y fondo en metros
-const SUELO := [-36.0, -64.0, 64.0, 128.0]
-## lado de cada celda de la cuadricula por la que se anda
+## la cuadricula por la que se anda: x, z de la esquina, ancho y fondo en metros, y el lado de cada celda
+const SUELO := [-80.0, -136.0, 180.0, 272.0]
 const CELDA := 0.5
+## barrio -> [nombre, x0, z0, x1, z1, primera textura del suelo, segunda]
+const BARRIOS := {
+	"villa": ["La villa", -20.0, -56.0, 28.0, 60.0, "adoquin", "hierba"],
+	"cuartel": ["El cuartel", -44.0, -132.0, 52.0, -56.0, "adoquin", "losa"],
+	"puerto": ["El puerto", -76.0, -56.0, -20.0, 60.0, "adoquin", "losa"],
+	"canales": ["Los canales", 28.0, -56.0, 96.0, 60.0, "adoquin", "losa"],
+	"huertas": ["Las huertas", -44.0, 60.0, 52.0, 132.0, "hierba", "tierra"],
+}
+## campo que se pierde alrededor y mar abierto: x0, z0, x1, z1
+const FUERA := [[-44.0, -400.0, 52.0, -132.0], [52.0, -400.0, 400.0, -56.0], [96.0, -56.0, 400.0, 60.0], [52.0, 60.0, 400.0, 400.0], [-44.0, 132.0, 52.0, 400.0]]
+const MAR := [[-400.0, -400.0, -76.0, 400.0], [-76.0, -400.0, -44.0, -56.0], [-76.0, 60.0, -44.0, 400.0]]
+## lo que se mueve: trozo -> [eje, radianes por segundo, metros que se mece]
+const MOVILES := {
+}
 ## casas, muros y cajones: centro x, z, media anchura, medio fondo, giro y alto
 const CAJAS := [
 	[-8.000, -20.250, 2.500, 4.250, 0.000, 12.400],
@@ -16,12 +29,11 @@ const CAJAS := [
 	[9.250, -36.750, 3.750, 4.250, 0.000, 9.400],
 	[9.100, -46.000, 3.900, 5.000, 0.000, 11.800],
 	[-10.650, -54.000, 3.850, 3.000, 0.000, 6.000],
-	[-4.150, -54.150, 2.650, 2.850, 0.000, 5.700],
-	[7.300, -54.000, 5.700, 3.000, 0.000, 5.900],
-	[0.050, -51.700, 1.550, 0.200, 0.000, 4.000],
+	[-4.700, -54.150, 2.100, 2.850, 0.000, 5.700],
+	[7.800, -54.000, 5.200, 3.000, 0.000, 5.900],
 	[-17.250, -50.500, 2.750, 6.500, 0.000, 8.600],
-	[-17.250, -37.500, 2.750, 6.500, 0.000, 6.200],
-	[-17.250, -23.500, 2.750, 7.500, 0.000, 9.200],
+	[-17.250, -38.800, 2.750, 5.200, 0.000, 6.200],
+	[-17.250, -22.200, 2.750, 6.200, 0.000, 9.200],
 	[20.000, -11.250, 4.000, 3.250, 0.000, 9.500],
 	[20.500, -5.000, 4.500, 3.000, 0.000, 6.600],
 	[18.500, 5.500, 2.500, 3.500, 0.000, 9.200],
@@ -37,8 +49,8 @@ const CAJAS := [
 	[3.600, -50.400, 0.350, 0.350, 0.100, 0.600],
 	[-13.950, -36.200, 0.350, 0.350, 0.100, 0.600],
 	[-13.900, -36.900, 0.300, 0.300, -0.200, 0.500],
-	[28.000, 0.000, 3.000, 8.000, 0.000, 6.400],
-	[28.000, 14.000, 3.000, 6.000, 0.000, 8.700],
+	[28.000, -1.300, 3.000, 6.700, 0.000, 6.400],
+	[28.000, 15.300, 3.000, 4.700, 0.000, 8.700],
 	[28.000, 28.000, 3.000, 8.000, 0.000, 6.200],
 	[21.300, 34.250, 3.700, 0.250, 0.000, 2.100],
 	[24.450, 27.200, 0.350, 0.350, 0.100, 0.600],
@@ -52,11 +64,43 @@ const CAJAS := [
 	[-14.200, 24.400, 2.700, 2.700, 0.000, 5.800],
 	[1.600, 58.400, 2.900, 2.900, 0.000, 5.800],
 	[-5.100, 55.400, 4.500, 0.200, 0.000, 5.000],
-	[6.750, 55.400, 2.450, 0.200, 0.000, 5.000],
-	[17.600, 43.500, 0.200, 9.100, 0.000, 5.000],
-	[-17.200, 30.800, 0.200, 9.800, 0.000, 5.000],
+	[9.200, 57.600, 0.200, 2.400, 0.000, 5.000],
+	[17.600, 36.900, 0.200, 2.500, 0.000, 5.000],
+	[17.600, 48.600, 0.200, 4.000, 0.000, 5.000],
+	[-17.200, 25.200, 0.200, 4.200, 0.000, 5.000],
+	[-17.200, 37.600, 0.200, 3.000, 0.000, 5.000],
+	[22.900, 39.350, 5.100, 0.350, 0.000, 1.700],
+	[22.900, 44.950, 5.100, 0.350, 0.000, 1.700],
+	[-18.700, 29.050, 1.300, 0.350, 0.000, 1.700],
+	[-18.700, 34.950, 1.300, 0.350, 0.000, 1.700],
 	[8.550, 27.100, 0.330, 0.330, 0.120, 0.580],
 	[-16.300, 28.600, 0.350, 0.350, 0.150, 0.600],
+	[-2.300, -56.000, 0.300, 2.000, 0.000, 7.250],
+	[2.300, -56.000, 0.300, 2.000, 0.000, 7.250],
+	[-34.300, -56.000, 0.300, 2.000, 0.000, 4.800],
+	[-29.700, -56.000, 0.300, 2.000, 0.000, 4.800],
+	[37.700, -56.000, 0.300, 2.000, 0.000, 7.250],
+	[42.300, -56.000, 0.300, 2.000, 0.000, 7.250],
+	[-46.000, -96.000, 2.000, 40.000, 0.000, 0.900],
+	[-20.000, -33.300, 2.000, 0.300, 0.000, 7.250],
+	[-20.000, -28.700, 2.000, 0.300, 0.000, 7.250],
+	[-20.000, 29.700, 2.000, 0.300, 0.000, 4.800],
+	[-20.000, 34.300, 2.000, 0.300, 0.000, 4.800],
+	[-34.300, 60.000, 0.300, 2.000, 0.000, 7.250],
+	[-29.700, 60.000, 0.300, 2.000, 0.000, 7.250],
+	[-67.000, 2.000, 9.000, 58.000, 0.000, 0.900],
+	[-78.000, 2.000, 2.000, 62.000, 0.000, 0.900],
+	[-60.000, -58.000, 16.000, 2.000, 0.000, 0.900],
+	[-60.000, 62.000, 16.000, 2.000, 0.000, 0.900],
+	[28.000, 5.700, 2.000, 0.300, 0.000, 7.250],
+	[28.000, 10.300, 2.000, 0.300, 0.000, 7.250],
+	[28.000, 39.700, 2.000, 0.300, 0.000, 4.800],
+	[28.000, 44.300, 2.000, 0.300, 0.000, 4.800],
+	[37.700, 60.000, 0.300, 2.000, 0.000, 7.250],
+	[42.300, 60.000, 0.300, 2.000, 0.000, 7.250],
+	[4.300, 60.000, 0.300, 2.000, 0.000, 4.800],
+	[8.900, 60.000, 0.300, 2.000, 0.000, 4.800],
+	[-46.000, 98.000, 2.000, 38.000, 0.000, 0.900],
 ]
 ## torres, troncos, farolas y barriles: centro x, z, radio y alto
 const CILINDROS := [
@@ -98,7 +142,7 @@ const CILINDROS := [
 	[10.400, 53.000, 1.800, 9.400],
 	[-5.300, 32.400, 2.300, 10.400],
 	[-3.400, 53.600, 2.500, 6.000],
-	[7.300, 56.400, 3.072, 60.000],
+	[-7.600, 57.600, 2.304, 60.000],
 	[-18.600, 41.600, 3.584, 60.000],
 	[16.600, 55.800, 3.840, 60.000],
 	[7.600, 46.800, 1.600, 60.000],
@@ -118,12 +162,22 @@ const VUELOS := [
 	[4.900, -34.100, 0.600, 1.350, 1.980, 2.950],
 	[4.750, -44.700, 0.450, 1.050, 2.250, 2.950],
 	[-8.350, -50.550, 1.250, 0.450, 2.050, 2.720],
-	[-14.100, -32.700, 0.400, 1.100, 2.150, 2.800],
+	[-14.100, -35.300, 0.400, 1.100, 2.150, 2.800],
 	[15.450, -6.350, 0.550, 1.350, 2.250, 3.000],
 	[15.400, 11.000, 0.600, 1.600, 2.200, 3.000],
 	[-15.450, 10.125, 0.550, 1.125, 2.080, 2.950],
 	[24.600, 0.000, 0.400, 1.100, 2.150, 2.800],
+	[0.000, -56.000, 2.000, 2.000, 3.350, 7.250],
+	[-32.000, -56.000, 2.000, 2.000, 3.350, 4.800],
+	[40.000, -56.000, 2.000, 2.000, 3.350, 7.250],
+	[-20.000, -31.000, 2.000, 2.000, 3.350, 7.250],
+	[-20.000, 32.000, 2.000, 2.000, 3.350, 4.800],
+	[-32.000, 60.000, 2.000, 2.000, 3.350, 7.250],
+	[28.000, 8.000, 2.000, 2.000, 3.350, 7.250],
+	[28.000, 42.000, 2.000, 2.000, 3.350, 4.800],
+	[40.000, 60.000, 2.000, 2.000, 3.350, 7.250],
+	[6.600, 60.000, 2.000, 2.000, 3.350, 4.800],
 ]
 ## un octeto por celda, por filas y comprimido: por donde anda un cuerpo con medio metro de hueco, y esas celdas mas su orilla
-const ANDA := "eNrt3EtihCAQBNDq+186a52JMPSnwK7ax4cIjUISQFEURVEURVEURRnErqkFP/38Nlwlo/r/ppFfPQS+QQR/1CnJPrb2Ib/UN+7zN7KP5r6188H1gc3v33qPP3Svf9bKL/4GuF/f5DfyP69v3esvdqu/tb6R+7/7+Jffaf6D7YNbf+jrr+bfbus/mq//++2/aPz3fv/u9f2NTvVvv/eP6iPQsV/7/qfvL/ny5Rf4tpjuvrH9oBaYK/Lly2fVnyB/rRFsP6oEkp+/rwHyqdO/u3/+7Dvapy9/mn/NfXeL5Ms/2B9t48uXv7Uf+P69uiBF+jjPN27/s8dfXK2Xf6YfdQhA8Lebf2jk3/cfq/v/q2+d6q98uAdg5NdOgP/YIgz+LJjsZ+/J/XyML1++fPkhLZj8Ifku89m38RX8/vruZoi/vr0acf+O/V2TL5/tg+tnnwSmVR+WH3i6VLH/Eb/+xXUA4/vbfyI+9ZlZef7o7JcgfrkBTt89Mjr4g8Gb7c9eIMcfXCHMT/ylL8/8Q7JvhXe/MMde7M+0B1n+ZH+83Qft+ZM6ANz7v70110/An8sBNmtA8Hr06xDIG5FTDTCGf52s5AXpZf4ZbwRvrkGjX3nglcC0ijPZANQ0YPTUWQOgyof85/FPnQHG9Gtewug+6P70/k99N6AwZL78/zBu7YMQMg8yDzKvKIqiKIpyTv4AWigigw=="
-const DENTRO := "eNrt3MGyhCAMRNHO///0W83GV6UiCY3m9l4PYoQBrZEIIYQQQgghZPfEMWvB/351G+JG3H5lE/Dxj5DFP++Ucl9b+1rqh/f6Ax8ff6l/OSWZr7+7L/q/ix+t/J/X1e9+//fz3eNv7OhTf/idffPvr/oNSNv8S/3h7zX/q/f6i/rDb73+V2/fsvxu6/P84+M39eNxuvvh9lNaEJPBx8fHx3+nL7cvqx/m/sd/t999+KH+mvuTLcLHx3+xf/4aAR9/az9x/WHhp313/+NnjfUd/RD1t5mv5j71h9/S1zf80xapvv8X+0O3ZPAzBnx8fPykFtw8aNI880/PnuU/3d1L8p9vL67xw3z9+Pj46Y9/ll+9/L86ldsv339Pnn/M77/cvvn93+1l5kp/smNm/dk7M+lPl0YH/7J85v2xTbeV9XdxhpTnL2+ATR/+5PWFX+XfaY+q/Lv9UXb9O/jy+usLUKPdX+MPPY7H45cPB4cj5GtAwXw0UAR7TEj4H/Lf8otAZTHzW/uPt5mSGlAy5o6+fvq6L/P9v/UBgsxPoMwNwPc2oNy/Hgfr49UlmfnV/0O5u6/lMfMy8zLzhBBCCCED+QMECyds"
+const ANDA := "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"
+const DENTRO := "eNrt3dty4yAMAFD4/5/ep067iR1zERico6dOx0HyKaOCYycpCSGEEEII8Rt59+DMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw5c+bMmTNnzpw59zintx8qz7zz9XXjcebc4VwzZlCn4ryC80J9P/K8OHPmzJnzbc696S8Ofu7+hzNnzpw5f7Nz6cGcK9OfrL6uquXc5Zw53+h8UDBnzpw5c+b8SOfCRTTnVufPuTgHOSfOCzjbp4xw1p+nOFtvcObMmTNnzpw57+t8mYnzlPnMmbP+zNl85syZc6Bz5sx5W+efgTlz1jc4c+bM2b775vnMuTX1aUX6xpyKOHPmzJkzZ87WdcMrKqmXs76x5D4lcXYdiTNnzpw5e97KfTL6BmfOnDlz5my9wTlu/cyZ85P6s/1gb3rOnK3rfn7DeazzJhP7Oc6J8xznxJkzZ86cOW/jHDUmZ85Pcs6c5zjv8a0qT3De4eoSZ86cOXPmzJkzZ86cOXPmPNE5ekzOhWmHngbnqFE5F6UdfBqcOXPmzPkm58SZs77BmTNnzpxHO3/OwJkzZ86cOXPmzJkz5+PxOHPmzJkzZ86cz9IGO7suepw2fD6ffh/cVzvnAc5LxePuy+XMeXfnDT6EgzPnpsE468+cOdunLO1s3z1pPnPmzJkzZ86cOQ97EIgz5/WcP2ZJ+gbnpZ2r0hS9jDNnzpw5c+bMmTNnzpwHJG56IeeiGv7+7uzoXPLlS5zLnFvL5lzl3F4350jnbD5z5syZM2fOnDl/hbP7cqc4J84nVyyiyuY801l/jnHOnJvyjz0xzonzcOexCpzLa+M8qzLOkwrjPKkuzpy/xfnTIZzDFn0fS+Ic9H/woibOhVO2fDavs+JffN8dU7j5PGA3kjhP2V9zXsR5sVjQuSRD4tznXJqBc+d85jxnvVGYgnPnpq80AeeW5LVto7RwzvngQ2CqElzWtJT1Is4tCXZpGatcR+qHzpxbnSuadM6cG1PnxwVnzpwX+UfIGfSK++73TyBoqN4+pWhh1pLEvru7kpji9Y0e55PHffTnlkrqmw3n2AmdOHPezjnpz3dP6N+reZznrOw4j11xcJ47oTlzXti5GppzkPP1vpBzVDWlx3JuKCdf3Tbgvq+Acl5KK6ybc1U576V1dhjOhaXl/aG3dc497ytyrnFuvCjCuWXFtknn2ML5KHniHFXTUY2cl3DWn9v2hJxXcc7Wz68gkX3j5RGtmve6qut5uHMudK68YZHz/0XlYue651Q4v2/2Sp2H13OHc+XfoP+8Dp0z552d0x4xZv5wnuMc+0d7qPNewZkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkzZ86cOXPmzJkz5693FkIIIYQQ98Y/3TXW7g=="
