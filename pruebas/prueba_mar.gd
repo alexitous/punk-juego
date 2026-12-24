@@ -468,5 +468,7 @@ func _retratos() -> void:
 			mar.camara.cabeceo = 0.20
 			await _hasta(func() -> bool: return false, 0.4)
 			mar.camara.guinada = atan2(va.x, va.y) - 0.22
+			var g: Vector3 = mar._gaviotas.global_position
+			print("      gaviotas ", g - mar.lente.global_position, " ", mar.lente.unproject_position(g), " ", mar.lente.is_position_in_frustum(g))
 			await _foto("%s_%s" % [id, d])
 		await _desembarca()

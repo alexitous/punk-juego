@@ -376,7 +376,7 @@ static func isla(id: String) -> TallerMar:
 	var arena := TallerMar.color(b[2])
 	var corte := TallerMar.color(b[3])
 	var playa: float = f["playa"]
-	var alto: float = maxf(2.2, float(f["alto"]) * ALTURA)
+	var alto: float = maxf(2.2, float(f["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5      # Albada es llana, a un metro del agua
 	var suelos: Array[PackedVector2Array] = []
 	for a: PackedVector2Array in contornos(id):
 		if playa > 0.0:
@@ -391,12 +391,62 @@ static func isla(id: String) -> TallerMar:
 			if q.size() > 2:
 				t.pared(q, alto, q, alto + 0.9, otra, 0.4)
 				t.suelo(q, alto + 0.9, otra)
+	if id == Islas.PRIMERA:
+		_albada(t, alto + 0.9)
+		return t
 	_adorna(t, f, suelos, alto + 0.9)
 	var en: Array = f["en"]
 	var k: float = f["mide"] * EMBLEMA * 0.01
 	t.m = Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(en[0], alto - 0.4, en[1] * 0.6))
 	t.emblema(CartaDatos.EMBLEMAS[f["emblema"]])
 	return t
+
+
+## El emblema de Albada es un mapa visto desde arriba, asi que su silueta se hace aqui: el monte y el cuartel al norte, la villa, el puerto al oeste y los molinos y los arboles gigantes al sur
+static func _albada(t: TallerMar, y: float) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 12
+	var pon := func(x: float, z: float, gira := 0.0) -> void: t.m = Transform3D(Basis(Vector3.UP, gira), Vector3(x, y - 0.4, z))
+	pon.call(-8.0, -88.0)
+	t.torno(PackedFloat32Array([0.0, 0.0, 46.0, 14.0, 1.0, 36.0, 28.0, 0.0, 22.0, 38.0, 2.0, 9.0, 41.0, 3.0, 0.0]), 0.62, TallerMar.color(0xa4dc76), 0.0, 14)
+	pon.call(38.0, -86.0)
+	t.torno(PackedFloat32Array([0.0, 0.0, 28.0, 12.0, 1.0, 20.0, 21.0, 0.0, 9.0, 24.0, 0.0, 0.0]), 0.70, TallerMar.color(0x92d078), 0.0, 12)
+	pon.call(0.0, -58.0)
+	var muro := TallerMar.color(0xeef0f8)
+	var pizarra := TallerMar.color(0x7884b0)
+	t.caja(Vector3(0.0, 5.0, 0.0), Vector3(76.0, 10.0, 9.0), muro, 0.8)
+	for x: float in [-36.0, 36.0]:
+		t.torno(PackedFloat32Array([0.0, x, 6.0, 14.0, x, 5.6, 14.0, x, 7.0, 21.0, x, 0.0]), 1.0, pizarra if x > 0.0 else TallerMar.color(0x7a90c8), 0.8, 10)
+	t.caja(Vector3(10.0, 13.0, 0.0), Vector3(8.0, 26.0, 8.0), muro, 0.8)
+	t.torno(PackedFloat32Array([26.0, 10.0, 7.0, 38.0, 10.0, 0.0]), 1.0, pizarra, 0.8, 8)
+	for s: float in [1.0, -1.0]:
+		t.bola(Vector3(10.0, 20.0, 4.0 * s), Vector3(2.4, 2.4, 0.3), TallerMar.color(0xfff9ea))
+	for fila in 5:
+		for i in 8:
+			var x := -50.0 + 15.5 * i + r.randf_range(-2.5, 2.5)
+			var z := -40.0 + 17.0 * fila + r.randf_range(-2.0, 2.0)
+			if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3:
+				continue
+			pon.call(x, z, (PI * 0.5 if (i + fila) % 2 else 0.0) + r.randf_range(-0.1, 0.1))
+			adorno(t, "casa", r.randf_range(12.0, 17.5), Color.TRANSPARENT, r)
+	pon.call(-66.0, -6.0, PI * 0.5)      # la goleta del puerto
+	velero(t, 27.0, TallerMar.color(0xfff4e8))
+	for p: Array in [[-44.0, 76.0], [52.0, 74.0], [6.0, 62.0]]:
+		pon.call(p[0], p[1], r.randf_range(-0.6, 0.6))
+		t.torno(PackedFloat32Array([0.0, 0.0, 4.6, 15.0, 0.0, 3.0, 15.0, 0.0, 3.8, 20.0, 0.0, 0.0]), 1.0, TallerMar.color(0xfff9ea), 0.8, 9)
+		for k in 4:
+			var va := Vector3(cos(0.5 + PI * 0.5 * k), sin(0.5 + PI * 0.5 * k), 0.0)
+			t.palo(Vector3(0.0, 15.5, 4.2) + va, Vector3(0.0, 15.5, 4.2) + va * 11.0, 0.7, TallerMar.color(0xffffff))
+	for p: Array in [[-24.0, 96.0, 40.0], [24.0, 98.0, 42.0], [1.0, 110.0, 47.0]]:
+		pon.call(p[0], p[1])
+		var h: float = p[2]
+		t.torno(PackedFloat32Array([0.0, 0.0, 4.2, 6.0, 0.0, 2.6, h * 0.7, 0.0, 2.0]), 1.0, TallerMar.color(0xdeecd8), 0.6, 8)
+		for q: Array in [[-0.22, 0.66, 0.05, 0.22], [0.22, 0.68, -0.04, 0.22], [0.0, 0.84, 0.0, 0.29]]:
+			t.bola(Vector3(q[0], q[1], q[2]) * h, Vector3(1.0, 0.86, 1.0) * float(q[3]) * h, TallerMar.color(0xb2e6a4), true)
+	for i in 6:
+		pon.call(-34.0 + 13.0 * i, 80.0 + 3.0 * (i % 2))
+		t.caja(Vector3(0.0, 0.7, 0.0), Vector3(11.0, 0.5, 8.0), TallerMar.color([0xfcdc82, 0x8ed080, 0xfac496, 0xace2c2, 0xaaba68, 0xfcdc82][i]), 0.6)
+	t.m = Transform3D.IDENTITY
 
 
 static func _losa(t: TallerMar, q: PackedVector2Array, y0: float, y1: float, corte: Color, tierra: Color, suelos: Array[PackedVector2Array]) -> void:
