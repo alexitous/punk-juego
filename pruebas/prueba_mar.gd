@@ -295,6 +295,7 @@ func _de_verdad(a: String, b: String) -> void:
 
 
 ## Por La Bisagra, de Nacar a Cobre y vuelta: solo, desde donde caiga y con cualquier rumbo
+const LO_SIGUIENTE := {"isla": "quilla_vieja", "dice": "Quilla Vieja: una quilla para el barco", "pide": 13, "aqui": false, "pronto": false}      ## el renglon mas largo
 const LLAVES := ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]
 
 
@@ -854,6 +855,7 @@ func _cuesta() -> void:
 		return
 	for de: Array in [["albada", "luna_nacar"], ["candil", "luna_cobre"], ["rescoldo", "borron"]]:
 		await _embarca(de[0])
+		mar.mandos.pon_lo_siguiente(LO_SIGUIENTE)
 		await _hasta(func() -> bool: return mar.islas.pendientes() == 0, 10.0)
 		var peor := Vector2i.ZERO
 		var donde := []
@@ -897,8 +899,11 @@ func _cuesta_el_paso() -> void:
 	for sabe: Array in [LLAVES, []]:
 		_con_llaves = sabe
 		await _embarca("albada")
+		mar.mandos.pon_lo_siguiente(LO_SIGUIENTE)
 		_suelta_en(Bisagra.mundo(Vector2(-600.0, 0.0)), PI * 0.5)
 		await _hasta(func() -> bool: return mar._otras != null and mar._otras._obra.is_empty(), 20.0)
+		mar.mandos.entra_en(1)      # con el rotulo del otro mar puesto, que es cuando mas se dibuja
+		mar.mandos._rotulo.modulate.a = 1.0
 		mar.set_physics_process(false)
 		var peor := Vector2i.ZERO
 		var donde := []
@@ -1047,6 +1052,10 @@ func _estrella() -> void:
 	mar.pon_rumbo("cascabel")
 	await _hasta(func() -> bool: return mar.vel.length() > 14.0, 20.0)
 	await _foto("s3_el_renglon_en_el_mar")
+	mar.mandos.junto_a_un_paso("bisagra", [])
+	var tapado: bool = mar.mandos._aviso.visible and not mar.mandos._renglon.visible
+	mar.mandos.junto_a_un_paso("", [])
+	_comprueba("delante de un paso el renglon deja sitio al aviso, y luego vuelve", tapado and mar.mandos._renglon.visible)
 	await _desembarca()
 	# y lo ultimo: Candil, que cuenta como hecho en cuanto se pisa
 	for id: String in ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]:

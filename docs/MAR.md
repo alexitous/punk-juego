@@ -36,7 +36,9 @@ carta.abre("albada", nivel)    # detiene el juego; con carta.para = false, no
 ```
 
 ## Lo siguiente del camino, en la carta
-Quien abre la carta le pone `carta.sigue = Rumbo.siguiente(progreso)`. Esa isla lleva una estrella dorada que late; al abrir, la hoja se mueve lo justo para que se vean ella y uno mismo sin que las tapen la leyenda, los botones ni la ficha (`_encuadra`); y su ficha dice a qué se va y qué nivel pide. Sin estrella si ya se está en ella o si la isla no está hecha. En el mar, el mismo renglón que en tierra (`MandosMar.pon_lo_siguiente`).
+Quien abre la carta le pone `carta.sigue = Rumbo.siguiente(progreso)`. Esa isla lleva una estrella dorada que late; al abrir, la hoja se mueve lo justo para que se vean ella y uno mismo sin que las tapen la leyenda, los botones ni la ficha (`_encuadra`); y su ficha dice a qué se va y qué nivel pide. Sin estrella si ya se está en ella o si la isla no está hecha. En el mar, el mismo renglón que en tierra (`MandosMar.pon_lo_siguiente`), menos delante de un paso, donde solo se habla del paso.
+
+La ficha de una isla se mide antes de pintarla: `Carta._cuenta` reparte lo que va a decir y `caja_ficha` crece lo que haga falta (en vertical; en apaisado va de arriba abajo). Si le añades un renglón, ponlo en `_cuenta` y no tendrás que tocar nada más. La prueba `estrella` mira las 54 islas y los 4 pasos: nada cortado, nada fuera y ningún texto encima de otro.
 
 El último paso de `Rumbo.CAMINO` es cruzar a Candil. Cuenta como hecho al desembarcar: `Progreso.pisadas` guarda todas las islas en las que se ha estado.
 

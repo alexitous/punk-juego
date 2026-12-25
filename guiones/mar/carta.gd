@@ -628,11 +628,18 @@ func _pinta_marca() -> void:
 
 ## La de los vientos, de cuatro puntas: la misma que lleva en tierra el renglon del rumbo (RenglonesEncargos)
 static func estrella(l: CanvasItem, c: Vector2, r: float) -> void:
-	for par: Array in [[r * 1.3, TINTA], [r, ORO_VIVO]]:
-		var pico := PackedVector2Array()
+	var puntos := PackedVector2Array()
+	var colores := PackedColorArray()
+	var caras := PackedInt32Array()
+	for par: Array in [[r * 1.3, TINTA], [r, ORO_VIVO]]:      # el borde y ella, en un solo dibujo
+		var medio := puntos.size()
+		puntos.append(c)
+		colores.append(par[1])
 		for i in 8:
-			pico.append(c + Vector2.UP.rotated(TAU * i / 8.0) * float(par[0]) * (1.0 if i % 2 == 0 else 0.42))
-		l.draw_colored_polygon(pico, par[1])
+			puntos.append(c + Vector2.UP.rotated(TAU * i / 8.0) * float(par[0]) * (1.0 if i % 2 == 0 else 0.42))
+			colores.append(par[1])
+			caras.append_array([medio, medio + 1 + i, medio + 1 + (i + 1) % 8])
+	RenderingServer.canvas_item_add_triangle_array(l.get_canvas_item(), caras, puntos, colores)
 
 
 func _pinta_estrella() -> void:

@@ -172,6 +172,7 @@ func junto_a_un_paso(cual: String, llaves: Array, que := "") -> void:
 
 
 func _ve_el_aviso() -> void:
+	_renglon.visible = not _sigue.is_empty() and paso == ""      # delante de un paso solo se habla del paso
 	_pon_el_aviso()
 	_aviso.visible = _faltan > 0 or consejo != "" if paso != "" else isla != "" and not puede
 
@@ -293,16 +294,15 @@ func _medio_aviso() -> float:
 
 ## Arriba, donde solo hay cielo: abajo pisaba la palanca. En horizontal, en la esquina, que en medio taparia el palo
 func _pon_el_aviso() -> void:
-	var baja := 0.0 if _sigue.is_empty() else (38.0 if size.x < size.y else 62.0)      # debajo del renglon del rumbo
+	var baja := (38.0 if size.x < size.y else 62.0) if _renglon.visible else 0.0      # debajo del renglon del rumbo
 	_aviso.position = Vector2(size.x * 0.5, 214.0 + baja) if size.x < size.y else Vector2(24.0 + _medio_aviso(), 140.0 + baja)
 
 
 ## Lo siguiente del camino principal (Rumbo.siguiente); {}, nada
 func pon_lo_siguiente(que: Dictionary) -> void:
 	_sigue = que
-	_renglon.visible = not que.is_empty()
 	_renglon.queue_redraw()
-	_pon_el_aviso()
+	_ve_el_aviso()
 
 
 func _pinta_renglon() -> void:
@@ -311,11 +311,12 @@ func _pinta_renglon() -> void:
 	var a := 0.62 if _sigue["pronto"] else 1.0
 	_renglon.modulate.a = a
 	Carta.estrella(_renglon, Vector2(0.0, -7.0), 10.0)
-	var x := 19.0
-	for par: Array in [[_sigue["dice"], RenglonesEncargos.ORO.lerp(CREMA, 0.35)], ["nv %d" % _sigue["pide"] if _sigue["pide"] > 0 else "", RenglonesEncargos.CORTO]]:
-		_renglon.draw_string_outline(_letra, Vector2(x, 0.0), par[0], HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, 8, Color(TINTA, 0.85))
-		_renglon.draw_string(_letra, Vector2(x, 0.0), par[0], HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, par[1])
-		x += _ancho(par[0], RenglonesEncargos.LETRA) + 10.0
+	var pide := "nv %d" % _sigue["pide"] if _sigue["pide"] > 0 else ""
+	var junto := Vector2(29.0 + _ancho(_sigue["dice"], RenglonesEncargos.LETRA), 0.0)
+	for par: Array in [[Vector2(19.0, 0.0), _sigue["dice"]], [junto, pide]]:      # los bordes, antes que las letras: dos dibujos en vez de cuatro
+		_renglon.draw_string_outline(_letra, par[0], par[1], HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, 8, Color(TINTA, 0.85))
+	_renglon.draw_string(_letra, Vector2(19.0, 0.0), _sigue["dice"], HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, RenglonesEncargos.ORO.lerp(CREMA, 0.35))
+	_renglon.draw_string(_letra, junto, pide, HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, RenglonesEncargos.CORTO)
 
 
 func _pinta_aviso() -> void:
