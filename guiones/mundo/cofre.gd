@@ -139,6 +139,7 @@ func _process(dt: float) -> void:
 func _abre() -> void:
 	abierto = true
 	_t = 0.0
+	Sonido.toca("cofre", global_position)
 	Efectos.aro(get_parent(), global_position + Vector3.UP * 0.03, 2.2, ORO, 0.6, 0.26)
 	Efectos.chispas(get_parent(), global_position + Vector3.UP * (ALTO + 0.15), Vector3.UP, ORO, 30)
 	quien.camara.sacude(0.03, 0.2)

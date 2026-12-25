@@ -71,6 +71,7 @@ func enciende() -> void:
 	if mirando or encendido() or juego.viaje.ocupado:
 		return
 	_boton.toca = false
+	Sonido.toca("faro")
 	var luz: Vector3 = Islas.ficha(_isla).get("linterna", Islas.ficha(_isla)["faro"] + Vector3.UP * 20.0) + Vector3.DOWN * 1.2
 	_plano = Plano.pon(juego, luz, luz + Islas.al_mar(_isla).rotated(Vector3.UP, DE_LADO) * LEJOS + Vector3.DOWN * ABAJO, PLANO)
 	_plano.acaba.connect(_ya_esta)

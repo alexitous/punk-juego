@@ -1,6 +1,6 @@
 extends "res://pruebas/base_prueba.gd"
 ## Cuanto procesador gasta una pelea en la villa, por cuadro y sin contar el dibujo. Para saber que pesa se quitan cosas de una en una:
-##   QUITA=arbol,muelles,hud,mente,bots,villa,seleccion   SEGUNDOS=<simulados>   SEMILLA=<n>
+##   QUITA=arbol,muelles,hud,mente,bots,villa,seleccion,sonido   SEGUNDOS=<simulados>   SEMILLA=<n>
 ## Cuenta el tiempo de procesador del proceso (/proc/self/stat), no el del reloj: da igual lo ocupada que este la maquina
 
 func _tics() -> float:
@@ -33,6 +33,10 @@ func _corre() -> void:
 	if "seleccion" in quita:
 		juego.seleccion.set_process(false)
 		juego.seleccion.set_physics_process(false)
+	if "sonido" in quita:
+		Sonido.uno.queue_free()
+	else:
+		Sonido.cinta = []      # con sus mensajes, como en la web
 	await _espera(200)
 	var n := 60 * (int(OS.get_environment("SEGUNDOS")) if OS.get_environment("SEGUNDOS") != "" else 60)
 	var a := _tics()

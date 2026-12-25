@@ -136,6 +136,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _estalla() -> void:
+	Sonido.toca("verbena_petardo", global_position)
 	_estrella.visible = false
 	var c := pecho() + global_basis * Vector3(_x.x, 0.0, _x.y)
 	VerbenaPapeles.lanza(get_parent(), c, Vector3.UP, 40, 11.0, 2.2, 3.2, 1.1)

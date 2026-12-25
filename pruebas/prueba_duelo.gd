@@ -1,7 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La pelea con el dueno de una isla (Duelo, Dueno, Pregonera): espera en su pista, los demas se apartan, canta cada ataque antes de hacerlo, a media pelea miente con
 ## la palabra y nunca con el color, y el premio se da una vez. PARTES=basico,avisos,deja,pista,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha; sin ella, en
-## la plaza de Albada, que no tiene dueno.
+## la plaza de Albada, que no tiene dueno. Si el de esa isla es un cabo, solo deja, pierde y embarca: lo demas, en prueba_cabo.
 
 const DE_MENTIRA := {"dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "pista": Vector3(0.0, 0.0, 4.0)}
 
@@ -47,6 +47,9 @@ func _corre() -> void:
 	juego._empezado = true
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
+	if Islas.ficha(isla)["dueno"]["es"] == "cabo" and partes.is_empty():      # ni miente con la palabra, ni se sienta al caer, ni se apartan los suyos: eso lo mira prueba_cabo
+		print("OK    quien manda en %s es un cabo: aqui, lo que hacen todos; lo suyo, en prueba_cabo" % isla)
+		partes = ["deja", "pierde", "embarca"]
 	for par: Array in _partes():
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()

@@ -240,6 +240,8 @@ func a_su_sitio(donde: Vector3) -> void:
 	_limpia()
 	cabeza.olvida()
 	global_position = donde
+	empuje = Vector3.ZERO
+	rapidez = 0.0
 	reset_physics_interpolation()
 	fase = 0
 	espera = true

@@ -51,6 +51,7 @@ static func muestra(padre: Node3D) -> void:
 
 ## Le pinchan uno, el mas alto que quede
 func pincha() -> void:
+	Sonido.toca("verbena_pincha", global_position)
 	for i in CUANTOS:
 		if _talla[i] >= 0.0:
 			_talla[i] = -1.0

@@ -31,6 +31,7 @@ func _ready() -> void:
 	_letra = get_theme_default_font()
 	add_to_group(GRUPO)
 	_lienzo.draw.connect(_pinta)
+	pulsado.connect(Sonido.toca.bind("toque"))
 	add_child(_lienzo)
 	visible = false
 
