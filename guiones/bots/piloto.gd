@@ -27,6 +27,7 @@ const CUERPO_A_CUERPO := 1.6           ## y lo que le gustan de mas entonces los
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
 const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
 const ESPERA := 0.9                    ## segundos que espera como mucho a que la camara llegue a verla
+const A_LO_SUYO := 7.0                 ## y a quien va a lo suyo lo ve tanto mas lejos: primero, los que ya van a por el
 const PUERTA := Vector2(24.0, 16.0)    ## a menos de estos metros del dueno que espera en su pista, lo ve estos otros mas cerca: quien se planta ahi con Auto quiere esa pelea, y su tropa no se acaba
 const GIRAN := ["cambiazo"]            ## las que mueven ellas la camara: se les deja
 const DE_FRENTE := ["ballena", "medusas", "enhebra", "capilla", "ovejas"]      ## las que van hacia donde se mira, sin buscar a nadie
@@ -62,6 +63,7 @@ var _en_via := 0                       ## hasta donde lo tiene ya repartido en e
 var _hitos: Array[Vector3] = []        ## esas esquinas
 var _hasta := Vector3.ZERO             ## donde estaba su presa cuando lo busco
 var _busca_en := 0.0
+var _dicho := false                    ## ya ha avisado de que no queda nadie
 
 
 func _init(j: Jugador) -> void:
@@ -76,6 +78,7 @@ func pulsa() -> void:
 	if puesto or not quien.en_pie():
 		return
 	puesto = true
+	_dicho = false
 	if not _vuelve:
 		tenia = quien.repertorio.modo
 	_vuelve = false
@@ -337,6 +340,8 @@ func _elige_presa() -> void:
 			v += 6.0
 		if e is Dueno and (e as Dueno).espera and d.length() < PUERTA.x and quien.vida > quien.vida_maxima * HERIDO:
 			v -= PUERTA.y
+		if e is Bot and (e as Bot).tranquilo():
+			v += A_LO_SUYO
 		if e == presa:
 			v += -2.0 if _recien == null else 0.0
 		if e == _recien:
@@ -345,6 +350,9 @@ func _elige_presa() -> void:
 			nota = v
 			mejor = e
 	_recien = null
+	if mejor == null and not _dicho:
+		_dicho = true
+		quien.avisa("No queda nadie con quien pelear")
 	if mejor != presa:
 		_idea = null
 		_hitos.clear()

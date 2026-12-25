@@ -30,6 +30,7 @@ func _balas() -> Array:
 
 
 func _corre() -> void:
+	_con_marines()
 	_j = juego.jugador
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
@@ -56,7 +57,7 @@ func _corre() -> void:
 func _reparto() -> void:
 	juego._salen_los_bots()
 	for k in 1500:
-		if juego.bots.size() == int(Islas.ficha(Islas.PRIMERA)["marines"]) + juego.RIVALES:
+		if juego.bots.size() == 3 + juego.RIVALES:
 			break
 		await _espera(1)
 	var suyos: Array = juego.bots.filter(func(b: Bot) -> bool: return b is Marine)

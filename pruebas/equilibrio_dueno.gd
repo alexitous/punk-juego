@@ -85,7 +85,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 			m.humano = b
 			m.position = Vector3(-4.0 + 4.0 * i, 0, -6)
 			juego.add_child(m)
-			Escalafon._pon(m, randi_range(9, 11))
+			Escalafon.pon(m, randi_range(9, 11))
 			m.vida = m.vida_maxima
 			m.vuelve = false
 			suyos.append(m)
