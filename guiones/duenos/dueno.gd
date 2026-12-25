@@ -52,6 +52,11 @@ func _sortea(_tenia: String) -> String:
 	return primera
 
 
+## Con los colores de su ropa: a el no lo tine la fruta
+func _equipa(id: String) -> void:
+	repertorio.come(id)
+
+
 func rotulo() -> String:
 	return corto
 

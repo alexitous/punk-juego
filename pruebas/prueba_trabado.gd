@@ -170,8 +170,9 @@ func _corre() -> void:
 			sitio = j.global_position
 		if plano:
 			_vigila("jugador", "no anda", parado and juego.entrada._dedo == 7 and marcha == null and not j.preso and j._aturdido <= 0.0 and j.freno() > 0.8, dt, _como.bind(j))
-		# las habilidades la apartan a un lado y la devuelven: quieta en el mismo sitio mucho rato es que nadie se acuerda de ella
-		_vigila("jugador", "camara apartada", absf(juego.camara.lado) > 0.01 and juego.camara.lado == lado, dt, func() -> String: return "lado %.2f aleja %.2f, %s" % [juego.camara.lado, juego.camara.aleja, _como(j)])
+		# las habilidades la apartan a un lado y la devuelven: quieta en el mismo sitio mucho rato es que nadie se acuerda de ella. Con alguna en marcha no se cuenta: Idolo
+		# encadena el dios despierto y otras tres, y la tiene apartada quince segundos con razon
+		_vigila("jugador", "camara apartada", absf(juego.camara.lado) > 0.01 and juego.camara.lado == lado and j.repertorio.en_marcha() == null and not _flota(j), dt, func() -> String: return "lado %.2f aleja %.2f, %s" % [juego.camara.lado, juego.camara.aleja, _como(j)])
 		lado = juego.camara.lado
 		# --- todos
 		for u: Jugador in [j] + juego.bots:
