@@ -47,6 +47,7 @@ var _parado := 0.0                    ## segundos empujando sin avanzar
 var _donde := Vector3.ZERO
 var _suelta_t := 0.0                  ## segundos que le quedan andando hacia `_salida` para soltarse de una esquina
 var _salida := Vector3.ZERO
+var _a_otro_sitio := false            ## no anda respecto a su presa, sino hacia donde le ha dicho `_pon_hacia`
 
 
 func _init(j: Jugador) -> void:
@@ -55,6 +56,7 @@ func _init(j: Jugador) -> void:
 
 ## Un paso de la pelea: decide y mueve los mandos. Va antes que el de quien la lleva
 func paso(dt: float) -> void:
+	_a_otro_sitio = false
 	_piensa(dt)
 	if Escenario.actual:
 		_esquiva(dt)
@@ -103,6 +105,13 @@ func _mira(guinada: float) -> void:
 
 func _angulo() -> float:
 	return quien.camara.guinada
+
+
+## Con el joystick hacia ese lado del mundo, mire a donde mire
+func _pon_hacia(d: Vector3) -> void:
+	var v := d.rotated(Vector3.UP, -_angulo())
+	_pon(Vector2(v.x, v.z))
+	_a_otro_sitio = true
 
 
 ## Las habilidades van a por el que tenga elegido
@@ -247,10 +256,10 @@ func _esquiva(dt: float) -> void:
 	if _suelta_t > 0.0:
 		hacia = _salida - quien.global_position
 		fuerza = 1.0
-	elif presa != null and not _a_la_vista:
+	elif presa != null and not _a_la_vista and not _a_otro_sitio:
 		hacia = _esquina - quien.global_position
 		fuerza = maxf(fuerza, 1.0)
-	elif presa != null and fuerza > 0.0 and hacia.dot(presa.global_position - quien.global_position) > 0.0:
+	elif presa != null and not _a_otro_sitio and fuerza > 0.0 and hacia.dot(presa.global_position - quien.global_position) > 0.0:
 		var directo := presa.global_position - quien.global_position
 		if _esquina.distance_to(presa.global_position) > 0.5:   # la ve, pero de frente no cabe: un barril, una farola, una esquina
 			hacia = hacia.rotated(Vector3.UP, directo.signed_angle_to(_esquina - quien.global_position, Vector3.UP))

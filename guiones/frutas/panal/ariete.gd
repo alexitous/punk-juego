@@ -144,6 +144,10 @@ func _hiere(dt: float) -> void:
 			_tocados[e] = 0.0
 			e.apartado(self, hacia, true)
 		e.empuje = hacia * EMPUJON
+		if e.se_planta(hacia):      # se rompe contra el
+			_onda(_cerca(sitio.affine_inverse() * e.pecho()), 1.6)
+			_acaba(-1.2)
+			return
 
 
 func _pinta() -> void:

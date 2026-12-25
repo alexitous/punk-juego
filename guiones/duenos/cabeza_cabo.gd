@@ -46,7 +46,10 @@ func _a_punto(lejos: float) -> bool:
 
 
 func _anda(lejos: float) -> void:
+	var casa := _cabo.a_casa()
 	if _cabo.orden != "":
 		_pon(Vector2.ZERO)
+	elif casa != Vector3.ZERO:
+		_pon_hacia(casa)
 	else:
 		super(lejos)
