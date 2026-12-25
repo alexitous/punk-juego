@@ -2,12 +2,11 @@
 # Arranca el juego como lo hace quien juega (las demas pruebas entran entrenando, y por ahi no se ve lo que falla en la carga) en cada isla y con cada cosa que se
 # puede pedir en la direccion. Mira que no haya errores y que salgan los enemigos que tocan. uso: pruebas/arranca.sh [solo los que contengan esto]
 cd "$(dirname "$0")/.." || exit 1; MAL=0; T=$(mktemp -d)
-ulimit -f 204800      # ningun archivo de mas de 200 MB: un error que se repite en cada cuadro lleno el disco con un registro de 2 GB
 while IFS='|' read -r PIDE TOCAN; do
   [ -n "$TOCAN" ] || continue
   [ -z "$1" ] || [[ "$PIDE" == *$1* ]] || continue
   L="$T/log.txt"; D=$(mktemp -d)
-  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" > "$L" 2>&1 < /dev/null
+  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" 2>&1 < /dev/null | head -c ${TOPE_LOG:-200000000} > "$L"
   E=$(grep -E "^(SCRIPT )?ERROR|^USER ERROR" "$L" | grep -vE "leaked|never freed|still in use|Pages in use|ALSA|audio|shutdown_adb" | sort -u | head -3 | cut -c1-160)
   python3 pruebas/arranca.py "$L" "$PIDE" "$TOCAN" "$E" || MAL=$((MAL + 1))
 done <<'FIN'
