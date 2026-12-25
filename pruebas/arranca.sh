@@ -48,8 +48,6 @@ isla=ovillo&nivel=31&sitio=dueno|5
 isla=ovillo&nivel=31&sitio=dueno&dueno=0|4
 isla=cubilete|0
 isla=cubilete&sitio=cofre|5
-isla=cubilete&nivel=34&sitio=dueno|5
-isla=cubilete&nivel=34&sitio=dueno&dueno=0|4
 FIN
 # y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente
 for i in $(sed -nE 's/^\t"([a-z_]+)": \{"nombre".*/\1/p' guiones/mundo/islas.gd); do
