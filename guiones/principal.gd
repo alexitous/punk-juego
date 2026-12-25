@@ -18,8 +18,15 @@ var talentos_boton := BotonTalentos.new()
 var talentos_pantalla := PantallaTalentos.new()
 var auto_boton := BotonAuto.new()   ## pelea solo mientras se pulsa; ni en las pruebas ni en el entrenamiento
 var viaje := Viaje.new()            ## el muelle, el barco y las demas islas
+var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
+var tablon := Tablon.new()          ## los encargos de las bases
+var barra_dueno := BarraDueno.new()
+var faro := Faro.new()
+var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
+var encargos_renglones := RenglonesEncargos.new()
 var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
 var listo := false                  ## ya esta preparado todo lo de la carga
+var _de_la_isla: Array[Node] = []   ## el escenario, el bote, el cofre: lo que se va con ella y no antes
 var _fijos := {}                    ## lo que se queda al cambiar de isla: numero de cada nodo
 var _empezado := false    ## el jugador ya ha tocado algo
 
@@ -48,6 +55,8 @@ func _ready() -> void:
 	_encaja()
 	add_child(calidad)
 	add_child(paquetes)
+	derrota.juego = self
+	add_child(derrota)
 	var isla := _donde_empieza()
 	if not IslaDatos.hay(isla):
 		isla = await _espera_la_isla(isla)
@@ -59,13 +68,20 @@ func _ready() -> void:
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	capa.add_child(marcador)
+	capa.add_child(barra_dueno)
 	capa.add_child(entrada)
+	capa.add_child(encargos_renglones)      # debajo de la lista de frutas, que al abrirse los tapa
 	capa.add_child(botonera)   # detras del joystick y de la camara: recibe los toques antes que ellos
 	capa.add_child(minimapa)   # y el mapa antes que nadie, porque abierto tapa lo demas
 	capa.add_child(talentos_boton)
 	capa.add_child(auto_boton)
 	viaje.juego = self
 	capa.add_child(viaje)
+	tablon.juego = self
+	tablon.pantalla.sueltan = [entrada, botonera, minimapa, auto_boton]
+	capa.add_child(tablon)
+	faro.juego = self
+	capa.add_child(faro)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
@@ -85,6 +101,8 @@ func _ready() -> void:
 		pon_auto()
 		if escenario != null:
 			viaje.donde = isla
+			if _pedido("inmortal") != "1":      # las pruebas del navegador que lo dejan quieto entre enemigos
+				derrota.pon(jugador)
 	choque.jugador = jugador
 	add_child(choque)
 	# empieza de frente a la camara para que se vea el personaje
@@ -94,6 +112,7 @@ func _ready() -> void:
 	viaje.prisa = clampf(float(_pedido("barco")), 1.0, 8.0)
 	if viaje.donde != "" and (viaje.donde != Islas.PRIMERA or _pedido("isla") != ""):      # donde lo dejo la ultima vez
 		viaje.pisa_tierra()
+	_al_sitio(_pedido("sitio"))
 	if OS.has_feature("web"):
 		var pedida := _pedido("fruta")
 		if pedida in Frutas.TODAS:
@@ -135,6 +154,29 @@ func _ready() -> void:
 	for n in get_children():
 		if n != escenario and not n is Luchador or n == jugador:
 			_fijos[n.get_instance_id()] = true
+
+
+## En la web, ?isla=cascabel&sitio=dueno empieza a la entrada de su pista; sitio=cofre, junto al cofre; sitio=12,-30, ahi mismo. Para probar sin ir andando
+func _al_sitio(cual: String) -> void:
+	if cual == "" or escenario == null:
+		return
+	var f := Islas.ficha(viaje.donde)
+	var mira := Vector3.ZERO
+	var p := Vector3.INF
+	if cual == "dueno" and f.has("pista"):
+		mira = f["pista"]
+		p = mira + (Vector3(-mira.x, 0.0, -mira.z).normalized() if mira.length() > 1.0 else Vector3.BACK) * (Duelo.ENTRA + 2.0)
+	elif cual == "cofre" and f.has("cofre"):
+		mira = f["cofre"]
+		p = mira + Vector3(sin(f.get("cofre_mira", 0.0)), 0.0, cos(f.get("cofre_mira", 0.0))) * 5.0
+	elif cual == "faro" and f.has("faro"):
+		mira = f.get("linterna", f["faro"])
+		p = f["faro"]
+	elif cual.split_floats(",").size() == 2:
+		p = Vector3(cual.split_floats(",")[0], 0.0, cual.split_floats(",")[1])
+	if p.is_finite():
+		var q := escenario.sitio_libre(p, jugador.radio + 0.1)
+		jugador.desembarca(q, atan2(mira.x - q.x, mira.z - q.z))
 
 
 ## La isla en la que se quedo la ultima vez. En la web, ?isla=socaire empieza en esa; con lo demas que no toca la partida, y al borrarla, en la primera
@@ -183,6 +225,8 @@ func empieza_carrera() -> void:
 	jugador.progreso = carrera
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)
+	encargos_renglones.pon(jugador)
+	tablon.pantalla.quien = jugador
 	talentos_pantalla.quien = jugador
 	talentos_pantalla.sueltan = [entrada, botonera, minimapa, auto_boton]
 
@@ -205,7 +249,12 @@ func _entrena() -> bool:
 
 ## Valor de ?que=... en la direccion de la pagina, o ""
 func _pedido(que: String) -> String:
-	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true)) if OS.has_feature("web") else ""
+	if not OS.has_feature("web"):      # en las pruebas, PIDE="isla=cascabel&nivel=7"
+		for par in OS.get_environment("PIDE").split("&", false):
+			if par.get_slice("=", 0) == que:
+				return par.get_slice("=", 1)
+		return ""
+	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true))
 
 
 ## Antes se preparan las frutas de la partida, de una en una, para que ni un rival que vuelve con otra ni el jugador al cambiar den tirones en plena pelea
@@ -246,6 +295,8 @@ func puebla(cerca := false) -> void:
 			b.global_position = b._sitio()
 			b.reset_physics_interpolation()
 		b.pelea = _empezado
+	if duelo != null and _pedido("dueno") != "0":
+		duelo.prepara()
 
 
 ## La del jugador y, al azar, las que caben. En la web, ?frutas=idolo,azar pone esas
@@ -399,6 +450,7 @@ func pon_villa() -> void:
 
 ## Cambia el plano vacio por esa isla. Si se estaba en otra, antes hay que quitarla
 func pon_isla(id: String) -> void:
+	var antes := get_child_count()
 	escenario = Escenario.new(id)
 	add_child(escenario)
 	ambiente.sky.sky_material = Escenario.cielo()
@@ -409,21 +461,52 @@ func pon_isla(id: String) -> void:
 	var ficha := Islas.ficha(id)
 	if minimapa.muelle.is_finite():
 		Amarre.pon(self, id, escenario.datos.nivel_del_mar)
+	tablon.juego = self
+	tablon.pon_isla(id)
+	faro.juego = self
+	faro.pon_isla(id)
+	minimapa.tablon = ficha.get("tablon", Vector3.INF)
+	escenario.destrozos.roto.connect(_han_roto)
+	duelo = Duelo.pon(self, id)
 	if ficha.has("cofre"):
 		Cofre.pon(self, id, ficha["cofre"], ficha.get("cofre_mira", 0.0), jugador)
+	var vivo := "res://islas/%s/vivo.gd" % id      # lo que se mueve en ella: la noria, el haz del faro
+	if ResourceLoader.exists(vivo):
+		var n: Node3D = load(vivo).new()
+		n.name = "Vivo"
+		add_child(n)
+	_de_la_isla = get_children().slice(antes)
+	if camara.is_inside_tree():      # al arrancar aun no lo esta: entonces lo hace `_precalienta`. Y despues de apuntar lo que es de la isla: el hueco se va solo
+		_calienta_al_dueno()
+
+
+## Lo que rompe quien juega cuenta para sus encargos. Los bichos no se rompen: huyen
+func _han_roto(o: int) -> void:
+	var d := escenario.destrozos
+	if jugador.progreso != null and d.de_quien == jugador.get_instance_id() and not d.nombre(o) in Destrozos.ANIMALES:
+		jugador.progreso.encargos.rompe()
 
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
-	_conserva_sombreadores(escenario)
+	for n: Variant in _de_la_isla:
+		if is_instance_valid(n):
+			_conserva_sombreadores(n)
+	_de_la_isla.clear()
+	escenario = null
+	duelo = null
+	await despeja()
+
+
+## Se lleva a los rivales y lo que haya por ahi suelto, y deja la isla
+func despeja() -> void:
 	seleccion.elige(null)
 	marcador.olvida()
 	bots.clear()
 	enemigos.clear()
 	for n in get_children():
-		if not _fijos.has(n.get_instance_id()):
+		if not _fijos.has(n.get_instance_id()) and not n in _de_la_isla:
 			n.queue_free()
-	escenario = null
 	for i in 2:
 		await get_tree().process_frame
 
@@ -459,6 +542,7 @@ func _enemigo(tipo: Enemigo.Tipo, donde: Vector3) -> void:
 ## Dibuja una vez, muy pequeno, todo lo que saldra despues: asi los sombreadores se compilan durante la carga y no en pleno combate
 func _precalienta() -> void:
 	_calienta_fruta()
+	_calienta_al_dueno()
 	var caja := _caja_tibia()
 	var pieza := MeshInstance3D.new()
 	pieza.mesh = BoxMesh.new()
@@ -607,6 +691,13 @@ func _calienta_fruta() -> void:
 	_calienta(jugador.repertorio.id_fruta, jugador.repertorio.fruta)
 
 
+## Lo que hace el dueno de esta isla, listo antes de que lo haga
+func _calienta_al_dueno() -> void:
+	if duelo != null:
+		var suya: String = Islas.ficha(duelo.isla)["dueno"]["fruta"]
+		_calienta(suya, Frutas.tecnicas(suya))
+
+
 func _calienta(id: String, tecnicas: Array[Tecnica]) -> void:
 	if id in _tibias:
 		return
@@ -628,6 +719,12 @@ func _estado() -> Dictionary:
 	e["selector"] = [botonera.caja_selector().get_center().x / botonera.size.x, botonera.caja_selector().get_center().y / botonera.size.y, botonera.caja_selector().size.x * 0.25 / botonera.size.x]
 	e["carrera"] = talentos_pantalla.estado()
 	e["viaje"] = viaje.estado()
+	e["derrotas"] = derrota.veces
+	e["encargos"] = jugador.progreso.encargos.a_datos() if jugador.progreso != null else {}
+	e["tablon"] = tablon.estado()
+	if duelo != null:
+		e["duelo"] = duelo.estado()
+	e["faro"] = faro.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

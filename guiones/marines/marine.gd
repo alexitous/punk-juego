@@ -10,11 +10,14 @@ const BANDO := 2                       ## el de todos los marines
 const RASO := 45.0                     ## su vida: menos de la mitad que un rival con fruta
 const ROJO := Color(0.80, 0.16, 0.18)  ## panuelo, borla y cinta
 const AZUL := Color(0.24, 0.34, 0.62)  ## su humo y su ficha
+const OCRE := Color(0.58, 0.40, 0.18)  ## los de un contrabandista
 const DESCOMPONE := 8.0                ## un golpe de tanto dano le quita la punteria
 const CORPULENCIA := 0.24              ## para su puntuacion: menos de la mitad de vida y de pegada que un jugador que empieza
 const MANEJA := 0.02                   ## y lo que sabe de su arma, de 0 a 1
 
 var arma := Arma.SABLE
+var ropa := "marine"                   ## de quien va vestido (Uniforme): la tropa de cada isla
+var nombre := ""                       ## el del mando que manda en una isla (Islas: `cabo`); los demas llevan su grado
 var mando := false                     ## no es un raso: sabe pelear (Escalafon)
 # las armas las lleva Arsenal, como las de quien juega
 var encarado: bool:                    ## el fusil en la cara
@@ -48,11 +51,18 @@ func _ready() -> void:
 
 ## Lleva siempre las dos armas y se ve una: asi cambiar no cuesta nada
 func _carga_modelo() -> void:
-	_piel = Uniforme.pintura()
-	_piel.set_shader_parameter("color_zona", ROJO)
-	_modelo = Uniforme.viste(_piel)
+	if Escenario.actual != null and Escenario.actual.datos != null:
+		ropa = Islas.ficha(Escenario.actual.datos.id).get("tropa", "marine")
+	_piel = Uniforme.pintura(ropa)
+	_piel.set_shader_parameter("color_zona", _panuelo())
+	_modelo = Uniforme.viste(_piel, ropa)
 	_pinturas = [_piel]
 	arsenal.cuelga(_modelo)
+
+
+## El color del panuelo: dorado el de un mando
+func _panuelo() -> Color:
+	return Escalafon.ORO if mando else Uniforme.TINTE.get(ropa, ROJO)
 
 
 ## Las tomas del personaje y, por encima, las de sus armas
@@ -66,6 +76,10 @@ func _prepara_animacion() -> void:
 
 ## Al azar, pero que no vayan todos con la misma
 func _sortea(_tenia: String) -> String:
+	if Escenario.actual != null and Escenario.actual.datos != null:
+		var de_aqui: String = Islas.ficha(Escenario.actual.datos.id).get("arma", "")
+		if de_aqui != "":
+			return de_aqui
 	var otros := get_tree().get_nodes_in_group(GRUPO).filter(func(n: Node) -> bool: return n is Marine and n != self)
 	var con_fusil := otros.filter(func(n: Marine) -> bool: return n.arma == Arma.FUSIL).size()
 	if otros.size() > 1 and con_fusil in [0, otros.size()]:
@@ -86,7 +100,7 @@ func _equipa(id: String) -> void:
 	repertorio.modo = Repertorio.Modo.FISICO
 	arsenal.empunna(Arsenal.FUSIL if arma == Arma.FUSIL else Arsenal.SABLE)
 	Escalafon.prepara(self)
-	_piel.set_shader_parameter("color_zona", Escalafon.ORO if mando else ROJO)
+	_piel.set_shader_parameter("color_zona", _panuelo())
 	cambia_poderio()
 
 
@@ -111,7 +125,7 @@ func ficha() -> FichaPoder:
 
 
 func color() -> Color:
-	return AZUL
+	return AZUL if ropa == "marine" else OCRE
 
 
 func rotulo() -> String:
@@ -120,7 +134,7 @@ func rotulo() -> String:
 
 ## Lo que se lee encima de un mando: su grado. Los rasos no llevan nada
 func cargo() -> String:
-	return FichaPoder.grado(poderio()) if mando else ""
+	return "" if not mando else (nombre if nombre != "" else FichaPoder.grado(poderio()))
 
 
 ## Un golpe de verdad le quita la punteria; un rasguno, no

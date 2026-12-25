@@ -264,8 +264,13 @@ func material_suelo(b: String) -> ShaderMaterial:
 	return _suelos[b]
 
 
+## El trozo se llama <barrio>_<lo que sea>, y el barrio puede llevar guiones bajos (faro_tuerto)
 func _barrio_de(i: int) -> String:
-	return (casa.datos.trozos[i] as String).get_slice("_", 0)
+	var n: String = casa.datos.trozos[i]
+	for b: String in casa.datos.barrios:
+		if n.begins_with(b + "_"):
+			return b
+	return n.get_slice("_", 0)
 
 
 func _trozo_suelo(b: String) -> int:

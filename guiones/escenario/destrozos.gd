@@ -48,6 +48,7 @@ static var forzado := 0               ## pruebas: todos atacan con esta puntuaci
 var casa: Escenario
 var rotos: Array[int] = []            ## los que ahora no estan enteros
 var cuenta := 0                       ## rotos desde el principio
+var de_quien := 0                     ## identificador del que esta rompiendo ahora; al avisar `roto`, el que lo ha roto. 0, nadie
 
 var _d := PackedFloat32Array()
 var _n := 0
@@ -102,7 +103,7 @@ func _ready() -> void:
 
 
 static func _crudo(s: String, n: int) -> PackedByteArray:
-	return Marshalls.base64_to_raw(s).decompress(n, FileAccess.COMPRESSION_DEFLATE)
+	return Marshalls.base64_to_raw(s).decompress(n, FileAccess.COMPRESSION_DEFLATE) if n > 0 else PackedByteArray()      # una isla puede no tener nada apoyado en nada
 
 
 func _lee(r: IslaDatos) -> void:
@@ -235,6 +236,7 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 	if x.rompio == paso:
 		return
 	x.rompio = paso
+	de_quien = x.quien.get_instance_id() if is_instance_valid(x.quien) else 0
 	var f := fuerza(x.poder, x.poderio)
 	var clave := x.get_instance_id()
 	var disco := x.forma == Choque.ARCO or x.a.distance_squared_to(x.b) < 0.0004
@@ -263,6 +265,7 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 
 ## Explosion suelta. La fuerza baja hacia el borde
 func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0) -> void:
+	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
 	if f < 0.0:
 		f = fuerza_de(de) * 1.15
 	var p := Vector2(punto.x, punto.z)
@@ -283,6 +286,7 @@ func arrolla(l: Luchador, va: Vector3, dt: float) -> int:
 	var p := l.global_position
 	var a := Vector2(p.x, p.z)
 	var n := 0
+	de_quien = l.get_instance_id()
 	for o in _cerca(a, a + Vector2(va.x, va.z) * dt * 3.0, l.radio + 0.08, p.y + 0.12, p.y + l.alto):
 		if not nombre(o) in ANIMALES and golpea(o, va.length() * EMBISTE, va, l.get_instance_id()):
 			n += 1
@@ -302,6 +306,7 @@ func cede(cual: int, v: float) -> bool:
 ## Un ataque ha dado en ese choque del pueblo. Devuelve si lo ha roto y le sobra fuerza para seguir. Lo llama Muralla
 func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque.Ataque) -> bool:
 	var f := fuerza_de(de, ficha)
+	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
 	if not _duenos.has(cual):
 		_marca(c, f, hacia, ficha.get_instance_id(), ficha.radio if ficha.forma == Choque.TRAMO else 0.3)
 		return false

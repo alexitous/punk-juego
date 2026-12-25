@@ -474,7 +474,7 @@
    "emblema": "Una posada hecha con el casco de un barco volcado, con farolillos en la quilla",
    "lugares": ["La posada del casco", "El embarcadero", "El tablón de encargos"],
    "enemigos": {"a_la_vez": 0, "tropa": [], "mando": null},
-   "motivo": "Base segura: dormir, guardar lo ganado, comprar y coger encargos.",
+   "motivo": "Base segura, sin enemigos. En el tablón de la posada esperan los encargos.",
    "vecinas": ["albada", "faro_tuerto", "tendal"],
    "semilla": 1007,
    "calas": 0.012,

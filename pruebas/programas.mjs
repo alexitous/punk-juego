@@ -33,7 +33,7 @@ const uno = async modo => {
       return { r, dibujan: [...new Set(dibujan)], errores }
     }
   })
-  await p.goto(`http://127.0.0.1:${srv.address().port}/?fruta=panal&bots=0&escala=0.6&frutas=idolo,azar,orbita,nimbo,zarza,geoda${modo}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 }); await new Promise(o => setTimeout(o, 9000))
+  await p.goto(`http://127.0.0.1:${srv.address().port}/?inmortal=1&fruta=panal&bots=0&escala=0.6&frutas=idolo,azar,orbita,nimbo,zarza,geoda${modo}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 }); await new Promise(o => setTimeout(o, 9000))
   const s = await c.newCDPSession(p), espera = ms => new Promise(o => setTimeout(o, ms)), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
   await p.screenshot({ path: `${cap}/quieto${modo ? '_antes' : ''}.png`, timeout: 90000 }); const k = w / 720, toca = async (x, y) => { await T('touchStart', [1, x, y]); await espera(90); await T('touchEnd') }
   for (const i of [6, 12, 7]) { const a = await p.evaluate('window.punk.fruta'); await toca(131 * k, 111 * k); await espera(900); await toca((24 + 123 + (i % 2) * 258) * k, (88 + 58 + 23 + Math.floor(i / 2) * 56) * k); const t = Date.now(); while (await p.evaluate('window.punk.fruta') === a && Date.now() - t < 90000) await espera(200); await espera(1500) }

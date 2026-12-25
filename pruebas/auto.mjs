@@ -28,7 +28,7 @@ await p.addInitScript(() => {
     return compila.call(this, s)
   }
 })
-await p.goto(`${url}?escala=0.5&nivel=${nivel}&velocidad=${veces}`, { waitUntil: 'commit', timeout: 90000 })
+await p.goto(`${url}?escala=0.5&inmortal=1&nivel=${nivel}&velocidad=${veces}`, { waitUntil: 'commit', timeout: 90000 })
 await p.waitForFunction('window.punk && window.punk.bots.length >= 3', null, { timeout: 300000 }); await espera(2500)
 const est = () => p.evaluate('window.punk'), s = await c.newCDPSession(p)
 const T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })

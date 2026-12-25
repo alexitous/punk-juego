@@ -38,6 +38,12 @@ var _letra: Font
 var _mapa: Texture2D
 var _datos: IslaDatos
 var _ancla := Node2D.new()    ## el muelle: de lejos, en el borde
+var _papel := Node2D.new()    ## y el tablon de encargos, si lo hay
+var _corona := Node2D.new()   ## quien manda en la isla
+var _llama := Node2D.new()    ## y el faro por encender
+var tablon := Vector3.INF     ## donde esta el de los encargos; INF, no hay
+var dueno: Luchador           ## el de la isla, si lo hay (Duelo); caido, no sale
+var faro := Vector3.INF       ## donde se enciende (Faro); INF, no hay o ya luce
 var muelle := Vector3.INF     ## donde esta; INF, no se ensena
 
 
@@ -61,6 +67,15 @@ func _ready() -> void:
 	_ancla.draw.connect(_pinta_ancla)
 	_ancla.visible = false
 	add_child(_ancla)
+	_papel.draw.connect(_pinta_papel)
+	_papel.visible = false
+	add_child(_papel)
+	_llama.draw.connect(_pinta_llama)
+	_llama.visible = false
+	add_child(_llama)
+	_corona.draw.connect(_pinta_corona)
+	_corona.visible = false
+	add_child(_corona)
 	_flecha.draw.connect(_pinta_flecha)
 	add_child(_flecha)
 
@@ -173,11 +188,19 @@ func _process(_dt: float) -> void:
 		_norte.position = centro() + Vector2(0.0, -1.0).rotated(camara.guinada) * radio() * 0.95
 	_flecha.position = sitio(p)
 	_flecha.rotation = (0.0 if abierto else camara.guinada) + PI - jugador.rotation.y
-	_ancla.visible = muelle.is_finite()
-	if _ancla.visible:
-		var s := sitio(muelle)
-		_ancla.position = s if abierto else centro() + (s - centro()).limit_length(radio() * (LLENO - 0.10))
+	_senala(_ancla, muelle)
+	_senala(_papel, tablon)
+	_senala(_llama, faro)
+	_senala(_corona, dueno.global_position if is_instance_valid(dueno) and dueno.en_pie() else Vector3.INF)
 	_pon_puntos()
+
+
+## Pone una de esas marcas en su sitio; de lejos, en el borde. INF, no hay
+func _senala(marca: Node2D, donde: Vector3) -> void:
+	marca.visible = donde.is_finite()
+	if marca.visible:
+		var s := sitio(donde)
+		marca.position = s if abierto else centro() + (s - centro()).limit_length(radio() * (LLENO - 0.10))
 
 
 func _pon_puntos() -> void:
@@ -187,7 +210,7 @@ func _pon_puntos() -> void:
 	var late := 1.0 + 0.45 * maxf(0.0, sin(Time.get_ticks_msec() * 0.012))
 	for q in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := q as Luchador
-		if e == jugador or not e.en_pie() or (e.oculto and e.bando != jugador.bando and not oye):
+		if e == jugador or (_corona.visible and e == dueno) or not e.en_pie() or (e.oculto and e.bando != jugador.bando and not oye):
 			continue
 		if n == _puntos.size():
 			var nuevo := Node2D.new()
@@ -213,6 +236,26 @@ func _pon_puntos() -> void:
 func _pinta_punto(l: Node2D) -> void:
 	l.draw_circle(Vector2.ZERO, PUNTO + 2.5, TINTA)
 	l.draw_circle(Vector2.ZERO, PUNTO, AMIGO if l.get_meta(&"amigo", false) else RIVAL)
+
+
+func _pinta_papel() -> void:
+	_papel.draw_circle(Vector2.ZERO, 14.0, TINTA)
+	_papel.draw_circle(Vector2.ZERO, 11.5, Color(0.52, 0.33, 0.18))
+	_papel.draw_rect(Rect2(-5.0, -7.0, 10.0, 13.0), CREMA)
+	for k in 3:
+		_papel.draw_line(Vector2(-3.0, -4.0 + 3.4 * k), Vector2(3.0, -4.0 + 3.4 * k), TINTA, 1.4)
+
+
+func _pinta_corona() -> void:
+	_corona.draw_circle(Vector2.ZERO, 16.0, TINTA)
+	_corona.draw_circle(Vector2.ZERO, 13.5, Color(0.72, 0.16, 0.22))
+	_corona.draw_colored_polygon(PackedVector2Array([Vector2(-7.5, 6.5), Vector2(-9.0, -5.0), Vector2(-4.0, -0.5), Vector2(0.0, -8.5), Vector2(4.0, -0.5), Vector2(9.0, -5.0), Vector2(7.5, 6.5)]), Color(1.0, 0.82, 0.30))
+
+
+func _pinta_llama() -> void:
+	_llama.draw_circle(Vector2.ZERO, 14.0, TINTA)
+	_llama.draw_circle(Vector2.ZERO, 11.5, Color(0.70, 0.42, 0.10))
+	_llama.draw_colored_polygon(PackedVector2Array([Vector2(0.0, -9.0), Vector2(4.0, -3.0), Vector2(6.0, 2.5), Vector2(3.6, 7.5), Vector2(-3.6, 7.5), Vector2(-6.0, 2.5), Vector2(-3.0, -2.0)]), CREMA)
 
 
 func _pinta_ancla() -> void:

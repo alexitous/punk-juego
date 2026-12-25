@@ -1,0 +1,329 @@
+extends "res://pruebas/base_prueba.gd"
+## El vestuario de los que no son el protagonista: marine, contrabandista y pregonera. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
+## Con pantalla deja fotos: los tres juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
+## QUE=juntos,solos,cerca,lejos limita las fotos; DE=contrabandista, a quien se retrata
+
+const QUIENES := ["marine", "contrabandista", "pregonera"]
+const TRIANGULOS := {"marine": 6500, "contrabandista": 6500, "pregonera": 7500}
+const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
+const ALTO := {"marine": Vector2(1.80, 1.95), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20)}      ## metros, de pie
+const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
+const SEPARA := 1.25
+
+var _cam: Camera3D
+var _todos: Array[Maniqui] = []
+
+
+## Un marine con la ropa de otro, que no pelea
+class Maniqui extends Marine:
+	var de := "marine"
+
+	func _carga_modelo() -> void:
+		_piel = Uniforme.pintura(de)
+		_modelo = Uniforme.viste(_piel, de)
+		_pinturas = [_piel]
+		arsenal.cuelga(_modelo)
+
+	func _equipa(id: String) -> void:
+		var suyo: Variant = _piel.get_shader_parameter("color_zona")
+		super(id)
+		if suyo != null:
+			_piel.set_shader_parameter("color_zona", suyo)
+
+	func malla() -> MeshInstance3D:
+		return esqueleto().get_node_or_null("Sombra") as MeshInstance3D
+
+	func esqueleto() -> Skeleton3D:
+		return _modelo.find_children("*", "Skeleton3D", true, false)[0]
+
+
+func _pon(de: String, donde: Vector3) -> Maniqui:
+	var m := Maniqui.new()
+	m.de = de
+	m.humano = juego.jugador
+	m.marcador = juego.marcador
+	m.primera = "sable"
+	m.pelea = false
+	m.position = donde
+	juego.add_child(m)
+	m.reset_physics_interpolation()
+	juego.bots.append(m)
+	return m
+
+
+# ---------------------------------------------------------------- posturas
+
+func _avanza(n: int) -> void:
+	for k in n:
+		for m in _todos:
+			m._anima(1.0 / 60.0)
+		await get_tree().process_frame
+
+
+func _postura(que: String) -> void:
+	for m in _todos:
+		m.vuelco = 0.0
+		m._modelo.position.y = 0.0
+		m.rapidez = 0.0
+		m.encarado = false
+		m.postura(false)
+		m.arsenal.empunna(Arsenal.FUSIL if que == "fusil" and m.de != "pregonera" else Arsenal.SABLE)
+	await _avanza(45)
+	match que:
+		"corre", "corre2":
+			for m in _todos:
+				m.rapidez = Jugador.CORRE
+			await _avanza(72 if que == "corre" else 88)
+		"guardia":
+			for m in _todos:
+				m.postura(true, 0.0, "sable/sable_guardia")
+			await _avanza(40)
+		"tajo", "tajo2":
+			for m in _todos:
+				m.gesto("tajo1" if que == "tajo" else "tajo3")
+			await _avanza(20 if que == "tajo" else 34)
+		"fusil":
+			for m in _todos:
+				m.encarado = m.de != "pregonera"
+			await _avanza(45)
+		"invoca":
+			for m in _todos:
+				m.en_aire(true, "invoca")
+			await _avanza(40)
+		"suelo", "bruces":
+			for m in _todos:
+				m._cae_hacia = -1.0 if que == "suelo" else 1.0
+				m._caido_t = 0.0
+				for k in 45:
+					m._va_al_suelo(1.0 / 60.0)
+				m._modelo.rotation.x = m.vuelco
+			await _avanza(6)
+
+
+func _endereza() -> void:
+	for m in _todos:
+		m._caido_t = -1.0
+		m.vuelco = 0.0
+		m._modelo.rotation.x = 0.0
+		m._modelo.position.y = 0.0
+		m.en_aire(false)
+
+
+# ---------------------------------------------------------------- la piel, puesta
+
+## Los vertices donde los deja el esqueleto ahora mismo, en ejes del personaje
+func _puesta(m: Maniqui) -> PackedVector3Array:
+	var malla := m.malla()
+	var esq := m.esqueleto()
+	var a := malla.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var b: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var de: Array[Transform3D] = []
+	for i in malla.skin.get_bind_count():
+		de.append(esq.get_bone_global_pose(esq.find_bone(malla.skin.get_bind_name(i))) * malla.skin.get_bind_pose(i))
+	var n := b.size() / v.size()
+	var r := PackedVector3Array()
+	r.resize(v.size())
+	for i in v.size():
+		var p := Vector3.ZERO
+		for k in n:
+			if w[i * n + k] > 0.0:
+				p += (de[b[i * n + k]] * v[i]) * w[i * n + k]
+		r[i] = p
+	return r
+
+
+## Lo que mas se estira una arista de mas de un centimetro: [lo peor, lo de la peor de cada mil, donde]
+func _estira(m: Maniqui, p: PackedVector3Array) -> Array:
+	var a := m.malla().mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var todas := PackedFloat32Array()
+	var peor := 0.0
+	var donde := Vector3.ZERO
+	for i in range(0, t.size(), 3):
+		for k in 3:
+			var x := t[i + k]
+			var y := t[i + (k + 1) % 3]
+			var antes := v[x].distance_to(v[y])
+			if antes < 0.01:
+				continue
+			var s := p[x].distance_to(p[y]) / antes
+			todas.append(s)
+			if s > peor:
+				peor = s
+				donde = (v[x] + v[y]) * 0.5
+	todas.sort()
+	return [peor, todas[int(todas.size() * 0.999)], donde]
+
+
+# ---------------------------------------------------------------- las cuentas
+
+func _cuentas() -> void:
+	var p := Uniforme.pintura()
+	var antes := Uniforme.viste(p)
+	var suya := antes.find_children("Sombra", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_comprueba("sin decirle de quien, el marine de siempre", suya.mesh.resource_path.begins_with("res://personaje/marine.glb") and (p.get_shader_parameter("textura") as Texture2D).resource_path == "res://personaje/marine.png" and p.get_shader_parameter("color_zona") == null)
+	antes.free()
+	var de_marine := _todos[0]._piel
+	for m in _todos:
+		var malla := m.malla()
+		var mallas := m._modelo.find_children("*", "MeshInstance3D", true, false).filter(func(x: Node) -> bool: return not x.get_parent() is BoneAttachment3D and not x.get_parent().get_parent() is BoneAttachment3D)
+		_comprueba("%s: una sola malla, con el nombre que buscan las habilidades" % m.de, malla != null and mallas.size() == 1 and malla.mesh.get_surface_count() == 1)
+		var faltan := range(malla.skin.get_bind_count()).filter(func(i: int) -> bool: return m.esqueleto().find_bone(malla.skin.get_bind_name(i)) < 0)
+		_comprueba("%s: sus %d huesos estan en el esqueleto" % [m.de, malla.skin.get_bind_count()], faltan.is_empty())
+		var tri: int = (malla.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+		_comprueba("%s: %d triangulos" % [m.de, tri], tri > 1000 and tri <= TRIANGULOS[m.de])
+		_comprueba("%s: los mismos dos sombreadores que un marine, y ninguno mas" % m.de, m._piel.shader == de_marine.shader and (m._piel.next_pass as ShaderMaterial).shader == (de_marine.next_pass as ShaderMaterial).shader and m._piel.next_pass.next_pass == null)
+		var tex: Texture2D = m._piel.get_shader_parameter("textura")
+		_comprueba("%s: una textura de %d" % [m.de, tex.get_width()], maxi(tex.get_width(), tex.get_height()) <= 1024)
+		for r: String in [tex.resource_path, malla.mesh.resource_path.get_slice("::", 0)]:
+			var pesa := FileAccess.get_file_as_bytes(r).size()
+			if pesa > 0:      # en el juego exportado no va el original
+				_comprueba("%s pesa %d KB" % [r.get_file(), pesa / 1000], pesa <= PESO[r.get_extension()])
+
+
+func _pieles() -> void:
+	var marca := {}
+	for que: String in ["quieto", "corre", "corre2", "tajo", "tajo2", "fusil", "invoca", "suelo"]:
+		await _postura(que)
+		for m in _todos:
+			var p := _puesta(m)
+			if que == "quieto":
+				var lo := INF
+				var hi := -INF
+				for q in p:
+					lo = minf(lo, q.y)
+					hi = maxf(hi, q.y)
+				_comprueba("%s: de pie mide %.2f m y pisa el suelo (a %.0f mm)" % [m.de, hi - lo, lo * 1000.0], hi - lo > ALTO[m.de].x and hi - lo < ALTO[m.de].y and absf(lo) < 0.035)
+			var e := _estira(m, p)
+			if m.de == "marine":
+				marca[que] = e[1]
+			_comprueba("%s, %s: la piel se estira %.2f veces donde peor (%.2f la de cada mil) en %s" % [m.de, que, e[0], e[1], e[2].snapped(Vector3.ONE * 0.01)], e[1] <= maxf(marca[que], 1.5) * SE_ESTIRA)
+		_endereza()
+
+
+# ---------------------------------------------------------------- las fotos
+
+func _vertical() -> bool:
+	return get_window().size.y > get_window().size.x
+
+
+## Encuadra `alto` metros de arriba abajo, o los que hagan falta para que quepan `ancho` de lado a lado. sube: cuanto mira desde arriba
+func _mira(c: Vector3, azimut: float, alto: float, ancho := 0.0, sube := 0.10, campo := 30.0) -> void:
+	var t := get_window().size
+	alto = maxf(alto, ancho * t.y / t.x)
+	_cam.fov = campo
+	var r := alto * 0.5 / tan(deg_to_rad(campo * 0.5))
+	var a := deg_to_rad(azimut)
+	_cam.global_position = c + Vector3(sin(a) * r, r * sube, cos(a) * r)
+	_cam.look_at(c)
+	_cam.current = true
+
+
+func _solo(cual: Maniqui) -> void:
+	for m in _todos:
+		m.visible = cual == null or m == cual
+
+
+## Dibujos y triangulos de lo que se ve ahora
+func _gasto() -> Vector2i:
+	RenderingServer.render_loop_enabled = true
+	for k in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var v := get_viewport()
+	var g := Vector2i(v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+	RenderingServer.render_loop_enabled = false
+	return g
+
+
+func _gastos() -> void:
+	_mira(Vector3(0, 0.95, 0), 12, 2.4, SEPARA * 2.0 + 1.2)
+	for m in _todos:
+		m.arsenal.empunna(Arsenal.NADA)
+		m.visible = false
+	var sin_nadie := await _gasto()
+	for m in _todos:
+		m.visible = true
+		var g := await _gasto() - sin_nadie
+		m.visible = false
+		var tri: int = (m.malla().mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], (g.x == 2 or (g.x == 4 and not _vertical())) and g.y == tri * 2)      # en horizontal van tambien las sombras
+	_solo(null)
+
+
+func _corre() -> void:
+	for e: Enemigo in juego.enemigos:
+		e.queue_free()
+	juego.enemigos.clear()
+	await _espera(5)
+	juego.jugador.global_position = Vector3(0, 0, 60)
+	for i in QUIENES.size():
+		_todos.append(_pon(QUIENES[i], Vector3((i - 1) * SEPARA, 0, 0)))
+	await _espera(60)
+	for m in _todos:
+		m.set_physics_process(false)
+		m.rotation.y = 0.0
+	_cuentas()
+	await _pieles()
+	if DisplayServer.get_name() == "headless":
+		return
+	_cam = Camera3D.new()
+	_cam.position = Vector3(0, 2, 30)
+	juego.add_child(_cam)
+	juego.camara.set_process(false)
+	juego.entrada.get_parent().visible = false
+	await _espera(10)
+	await _gastos()
+	var que := OS.get_environment("QUE").split(",", false)
+	var de := OS.get_environment("DE")
+	var c := Vector3(0, 0.98, 0)
+	var ancho := SEPARA * 2.0 + 1.3
+	if que.is_empty() or "juntos" in que:
+		for par: Array in [["quietos", "quieto"], ["corren", "corre"], ["tajo", "tajo"], ["fusil", "fusil"], ["suelo", "suelo"], ["bruces", "bruces"]]:
+			await _postura(par[1])
+			var en_suelo: bool = par[1] in ["suelo", "bruces"]
+			for v: Array in ([["frente", 15.0], ["espalda", 195.0]] if par[1] != "quieto" else [["frente", 0.0], ["espalda", 180.0], ["sesgo", 40.0], ["lado", 90.0]]):
+				_mira(Vector3(0, 0.3 if en_suelo else 0.98, 0), v[1], 2.3, ancho if v[0] != "lado" else 1.2, 0.75 if en_suelo else 0.10, 40.0)
+				await _foto("juntos_%s_%s" % [par[0], v[0]])
+			_endereza()
+	for m in _todos:
+		if de != "" and m.de != de:
+			continue
+		_solo(m)
+		var p := m.position
+		if que.is_empty() or "solos" in que:
+			for par: String in ["quieto", "corre", "tajo", "fusil"]:
+				if par == "fusil" and m.de == "pregonera":
+					continue
+				await _postura(par)
+				for v: Array in [["a", 0.0], ["b", 90.0], ["c", 180.0], ["d", 270.0]]:
+					_mira(p + Vector3(0, 0.98, 0), v[1] + (25.0 if par != "quieto" else 0.0), 2.25, 1.5)
+					await _foto("%s_%s_%s" % [m.de, par, v[0]])
+			await _postura("suelo")
+			for v: Array in [["a", 60.0], ["b", 150.0]]:
+				_mira(p + Vector3(0, 0.2, 0), v[1], 2.2, 2.2, 0.8)
+				await _foto("%s_suelo_%s" % [m.de, v[0]])
+			_endereza()
+		if que.is_empty() or "cerca" in que:
+			await _postura("quieto")
+			for v: Array in [["cara", 1.66, 8.0, 0.72, 0.03], ["perfil", 1.66, 80.0, 0.72, 0.03], ["nuca", 1.60, 165.0, 0.80, 0.20], ["pecho", 1.28, 20.0, 0.80, 0.05], ["espalda", 1.25, 200.0, 0.85, 0.10], ["cintura", 0.95, 60.0, 0.75, 0.05], ["botas", 0.32, 30.0, 0.75, 0.15]]:
+				_mira(p + Vector3(0, v[1], 0), v[2], v[3], 0.62, v[4])
+				await _foto("%s_cerca_%s" % [m.de, v[0]])
+	_solo(null)
+	if que.is_empty() or "lejos" in que:      # como los veria quien juega, a 30 metros y con su campo de vision; de dia y de noche
+		await _postura("quieto")
+		for hora: String in ["dia", "noche"]:
+			if hora == "noche":
+				for n in juego.get_children():
+					if n is MeshInstance3D:
+						n.visible = false
+				for n: WorldEnvironment in juego.find_children("*", "WorldEnvironment", true, false):
+					n.environment.background_mode = Environment.BG_COLOR
+					n.environment.background_color = Color(0.07, 0.10, 0.19)
+			for v: Array in [["frente", 15.0], ["espalda", 195.0]]:
+				_mira(c, v[1], 60.0 * tan(deg_to_rad(33.0 if _vertical() else 26.0)), 0.0, 0.05, 66.0 if _vertical() else 52.0)
+				await _foto("lejos_%s_%s" % [hora, v[0]])

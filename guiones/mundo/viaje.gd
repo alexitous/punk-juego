@@ -7,15 +7,12 @@ signal desembarca(isla: String)
 
 const CERCA := 4.5             ## metros al muelle a los que sale el boton
 const SE_ALEJA := 9.0          ## y los que hay que alejarse de el, recien llegado, para que aparezcan los enemigos
-const TALLA := Vector2(300.0, 80.0)
-const MARGEN := 10.0           ## lo que se perdona al dedo
 const FUNDE := 0.35            ## segundos que tarda el telon
 const ESPERA := 600            ## cuadros que se le dan como mucho a la isla para acabar de cargar
-const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
 const AGUA := Color(0.16, 0.42, 0.62)
 const PAPEL := Color(0.97, 0.95, 0.90)
-const NADIE := -1
+const NOCHE := Color(0.05, 0.04, 0.07)      ## el telon de cuando lo tumban
 
 var juego: Node3D              ## principal.gd
 var donde := ""                ## la isla en la que se esta, o de la que se ha salido
@@ -26,11 +23,7 @@ var ocupado := false           ## con el telon echado o moviendose: nadie toca n
 var esperan := false           ## los enemigos salen cuando se aleje del muelle
 var prisa := 1.0               ## en la web, ?barco=5: en el mar el tiempo pasa esas veces mas deprisa
 
-var _letra: Font
-var _boton := Node2D.new()
-var _dice := ""
-var _dedo := NADIE
-var _salto := 0.0
+var _boton := BotonSitio.new()
 var _telon := CanvasLayer.new()
 var _papel := ColorRect.new()
 var _titulo := Label.new()
@@ -40,9 +33,8 @@ var _debajo := Label.new()     ## lo que falta por bajar de la isla
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_letra = get_theme_default_font()
-	_boton.draw.connect(_pinta_boton)
-	_boton.visible = false
+	_boton.icono = _pinta_vela
+	_boton.pulsado.connect(embarca)
 	add_child(_boton)
 	_telon.layer = 20
 	_telon.visible = false
@@ -73,12 +65,11 @@ func muelle() -> Vector3:
 
 
 func centro() -> Vector2:
-	# en vertical, encima del joystick y a la izquierda del selector de posturas; en horizontal, al lado de Auto
-	return Vector2(TALLA.x * 0.5 + 24.0, size.y - 462.0) if size.y >= size.x else Vector2(size.x * 0.5 + 216.0, size.y - 84.0)
+	return _boton.centro()
 
 
 func caja() -> Rect2:
-	return Rect2(centro() - TALLA * 0.5, TALLA)
+	return _boton.caja()
 
 
 func _lejos() -> float:
@@ -88,6 +79,7 @@ func _lejos() -> float:
 
 func _process(dt: float) -> void:
 	if donde == "" or ocupado or mar != null:
+		_boton.toca = false
 		_boton.visible = false
 		if mar != null and mar.mandos != null:      # lo que quede por bajar de la isla a la que se va, o junto a la que se pasa, viene por el camino
 			for isla: String in [mar.destino, mar.mandos.isla]:
@@ -95,76 +87,22 @@ func _process(dt: float) -> void:
 					juego.paquetes.pide(isla)
 		return
 	var lejos := _lejos()
-	if esperan and lejos > SE_ALEJA:
+	if esperan and lejos > SE_ALEJA and juego.listo:      # a media carga no: al acabarla salen otra vez, y serian el doble
 		esperan = false
 		juego.puebla(true)
-	var toca: bool = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto
-	if toca != _boton.visible:
-		_boton.visible = toca
-		_salto = 1.0
-		_dedo = NADIE
-	if not toca:
-		return
-	_boton.position = centro()
-	_salto = maxf(0.0, _salto - dt * 5.0)
-	_boton.scale = Vector2.ONE * (1.0 + 0.16 * sin(_salto * PI)) * lerpf(1.0, 0.6, _salto * _salto)
-	var dice := "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(CartaDatos.ISLAS[rumbo]["nombre"])
-	if dice != _dice:
-		_dice = dice
-		_boton.queue_redraw()
+	_boton.toca = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto
+	_boton.dice = "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(CartaDatos.ISLAS[rumbo]["nombre"])
 
 
 func _input(e: InputEvent) -> void:
-	if ocupado:      # con el telon echado no se toca nada de lo que hay detras
-		if e is InputEventScreenTouch or e is InputEventScreenDrag:
-			get_viewport().set_input_as_handled()
-		return
-	var t := e as InputEventScreenTouch
-	if t != null:
-		var p: Vector2 = make_input_local(e).position
-		if t.pressed and not t.canceled:
-			if _dedo == NADIE and _boton.visible and caja().grow(MARGEN).has_point(p):
-				_dedo = t.index
-				get_viewport().set_input_as_handled()
-		elif t.index == _dedo:
-			_dedo = NADIE
-			get_viewport().set_input_as_handled()
-			if not t.canceled and _boton.visible and caja().grow(MARGEN * 3.0).has_point(p):
-				embarca()
-	elif e is InputEventScreenDrag and e.index == _dedo:
+	if ocupado and (e is InputEventScreenTouch or e is InputEventScreenDrag):      # con el telon echado no se toca nada de lo que hay detras
 		get_viewport().set_input_as_handled()
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	var k := e as InputEventKey
-	if _boton.visible and not ocupado and k.pressed and not k.echo and k.physical_keycode == KEY_F:
-		embarca()
-
-
-func _notification(que: int) -> void:
-	if que == NOTIFICATION_APPLICATION_FOCUS_OUT or que == NOTIFICATION_APPLICATION_PAUSED:
-		_dedo = NADIE
-
-
-## Una vela y lo que hace
-func _pinta_boton() -> void:
-	var q := Rect2(-TALLA * 0.5, TALLA)
-	var g := StyleBoxFlat.new()
-	g.bg_color = Color(AGUA, 0.94)
-	g.border_color = TINTA
-	g.set_border_width_all(5)
-	g.set_corner_radius_all(26)
-	g.anti_aliasing = true
-	_boton.draw_style_box(g, q)
-	var c := Vector2(q.position.x + 46.0, 2.0)
-	_boton.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 11), c + Vector2(20, 11), c + Vector2(12, 22), c + Vector2(-13, 22)]), CREMA)
-	_boton.draw_colored_polygon(PackedVector2Array([c + Vector2(1, -24), c + Vector2(19, 6), c + Vector2(1, 6)]), CREMA)
-	_boton.draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -17), c + Vector2(-3, 6), c + Vector2(-17, 6)]), Color(CREMA, 0.75))
-	var sitio := TALLA.x - 92.0
-	var talla := 32
-	while talla > 18 and _letra.get_string_size(_dice, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x > sitio:
-		talla -= 1
-	_boton.draw_string(_letra, Vector2(q.position.x + 78.0, talla * 0.36), _dice, HORIZONTAL_ALIGNMENT_CENTER, sitio, talla, CREMA)
+func _pinta_vela(l: CanvasItem, c: Vector2) -> void:
+	l.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 11), c + Vector2(20, 11), c + Vector2(12, 22), c + Vector2(-13, 22)]), CREMA)
+	l.draw_colored_polygon(PackedVector2Array([c + Vector2(1, -24), c + Vector2(19, 6), c + Vector2(1, 6)]), CREMA)
+	l.draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -17), c + Vector2(-3, 6), c + Vector2(-17, 6)]), Color(CREMA, 0.75))
 
 
 # ---------------------------------------------------------------- el viaje
@@ -175,7 +113,7 @@ func embarca() -> void:
 		return
 	ocupado = true
 	juego.jugador.intocable = true      # desde ahora ya no se pelea
-	_suelta_los_dedos()
+	suelta_los_dedos()
 	await _echa("")
 	await juego._preparado()      # por si se estaba preparando una fruta: usa la camara y la luz de aqui
 	juego.jugador.se_embarca()
@@ -207,10 +145,12 @@ func abre_carta() -> void:
 		carta.elige.connect(func(isla: String) -> void:
 			rumbo = isla
 			juego.botonera.avisa("Rumbo a %s" % CartaDatos.ISLAS[isla]["nombre"]))
-	_suelta_los_dedos()
+	suelta_los_dedos()
 	juego.minimapa.abre(false)
 	carta.destino = rumbo
 	carta.barco = Vector2.INF
+	carta.encargos = juego.jugador.progreso.encargos.por_islas() if juego.jugador.progreso != null else {}
+	carta.esconden = juego.jugador.progreso.esconden() if juego.jugador.progreso != null else {}
 	carta.abre(donde, juego.jugador.progreso.talentos.nivel if juego.jugador.progreso != null else 1)
 
 
@@ -222,7 +162,7 @@ func _llega(isla: String) -> void:
 		return
 	ocupado = true
 	Engine.time_scale = 1.0
-	_suelta_los_dedos()
+	suelta_los_dedos()
 	await _echa(Islas.ficha(isla)["nombre"])
 	var vuelve := not await _trae(isla)
 	if vuelve:      # sin conexion no hay isla: otra vez al muelle del que salio
@@ -239,6 +179,7 @@ func _llega(isla: String) -> void:
 		if juego.escenario.entera():
 			break
 		await get_tree().process_frame
+	await juego._preparado()      # la fruta de su dueno, si tiene
 	await _abre()
 	if vuelve:
 		juego.botonera.avisa("Sin conexión: has vuelto a %s" % Islas.ficha(isla)["nombre"])
@@ -270,20 +211,36 @@ func pisa_tierra() -> void:
 		juego.jugador.progreso.llega_a(donde)
 
 
-func _suelta_los_dedos() -> void:
+func suelta_los_dedos() -> void:
 	for n: Node in [juego.entrada, juego.botonera, juego.minimapa, juego.auto_boton]:
 		n.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+
+
+## Lo han tumbado (Derrota): se despierta en el muelle, sin enemigos a la vista
+func despierta(dura: float) -> void:
+	_debajo.text = "Despiertas en el muelle de %s" % Islas.ficha(donde)["nombre"]
+	await _echa("Te han tumbado", true)
+	await juego._preparado()
+	juego.jugador.se_embarca()      # suelta lo que tuviera entre manos y recupera la vida
+	await juego.despeja()
+	pisa_tierra()
+	await get_tree().create_timer(dura, true, false, true).timeout
+	await _abre()
+	_debajo.text = ""
 
 
 ## Los de pelear y el mapa: en el mar no estan
 func _mandos(si: bool) -> void:
 	juego.minimapa.abre(false)
-	for n: CanvasItem in [juego.botonera, juego.marcador, juego.minimapa, juego.talentos_boton, juego.auto_boton]:
+	for n: CanvasItem in [juego.botonera, juego.marcador, juego.minimapa, juego.talentos_boton, juego.auto_boton, juego.encargos_renglones]:
 		n.visible = si
 		n.process_mode = Node.PROCESS_MODE_INHERIT if si else Node.PROCESS_MODE_DISABLED      # ocultos seguirian recibiendo los toques
 
 
-func _echa(que: String) -> void:
+func _echa(que: String, noche := false) -> void:
+	_papel.color = NOCHE if noche else PAPEL
+	_titulo.add_theme_color_override("font_color", CREMA if noche else AGUA)
+	_debajo.add_theme_color_override("font_color", Color(CREMA if noche else AGUA, 0.8))
 	_titulo.text = que
 	_papel.modulate.a = 0.0
 	_telon.visible = true
@@ -308,7 +265,7 @@ func _mueve_el_telon(hasta: float) -> void:
 ## Lo leen las pruebas
 func estado() -> Dictionary:
 	var c := caja().get_center() / size if size.x > 0.0 else Vector2.ZERO
-	var e := {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "boton": [c.x, c.y] if _boton.visible else [], "rumbo": rumbo}
+	var e := {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "telon": snappedf(_papel.modulate.a, 0.01) if _telon.visible else 0.0, "boton": [c.x, c.y] if _boton.visible else [], "rumbo": rumbo}
 	var hoja: Carta = mar.carta if mar != null else carta
 	if hoja != null and hoja.abierta:      # donde cae cada isla a la que se puede ir, y el boton de poner rumbo
 		var r := hoja.caja_rumbo().get_center() / size

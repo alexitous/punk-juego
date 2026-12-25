@@ -22,7 +22,7 @@ class Espia:
 		super(q)
 		de_quien = victima
 
-	func por_dano(e: Luchador, quita: float) -> void:
+	func por_dano(e: Luchador, quita: float, _rama := &"") -> void:
 		if e == de_quien:
 			suma_por[String(Autoria.rama)] = suma_por.get(String(Autoria.rama), 0.0) + quita
 

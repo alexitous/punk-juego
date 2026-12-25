@@ -19,6 +19,7 @@ var _letra: Font
 var _aviso := Node2D.new()
 var _aviso_t := 0.0
 var _dice := ["", "", ""]
+var _cola: Array[Array] = []   ## avisos que esperan a que acabe el de ahora: un encargo cumplido puede ademas subir de nivel
 var _tenia := {}               ## las estadisticas que llevaba, para decir cuanto sube cada una
 var _cara := []
 var _dedo := NADIE
@@ -51,6 +52,7 @@ func caja() -> Rect2:
 
 ## Se abre la pantalla: con el juego parado, el aviso de nivel se quedaria quieto detras
 func calla() -> void:
+	_cola.clear()
 	_aviso_t = 0.0
 	_aviso.visible = false
 
@@ -62,6 +64,11 @@ func _cuerpo() -> Dictionary:
 
 ## Tres renglones grandes en medio de la pantalla
 func _anuncia(que: Array) -> void:
+	if _aviso_t > 0.0:
+		if _cola.size() < 3:
+			_cola.append(que)
+		_aviso_t = minf(_aviso_t, DURA * 0.4)
+		return
 	_dice = que
 	_aviso_t = DURA
 	_aviso.queue_redraw()
@@ -105,6 +112,8 @@ func _process(dt: float) -> void:
 	if quien == null or quien.progreso == null:
 		return
 	_aviso_t = maxf(0.0, _aviso_t - dt)
+	if _aviso_t <= 0.0 and not _cola.is_empty():
+		_anuncia(_cola.pop_front())
 	_aviso.visible = _aviso_t > 0.0
 	if _aviso.visible:
 		var u := 1.0 - _aviso_t / DURA

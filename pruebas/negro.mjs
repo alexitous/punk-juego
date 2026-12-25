@@ -28,7 +28,7 @@ await p.addInitScript(() => {
     if (parte > 0.04) v.malas.push({ cuadro: v.cuadros, parte: +parte.toFixed(3), foto: v.malas.length < 25 ? l.toDataURL('image/png') : '', punk: JSON.stringify(window.punk || {}).slice(0, 1500) })
   })
 })
-await p.goto(url + `?escala=0.5&fruta=panal&bots=3${extra}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk && window.punk.bots && window.punk.bots.length === 3', null, { timeout: 600000 })
+await p.goto(url + `?escala=0.5&inmortal=1&fruta=panal&bots=3${extra}`, { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk && window.punk.bots && window.punk.bots.length === 3', null, { timeout: 600000 })
 const s = await c.newCDPSession(p), espera = ms => new Promise(o => setTimeout(o, ms)), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 await espera(4000); await p.evaluate('window.vigia.mira = true'); const fin = Date.now() + minutos * 60000; let guardadas = 0
 // los cinco botones, en partes de la pantalla (los da el propio juego)

@@ -50,11 +50,11 @@ Todo sale de un mapa de distancias a la orilla, así que da igual cuántos polí
 - En el módulo, `import costa`: `costa.dist(x, z)` da los metros hasta la orilla (negativos en el mar); `costa.libre(x, z)`, los metros por dentro de donde se llega (negativos donde no: el mar y la espesura); `costa.altura(x, z)`, a qué altura está la arena. Valen con números y con matrices.
 - Rocas en el agua: `penasco(..., choque=False, hondo=1.0)`; con el `hondo` de tierra se les ve la base. Muelle: una pasarela. Un bote a flote: `barca(..., y=plano.NIVEL + .03)`.
 
-**Varias islas o bancos** se unen con pasarelas. Cada punta, **3 m tierra adentro** por lo menos: si no, no se une y `genera.py` avisa. Ancho, 3 m o más donde se pelee. Opciones en un `dict`: `postes='todos'` o los números de los que sobresalen, `cada` (metros entre pilotes), `col`, `y`. Una pasarela puede salir de otra (un muelle en T).
+**Varias islas o bancos** se unen con pasarelas. Cada punta, **3 m tierra adentro** por lo menos (`costa.dist`): si no, el paso se estrecha o se cierra, y `genera.py` avisa. Ancho, 3 m o más donde se pelee. Opciones en un `dict`: `postes='todos'` o los números de los que sobresalen, `cada` (metros entre pilotes), `col`, `y`. Una pasarela puede salir de otra (un muelle en T).
 ```
 PASARELAS = [((-59, -36), (-29, -16), 3.0, dict(postes='todos', cada=3.0)), ...]
 ```
-Está probado con el contorno de Las Migas: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás. Con el primer número de `AFINA` a 0,8 salen 121; a 1,1, 105; a 1,4, 94 (36 son de las pasarelas). El choque se corre hacia dentro la mitad de ese número, así que nadie se acerca más al agua; solo sigue peor la curva.
+Está probado con el contorno de Las Migas, de una copia limpia al juego: seis bancos y seis pasarelas, 128 cajas de costa. Quedan solo 32 choques para todo lo demás. Con el primer número de `AFINA` a 0,8 salen 120; a 1,1, 105; a 1,4, 93 (36 son de las pasarelas). El choque se corre hacia dentro la mitad de ese número, así que nadie se acerca más al agua; solo sigue peor la curva.
 
 **Espesura.** Un bosque cerrado, un monte o una duna que se ve y no se pisa: devuelve los metros que se está por dentro (positivo, no se pasa). `d` es la distancia a la orilla. Sirve para que no se vea todo desde todas partes y para no gastar choques en la costa de atrás. Tápalo con `costa.borde(paso, fuera)`, que da sitios por ese borde, donde está el choque: `espesura()` de Socaire lo hace con matas y rocas, y encoge las que asomarían por el otro lado de una franja estrecha. Lo que pongas dentro va sin choque (`choque=False`). Los claros y las sendas se abren restando (`PLAYAS` y `SENDAS` de su plano). No dejes franjas de menos de 3 m entre dos caminos.
 
@@ -68,17 +68,28 @@ VISTAS = dict(llegada=((x, y, z), (mira_x, mira_y, mira_z), 62), ...)      # die
 def monta(): ...                                                           # coloca todo
 ```
 - `enseres.py` trae además `senderos` y `corros` (máscaras de caminos y claros), `pino`, `penasco`, `matojos`, `florido`, `farolillos`, y `letras` y `tablero`: **rótulos a trazos, con cualquier texto en mayúsculas y sin hoja propia**. **No importes `barrios/villa.py`**: al cargarse cambia por dentro cómo se hacen muros y huecos.
-- Hoja propia (rótulos, puertas y carteles tuyos): `islas/<id>/<id>_hoja.py`, y en el plano `HOJAS = ['villa', 'cuartel', 'puerto', 'canales', 'huertas', 'comun', '<id>']`. Entonces la isla lleva su `capas.png`, que son 1 o 2 MB más. Sin hoja usa la de Albada y no pesa nada: es lo que conviene.
-- Se rompe lo que esté en la tabla `ROMPE` de `objetos.py`, por el nombre de la función. `NO_SE_ROMPE = ('pino',)` en el módulo quita algo. Tiene que romperse al menos una cosa. Las vallas y demás cosas largas se cortan en tramos y **cada tramo es un choque más** en el juego: `TRAMOS = dict(valla=4.2)` los alarga. Si `flotan.py` saca cosas encima de un objeto, `ADOPTA = dict(bancal='hu_d')` (objeto → grupo de la malla) las hace caer con él. Si una función tuya junta varias piezas, dale nombre en `ROMPE` y se romperán a la vez.
+- Hoja propia (rótulos, puertas y carteles tuyos): `islas/<id>/<id>_hoja.py`, y en el plano `HOJAS = ['villa', 'cuartel', 'puerto', 'canales', 'huertas', 'comun', '<id>']`. `isla.sh` la pinta y la pasa al juego. Entonces la isla lleva su `capas.png`, que son **2,2 MB más** en el paquete. Sin hoja usa la de Albada y no pesa nada: es lo que conviene.
+- Se rompe lo que esté en la tabla `ROMPE` de `objetos.py`, por el nombre de la función. `NO_SE_ROMPE = ('pino',)` en el módulo quita algo. Tiene que romperse al menos una cosa. Las vallas y demás cosas largas se cortan en tramos y **cada tramo es un choque más** en el juego: `TRAMOS = dict(valla=4.2)` los alarga. Si `flotan.py` saca cosas encima de un objeto, `ADOPTA = dict(bancal='hu_d')` (objeto → grupo de la malla) las hace caer con él. Si una función tuya junta varias piezas, dale nombre y se romperán a la vez: `SE_ROMPE = dict(mostrador=(1, 2.4), premios=(6, .8))` en el módulo, con el número de `Destrozos.De` y lo que aguanta.
+- **Lo que se mueve** (la noria de Cascabel) no va en la malla: `islas/<id>/vivo.gd` del juego, `extends Node3D`, sin `class_name`. `principal.pon_isla` lo cuelga y se va con la isla. Menos de 4 dibujos, ningún nodo nuevo por cuadro y ningún choque que se mueva. Sus mallas se hacen con las mismas piezas: `islas/cascabel/noria.py` escribe un `noria.glb` que se pinta con `villa.gdshader`, y en `UV2` pone cuánto sol y cuánto cielo le toca a cada vértice, para no necesitar mapa de luz. Va con huesos (la rueda y las doce cabinas): un solo dibujo, y el mismo programa que ya usa la isla. Un `MultiMesh` pediría otra versión del sombreador, y en la web se compilaría al llegar. Las cabinas están todas en el origen de la malla y las coloca su hueso: así, comprimidas, pesan como una. Si algo redondo gira, un aro quieto escondido dentro del que gira da la sombra.
+- `AGUANTA = dict(pilar=14)` en el módulo hace más dura una cosa solo en esa isla. Un golpe de menos del 28 % del aguante no le hace nada: con 14, las balas de un marine de nivel 5 (2,9) ni la tocan, y un ataque de fruta la rompe. Sin eso, unos sillares que hacen de parapeto duran dos balazos.
 
 ## En el juego
 1. Ficha en `guiones/mundo/islas.gd`, `HECHAS`: `nombre`, `muelle` (`Vector3` en metros de la isla, con 0,6 m libres), `mira` (radianes hacia el mar, como `Jugador.rumbo`: 0 mira a +z, el sur; `PI / 2`, a +x, el este), `marines` y `nivel`.
+   Lo que solo llevan algunas (en metros de la isla; donde se pone alguien, con 0,6 m libres):
+   - `cofre` y, si no mira al sur, `cofre_mira`: un punto de talento. Que haya que buscarlo un poco.
+   - `tropa`: `"contrabandista"`; sin ella, marines. `arma`: la que llevan todos, `"sable"` o `"fusil"`; sin ella, se sortea. `cabo`: el nombre del mando que viene de vez en cuando entre ellos.
+   - `pista` y `dueno` (`{"es", "quien", "fruta", "nivel"}`): quien manda en ella y el centro de donde pelea, llano y con 13 m libres alrededor (`Duelo`, `Dueno`). `es` es su clase, en `Duelo.CLASES`.
+   - `faro`, donde se pone uno para encenderlo, y `linterna`, la luz con su altura (`Faro`). Su `vivo.gd` tiene `enciende(si)`.
+   - `tablon` y `tablon_ante`, en las bases seguras.
+   - Añade tu isla a `pruebas/arranca.sh`: una línea con los enemigos que salen al llegar (0, en el muelle) y otra con `&sitio=cofre`.
+   - Para verla sin ir andando: `?isla=<id>&sitio=dueno`, `cofre`, `faro` o `12,-30`. En seco, lo mismo con `PIDE="isla=<id>&sitio=cofre"`.
 2. `isla.sh` deja en `islas/<id>/` los `.gd`, el `.glb`, los `.png` y sus `.import`, copiados de los de Albada. Godot les pone el `uid` al importar: guárdalos en git después.
 3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`. En `datos.gd` va además `LUGARES`, para cuando el juego quiera saber dónde está cada cosa (`IslaDatos` todavía no lo lee).
 
 ## Límites
 - 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete (Socaire, unos 2,7: la malla importada, 1,5; el suelo, 0,6; el mapa, 0,4).
 - En la peor vista, 66.000 triángulos y 100 dibujos.
+- Lo que pesa el paquete: `godot --headless --path . -s islas/empaqueta.gd -- <carpeta>`. Deja `islas/paquetes.json`, que no va en git: bórralo. Una isla grande lleva más suelo y más mapa: a Cascabel (205 x 198 m) se le bajó `compress/lossy_quality` de `mapa.png.import` a 0,75.
 - Un claro de 9 m de radio y otros dos de 6, aunque no haya enemigos.
 - Ningún sombreador nuevo: cada uno alarga la carga.
 
@@ -86,10 +97,15 @@ def monta(): ...                                                           # col
 - Si `comprueba.py` dice que a un lugar no se llega, mira `plano.png`: lo verde es lo que se anda y lo rojo, los choques.
 - La costa se lleva de 60 a 130 choques. Antes de quitar muebles, sube `AFINA` o cierra la costa de atrás con `ESPESURA`.
 - Los árboles suman un choque cada uno: los que están donde no se llega, sin choque.
+- Lo que vuela no se ve en una hoja de fotos: `ISLA=<id> python vuelan.py`, en el generador, saca en medio minuto los trozos que no tocan nada que llegue al suelo y las cuerdas con un cabo sin atar. En Cascabel eran veinte cuerdas y el rótulo de la carpa.
 - Mira el contorno antes de plantar en una playa: la orilla no está donde uno cree, y `costa.dist` lo dice. Tres cosas de Socaire nacieron en el agua.
 - Un poste o un farol en medio de un muelle tapa la vista al llegar. Lo primero que se ve de la isla es lo que hay desde el muelle hacia tierra: cuídalo.
 - `barca` en seco: su choque no sigue la punta. Usa `varada`, del módulo de Socaire.
 - En una hoja de fotos no se ve si la espuma se mueve: el reloj de los sombreadores solo corre mientras se dibuja.
+- Una figura plana entera del color de la línea: todos sus vértices tienen el canto en 0 o 1. Hazla en abanico desde un punto de dentro con el canto en `.5` (`silueta()` de Cascabel).
+- La textura de hojas es verde: teñida de rosa sale marrón. La flor de los almendros de Cascabel es `bola(...)` sin `hojas`.
+- `TABLA` en una pared parece ladrillo si las tablas van tumbadas: dale las UV giradas (`plancha(..., pie=True)` de Cascabel) o usa `PARED`.
+- Una costa larga no sale cara si `ESPESURA` es un polígono de lados largos (`LIMITE` de Cascabel): 27 choques en una isla de 205 x 198 m.
 - Una cara que falta casi siempre es que sus vértices van al revés (antihorario visto desde fuera). Se ve en las fotos, no en las pruebas.
 - `junta.py` sin `rapido` antes de entregar: con `rapido` hay cosas que parpadean al andar.
 - El cielo del sur de Albada es una arboleda; en las islas es luz de tarde sobre el mar. `Escenario.cielo()` da el que toca según la isla en la que se esté: hay que volver a pedirlo al cambiar.

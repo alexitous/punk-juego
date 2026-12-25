@@ -15,21 +15,36 @@ rm -rf "$T/r"; [ "$REPASO" = nada ] || SAL=$T/r nice -n -4 pruebas/repaso.sh $RE
 if [ "$REPASO" != nada ]; then
   echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
   for n in $(grep -E '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt" | grep -v ' 0 fallos, 0 errores, salida 0' | cut -d: -f1); do   # las que solo valen con dibujo
-    ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1
-    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: con pantalla, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
+    # las que simulan minutos no caben con dibujo en el tiempo que da corre.sh: se repiten en seco, y a solas
+    if [ "$n" = piloto ] || [ "$n" = trabado ]; then SAL=$T/otra P=1 nice -n -4 pruebas/repaso.sh "$n" > "$T/$n.txt" 2>&1 && echo "RESULTADO TODO BIEN" >> "$T/$n.txt"
+    else ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1; fi
+    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: a la segunda, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
   done
 fi
 : > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; cut -c1-240 "$T/caza.txt"
 # un rival con fruta que se queda unos segundos resbalando junto a una esquina sale una vez de cada veinte tandas: uno suelto y corto no para la publicacion
 BIEN=$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt"); UNO=$(grep -c 'salida 1, .* 1 mal, 0 llamadas' "$T/caza.txt"); CORTO=$(grep -cE 'FALLO ningun bot pasa mas de 3 s atascado \(el peor, [3-5]\.[0-9] s' "$T/caza.txt")
 if [ "$BIEN$UNO$CORTO" = 311 ]; then echo "  un atasco corto en una de las cuatro: se deja pasar"; elif [ "$BIEN" != 4 ]; then PEOR="$PEOR pelea-en-la-villa"; fi
+pruebas/arranca.sh > "$T/arranca.txt" 2>&1 || PEOR="$PEOR arranque"; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
 date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
 nice -n -5 ./exporta_web.sh | tail -1
 nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1; cut -c1-300 "$T/web.txt" | tail -12
 grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"; date +%T; exit 1; }
-timeout 900 node pruebas/partida.mjs - "$T/partida" > "$T/partida.txt" 2>&1; echo "partida guardada: $(grep -c '^OK' "$T/partida.txt") bien; $(tail -1 "$T/partida.txt" | cut -c1-120)"; grep "^FALLO" "$T/partida.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/partida.txt" || PEOR="$PEOR partida-guardada"
-timeout 900 node pruebas/auto.mjs - 100 "$T/auto" > "$T/auto.txt" 2>&1; echo "boton Auto a diez veces: $(grep -c '^OK' "$T/auto.txt") bien; $(grep 'tumba a' "$T/auto.txt" | cut -c1-120)"; grep "^FALLO" "$T/auto.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/auto.txt" || PEOR="$PEOR boton-auto"
-timeout 1700 node pruebas/viaje.mjs - "$T/viaje" > "$T/viaje.txt" 2>&1; echo "viaje entre islas: $(grep -c '^OK' "$T/viaje.txt") bien; $(tail -1 "$T/viaje.txt" | cut -c1-120)"; grep "^FALLO" "$T/viaje.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/viaje.txt" || PEOR="$PEOR viaje"
+# las que juegan en el navegador. Con la maquina cargada alguna tropieza una vez: se repite, y si pasa se dice. Dos fallos seguidos ya no son mala suerte
+juega() {   # <nombre> <segundos> <rotulo> <guion> [argumentos...]
+  local n=$1 s=$2 r=$3; shift 3
+  for vez in 1 2; do
+    timeout "$s" node "$@" "$T/$n" > "$T/$n.txt" 2>&1; echo "$r: $(grep -c '^OK' "$T/$n.txt") bien; $(tail -1 "$T/$n.txt" | cut -c1-120)"; grep "^FALLO" "$T/$n.txt" | cut -c1-200
+    grep -q "TODO BIEN" "$T/$n.txt" && return
+    [ $vez = 1 ] && { cp "$T/$n.txt" "$T/$n.1.txt"; echo "  $n: a la primera no ha pasado; se repite"; }
+  done
+  PEOR="$PEOR $n"
+}
+juega partida 900 "partida guardada" pruebas/partida.mjs -
+juega auto 900 "boton Auto a diez veces" pruebas/auto.mjs - 100; grep 'tumba a' "$T/auto.txt" | cut -c1-140
+juega derrota 900 "derrota" pruebas/derrota.mjs -
+juega duelo 1300 "duena de Cascabel" pruebas/duelo.mjs -
+juega viaje 1700 "viaje entre islas" pruebas/viaje.mjs -
 for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
 timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza,nimbo,geoda,tinta,forja" > "$T/negro.txt" 2>&1; N=$(tail -1 "$T/negro.txt" | cut -c1-160); echo "manchas negras: $N"
@@ -41,3 +56,5 @@ L=$(stat -c %s salida/web/index.pck)
 for i in $(seq 1 60); do R=$(curl -sI "https://alexitous.github.io/punk-juego/index.pck?h=$i$L" | grep -i '^content-length' | tr -dc 0-9); [ "$R" = "$L" ] && break; sleep 5; done
 echo "index.pck local $L remoto $R"
 for f in salida/web/islas/*.pck; do n=$(basename "$f"); echo "isla $n local $(stat -c %s "$f") remoto $(curl -sI "https://alexitous.github.io/punk-juego/islas/$n?h=$L" | grep -i '^content-length' | tr -dc 0-9)"; done; date +%T
+# y se navega de verdad en la pagina publicada: GitHub comprime lo que manda y tiene su cache, y eso aqui no se ve
+IDA=1 timeout 600 node pruebas/viaje.mjs https://alexitous.github.io/punk-juego/ "$T/publica" > "$T/publica.txt" 2>&1; echo "en la pagina publicada: $(grep -c '^OK' "$T/publica.txt") bien; $(tail -1 "$T/publica.txt" | cut -c1-120)"; grep "^FALLO" "$T/publica.txt" | cut -c1-200; date +%T

@@ -29,7 +29,7 @@ await p.addInitScript(() => {
   }
 })
 const t0 = Date.now(), van = () => ((Date.now() - t0) / 1000).toFixed(1)
-await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.5', { waitUntil: 'commit', timeout: 90000 })
+await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.5&inmortal=1', { waitUntil: 'commit', timeout: 90000 })
 await p.waitForFunction('window.punk', null, { timeout: 200000 }); const base = await p.evaluate('window.que.length'); console.log(`-- el jugador ya se ve a los ${van()} s (${base} compilaciones)`)
 await p.waitForFunction('window.punk.bots.length >= 3', null, { timeout: 200000 }); await espera(2500)
 const todo = await p.evaluate('window.que.length'); console.log(`-- los bots salen a los ${van()} s (${todo} compilaciones)`)

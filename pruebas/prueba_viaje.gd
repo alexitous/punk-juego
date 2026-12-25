@@ -81,7 +81,7 @@ func _viaja(a: String) -> bool:
 
 ## Lo que cuelga del juego y no es de siempre
 func _restos() -> Array:
-	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and n != juego.escenario and n.name != &"Avisos" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
+	return juego.get_children().filter(func(n: Node) -> bool: return not juego._fijos.has(n.get_instance_id()) and not n in juego._de_la_isla and n != juego.escenario and n.name != &"Avisos" and n.name != &"Llamada" and not n is PenduloMarca and not n is Amarre and not n is Cofre and not n in juego.bots and not n.is_queued_for_deletion()).map(func(n: Node) -> String: return n.name)
 
 
 ## Lo que no esta como en quien acaba de empezar
@@ -176,7 +176,7 @@ func _con_la_carta() -> void:
 	_toca(5, v.carta.caja_rumbo().get_center(), false)
 	await _espera(6)
 	_comprueba("se elige %s y se vuelve al juego (%s)" % [a, v.rumbo], v.rumbo == a and not v.carta.abierta and not get_tree().paused)
-	_comprueba("el boton del muelle ya dice a donde: %s" % v._dice, v._dice.contains(CartaDatos.ISLAS[a]["nombre"]))
+	_comprueba("el boton del muelle ya dice a donde: %s" % v._boton.dice, v._boton.dice.contains(CartaDatos.ISLAS[a]["nombre"]))
 	await _foto("con_rumbo")
 	v.rumbo = ""
 	await _espera(3)
@@ -253,7 +253,7 @@ func _las_demas() -> void:
 		await _espera(30)
 		var f := Islas.ficha(id)
 		var niveles: Array = juego.bots.map(func(b: Bot) -> int: return b.talentos.nivel if b.talentos != null else 1)
-		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == int(f["marines"]) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
+		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == int(f["marines"]) + int(f.has("dueno")) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
 		await _espera(300)
 	if v.donde != Islas.PRIMERA:
 		_comprueba("y se vuelve a la primera", await _viaja(Islas.PRIMERA))
