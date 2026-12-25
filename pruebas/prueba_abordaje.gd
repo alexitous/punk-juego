@@ -468,7 +468,8 @@ func _lo_deja() -> void:
 	_toca(3, b._boton.centro(), true)
 	await _espera(2)
 	_toca(3, b._boton.centro(), false)
-	_comprueba("vuelve al mar y el otro sigue a lo suyo: %s" % [tr.estado()], await _al_mar() and tr.barcos[0].fase == BarcoAjeno.Fase.VA and _solo_mar().is_empty())
+	var bien := await _al_mar()
+	_comprueba("vuelve al mar y el otro sigue a lo suyo: %s" % [tr.estado()], bien and tr.barcos[0].fase == BarcoAjeno.Fase.VA and _solo_mar().is_empty())
 	await _segundos(func() -> bool: return false, 3.0)
 	_comprueba("se le puede abordar otra vez", await _lo_aborda())
 	if v.abordaje == null:

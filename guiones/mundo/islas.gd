@@ -54,6 +54,10 @@ const CUBIERTAS := {
 		"muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
 		"puestos": [Vector3(-2.2, 0.0, 0.4), Vector3(2.4, 0.0, -0.8), Vector3(-0.4, 0.0, -4.8), Vector3(2.4, 0.0, -7.6), Vector3(-2.6, 0.0, -9.8), Vector3(0.5, 0.0, -12.6)],
 		"manda": "Cabo", "viste_manda": "cabo", "bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
+	"pirata": {"nombre": "El barco pirata", "asoma": "Un barco pirata, a lo suyo", "vencido": "Se va a pique. Los piratas, a remar se ha dicho",
+		"muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
+		"puestos": [Vector3(-2.4, 0.0, 1.0), Vector3(2.9, 0.0, 3.0), Vector3(2.8, 0.0, -3.0), Vector3(-2.7, 0.0, -5.6), Vector3(2.4, 0.0, -8.4), Vector3(-0.8, 0.0, -12.4)],
+		"tropa": "contrabandista", "manda": "Contramaestre", "viste_manda": "contrabandista", "bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.0, 0.0, -13.4), "botin_mira": -0.35},
 }
 
 static var a_bordo := {}       ## lo que cambia de un abordaje a otro: `nivel`, el de quien haya, y `zona`, en que mar es

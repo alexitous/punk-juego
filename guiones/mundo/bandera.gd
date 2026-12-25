@@ -9,7 +9,8 @@ const TRAMOS := 9
 const ONDEA := 0.26            ## metros, en la punta
 const ALTO := 7.55             ## de su centro
 const ABAJO := 4.0
-const COLORES := {"patrullera": [Color(0.34, 0.50, 0.84), Color(0.99, 0.985, 0.96), Color(0.34, 0.50, 0.84)]}      ## de cada barco (Islas.CUBIERTAS), de arriba abajo
+## de cada barco (Islas.CUBIERTAS), de arriba abajo: las mismas franjas que lleva en el tope
+const COLORES := {"patrullera": [Color(0.34, 0.50, 0.84), Color(0.99, 0.985, 0.96), Color(0.34, 0.50, 0.84)], "pirata": [Color(0.42, 0.24, 0.32), Color(0.95, 0.77, 0.42), Color(0.42, 0.24, 0.32)]}
 
 var _dura := 0.0
 var _u := 0.0

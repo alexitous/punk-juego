@@ -1,4 +1,4 @@
-"""Con lo que se hacen los modelos del mar (haz_barco.py, haz_patrullera.py): cuadros, cajas, tubos y tornos, y el GLB.
+"""Con lo que se hacen los modelos del mar (haz_barco.py, haz_barcos.py): cuadros, cajas, tubos y tornos, y el GLB.
 Cada cara lleva en TEXCOORD_0 lo lejos que queda de sus cantos (0 y 1 en el borde) y en TEXCOORD_1.x la fuerza de su linea: lo que pide sombreadores/mar_pieza.gdshader. Proa hacia -Z y metros."""
 import json, math, os, struct
 import numpy as np
