@@ -1,7 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La cadena de Fuerte Cerrojo: al llegar cierra el paso; mientras la guarda la comandante no se puede tocar; al bajarla la rueda del cabrestante gira y la cadena se hunde
 ## en unos cuatro segundos mientras se mira desde el mar; se dice el premio, se abre la carta por La Bisagra, y quien vuelve a la isla la encuentra ya en el fondo.
-## Mientras tanto las banderas ondean, y se arrian con ella.
+## Mientras tanto las banderas ondean, y se arrian con ella. Al final, el cofre del huerto.
 ## Con pantalla deja las fotos del cabrestante, del boton y de la cadena cayendo.
 
 const ISLA := "fuerte_cerrojo"
@@ -46,6 +46,12 @@ func _corre() -> void:
 	l.consigue()
 	_comprueba("ni se baja por la fuerza", pr.llaves.is_empty() and not vivo.bajada)
 	await _foto("1_cabrestante")
+	juego.camara.guinada += PI      # y de espaldas, con la camara encima de la rueda: que no tape a quien juega
+	juego.camara.coloca()
+	await _espera(20)
+	await _foto("1_de_espaldas")
+	_pon_en(f["cadena"])
+	await _espera(6)
 	juego.duelo.dueno.recibe(99999.0, Vector3.FORWARD, 0.0)
 	await _espera(8)
 	_comprueba("con ella en el suelo sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == "Bajar cadena")
@@ -74,15 +80,34 @@ func _corre() -> void:
 	if v.carta != null:
 		v.carta.cierra()
 	await _espera(4)
+	await juego.quita_isla()
 	juego.pon_isla(Islas.PRIMERA)
 	await _espera(8)
+	await juego.quita_isla()
 	juego.pon_isla(ISLA)
 	await _espera(8)
+	var puestas: int = juego.get_children().filter(func(n: Node) -> bool: return n is Escenario).size()
+	_comprueba("solo hay una isla puesta (%d)" % puestas, puestas == 1)
 	var otra: Node = juego.get_node_or_null("Vivo")
 	_comprueba("quien vuelve la encuentra bajada, sin verla caer", otra != null and otra.bajada and otra._t == 1.0 and _punta(otra).y < -2.0)
 	_pon_en(f["cadena"])
 	await _espera(6)
 	_comprueba("y no hay boton que valga", not l._boton.visible)
+	# el cofre del huerto: a la vista desde la entrada, y se abre al acercarse
+	var c: Vector3 = f["cofre"]
+	var frente := Vector3(sin(f["cofre_mira"]), 0.0, cos(f["cofre_mira"]))
+	j.global_position = juego.escenario.sitio_libre(c + frente * 3.6, 0.45)
+	j.reset_physics_interpolation()
+	juego.camara.guinada = atan2(frente.x, frente.z)
+	juego.camara.coloca()
+	await _espera(12)
+	_comprueba("el cofre esta cerrado y se llega a el (%.1f m)" % j.global_position.distance_to(c), not pr.cofres.has(ISLA) and j.global_position.distance_to(c) < 4.2)
+	await _foto("6_cofre")
+	j.global_position = juego.escenario.sitio_libre(c + frente * 1.3, 0.45)
+	j.reset_physics_interpolation()
+	await _espera(30)
+	_comprueba("y de cerca se abre", pr.cofres.has(ISLA))
+	await _foto("7_abierto")
 	Partida.borra()
 
 
@@ -94,5 +119,7 @@ func _punta(vivo: Node) -> Vector3:
 func _pon_en(p: Vector3) -> void:
 	j.global_position = juego.escenario.sitio_libre(p, 0.45)
 	j.velocity = Vector3.ZERO
+	var d: Vector3 = juego.get_node("Vivo").HACIA
+	juego.camara.guinada = atan2(-d.x, -d.z)      # mirando a la torre
 	j.reset_physics_interpolation()
 	juego.camara.coloca()
