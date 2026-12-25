@@ -2,7 +2,7 @@ extends "res://pruebas/base_prueba.gd"
 ## Todo lo que se parte solo (edificios.py, en el generador del pueblo): se cae, deja escombros por los que se pasa, no bloquea nada, no abre la isla por donde no se anda, no
 ## se dibuja mas que un dia cualquiera y vuelve como estaba. PARTES=uno,diez,todos,vista,vuelve,encerrado elige partes. Con pantalla, `fotos`.
 
-const TODAS := ["uno", "diez", "todos", "borde", "sitios", "vista", "vuelve", "encerrado", "giran", "cuelga", "golpes", "gente"]
+const TODAS := ["uno", "diez", "todos", "borde", "sitios", "vista", "vuelve", "encerrado", "giran", "cuelga", "golpes", "cada", "gente"]
 const PASO := 0.09            ## metros entre fila y fila de las que recorren la isla de lado a lado para ver por donde se cabe...
 const MENOS := 0.23           ## ...con este radio: si asi no se pasa de una fila a la siguiente, con los 32 cm de quien juega no se pasa de ninguna manera
 
@@ -629,7 +629,7 @@ func _sabe_todo() -> void:
 
 
 ## Pulsa ese boton a esos metros de la pared de ese edificio, mirandolo. Devuelve cuantos hay en el suelo. `sigue`: sin levantar antes lo de otros golpes; `ya`: vuelve en cuanto cae ese
-func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float, sigue := false, ya := false) -> Array:
+func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float, sigue := false, ya := false, pegado := false) -> Array:
 	var j: Jugador = juego.jugador
 	await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 1500)
 	if not sigue:
@@ -641,6 +641,12 @@ func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float, sigue := false, 
 	for q: Tecnica in j.repertorio.todas():
 		q.recarga = 0.0
 	j.global_position = casa.sitio_libre(Vector3(pared.x, 0.05, pared.z) - hacia * lejos, 0.4)
+	if pegado:
+		var q := _pegado(c, lejos)
+		if q.is_empty():
+			return []
+		j.global_position = q[0]
+		hacia = q[1]
 	j.velocity = Vector3.ZERO
 	j.empuje = Vector3.ZERO
 	j.vida = j.vida_maxima
@@ -658,6 +664,24 @@ func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float, sigue := false, 
 	if ya:
 		juego.botonera._suelta(i)
 	return der.casas.filter(func(q: Derrumbes.Casa) -> bool: return q.fase != Derrumbes.Fase.EN_PIE and q.choque >= 0)
+
+
+## Donde ponerse a esos metros de una pared de ese edificio, sin nada en medio, y hacia donde mirar: lo mas despejado que haya. Vacio: no hay desde donde darle
+func _pegado(c: Derrumbes.Casa, lejos: float) -> Array:
+	var mejor := []
+	var hueco := 0.0
+	var alto := Vector3.UP * minf(1.0, c.alto * 0.5)
+	for lado: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		for k in range(-4, 5):
+			var u := (lado * (c.medio + Vector2.ONE * lejos) + Vector2(lado.y, lado.x) * c.medio * (k / 4.5))
+			var p := c.en(u.x, u.y, 0.05)
+			var va := (c.en(u.x - lado.x, u.y - lado.y, 0.05) - p).normalized()
+			if casa.libre(p, 0.4) and not casa.corta(p + alto, p + alto + va * (lejos + 0.8), 0.0).is_empty() and der.de_choque(casa.cual) == c:
+				var h := casa._despejado(p - va * 2.0, 5.0) + 0.01
+				if h > hueco:
+					hueco = h
+					mejor = [p, va]
+	return mejor
 
 
 ## De un solo toque, con los botones: a nivel 40, el primer tajo, el primer disparo, el primer golpe de Temple y la primera de la fruta tiran la casa a la que dan; a nivel 1, nada. Lo muy grande, desde el 60.
@@ -731,6 +755,47 @@ func _golpes() -> void:
 	j.repertorio.cambia(Repertorio.Modo.FISICO)
 	j.pon_talentos(null)
 	des.limpia()
+	await _espera(4)
+
+
+## Uno por uno, los de alrededor de la plaza, desde delante y con todo lo demas en pie: de un golpe de fruta o de un tiro, a nivel 40 las casas y a 60 lo muy grande. A los que tienen otros delante no se les puede dar
+func _cada() -> void:
+	var j: Jugador = juego.jugador
+	var Rompen: Script = preload("res://pruebas/prueba_rompen.gd")
+	_sabe_todo()
+	await _come("geoda")
+	var centro := Vector2(plaza.x, plaza.z)
+	var l := der.casas.filter(func(c: Derrumbes.Casa) -> bool: return c.choque >= 0 and c.falta(centro) < 48.0 and c.alto > 1.0)      # un pretil o un banco quedan por debajo del puño: a esos, con algo que barra el suelo
+	var no := []
+	var tapados := []
+	var tiros := []
+	for c: Derrumbes.Casa in l:
+		j.talentos.nivel = 40 if c.aguanta <= 60.0 else 60
+		j.cambia_poderio()
+		des.limpia()      # con todo en pie: el de al lado puede tapar a este
+		await _espera(2)
+		var desde := [3.0, 2.2, 1.6, 1.3, 1.0].filter(func(lejos: float) -> bool: return not _pegado(c, lejos).is_empty())
+		if desde.is_empty():
+			tapados.append(c.es)
+			continue
+		for m: int in [Repertorio.Modo.FRUTA, 2]:
+			j.repertorio.cambia(m)
+			var tec: Tecnica = j.repertorio.actuales()[0]
+			var como: Array = Rompen.Tapias.VIEJAS.get(tec.id, Rompen.ARMAS.get(tec.id, [2, 1.5]))
+			for lejos: float in desde:
+				if c.fase == Derrumbes.Fase.EN_PIE:
+					await _ataca(c, 0, como[0], lejos, false, true, true)
+			if c.fase != Derrumbes.Fase.EN_PIE:
+				if m == 2:
+					tiros.append(c.es)
+				break
+		if c.fase == Derrumbes.Fase.EN_PIE:
+			no.append(c.es)
+			print("     no cae: %d en %s, %.1f x %.1f y %.1f de alto, aguanta %.0f, cierra %s; desde %s; el que juega en %s, a %.2f; caen %s" % [c.es, c.centro(), c.medio.x * 2.0, c.medio.y * 2.0, c.alto, c.aguanta, c.cierra, str(desde), j.global_position, c.falta(Vector2(j.global_position.x, j.global_position.z)), str(der.casas.filter(func(q: Derrumbes.Casa) -> bool: return q.fase != Derrumbes.Fase.EN_PIE and q.choque >= 0).map(func(q: Derrumbes.Casa) -> int: return q.es))])
+	_comprueba("uno por uno, los %d de alrededor de la plaza a los que se llega caen de un golpe (de un tiro, %s); no: %s. Con otros delante, %d: %s" % [l.size() - tapados.size(), str(tiros), str(no), tapados.size(), str(tapados)], no.is_empty() and l.size() > tapados.size() * 2)
+	des.limpia()
+	j.repertorio.cambia(Repertorio.Modo.FISICO)
+	j.pon_talentos(null)
 	await _espera(4)
 
 
@@ -950,10 +1015,11 @@ func _fotos() -> void:
 		l.sort_custom(func(x: Derrumbes.Casa, y: Derrumbes.Casa) -> bool: return x.falta(centro) < y.falta(centro))
 		var golpes := 0
 		for c: Derrumbes.Casa in l:
-			if c.fase == Derrumbes.Fase.EN_PIE and golpes < 70:
-				golpes += 1
-				await _ataca(c, 0, 2, 1.5, true, true)
-		print("     %s: %d golpes, y de %d edificios quedan en pie %d" % [q[0], golpes, l.size(), l.filter(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.EN_PIE).size()])
+			for lejos: float in [1.5, 2.2, 3.0, 1.0]:
+				if c.fase == Derrumbes.Fase.EN_PIE and golpes < 110 and not _pegado(c, lejos).is_empty():
+					golpes += 1
+					await _ataca(c, 0, 2, lejos, true, true, true)
+		print("     %s: %d golpes, y de %d edificios quedan en pie %s" % [q[0], golpes, l.size(), str(l.filter(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.EN_PIE).map(func(c: Derrumbes.Casa) -> Array: return [c.es, c.centro().snappedf(0.1), c.alto, c.aguanta]))])
 		await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 600)
 		_mirando(casa.sitio_libre(q[1], 0.4), q[1] + Vector3(sin(a), 0.0, -cos(a)) * 10.0)
 		await _espera(300)
