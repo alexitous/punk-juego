@@ -116,7 +116,7 @@ func _coloca() -> void:
 	var humea := smoothstep(4.0, 9.0, _hace)
 	for i in D.HUMOS.size() * D.BOCANADAS:
 		var u := fposmod(t / 6.5 + float(i % D.BOCANADAS) / D.BOCANADAS + (i / D.BOCANADAS) * 0.29, 1.0)
-		var r := humea * (0.30 + 0.85 * u) * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.66, 1.0, u))
+		var r := humea * (0.42 + 1.15 * u) * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.66, 1.0, u))
 		_e.set_bone_pose_position(_h["h0_0"] + i, D.HUMOS[i / D.BOCANADAS] + Vector3.UP * (4.6 * u - 0.3) + VIENTO * 2.4 * u * u)
 		_e.set_bone_pose_rotation(_h["h0_0"] + i, Quaternion(Vector3.UP, i * 1.7 + u))
 		_e.set_bone_pose_scale(_h["h0_0"] + i, Vector3.ONE * maxf(r, 0.001))
