@@ -39,7 +39,8 @@ Solo lo que cambie; lo demás sale solo.
 | `MARGEN` | 12 | metros de mar alrededor dentro de la zona. Súbelo si dice que la costa toca el borde |
 | `AFINA` | `(.55, .15, 1.0)` | lo que se separa el choque del borde en orilla, tablas y espesura: **más, menos cajas** |
 | `PUNTOS` | 8 | puntos por metro del mapa de luz del suelo |
-| `CONTORNO`, `NOMBRE` | los de `mundo.json` | |
+| `TAPIADO` | `None` | `f(p)`, con `p` = (x, z): donde ya cierra otra cosa, las murallas de un fuerte, y la costa no pone sus choques |
+| `CONTORNO`, `NOMBRE` | los de `mundo.json` | varios polígonos hacen fosos y lagunas: el de Fuerte Cerrojo es una C con otra tierra dentro |
 
 Ejes: x al este, z al sur, metros, y el (0, 0) de la isla es el de su contorno. Se anda siempre a y = 0.
 
@@ -81,7 +82,7 @@ def monta(): ...                                                           # col
    - `pista` y `dueno` (`{"es", "quien", "fruta", "nivel"}`): quien manda en ella y el centro de donde pelea, llano y con 13 m libres alrededor (`Duelo`, `Dueno`). `es` es su clase, en `Duelo.CLASES`. Un cabo puede llevar además `"ropa"` (una de `Uniforme.ROPA`) y `"llama"`, lo que dice a quien pasa. Uno sin fruta, `{"es": "cabo", "quien", "nivel"}`, manda a la tropa de la isla y hace estallar barrenos hasta a 9,5 m del centro: que haya con qué cubrirse a unos 10 m y sitio para tres más.
    - `faro`, donde se pone uno para encenderlo, y `linterna`, la luz con su altura (`Faro`). Su `vivo.gd` tiene `enciende(si)`.
    - `gente`, los vecinos con quien se habla (`Gente`): `[{"quien": "farera", "donde": Vector3(...), "mira": 0.0}]`. Quiénes son y qué cuentan, en `Charlas.QUIENES`. Con sitio delante, algo detrás o al lado y a más de 6 m del punto donde se embarca. Los sitios los busca `ISLA=<id> HACIA="muelle;x,z" pruebas/seco.sh sitios`, y se mira con `ISLA=<id>` y `prueba_gente`.
-   - `carta`, donde se pone uno para leer la de mareas (`Llave`): lo que hace falta para cruzar a otro mar. Si la isla tiene `dueno`, antes hay que tumbarlo. Lo mismo `quilla` (Quilla Vieja) y `cadena` (Fuerte Cerrojo), que además se ven: `quilla_mira`, el centro del hueco en el agua, de 10 x 5 m, y `cadena_mira`, donde la cadena entra en el mar. La cadena la mueve `vivo.gd` con `baja(si)`.
+   - `carta`, donde se pone uno para leer la de mareas (`Llave`): lo que hace falta para cruzar a otro mar. Si la isla tiene `dueno`, antes hay que tumbarlo. Lo mismo `quilla` (Quilla Vieja) y `cadena` (Fuerte Cerrojo), que además se ven: `quilla_mira`, el centro del hueco en el agua, de 10 x 5 m, y `cadena_mira`, donde la cadena entra en el mar. La cadena la mueve `vivo.gd` con `baja(si)`: la primera vez que se llama, al llegar, se pone como esté y sin moverse; con `true` después, cae en cuatro segundos. Se prueba con `prueba_cadena`.
    - `tablon` y `tablon_ante`, en las bases seguras.
    - Añade tu isla a `pruebas/arranca.sh`: una línea con los enemigos que salen al llegar (0, en el muelle) y otra con `&sitio=cofre`.
    - Para verla sin ir andando: `?isla=<id>&sitio=dueno`, `cofre`, `faro`, `carta`, `quilla`, `cadena` o `12,-30`. En seco, lo mismo con `PIDE="isla=<id>&sitio=cofre"`.
@@ -137,3 +138,13 @@ def monta(): ...                                                           # col
 - Fuego que se vea desde cualquier lado sin transparencias: capas una dentro de otra, las de fuera con las caras del revés, así cada una se ve por detrás de la siguiente (`llama_` de `islas/candil/mueve.py`). Un hueso por anillo y una onda que nace abajo bastan para que lama.
 - Una ladera en rejilla pasa por encima de lo que se anda si solo se recortan sus vértices: baja la altura en cuesta hacia la linde, con valores negativos y sin tope, y la malla se mete bajo el suelo justo donde debe.
 - Lo primero que se ve, míralo a 780x1688: de pie, el móvil abarca 33 grados a lo ancho. El candil se giró para que su llama cupiera al desembarcar.
+- Un fuerte (Fuerte Cerrojo) sale barato: cada lado de la muralla es una cara de 12 a 15 m con su mapa de luz (`pano()` de `muralla.py`), molduras de lado a lado (`faja()`) y **un** choque de 1,7 m de grueso por la cara de dentro. Diez lados de 50 m, con sus almenas, son 5.000 triángulos y siete choques.
+- Un muro largo se hace pesado si no pasa nada en él: cada 6 o 7 m, un arco ciego (enlucido, ladrillo, portón, reja), un contrafuerte, un pendón o un farol de pared, que no gastan choques.
+- Al salir de una puerta, delante hay que ver por dónde se sigue: si lo que hay es otro muro, un letrero con flecha.
+- Los pilares de una pista tapan la cámara de la pelea si pasan de 2,5 m. Las pruebas de los dueños buscan solas por dónde se sale de una pista cerrada (`_lejos`) y un lado sin nada detrás (`_despejado`).
+- Lo que mueve `vivo.gd` no sale en `foto.py`. `VIVO=1 python genera.py boceto` lo pone quieto en su sitio para verlo (`previa()` de Fuerte Cerrojo); luego hay que volver a pasar `genera.py` sin ello, o acaba en la malla.
+- `caballete` y `portico` también están en `ROMPE`: el soporte de la cadena se rompía de un puñetazo.
+- Con `TMPDIR` en una carpeta que ya no existe, `xvfb-run` se va sin decir nada y la prueba parece que no ha hecho nada.
+- Un remate que vuela sobre un muro (losa de almena, alero, chapitel) enseña el cielo si se mira desde abajo, porque por debajo no tiene cara: se sube el muro por detrás hasta tocarlo, y sale gratis.
+- Las banderas van en la malla de `vivo.gd` (`cabrestante.py` de Fuerte Cerrojo) con pocos huesos: uno por columna de tela, y los mismos para todas las de un juego, porque solo se trasladan. Cada vértice va entre dos columnas (`PESOS`). Todas al mismo viento.
+- Con muchas paredes grandes, el mapa de luz se come el paquete de 3 MB: fachadas a 8 puntos por metro, tejados a 4,5 y a la mitad lo que no se ve de cerca (`c.esc` de `CARTAS`, al final de `monta()`). Y `lossy_quality=0.7` en `mapa.png.import`.
