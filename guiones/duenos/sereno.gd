@@ -4,7 +4,6 @@ extends Dueno
 ## quedarse quieto, o rodearlo. Si no ve a nadie bosteza, y ese es el momento de pegarle.
 
 const LLAMADAS := ["¡Las tres y sereno!", "Baje la voz, que duermen.", "¿Quién anda ahí?", "¡A estas horas!"]
-const DESVELADO := ["¡Las tres y sereno!", "¿Quién ha subido las persianas?", "¿Quién anda ahí?", "¡Todos a la cama!"]      ## y con el pueblo ya despierto
 const HORAS := ["¡Las diez y sereno!", "¡Las once y nublado!", "¡Las doce en punto!"]      ## lo que canta antes de la ronda, en cada fase
 const BOSTEZO := 2.2           ## segundos que se queda bostezando...
 const TIERNO := 1.4            ## ...y por cuanto se multiplica lo que recibe mientras
@@ -128,15 +127,8 @@ func corta_la_frase() -> void:
 # ---------------------------------------------------------------- lo que dice
 
 func llama() -> void:
-	var cuales := DESVELADO if _despiertos() else LLAMADAS
-	dice(cuales[_turno % cuales.size()], 2.0)
+	dice(LLAMADAS[_turno % LLAMADAS.size()], 2.0)
 	_turno += 1
-
-
-## Se vuelve a su isla con el ya vencido, y el pueblo sigue despierto: lo sabe el vivo.gd de Modorra
-func _despiertos() -> bool:
-	var vivo := get_parent().get_node_or_null("Vivo")
-	return vivo != null and vivo.has_method("despierto") and vivo.call("despierto")
 
 
 func empieza() -> void:

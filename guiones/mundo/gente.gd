@@ -7,6 +7,7 @@ extends Control
 const CERCA := 3.0             ## metros a los que sale el boton
 const SE_VA := 6.0             ## y a los que se da por acabada
 const SALUDA := 10.0
+const OYE := 13.5              ## a los que se le oye lo que suelta sin que nadie le pregunte
 const ESTORBA := 0.62          ## lo que se aparta uno de ellos
 const LETRAS := 55.0           ## por segundo
 const RESTO := 3.5             ## segundos que se queda lo ultimo que ha dicho
@@ -163,6 +164,20 @@ func _saluda(v: Vecino) -> void:
 	_cual = -1
 	v.gesto("alza", 1.2)
 	_di(Charlas.QUIENES[v.quien]["saluda"], 2.6)
+
+
+## Uno de ellos dice algo por su cuenta, si se le oye y no hay ya una charla: el sereno, cuando canta las horas. Devuelve si lo ha dicho
+func suelta(quien: String, que: String, dura := 2.6) -> bool:
+	if not _hay() or _cual >= 0 or _peleando():
+		return false
+	for v in vecinos:
+		if v.quien == quien and not v.asustado and lejos(v) < OYE:
+			calla()
+			con = v
+			v.gesto("alza", 1.0)
+			_di(que, dura)
+			return true
+	return false
 
 
 ## El boton: empezar, pasar al siguiente o despedirse

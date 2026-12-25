@@ -3,8 +3,11 @@ extends RefCounted
 ## Quienes son los vecinos y lo que cuentan. Cada uno tiene varias charlas, por orden: se dice la primera que venga a cuento (`si`), asi que lo ultimo es lo que se dice
 ## al principio de todo. Entre todos llevan de la mano hasta el segundo mar: la carta de mareas, la quilla y la cadena.
 ## `si`: condiciones unidas con « y »; cada una, `llave:`, `dueno:`, `faro:` o `cofre:` y la isla, o `nivel:` y el numero; con `no ` delante, al reves.
+## `pasa:` y la isla: lo que ocurre en ella ahora mismo y se olvida al irse (Modorra, despierta). Lo dice su vivo.gd.
 
 const LARGO := 96              ## letras que caben en un bocadillo, como mucho
+
+static var pasa := {}          ## las islas en las que esta pasando lo suyo (`pasa:`)
 
 const QUIENES := {
 	"barquero": {"nombre": "Tobías, barquero", "ropa": "vecino_3", "tinte": Color(0.27, 0.45, 0.50), "saluda": "¡Eh, el de los pelos!", "charlas": [
@@ -55,8 +58,12 @@ const QUIENES := {
 		{"dice": ["Yo era de los suyos. Me fui cuando me mandó limpiar la cadena, eslabón a eslabón.", "De frente es de bronce. Espera a que ataque ella, o búscale la espalda.", "Y cuando abra los brazos, detrás de un pilar. De uno que siga en pie."]},
 	]},
 	"tendero": {"nombre": "Gervasio, tendero", "ropa": "vecino_2", "tinte": Color(0.58, 0.46, 0.74), "saluda": "Zzz… cerrado… zzz…", "charlas": [
-		{"si": "dueno:modorra", "dice": ["¿Ya es de día? ¿De qué año?", "Me quedé frito a media venta. La clienta tampoco se ha ido: está ahí detrás.", "Al noroeste, en Luna Nácar, un cabo se ha quedado con una excavación. Tú, que estás despierto…"]},
-		{"dice": ["Zzz… a dos reales la docena… zzz…", "…el farol… si no me muevo, no me ve… zzz…", "…y cuando no ve a nadie, bosteza… entonces… zzz…"]},
+		{"si": "pasa:modorra", "dice": ["¿Ya es de día? ¿De qué año?", "Me quedé frito a media venta. La clienta tampoco se ha ido: está ahí detrás.", "Date prisa, si quieres huevos. Esto nos dura lo que un café."]},
+		{"dice": ["Zzz… a dos reales la docena… zzz…", "…no, mamá, que hoy no han tocado… la campana… zzz…", "…cinco minutitos más… zzz…"]},
+	]},
+	"sereno": {"nombre": "Crisanto, sereno", "ropa": "sereno", "farol": true, "saluda": "Buenas noches. O lo que sean.", "charlas": [
+		{"si": "pasa:modorra", "dice": ["Míralos, qué contentos. Y mañana todos con ojeras.", "No, si a mí también me gusta verlo así. Pero no se lo cuentes a nadie.", "En cuanto se me escape un bostezo, caen uno detrás de otro. Es muy contagioso."]},
+		{"dice": ["Chist. Aquí la siesta empezó un martes y nadie se acuerda de cuál.", "Yo doy la vuelta al pueblo y canto las horas. Alguien tendrá que saber qué hora es.", "¿El cartel de la campana? Eso es porque una vez la tocaron. ¡Se levantaron todos!"]},
 	]},
 	"farolera": {"nombre": "Amparo, farolera", "ropa": "vecina_1", "tinte": Color(0.90, 0.48, 0.16), "saluda": "¡De Nácar, seguro!", "charlas": [
 		{"dice": ["Venís todos igual: limpios y sin saber dónde os metéis.", "Aquí las islas empiezan donde acaban las vuestras. Coge encargos y no corras.", "El candil no se apaga. Si un día lo ves apagado, date la vuelta."]},
@@ -131,5 +138,7 @@ static func _cumple(que: String, cual: String, p: Progreso) -> bool:
 			return p.cofres.has(cual)
 		"nivel":
 			return p.talentos.nivel >= int(cual)
+		"pasa":
+			return pasa.has(cual)
 	push_error("Charlas: no se que es «%s»" % que)
 	return false
