@@ -126,3 +126,7 @@ def monta(): ...                                                           # col
 - Una mata alta de tallos finos necesita pie, una `bola(..., hojas=True)` baja: sin él hay choque donde no se ve nada.
 - Una pista cerrada para un dueño, con 13 m libres y dos entradas de 5 m, son 17 tramos de 4,4 m puestos a 15 m del centro (`pista()` de Cuartilla). Cada tramo es un choque, se rompe entero y abre paso.
 - Quien juega se orienta por lo que sobresale: una seña distinta y alta a cada lado (en Cuartilla, chimenea, cintas, cometa y muelle) y la grande en medio.
+- `AFINA` tercero (el de `ESPESURA`) es lo que el choque puede cortar una esquina: con 1,2 sale un muro invisible delante de cada fachada que hace ángulo. Con 0,3 y el `LIMITE` 0,7 m por detrás de las paredes no se nota, y las cajas de orilla que quedan dentro del choque de una casa sobran: Candil quita así 25 (`_sin_las_de_detras`).
+- Fuego que se vea desde cualquier lado sin transparencias: capas una dentro de otra, las de fuera con las caras del revés, así cada una se ve por detrás de la siguiente (`llama_` de `islas/candil/mueve.py`). Un hueso por anillo y una onda que nace abajo bastan para que lama.
+- Una ladera en rejilla pasa por encima de lo que se anda si solo se recortan sus vértices: baja la altura en cuesta hacia la linde, con valores negativos y sin tope, y la malla se mete bajo el suelo justo donde debe.
+- Lo primero que se ve, míralo a 780x1688: de pie, el móvil abarca 33 grados a lo ancho. El candil se giró para que su llama cupiera al desembarcar.
