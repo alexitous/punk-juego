@@ -1,9 +1,10 @@
 extends Node3D
-## Lo que se mueve en Fuerte Cerrojo: la rueda del cabrestante, la cadena que cierra La Bisagra y las boyas que la aguantan a flote. No choca nada.
+## Lo que se mueve en Fuerte Cerrojo: la rueda del cabrestante, la cadena que cierra La Bisagra, las boyas que la aguantan a flote y las banderas. No choca nada.
 ## Es un solo dibujo: una malla (cabrestante.glb) con un hueso por pieza. La hace islas/fuerte_cerrojo/cabrestante.py del generador con los mismos vertices que los de la isla,
 ## y se pinta con el mismo sombreador, como la noria de Cascabel.
 ## baja(si) la llama Llave: al llegar a la isla, con lo que haya (y entonces se pone sin mas), y con true cuando alguien suelta el cabrestante: la rueda gira y la cadena se
-## afloja, cae y se hunde en DURA segundos. Con la cadena quieta solo se mecen las boyas.
+## afloja, cae y se hunde en DURA segundos; mientras tanto se arrian las banderas. Con la cadena quieta solo se mecen las boyas y ondean las telas.
+## Las banderas van en tres juegos de huesos (`tela0c0`, el del mastil, `tela0c1`...): un hueso mueve la misma columna de todas las de su juego.
 
 const CENTRO := Vector3(0.0, 0.0, 8.0)                    ## el del fuerte, que es el del patio
 const HACIA := Vector3(0.587785, 0.0, 0.809017)           ## por donde sale la cadena: la punta del sureste
@@ -18,6 +19,10 @@ const DURA := 4.0
 const VUELTAS := 2.75          ## las que da la rueda al soltarla
 const COMBA := 10.6            ## metros desde la roldana a los que la cadena toca el agua
 const BOYA := [12.4, 25.0, 37.6, 50.2, 62.8]              ## y a los que va cada boya
+const VIENTO := Vector3(0.913089, 0.0, -0.407760)         ## hacia donde se extienden las banderas...
+const CRUZA := Vector3(0.407760, 0.0, 0.913089)           ## ...y hacia donde ondean
+const TELA := 5.4              ## metros del mastil a la ultima columna
+const COLUMNAS := 7
 
 var bajada := false
 
@@ -29,6 +34,7 @@ var _rueda := -1
 var _patio := PackedInt32Array()
 var _mar := PackedInt32Array()
 var _boyas := PackedInt32Array()
+var _telas: Array[PackedInt32Array] = []
 var _echada := PackedVector3Array()      ## donde esta cada junta de la cadena del mar cuando cierra el paso (x, metros desde la roldana; y, alto)...
 var _hundida := PackedVector3Array()     ## ...y cuando se ha soltado
 
@@ -40,12 +46,17 @@ func _ready() -> void:
 	var malla: MeshInstance3D = viva.find_children("*", "MeshInstance3D", true, false)[0]
 	malla.material_override = _pintura()
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	malla.custom_aabb = AABB(Vector3(0.0, -8.0, 18.0), Vector3(125.0, 16.0, 165.0))
+	malla.custom_aabb = AABB(Vector3(-90.0, -8.0, -85.0), Vector3(215.0, 48.0, 268.0))
 	_huesos = viva.find_children("*", "Skeleton3D", true, false)[0]
 	_rueda = _huesos.find_bone("rueda")
 	for lista: Array in [["patio", _patio], ["mar", _mar], ["boya", _boyas]]:
 		while _huesos.find_bone("%s%d" % [lista[0], lista[1].size()]) >= 0:
 			lista[1].append(_huesos.find_bone("%s%d" % [lista[0], lista[1].size()]))
+	while _huesos.find_bone("tela%dc0" % _telas.size()) >= 0:
+		var juego := PackedInt32Array()
+		for k in COLUMNAS:
+			juego.append(_huesos.find_bone("tela%dc%d" % [_telas.size(), k]))
+		_telas.append(juego)
 	_echada = _tiende(_mar.size() + 1, func(d: float) -> float:
 		if d < COMBA:
 			return MAR + 0.28 + (ROLDANA - MAR - 0.28) * pow(1.0 - d / COMBA, 1.7)
@@ -103,6 +114,8 @@ func _process(dt: float) -> void:
 		_coloca()
 	else:
 		_mece()
+		if not bajada:
+			_ondea()
 
 
 ## De metros desde la roldana y alto, a la isla
@@ -136,6 +149,7 @@ func _coloca() -> void:
 		_eslabon(_mar[i], a, b)
 		a = b
 	_mece()
+	_ondea()
 
 
 ## La cadena del patio: enrollada en el tambor si s < 0 y recta hacia la boca si no
@@ -170,3 +184,14 @@ func _mece() -> void:
 		p.z += t * (3.4 if i % 2 == 0 else -2.8)
 		_huesos.set_bone_pose_position(_boyas[i], _en(p))
 		_huesos.set_bone_pose_rotation(_boyas[i], Quaternion(Vector3.UP, 0.63 + t * (0.9 + 0.4 * i)) * Quaternion(Vector3(0.8, 0.0, 0.6), (0.06 + 0.10 * t) * sin(_reloj * 1.1 + i * 2.3) + 0.22 * t))
+
+
+## Las telas: una onda que corre del mastil a la punta. Al soltar la cadena bajan un poco y se recogen contra el mastil hasta no verse
+func _ondea() -> void:
+	var recoge := smoothstep(0.12, 0.80, _t)
+	for i in _telas.size():
+		for k in COLUMNAS:
+			var x := float(k) / (COLUMNAS - 1)
+			var a := _reloj * 4.6 - k * 1.1 + i * 1.9
+			var onda := TELA * sqrt(x) * (0.055 * sin(a) + 0.020 * sin(a * 0.57 + 1.3)) * minf(1.0, x * 3.0) * (1.0 - recoge)
+			_huesos.set_bone_pose_position(_telas[i][k], CRUZA * onda - VIENTO * (TELA * x * recoge) - Vector3.UP * (2.2 * recoge + 0.10 * x * (1.0 - recoge) * (1.0 + sin(a * 0.5))))

@@ -1,6 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La cadena de Fuerte Cerrojo: al llegar cierra el paso; mientras la guarda la comandante no se puede tocar; al bajarla la rueda del cabrestante gira y la cadena se hunde
 ## en unos cuatro segundos mientras se mira desde el mar; se dice el premio, se abre la carta por La Bisagra, y quien vuelve a la isla la encuentra ya en el fondo.
+## Mientras tanto las banderas ondean, y se arrian con ella.
 ## Con pantalla deja las fotos del cabrestante, del boton y de la cadena cayendo.
 
 const ISLA := "fuerte_cerrojo"
@@ -34,6 +35,9 @@ func _corre() -> void:
 	var vivo: Node = juego.get_node_or_null("Vivo")
 	_comprueba("la isla tiene su vivo.gd y sabe bajar la cadena", vivo != null and vivo.has_method("baja"))
 	_comprueba("al llegar, la cadena cierra el paso (%.2f)" % vivo._t, not vivo.bajada and vivo._t == 0.0)
+	var quieta := _punta(vivo)
+	await _espera(12)
+	_comprueba("las banderas ondean (la punta se ha movido %.2f m)" % _punta(vivo).distance_to(quieta), _punta(vivo).distance_to(quieta) > 0.05 and _punta(vivo).length() < 1.0)
 	var f := Islas.ficha(ISLA)
 	j.intocable = true
 	_pon_en(f["cadena"])
@@ -58,6 +62,7 @@ func _corre() -> void:
 		await _espera(50)
 	_comprueba("a los cuatro segundos esta en el fondo (%.2f; el decimo eslabon, de %.1f a %.1f m)" % [vivo._t, alto, (vivo._huesos.get_bone_global_pose(vivo._mar[9]) as Transform3D).origin.y],
 			vivo._t == 1.0 and (vivo._huesos.get_bone_global_pose(vivo._mar[9]) as Transform3D).origin.y < -0.75)
+	_comprueba("y las banderas, arriadas contra el mastil (%s)" % _punta(vivo), _punta(vivo).distance_to(-vivo.VIENTO * vivo.TELA + Vector3.DOWN * 2.2) < 0.01)
 	var ya := await _hasta(func() -> bool: return pr.llaves.has(ISLA), 200)
 	_comprueba("y entonces es suya y se dice: %s" % [dicho], ya and dicho.size() == 1)
 	await _espera(30)
@@ -74,11 +79,16 @@ func _corre() -> void:
 	juego.pon_isla(ISLA)
 	await _espera(8)
 	var otra: Node = juego.get_node_or_null("Vivo")
-	_comprueba("quien vuelve la encuentra bajada, sin verla caer", otra != null and otra.bajada and otra._t == 1.0)
+	_comprueba("quien vuelve la encuentra bajada, sin verla caer", otra != null and otra.bajada and otra._t == 1.0 and _punta(otra).y < -2.0)
 	_pon_en(f["cadena"])
 	await _espera(6)
 	_comprueba("y no hay boton que valga", not l._boton.visible)
 	Partida.borra()
+
+
+## Cuanto se aparta de su sitio la punta de las banderas del primer juego
+func _punta(vivo: Node) -> Vector3:
+	return vivo._huesos.get_bone_pose_position(vivo._telas[0][vivo.COLUMNAS - 1])
 
 
 func _pon_en(p: Vector3) -> void:
