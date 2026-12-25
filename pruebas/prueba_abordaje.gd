@@ -520,9 +520,10 @@ func _se_cierra() -> void:
 	await _a_tierra()
 
 
-## Varios abordajes seguidos no dejan nada. Cada marine que sale, aqui o en tierra, si: cuatro objetos menudos, porque sus Dotes y su Voluntad se guardan la una a la otra
+## Varios abordajes seguidos no dejan nada que se note
 ## Medido con VUELTAS=30: la memoria va y viene 1,5 MB, segun que ropa este cargada, y de cada ida y vuelta quedan unos cuatro objetos, 18 KB
 func _nada_se_acumula() -> void:
+	juego.poblacion.semilla = 5      # al volver a tierra, la gente de siempre: si no, unos llevan mas cosas encima que otros y no se sabria si algo crece
 	var cuentas := []
 	var veces := int(OS.get_environment("VUELTAS")) if OS.get_environment("VUELTAS") != "" else 5
 	for k in veces:
