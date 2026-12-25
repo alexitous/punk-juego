@@ -9,7 +9,7 @@ const VIENTO := Vector3(0.62, 0.0, -0.78)
 const ENTRE_CASAS := 0.42                     ## segundos de una casa a la siguiente
 const SUBE := 1.5                             ## lo que tarda una persiana, en cuatro tirones
 const TODO := 14.0                            ## a los que ya esta todo quieto
-const CAIDO := 1.30                           ## radianes de un toldo caido y de uno puesto
+const CAIDO := 1.38                           ## radianes de un toldo caido y de uno puesto. Caido va contra la fachada; si cambia, cambia tambien su VUELOS (modorra.py), que es lo que lo quita de delante de la camara
 const PUESTO := 0.30
 
 var _reloj := 0.0
