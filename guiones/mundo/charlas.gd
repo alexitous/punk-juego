@@ -69,6 +69,10 @@ const QUIENES := {
 		{"si": "dueno:cubilete", "dice": ["¡Un uno! ¡Le sacaste un uno! He recuperado los zapatos.", "La gorra no. La gorra la perdí a las damas."]},
 		{"dice": ["Vine a cambiar un billete. De eso hace tres años.", "El crupier echa un dado como un armario. Si lo dejas caer solo, sale seis. Siempre.", "Yo le di sin querer y salió un uno. Pagó él. ¡Se quedó sin blanca un buen rato!", "Y si echa uno rojo, ni te acerques: está cargado. De pólvora."]},
 	]},
+	"picador": {"nombre": "Fulgencio, picador", "ropa": "vecino_3", "tinte": Color(0.78, 0.42, 0.20), "saluda": "¡Cuidado con la cabeza!", "charlas": [
+		{"si": "dueno:luna_cobre", "dice": ["¿Que se estampó él solito? Cuéntamelo otra vez, anda.", "Coge el cobre que quieras. Por una vez, que lo ponga la casa."]},
+		{"dice": ["Aquí todos picamos con el pico. El capitán, con la cabeza.", "Cuando grita que le abran paso, embiste. Y no mira por dónde va.", "Ponte donde le quede una columna verde en el camino. Se la come. Siempre.", "Luego ve las estrellas un buen rato. Tú, a lo tuyo."]},
+	]},
 	"aprendiza": {"nombre": "Remedios, aprendiza", "ropa": "vecina_1", "tinte": Color(0.90, 0.45, 0.14), "saluda": "¡Quieto, que está caliente!", "charlas": [
 		{"si": "dueno:yunque", "dice": ["¡La doblaste! A la maestra. ¡Doblada! Lo he apuntado en la pared.", "Dice que te forra el barco. Pero el cobre lo traes tú, y solo lo hay en Luna Cobre."]},
 		{"dice": ["Busco a alguien que doble a la maestra. A mí me sale fatal.", "Fría no hay manera: le das y suena a campana. Pero trabajando se pone al rojo.", "Entonces corre a la pila a templarse. Si no la dejas llegar… se dobla ella."]},
