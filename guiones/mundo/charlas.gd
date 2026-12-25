@@ -102,8 +102,21 @@ const QUIENES := {
 		{"dice": ["El capitán no pelea: juega al ajedrez. Y si va perdiendo, se cambia de sitio con una torre.", "Se enciende una y, ¡zas!, él sale allí y la torre te cae a ti encima.", "Yo, para que se tome la sopa, lo espero en la que se enciende. Sale mareadísimo."]},
 	]},
 	"aprendiza": {"nombre": "Remedios, aprendiza", "ropa": "vecina_1", "tinte": Color(0.90, 0.45, 0.14), "saluda": "¡Quieto, que está caliente!", "charlas": [
-		{"si": "dueno:yunque", "dice": ["¡La doblaste! A la maestra. ¡Doblada! Lo he apuntado en la pared.", "Dice que te forra el barco. Pero el cobre lo traes tú, y solo lo hay en Luna Cobre."]},
-		{"dice": ["Busco a alguien que doble a la maestra. A mí me sale fatal.", "Fría no hay manera: le das y suena a campana. Pero trabajando se pone al rojo.", "Entonces corre a la pila a templarse. Si no la dejas llegar… se dobla ella."]},
+		{"si": "llave:yunque", "dice": ["¡Qué bien te ha quedado el barco! Las planchas de popa las clavé yo. Casi todas.", "La maestra dice que ya puedo coger el martillo bueno. Los martes."]},
+		{"si": "llave:luna_cobre", "dice": ["¡Traes cobre de luna! Llévalo al dique, que la maestra ya ha sacado los clavos.", "Es todo recto y, pasado el patio de la fragua, a la derecha."]},
+		{"dice": ["Cada poco se abren las compuertas y el metal llena los moldes. No metas el pie. Yo lo metí.", "La maestra está en el patio de la fragua, dándole al yunque. Pregúntale por tu barco."]},
+	]},
+	"herrera": {"nombre": "Engracia, herrera", "ropa": "herrera", "tinte": Color(0.38, 0.46, 0.58), "saluda": "¡Ojo con las chispas!", "charlas": [
+		{"si": "llave:yunque", "dice": ["¿Aguanta el forro? Claro que aguanta. Lo he puesto yo.", "Si oyes que algo chisporrotea, es el agua de Tizón, que se queja. Tú, ni caso."]},
+		{"si": "llave:luna_cobre", "dice": ["Eso es cobre de luna. Huele a tormenta, ¿a que sí?", "Vete al dique, al este del patio. Un rato de martillo y tu barco no se quema."]},
+		{"dice": ["Aquí se cuela hierro desde siempre. El martillo grande lo colgó mi abuela.", "¿Vas a bajar por El Tragadero? El agua de Tizón quema la madera. Hay que forrar el casco.", "Con cobre de luna, que ese no arde. Lo cortan en Luna Cobre, al nordeste. Tráelo y te lo clavo."]},
+	]},
+	"quincallera": {"nombre": "Obdulia, quincallera", "ropa": "vecina_3", "tinte": Color(0.72, 0.42, 0.20), "saluda": "¡Campanas, cazos, faroles!", "charlas": [
+		{"dice": ["Todo lo que ves en el mostrador era un clavo la semana pasada.", "Esa campana suena a cazo y ese cazo suena a campana. Por eso van rebajados.", "¿Lo del barco? Eso, con Engracia. Yo solo vendo lo que no flota."]},
+	]},
+	"carbonero": {"nombre": "Saturio, carbonero", "ropa": "vecino_1", "tinte": Color(0.34, 0.33, 0.42), "saluda": "¡No te arrimes, que tizno!", "charlas": [
+		{"si": "cofre:yunque", "dice": ["¿Así que había algo en el ramal? Doce años pasando por delante. Doce.", "Bueno. Yo ya tengo mi carbón."]},
+		{"dice": ["De la mina al patio, del patio al horno y del horno a mi camisa. Así viaja el carbón.", "Ese golpe de cada poco es el martillo de la fragua. Al segundo día ni lo oyes.", "En la mina hay un ramal que no lleva a nada. Eso dicen los que no han mirado bien."]},
 	]},
 	"pregonera": {"nombre": "Rosaura, pregonera", "ropa": "pregonera", "saluda": "¡Pasen y vean!", "charlas": [
 		{"dice": ["¡Pasen, pasen! Que ya lo han visto todo, pero aquí se está muy bien.", "Grito de sol a sol. Si un día me callo, llama a un médico.", "Los piratas vienen a la tómbola. Mientras no les pises, son muy buena clientela."]},
@@ -150,6 +163,7 @@ const DE_ALLI := {
 	"fuerte_cerrojo": ["La comandante les pasa revista a las gaviotas. Van mejorando.", "Fuerte, fuerte… La puerta la abre un gato.", "¿Sabes jugar a las cartas? Pues no juegues con ella."],
 	"candil": ["Aquí no se hace de noche. Compramos las cortinas gordas.", "¿De Nácar? ¡Anda! ¿Y cómo está la cadena?", "Si te pierdes, ve hacia la luz. Aquí es buena idea."],
 	"ovillo": ["No tires de ese hilo. Es la casa de mi tía.", "Las ovejas van sin abrigo. Ironías.", "Todo el mundo va conjuntado. Es la ley."],
+	"yunque": ["Aquí se cuecen hasta las ideas. Las mías salen duras.", "El martillo grande da la hora. Cada cuatro segundos, eso sí.", "Se me cayó un anillo en la colada. Ahora es parte de un ancla."],
 	"luna_cobre": ["Esta luna ya no sale. Con lo que costó sentarla.", "Aquí todo suena a cazo. Hasta el silencio.", "Los faroles se encienden solos. Será la costumbre."],
 }
 const NOMBRES := [      ## ellos y ellas
