@@ -29,7 +29,7 @@ func _sale(j: Jugador) -> void:
 
 func muestra(padre: Node3D) -> void:
 	for i in 3:
-		padre.add_child(ComunMalla.pieza(CaracolPiezas.corredor(i + 1), 0.0055, CaracolPiezas.CREMA))
+		padre.add_child(ComunMalla.pieza(CaracolPiezas.corredor(i + 1), 0.0055))
 
 
 func icono(l: CanvasItem, c: Vector2, r: float, col: Color) -> bool:

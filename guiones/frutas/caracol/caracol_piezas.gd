@@ -16,27 +16,46 @@ const HONDO := Color(0.36, 0.18, 0.11)
 const DE_FRENTE := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))
 
 
-## La espiral, de radio 1 mas o menos, con la boca abajo y hacia +Z
+## La caracola, de radio 1: cada vuelta toca a la de dentro y es algo mas del doble. Va en XY con el frente en +X, y acaba abajo, en una boca que se abre hacia delante.
+## Por cada lado lleva un cordon de crema que sigue la espiral: es lo que hace que se lea de lejos
 static func _concha(m: ComunMalla, donde: Transform3D, tramos: int, caras: int) -> void:
-	var g := donde * Transform3D(DE_FRENTE, Vector3.ZERO)
-	m.pinta(CARAMELO, ComunMalla.LISTAS)
-	m.espiral(2.75, 0.62, 0.10, 0.40, g, 0.0, tramos, caras)
-	# por los lados, el ombligo de la espiral asoma un poco
-	m.pinta(CREMA, ComunMalla.PULIDO)
+	const VUELTAS := 2.29         ## acaba a 285 grados
+	const CRECE := 2.25
+	const GORDO := 0.41           ## el tubo, en partes de lo que dista del centro
+	const ANCHA := 1.30           ## y de ancho, algo mas
+	var g := donde * Transform3D(DE_FRENTE * Basis.from_scale(Vector3(1.0, 1.0, ANCHA)), Vector3.ZERO)
+	var fuera := 1.0 / (1.0 + GORDO)
+	var c := PackedVector3Array()
+	var r := PackedFloat32Array()
+	for i in tramos + 1:
+		var falta := VUELTAS * (1.0 - float(i) / tramos)
+		var d := fuera * pow(CRECE, -falta)
+		var a := TAU * (0.7917 - falta)
+		c.append(Vector3(cos(a), sin(a), 0.0) * d)
+		r.append(d * GORDO)
+	var va := Vector3(0.966, 0.259, 0.0)
+	c.append(c[tramos] + va * 0.20)
+	r.append(r[tramos] * 1.10)
+	m.pinta(CARAMELO, ComunMalla.PULIDO)
+	m.tubo(c, r, caras, g)
+	m.pinta(CREMA)
 	for s: float in [-1.0, 1.0]:
-		m.bola(0.15, g * Transform3D(Basis(), Vector3(0.0, 0.0, s * 0.10)), 10, 7)
-	# y la boca, con su labio
-	var boca := g * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.02, -0.62, 0.0))
-	m.pinta(CREMA, ComunMalla.PULIDO)
-	m.toro(0.38, 0.38, 0.075, boca, caras + 5, 7)
+		var l := PackedVector3Array()
+		var q := PackedFloat32Array()
+		for i in range(tramos / 4, tramos + 1, 1 if caras > 8 else 2):
+			l.append(c[i] + Vector3(0.0, 0.0, s * r[i] * 0.90))
+			q.append(r[i] * 0.26)
+		m.tubo(l, q, 4 if caras > 8 else 3, g)
+	var boca := g * Transform3D(Basis(va.cross(Vector3.BACK), va, Vector3.BACK), c[tramos + 1])
+	m.torno(PackedVector2Array([Vector2(r[tramos + 1] * 0.90, -0.05), Vector2(r[tramos + 1] * 1.20, -0.03), Vector2(r[tramos + 1] * 1.20, 0.06), Vector2(r[tramos + 1] * 0.86, 0.07)]), boca, caras + 3)
 	m.pinta(HONDO)
-	m.torno(PackedVector2Array([Vector2(0.37, 0.0), Vector2(0.36, 0.02), Vector2(0.0, 0.02)]), boca * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), caras + 5)
+	m.torno(PackedVector2Array([Vector2(r[tramos + 1] * 0.92, 0.05), Vector2(0.0, 0.055)]), boca, caras + 3)
 
 
 static func concha() -> ArrayMesh:
 	return ComunMalla.una("caracol_concha", func() -> ArrayMesh:
 		var m := ComunMalla.new()
-		_concha(m, Transform3D(), 40, 12)
+		_concha(m, Transform3D(), 38, 11)
 		return m.malla())
 
 
@@ -45,49 +64,56 @@ static func _cuerno(m: ComunMalla, de: Vector3, a: Vector3, r: float, ojo: float
 	m.pinta(CUERPO)
 	m.tubo(PackedVector3Array([de, de.lerp(a, 0.5) + Vector3(0, 0, -0.10) * de.distance_to(a), a]), PackedFloat32Array([r * 1.25, r, r * 0.9]), caras)
 	m.pinta(OJO, ComunMalla.PULIDO)
-	m.bola(ojo, Transform3D(Basis(), a), caras + 6, caras + 2)
+	m.bola(ojo, Transform3D(Basis(), a), caras + 3, caras)
 	m.pinta(NEGRO)
-	m.bola(ojo * 0.46, Transform3D(Basis(), a + Vector3(0.0, -0.10, 0.80) * ojo), caras + 2, caras)
+	m.bola(ojo * 0.44, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.30)), a + Vector3(0.0, -0.14, 0.95) * ojo), caras + 1, 4)
 	m.pinta(CUERPO.darkened(0.10))
 	var p := PackedVector2Array()
-	for i in 5:
-		var u := PI * 0.5 * i / 4.0
-		p.append(Vector2(cos(u), sin(u)) * ojo * 1.10)
-	m.torno(p, Transform3D(Basis(Vector3.RIGHT, 0.10), a), caras + 6)
+	for i in 4:
+		var u := PI * 0.5 * i / 3.0
+		p.append(Vector2(cos(u), sin(u)) * ojo * 1.12)
+	m.torno(p, Transform3D(Basis(Vector3.RIGHT, 0.12), a), caras + 3)
 
 
-## Un caracol de 1 m de largo: los pies en el origen, mirando a +Z. dorsal: 0, sin el
+static func _punto(m: ComunMalla, donde: Transform3D, r: float) -> void:
+	var o := PackedVector2Array()
+	for i in 8:
+		o.append(Vector2.from_angle(TAU * i / 8.0) * r)
+	m.calca(o, donde)
+
+
+## Un caracol de 1,3 m de largo: los pies en el origen, mirando a +Z. dorsal: 0, sin el
 static func _caracol(m: ComunMalla, dorsal: int, caras: int) -> void:
 	m.pinta(CUERPO)
-	var c := PackedVector3Array([Vector3(0, 0.025, -0.60), Vector3(0, 0.055, -0.42), Vector3(0, 0.085, -0.18), Vector3(0, 0.095, 0.08), Vector3(0, 0.13, 0.28), Vector3(0, 0.24, 0.40), Vector3(0, 0.35, 0.45), Vector3(0, 0.41, 0.52)])
-	m.tubo(c, PackedFloat32Array([0.018, 0.062, 0.105, 0.120, 0.115, 0.105, 0.115, 0.055]), caras)
+	var c := PackedVector3Array([Vector3(0, 0.03, -0.72), Vector3(0, 0.07, -0.46), Vector3(0, 0.105, -0.12), Vector3(0, 0.115, 0.20), Vector3(0, 0.17, 0.40), Vector3(0, 0.33, 0.50), Vector3(0, 0.45, 0.55), Vector3(0, 0.50, 0.64)])
+	m.tubo(c, PackedFloat32Array([0.02, 0.085, 0.135, 0.145, 0.135, 0.115, 0.13, 0.06]), caras)
 	m.pinta(BABA)
-	m.caja(Vector3(0.24, 0.03, 0.92), ComunMalla.en(Vector3(0, 0.02, -0.10)), 0.012)
-	_cuerno(m, Vector3(-0.045, 0.43, 0.45), Vector3(-0.115, 0.68, 0.50), 0.024, 0.066, maxi(6, caras - 4))
-	_cuerno(m, Vector3(0.045, 0.43, 0.45), Vector3(0.115, 0.68, 0.50), 0.024, 0.066, maxi(6, caras - 4))
-	_concha(m, ComunMalla.en(Vector3(0, 0.44, -0.08), Vector3(-14, 0, 0), Vector3.ONE * 0.345), 20 if caras < 10 else 40, caras)
+	m.caja(Vector3(0.34, 0.04, 1.06), ComunMalla.en(Vector3(0, 0.02, -0.10)), 0.015)
+	for s: float in [-1.0, 1.0]:
+		_cuerno(m, Vector3(s * 0.055, 0.53, 0.55), Vector3(s * 0.165, 0.99, 0.62), 0.032, 0.092, maxi(5, caras - 3))
+	_concha(m, ComunMalla.en(Vector3(0, 0.62, -0.14), Vector3(-8, 0, 0), Vector3.ONE * 0.52), 18 if caras < 10 else 34, caras)
 	if dorsal <= 0:
 		return
-	# el dorsal, a la espalda y a los lados, que es por donde se le ve correr
-	for g: Transform3D in [ComunMalla.en(Vector3(0, 0.54, -0.425), Vector3(-24, 180, 0)), ComunMalla.en(Vector3(0.165, 0.45, -0.08), Vector3(0, 90, 0)), ComunMalla.en(Vector3(-0.165, 0.45, -0.08), Vector3(0, -90, 0))]:
-		m.pinta(OJO)
-		m.caja(Vector3(0.27, 0.23, 0.02), g, 0.008)
-		m.pinta(NEGRO)
-		for i in dorsal:
-			m.bola(0.036, g * Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.35)), Vector3((i - (dorsal - 1) * 0.5) * 0.085, 0.0, 0.012)), 8, 5)
+	# el dorsal, a la espalda, que es por donde se le ve correr
+	var g := ComunMalla.en(Vector3(0, 0.72, -0.575), Vector3(-12, 180, 0))
+	m.pinta(OJO)
+	m.caja(Vector3(0.42, 0.34, 0.03), g, 0.0)
+	m.pinta(NEGRO)
+	for i in dorsal:
+		_punto(m, g * Transform3D(Basis(), Vector3((i - (dorsal - 1) * 0.5) * 0.13, 0.0, 0.019)), 0.052)
 
 
 static func corredor(dorsal: int) -> ArrayMesh:
 	return ComunMalla.una("caracol_corredor%d" % dorsal, func() -> ArrayMesh:
 		var m := ComunMalla.new()
-		_caracol(m, dorsal, 7)
+		_caracol(m, dorsal, 6)
 		return m.malla())
 
 
 static func gigante() -> ArrayMesh:
 	return ComunMalla.una("caracol_gigante", func() -> ArrayMesh:
 		var m := ComunMalla.new()
-		_caracol(m, 0, 13)
+		_caracol(m, 0, 11)
 		return m.malla())
 
 
@@ -124,13 +150,14 @@ static func plasta() -> ArrayMesh:
 	return ComunMalla.una("caracol_plasta", func() -> ArrayMesh:
 		var m := ComunMalla.new()
 		m.pinta(BABA, ComunMalla.PULIDO)
-		m.hinchado(SiestaMalla.curva([Vector2(-0.30, 0.20), Vector2(0.0, 0.28), Vector2(0.32, 0.18), Vector2(0.30, -0.10), Vector2(0.24, -0.46), Vector2(0.16, -0.12), Vector2(0.02, -0.26), Vector2(-0.10, -0.62), Vector2(-0.18, -0.16), Vector2(-0.32, -0.08)], 3), 0.11, Transform3D(), 0.0, 3)
+		for q: Array in [[0.0, 0.0, 0.25, 0.23], [-0.20, 0.10, 0.12, 0.11], [0.21, 0.09, 0.13, 0.12], [-0.17, -0.14, 0.11, 0.13], [0.06, 0.20, 0.12, 0.10], [0.15, -0.20, 0.065, 0.20], [-0.05, -0.30, 0.060, 0.17], [0.31, 0.24, 0.045, 0.045], [-0.33, -0.04, 0.05, 0.05]]:
+			m.bola(1.0, Transform3D(Basis.from_scale(Vector3(q[2], q[3], 0.09)), Vector3(q[0], q[1], 0.0)), 9, 5)
 		return m.malla())
 
 
 static func muestra(padre: Node3D) -> void:
 	for m: ArrayMesh in [corredor(1), corredor(2), corredor(3), gigante(), concha(), cuernos(), ojos(), pegote(), plasta()]:
-		padre.add_child(ComunMalla.pieza(m, 0.0055, CREMA))
+		padre.add_child(ComunMalla.pieza(m))
 
 
 static func calado(activa: bool) -> Color:

@@ -2,7 +2,7 @@ class_name CaracolGigante
 extends MoldeCorre
 ## Ya viene: un caracol de cuatro metros y medio que sale del suelo y pasa sin prisa. Aplasta a quien no se aparte, tambien a quien lo ha llamado.
 
-const TALLA := 6.3
+const TALLA := 3.95            ## cuatro metros y medio
 const PASO := 1.7
 const LARGO := 11.0
 const NACE := 0.55             ## segundos en salir del suelo
@@ -38,7 +38,7 @@ static func llama(j: Jugador, donde: Vector3, hacia: Vector3) -> CaracolGigante:
 
 
 func _forma() -> void:
-	_malla = ComunMalla.pieza(CaracolPiezas.gigante(), 0.0075, CaracolPiezas.CREMA)
+	_malla = ComunMalla.pieza(CaracolPiezas.gigante(), 0.0075)
 	_malla.position.y = -5.0
 	_malla.scale = Vector3.ONE * TALLA
 	add_child(_malla)

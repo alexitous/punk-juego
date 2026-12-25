@@ -37,9 +37,11 @@ static func fruta(cual: int) -> ArrayMesh:
 			COCO:
 				m.pinta(PARDO, ComunMalla.TABLA)
 				m.gajos(ComunMalla.perfil_bola(0.25, 9, 1.08), [PARDO, PARDO.lightened(0.10)], 6, 0.25, 2.0, Transform3D(), 18)
-				m.pinta(PARDO.lightened(0.30))
-				for i in 5:
-					m.placa(PackedVector2Array([Vector2(-0.035, 0.0), Vector2(0.035, 0.0), Vector2(0.0, 0.16)]), 0.02, ComunMalla.en(Vector3(cos(i * 1.26) * 0.05, 0.25, sin(i * 1.26) * 0.05), Vector3(24, -i * 72.0 + 90.0, 0)), 0.004)
+				# los tres ojos del coco, arriba y hacia la cara, y una hebra que se le escapa
+				m.pinta(PEPITA)
+				for q: Array in [[-0.075, 0.55, 0.040], [0.075, 0.55, 0.040], [0.0, 0.27, 0.048]]:
+					var d := Vector3(q[0] * 4.0, sin(q[1] * 1.7), cos(q[1] * 1.7)).normalized()
+					m.bola(q[2], Transform3D(Basis(), Vector3(d.x * 0.247, d.y * 0.266, d.z * 0.247)), 8, 5)
 			UVAS:
 				_uvas(m)
 			PINA:

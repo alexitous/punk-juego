@@ -4,7 +4,8 @@ extends Node3D
 
 const DURA := 3.0
 const PESA := 0.82
-const ALTO := 0.60             ## lo que levanta cada uno
+const ALTO := 0.68             ## lo que levanta cada uno
+const TALLA := 0.60
 const GRUPO := "caracol_encima"
 
 var en: Luchador
@@ -19,7 +20,7 @@ static func sube(quien: Luchador, e: Luchador, dorsal: int) -> void:
 	c.piso = cuantos(e)
 	c.add_to_group(GRUPO)
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	c._malla = ComunMalla.pieza(CaracolPiezas.corredor(dorsal), 0.0052, CaracolPiezas.CREMA)
+	c._malla = ComunMalla.pieza(CaracolPiezas.corredor(dorsal), 0.0052)
 	c.add_child(c._malla)
 	c.rotation.y = randf() * TAU
 	quien.get_parent().add_child(c)
@@ -53,4 +54,4 @@ func _sigue() -> void:
 	global_position = en.get_global_transform_interpolated().origin + Vector3.UP * ((y - 0.02 + ALTO * piso) * (0.35 + 0.65 * llega) + 0.5 * sin(llega * PI))
 	var s := sin(_t * 6.0 + piso)
 	_malla.rotation = Vector3(0.0, 0.0, 0.10 * s * (1 + piso))
-	_malla.scale = Vector3(1.0, 1.0 + 0.05 * s, 1.0) * maxf(0.001, 1.0 - smoothstep(DURA - 0.25, DURA, _t))
+	_malla.scale = Vector3(1.0, 1.0 + 0.05 * s, 1.0) * TALLA * maxf(0.001, 1.0 - smoothstep(DURA - 0.25, DURA, _t))

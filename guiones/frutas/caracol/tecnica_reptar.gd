@@ -29,7 +29,6 @@ func _empieza(j: Jugador) -> void:
 	_ultimo = Vector3.INF
 	j.en_aire(true, "vuela")
 	_concha = ComunPegada.pon(j, "spine_03", CaracolPiezas.concha(), ComunMalla.en(Vector3(0, 0.62, -0.10), Vector3.ZERO, Vector3.ONE * 0.62), 1.0, 0.0056)
-	ComunMalla.pon(_concha.malla, "otro", CaracolPiezas.CREMA)
 	_cuernos = ComunPegada.pon(j, "Head", CaracolPiezas.cuernos(), ComunMalla.en(Vector3(0, 0.06, 0.06)), 1.0, 0.0050)
 
 
@@ -67,7 +66,7 @@ func _suelta(j: Jugador, _bien: bool) -> void:
 
 
 func muestra(padre: Node3D) -> void:
-	padre.add_child(ComunMalla.pieza(CaracolPiezas.concha(), 0.0055, CaracolPiezas.CREMA))
+	padre.add_child(ComunMalla.pieza(CaracolPiezas.concha(), 0.0055))
 	padre.add_child(ComunMalla.pieza(CaracolPiezas.cuernos()))
 
 

@@ -115,7 +115,7 @@ func _suelta(j: Jugador, bien: bool) -> void:
 
 
 func muestra(padre: Node3D) -> void:
-	padre.add_child(ComunMalla.pieza(CaracolPiezas.concha(), 0.0055, CaracolPiezas.CREMA))
+	padre.add_child(ComunMalla.pieza(CaracolPiezas.concha(), 0.0055))
 	padre.add_child(ComunMalla.pieza(CaracolPiezas.ojos()))
 
 

@@ -9,6 +9,7 @@ const GIRA := 1.5
 const CADA := 0.42
 const CHARCO := 0.34
 const SECA := 7.0
+const TALLA := 0.74
 
 var dorsal := 1
 var paso := 2.0
@@ -36,7 +37,7 @@ static func suelta(j: Jugador, dorsal_: int, paso_: float, donde: Vector3, hacia
 
 
 func _forma() -> void:
-	_malla = ComunMalla.pieza(CaracolPiezas.corredor(dorsal), 0.0052, CaracolPiezas.CREMA)
+	_malla = ComunMalla.pieza(CaracolPiezas.corredor(dorsal), 0.0052)
 	_malla.scale = Vector3.ONE * 0.01
 	add_child(_malla)
 
@@ -60,13 +61,13 @@ func _da(e: Luchador) -> void:
 func _process(dt: float) -> void:
 	if _fin >= 0.0:      # se mete en la concha y se va
 		_fin += dt
-		_malla.scale = Vector3.ONE * maxf(0.001, 1.0 - _fin / 0.25)
+		_malla.scale = Vector3.ONE * TALLA * maxf(0.001, 1.0 - _fin / 0.25)
 		if _fin >= 0.25:
 			queue_free()
 		return
 	var nace := Comun.brinca(t / 0.18, 0.25)
 	var s := sin(t * 10.0) if rapidez > 0.2 else 0.25 * sin(t * 3.0)
-	_malla.scale = Vector3(1.0 - 0.06 * s, 1.0 - 0.10 * s, 1.0 + 0.17 * s) * maxf(0.01, nace)
+	_malla.scale = Vector3(1.0 - 0.06 * s, 1.0 - 0.10 * s, 1.0 + 0.17 * s) * TALLA * maxf(0.01, nace)
 
 
 func _llega() -> void:

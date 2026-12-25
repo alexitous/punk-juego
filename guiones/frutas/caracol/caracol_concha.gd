@@ -28,9 +28,9 @@ static func mete(j: Jugador) -> CaracolConcha:
 
 func _forma() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_malla = ComunMalla.pieza(CaracolPiezas.concha(), 0.0064, CaracolPiezas.CREMA)
+	_malla = ComunMalla.pieza(CaracolPiezas.concha(), 0.0064)
 	_ojos = ComunMalla.pieza(CaracolPiezas.ojos(), 0.0055)
-	_ojos.position = Vector3(0.0, -0.62, 0.10)
+	_ojos.position = Vector3(0.0, -0.62, 0.32)
 	_malla.add_child(_ojos)
 	add_child(_malla)
 	_coloca(0.0)
