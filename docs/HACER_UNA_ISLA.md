@@ -95,7 +95,7 @@ def monta(): ...                                                           # col
 ## Límites
 - 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete (Socaire, unos 2,7: la malla importada, 1,5; el suelo, 0,6; el mapa, 0,4).
 - En la peor vista, 66.000 triángulos y 100 dibujos.
-- Lo que pesa el paquete: `godot --headless --path . -s islas/empaqueta.gd -- <carpeta>`. Deja `islas/paquetes.json`, que no va en git: bórralo. Una isla grande lleva más suelo y más mapa: a Cascabel (205 x 198 m) se le bajó `compress/lossy_quality` de `mapa.png.import` a 0,75.
+- Lo que pesa el paquete: `godot --headless --path . -s islas/empaqueta.gd -- <carpeta>`. Deja `islas/paquetes.json`, que no va en git: bórralo. Una isla grande lleva más suelo y más mapa: a Cascabel (205 x 198 m) se le bajó `compress/lossy_quality` de `mapa.png.import` a 0,75. Y si lo que pesa es el mapa del suelo (surcos, muchas sombras finas), `PASO_SUELO = 3` en el plano redondea sol y sombra a pasos que no se ven: en Ovillo bajó de 744 a 609 KB, y el paquete, 114 KB.
 - Un claro de 9 m de radio y otros dos de 6, aunque no haya enemigos.
 - Ningún sombreador nuevo: cada uno alarga la carga.
 
@@ -117,6 +117,10 @@ def monta(): ...                                                           # col
 - El cielo del sur de Albada es una arboleda; en las islas es luz de tarde sobre el mar. `Escenario.cielo()` da el que toca según la isla en la que se esté: hay que volver a pedirlo al cambiar.
 - Cada mar tiene su luz: cielo, sol, sombras, aire y agua, en `Escenario.MARES`, y a la isla le toca la de su `zona` del mundo sin decir nada. En Cobre el sol es naranja y tiñe todo lo que no luce: las fotos de `foto.py` salen con la luz de Nácar, así que los colores se miran en el juego (`pruebas/corre.sh isla`). Lo que arde en `vivo.gd` lleva `solea` a uno y el aire del color del fuego, o de lejos se apaga.
 - Un edificio que no se rompe, por muy grande que sea, va con **cajas finas**: por encima de 1,8 m de grueso el juego lo toma por una casa y un golpe abre una habitación con sus muebles. Con 1,7 m le saca un mordisco (la luna de Luna Nácar son dos anillos de cajas).
+- Lo mismo con un cilindro de más de 0,9 m de radio y entre 1,5 y 40 m de alto: a una colina se le abriría un cuarto por dentro. Dale 41 m y el juego la toma por un tronco gigante, al que no se le abre nada (las colinas y el ovillo de Ovillo).
+- Animales en un redil: `NO_SE_ROMPE = ('valla',)`. Si la valla cae, se entra, se les atraviesa y `prueba_isla` avisa («ni a donde no se llega»).
+- Campos, surcos y corros pisados: píntalos en `mascara` (`surcos_` de `ovillo.py`), que no cuestan un triángulo. Hechos con tiras de malla parecen tablones tirados en la hierba.
+- Cuerda, hilo y madejas: la capa `CORT` teñida, con la `v` a lo largo, da hebras sin gastar triángulos. Un cabo trenzado barato, `maroma` de `ovillo.py`: seis caras que giran una por tramo.
 - Lo que se rompe pegado a una pared fina abre camino al otro lado: el juego mira lo que hay bajo la caja y hasta 3 m más allá. `prueba_isla` lo dice («ni a donde no se llega»). Se arregla con una caja maciza detrás de la fina.
 - Una función tuya que se llame como algo de la tabla `ROMPE` de `objetos.py` (`arriate`, `murete`, `cabo`...) se apunta sola como cosa que se rompe: 264 matas de Luna Nácar lo fueron un rato. Al revés, lo que está donde no llega nadie, por un alias (`_abedul = abedul`) no se apunta.
 - Lo que cierra el borde de donde se anda no se rompe aunque esté en `SE_ROMPE`: abriría la isla. Mételo un metro hacia dentro.

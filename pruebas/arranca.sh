@@ -42,5 +42,9 @@ isla=fuerte_cerrojo&nivel=20&sitio=dueno|5
 isla=fuerte_cerrojo&nivel=20&sitio=cadena|5
 isla=candil|0
 isla=candil&sitio=cofre|0
+isla=ovillo|0
+isla=ovillo&sitio=cofre|5
+isla=ovillo&nivel=31&sitio=dueno|5
+isla=ovillo&nivel=31&sitio=dueno&dueno=0|4
 FIN
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }

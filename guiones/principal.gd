@@ -160,7 +160,7 @@ func _ready() -> void:
 			p.set("juego", self)
 			add_child(p)
 	for n in get_children():
-		if n != escenario and not n is Luchador or n == jugador:
+		if not n in _de_la_isla and not n is Luchador or n == jugador:      # la primera isla no es fija: tambien se va, con su bote, su cofre y lo que se mueve en ella
 			_fijos[n.get_instance_id()] = true
 
 
