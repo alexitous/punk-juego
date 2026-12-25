@@ -16,7 +16,7 @@ const HECHAS := {
 	"socaire": {"nombre": "Socaire", "muelle": Vector3(7.0, 0.0, -23.4), "mira": 0.0, "marines": 0, "nivel": Vector2i(1, 3), "tablon": Vector3(10.6, 0.0, -49.6), "tablon_ante": Vector3(8.4, 0.0, -47.0)},
 	"migas": {"nombre": "Las Migas", "muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI, "marines": 2, "nivel": Vector2i(2, 3), "cofre": Vector3(24.2, 0.0, 59.2)},
 	"cascabel": {"nombre": "Cascabel", "muelle": Vector3(7.5, 0.0, 36.5), "mira": 0.16, "bote": Vector3(7.5, 0.0, 40.4), "proa": PI * 0.5, "marines": 3, "nivel": Vector2i(5, 7),
-		"tropa": "contrabandista", "pista": Vector3(39.0, 0.0, -21.0), "dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}},
+		"tropa": "contrabandista", "pista": Vector3(39.0, 0.0, -21.0), "dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "cofre": Vector3(-38.3, 0.0, 35.9), "cofre_mira": -0.39},
 	"faro_tuerto": {"nombre": "Faro Tuerto", "muelle": Vector3(4.0, 0.0, 55.6), "mira": 0.0, "marines": 2, "arma": "fusil", "nivel": Vector2i(4, 5), "cofre": Vector3(11.5, 0.0, -28.1), "cofre_mira": -PI * 0.5, "faro": Vector3(3.3, 0.0, -7.9), "linterna": Vector3(5.5, 27.7, -16.7)},
 }
 
