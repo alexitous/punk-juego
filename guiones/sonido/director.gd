@@ -18,7 +18,7 @@ const VOCES := {
 	"pregonera": ["voz_aguda", 1.16, 0.15], "cabo": ["voz_grave", 1.08, 0.14], "encuadernadora": ["voz_media", 1.02, 0.17], "comandante": ["voz_grave", 0.84, 0.21], "sereno": ["voz_grave", 0.94, 0.30],
 	"barquero": ["voz_grave", 1.0, 0.16], "posadera": ["voz_media", 1.06, 0.13], "pescador": ["voz_grave", 0.9, 0.2], "mariscador": ["voz_grave", 1.12, 0.14], "globera": ["voz_aguda", 1.08, 0.12],
 	"farera": ["voz_media", 0.9, 0.17], "arqueologa": ["voz_media", 1.14, 0.14], "cartero": ["voz_grave", 1.18, 0.13], "maestra": ["voz_media", 0.86, 0.17], "desertor": ["voz_grave", 1.04, 0.19], "farolera": ["voz_aguda", 0.92, 0.15],
-	"sastra": ["voz_media", 0.95, 0.14], "tendero": ["voz_grave", 0.87, 0.32],
+	"sastra": ["voz_media", 0.95, 0.14], "herrera": ["voz_media", 0.78, 0.16], "aprendiza": ["voz_aguda", 1.02, 0.12], "tendero": ["voz_grave", 0.87, 0.32],
 }
 const AVISOS := 5              ## colores de los que avisa un dueno, y su golpe de atencion
 

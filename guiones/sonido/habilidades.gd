@@ -133,6 +133,8 @@ const TODAS := {
 	"bola": {"sale": "golpe_aire"},
 	# --- lo que solo hacen los duenos
 	"hebra": {"pulsa": "hilvan_hilo", "da": "hilvan_tensa"},      # el hilo largo de la sastra mayor, de Ovillo
+	"alagua": {"pulsa": "forja_carga"},      # la herrera de Yunque, a templarse: el resto lo pide ella
+	"ascua": {"da": "forja_da"},
 	"afondo": {"sale": "carga", "da": "sable_da"},
 	"derodillas": {"pulsa": "mandato_carga", "corta": true},
 	"lunas": {"sale": "media_luna", "da": "sable_da", "hueco": 0.2},
