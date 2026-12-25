@@ -3,7 +3,7 @@ extends RefCounted
 ## La ropa de los que no son el protagonista: el marine raso, el contrabandista y la pregonera. Una sola malla cada uno, con el esqueleto y las
 ## animaciones del personaje. Lo que lleva el color de su bando se tine aparte (`color_zona`): en la textura es gris y con un cuarto de opacidad.
 ## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara; en la
-## pregonera, la pajarita y la cinta de la chistera. Los que no son marines ya traen puesto
+## pregonera, la pajarita y la cinta de la chistera; en la comandante, el forro de la capa, el fajin y el cordon. Los que no son marines ya traen puesto
 ## el suyo (TINTE); quien los saque lo cambia igual que en el marine, poniendo `color_zona`: dorado (Escalafon.ORO) para un mando.
 ## Los vecinos son dos cuerpos con tres personas cada uno (1, joven; 2, de mediana edad; 3, mayor); se tinen el delantal y el chaleco. Lo que cambia la silueta de cada
 ## uno va suelto (`cuelga`): sombreros, gafas, cesta... Ellos llevan gorra si no se les cuelga otra cosa en la cabeza.
@@ -14,7 +14,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"pregonera": ["pregonera.glb", "pregonera.png"],
 	"encuadernadora": ["encuadernadora.glb", "encuadernadora.png"],
 	"cabo": ["cabo.glb", "cabo.png"],
-	"comandante": ["marine.glb", "marine.png"],
+	"comandante": ["comandante.glb", "comandante.png"],
 	"sereno": ["contrabandista.glb", "contrabandista.png"],
 	"sastra": ["encuadernadora.glb", "encuadernadora.png"],
 	"vecina_1": ["vecina.glb", "vecina_1.png"],
