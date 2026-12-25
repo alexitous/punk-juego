@@ -55,6 +55,10 @@ Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, 
 2. **Su ficha en `CAEN`,** en el módulo del barrio (`barrios/villa.py`, la florista es el ejemplo): qué paredes dan a la calle, los muñones, qué hay dentro (`dentro`), qué tapaba (`detras`), la forma del montón (`monton`), el paso (`paso`), dónde acaba cada trozo de tejado (`tejado`), los choques de la ruina (`ruinas`) y los huecos entre casas que hay que tapar para no abrir el pueblo por donde no se anda (`tapones`).
 3. **Mirarla sin abrir el juego:** `python objetos.py villa` y `python derrumbe.py villa florista t=0.8,1.4,9 en:6.2,-3.4,83,2.9,-1`. Son segundos: aquí se arregla casi todo.
 4. `python junta.py conserva=<los otros cuatro barrios>`: así solo cambia la malla del suyo. Unos 20 minutos la primera vez; si después solo se tocan las piezas, con `reusa` son 25 segundos. Con `rapido` salen menos triángulos en la peor vista de los que son: vale para probar, no para medir.
-5. Importar y `pruebas/seco.sh derrumbe`. Con dibujo, `PARTES=fotos pruebas/corre.sh derrumbe <carpeta> 780x1688`: la caída cuadro a cuadro, la ruina desde cuatro sitios y lo que cuesta cada foto.
+5. Importar y `pruebas/seco.sh derrumbe`. Con dibujo, `PARTES=fotos pruebas/corre.sh derrumbe <carpeta> 780x1688`: la caída cuadro a cuadro, la ruina desde cuatro sitios y lo que cuesta cada foto. Y con la web exportada, `node pruebas/casa.mjs - <carpeta>`: la tira a golpes en un navegador y mira que no se compile nada mientras cae.
 
-**Lo que costó esta:** @@COSTE@@
+**Lo que costó esta**
+- 4.575 triángulos más en la malla de Albada (de 83.477 a 88.052) y 142 KB más de descarga: 129 el juego y 13 los sonidos.
+- De pie, ni un dibujo más; mientras cae, dos: lo que estaba escondido y su polvo.
+- La peor vista a menos de 42 m, con el móvil de pie: de 58.107 triángulos y 37 dibujos a 55.958 y 36, porque al volver a repartir la malla en trozos salió algo mejor. Tumbado: de 71.121 y 48 a 70.592 y 51 en pie, y 74.102 y 52 caída (un 4,2 % más).
+- Unas tres horas, con la máquina llena. `derrumbe.py`, `Derrumbes` y las pruebas ya están hechos y valen para la siguiente: a esa le tocan su ficha y mirarla.

@@ -186,6 +186,8 @@ func _debajo() -> void:
 	var flojo := _enemigo(Enemigo.Tipo.PEGADOR, casa.sitio_libre(Vector3(c.sitio.position.x + 2.0, 0.0, c.sitio.end.y + 0.5), 0.35), false)
 	await _espera(4)
 	flojo.vida = 3.0
+	var quien := []
+	flojo.golpeado.connect(func(_c: float, _d: Vector3) -> void: quien.append(Autoria.busca(flojo)))
 	var antes := cerca.vida
 	des.de_quien = j.get_instance_id()
 	der.tira(c, Vector3.RIGHT, j.get_instance_id())
@@ -193,7 +195,7 @@ func _debajo() -> void:
 	_comprueba("a quien esta pegado a la pared le quita un quinto (%.0f de %.0f) y lo tira" % [j.vida_maxima - j.vida, j.vida_maxima], absf(j.vida_maxima * 0.8 - j.vida) < j.vida_maxima * 0.06)
 	_comprueba("a un enemigo de al lado tambien (%.0f de %.0f)" % [antes - cerca.vida, cerca.vida_maxima], cerca.vida < antes)
 	_comprueba("a quien esta a 6 metros, nada", lejos.vida == lejos.vida_maxima)
-	_comprueba("y puede tumbar a un enemigo flojo", not is_instance_valid(flojo) or not flojo.en_pie())
+	_comprueba("y puede tumbar a un enemigo flojo, que cuenta para quien la ha tirado", (not is_instance_valid(flojo) or not flojo.en_pie()) and quien == [j])
 	await _espera(60)
 	_comprueba("nadie se queda dentro de nada", get_tree().get_nodes_in_group(Luchador.GRUPO).all(func(l: Luchador) -> bool: return not l.en_pie() or casa.libre(l.global_position, l.radio * 0.8)))
 	# con un punto de vida

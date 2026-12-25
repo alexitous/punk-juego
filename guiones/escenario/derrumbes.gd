@@ -122,6 +122,11 @@ func delante() -> Vector3:
 	return mejor
 
 
+## Para las pruebas en el navegador: como esta la primera (Fase) y lo que lleva encajado
+func estado() -> Array:
+	return [casas[0].fase, roundi(casas[0].lleva)]
+
+
 ## Choques de ruinas que con todo en pie estan quitados
 func guardados() -> int:
 	return casas.reduce(func(n: int, c: Casa) -> int: return n + c.muros.size(), 0)

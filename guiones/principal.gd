@@ -767,6 +767,8 @@ func _estado() -> Dictionary:
 	e["llave"] = llave.estado()
 	e["gente"] = gente.estado()
 	e["sonido"] = Sonido.uno.estado()
+	if escenario != null and escenario.destrozos != null and escenario.destrozos.derrumbes != null:
+		e["casa"] = escenario.destrozos.derrumbes.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()
