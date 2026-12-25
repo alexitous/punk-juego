@@ -107,16 +107,41 @@ const QUIENES := {
 		{"dice": ["Aquí se lava el mineral. El agua sale turquesa. Las manos, también.", "El tren no para nunca. Quien lo puso en marcha se jubiló sin decir dónde está el freno.", "Detrás de la luna, en la loma, hay un casco cerrado como una almeja. Yo no digo nada."]},
 	]},
 	"mulero": {"nombre": "Eladio, mulero", "ropa": "vecino_2", "tinte": Color(0.80, 0.52, 0.20), "saluda": "¡So!", "charlas": [
-		{"si": "dueno:sirga", "dice": ["¿Le cayó el piano? Ese piano ha hundido más barcos que las rocas.", "Las mulas están contentas. A una le has dado las gracias, ¿verdad? Bien hecho."]},
-		{"dice": ["Lo que cuelga, cuelga de la capitana. Y si le caes mal, te lo suelta encima.", "La carga te sigue a ti, no a ella. Así que arrímate, espera a que se pare y, ¡hala!, a un lado.", "Las mulas ya se lo saben. No hay mula tonta debajo de un cable."]},
+		{"si": "llave:sirga", "dice": ["¡Las ocho a la vez y sin una mala palabra! A mi cuñado no le hacen caso ni dos.", "Rufina ha preguntado por ti. Bueno, ha movido una oreja. En ella es mucho."]},
+		{"dice": ["Diez mulas: ocho trabajan y dos descansan. Los turnos los hacen ellas. Yo solo apunto.", "A Micaela no le hables de cuestas. A Pura, háblale de usted.", "Se cepillan mejor que la gente. No lo digo por nadie. Pero ahí hay un cepillo."]},
+	]},
+	"capitana": {"nombre": "Violante, capitana de los cables", "ropa": "capitana", "saluda": "¡Ja, ja! ¡Aparta, que pesa!", "charlas": [
+		{"si": "llave:sirga", "dice": ["¡Ja, ja, ja! ¿Has visto cómo sube? ¡Y con la sopa puesta!", "De Tizón sube cualquiera que sepa sentarse y no mirar abajo. Lo demás lo ponen ellas.", "Esto ya no se para. Si oyes un crujido, es el cable. Si oyes dos, es el otro cable."]},
+		{"dice": ["¡Paca! ¡Rufina! ¡Torcuata! ¿Quién falta? ¡Celedonia! ¡Ja, ja! Siempre Celedonia.", "¿Ves la palanca? Tira tú, que de tanto reírme no me queda brazo.", "De Tizón sube cualquiera que sepa sentarse y no mirar abajo. ¿Tú sabes sentarte?"]},
+	]},
+	"siguiente": {"nombre": "Hortensia, la siguiente", "ropa": "vecina_1", "tinte": Color(0.58, 0.34, 0.56), "saluda": "¡Eh, que yo iba antes!", "charlas": [
+		{"si": "cofre:sirga", "dice": ["¿El cajón de «No es nada»? ¡Ese era el 4181! Entonces ya voy yo.", "No, no. Que hay que coger número otra vez. Será posible."]},
+		{"si": "llave:sirga", "dice": ["¿Ya andan los cables? Pues ahora hace falta el papel que diga que andan.", "Ese se pide en la otra ventanilla. No hay otra ventanilla. Por eso tardan."]},
+		{"dice": ["Tengo el 4182. Van por el 7. Con suerte, hoy llegan al 8.", "Estoy aquí desde el martes. No me han dicho cuál.", "Detrás de los bultos hay un cajón que pone «No es nada». Y eso solo se pone si es algo."]},
+	]},
+	"engrasadora": {"nombre": "Casta, engrasadora", "ropa": "vecina_2", "tinte": Color(0.32, 0.44, 0.40), "saluda": "¡No te apoyes ahí!", "charlas": [
+		{"si": "llave:sirga", "dice": ["¿Oyes eso? No se oye nada. Pues eso soy yo.", "Seis poleas y ni un chirrido. Aquí ya solo chirría el mulero."]},
+		{"dice": ["Si algo chirría, grasa. Si no chirría, más grasa, por si acaso.", "¿Eso rojo de ahí detrás? El otro mar, que está hirviendo. Hoy menos que ayer.", "No te apoyes ahí. Ni ahí. Tú, en general, no te apoyes."]},
 	]},
 	"guardesa": {"nombre": "Práxedes, guardesa", "ropa": "vecina_3", "tinte": Color(0.34, 0.44, 0.58), "saluda": "¿Vas o vuelves?", "charlas": [
 		{"si": "llave:vispera", "dice": ["Buen sitio has escogido. Desde ahí se ve volver a la gente.", "La carta te la guardo yo. Si vuelves, la lees tú. Da mucha vergüenza, ya verás."]},
 		{"dice": ["Cada remo es de uno que bajó. Los que vuelven se lo llevan. Quedan muchos, sí.", "Eso rojo del fondo es Tizón. Arde siempre. El día que no arda, preocúpate.", "Clava el tuyo junto al banco y átale un trapo, que si no luego no hay quien lo encuentre."]},
 	]},
 	"cocinera": {"nombre": "Benita, cocinera", "ropa": "vecina_2", "tinte": Color(0.80, 0.30, 0.24), "saluda": "¡Límpiate los pies!", "charlas": [
-		{"si": "dueno:fuerte_aldaba", "dice": ["¿Lo esperaste en la torre? ¡Si eso se lo hago yo con la sopa!", "Ya ha pedido la revancha. Por carta. Tienes para tres años."]},
-		{"dice": ["El capitán no pelea: juega al ajedrez. Y si va perdiendo, se cambia de sitio con una torre.", "Se enciende una y, ¡zas!, él sale allí y la torre te cae a ti encima.", "Yo, para que se tome la sopa, lo espero en la que se enciende. Sale mareadísimo."]},
+		{"si": "llave:fuerte_aldaba", "dice": ["¿Has sido tú, lo de los golpes? Se me han caído dos pucheros. Y un cabo, de la litera.", "Ya que está abierto, a ver si baja alguien a devolverme las cucharas."]},
+		{"dice": ["Desde que hago lentejas no nos ataca nadie. No sé si es por eso.", "El capitán se toma la sopa fría. Dice que la caliente le empaña el tablero.", "La cesta sube con pan y baja con calcetines. Un día se van a confundir."]},
+	]},
+	"capitan": {"nombre": "Eleuterio, capitán", "ropa": "alcaide", "saluda": "Un momento. Estoy pensando.", "charlas": [
+		{"si": "llave:fuerte_aldaba", "dice": ["Tres golpes y sin prisa. Da gusto. El último aporreó como si hubiera fuego.", "Si allá abajo ves a alguien delante de un tablero, dile que le toca. Desde hace tres años."]},
+		{"dice": ["Tres años jugando por carta con uno del otro mar. No contesta. O el correo va muy lento…", "Tú que vienes de fuera: ¿moverías el alfil? Sin prisa. Yo lo estoy pensando desde marzo.", "¿La puerta? Se llama tres veces, despacito. A la cuarta se enfadan y echan el cerrojo."]},
+	]},
+	"centinela": {"nombre": "Ambrosio, centinela", "ropa": "vecino_1", "tinte": Color(0.72, 0.25, 0.22), "saluda": "¿Quién va? ¡Ay, qué ilusión!", "charlas": [
+		{"si": "llave:fuerte_aldaba", "dice": ["¡La han abierto! Once años diciendo que esa puerta no se abre. Y ahora, ¿qué digo yo?", "El Tragadero queda al sur. No tiene pérdida: es donde se acaba el mar."]},
+		{"dice": ["Dame el alto tú a mí, anda. Yo ya me lo sé y no viene nadie a quien decírselo.", "Los piratas han venido a ver quién se atreve a llamar. Llevan un mes mirándose.", "Al portón, por el camino. Los muros se rompen con nada. Yo no he visto nada."]},
+	]},
+	"artillera": {"nombre": "Brígida, artillera", "ropa": "vecina_3", "tinte": Color(0.28, 0.44, 0.48), "saluda": "¡Baja la voz, que anidan!", "charlas": [
+		{"si": "cofre:fuerte_aldaba", "dice": ["¿Detrás de la poterna? ¡Si la dejé yo abierta para que corriera el aire!", "Bueno. Por lo menos ya sabemos que alguien mira detrás de las puertas."]},
+		{"dice": ["Siete cañones, y en tres hay nidos. Hasta que no vuelen, aquí no dispara nadie.", "Con las balas jugamos a los bolos. Pesan, pero no se las lleva el viento.", "Hay una poterna en la punta de poniente que no cierra bien. Y con esto no digo nada."]},
 	]},
 	"aprendiza": {"nombre": "Remedios, aprendiza", "ropa": "vecina_1", "tinte": Color(0.90, 0.45, 0.14), "saluda": "¡Quieto, que está caliente!", "charlas": [
 		{"si": "llave:yunque", "dice": ["¡Qué bien te ha quedado el barco! Las planchas de popa las clavé yo. Casi todas.", "La maestra dice que ya puedo coger el martillo bueno. Los martes."]},
@@ -183,6 +208,8 @@ const DE_ALLI := {
 	"cubilete": ["Vine con zapatos. Eso es todo lo que recuerdo.", "En el dado blanco vive mi suegra. Por el punto de en medio se la oye.", "Le debo tres al que me debe cuatro. Vamos ganando."],
 	"yunque": ["Aquí se cuecen hasta las ideas. Las mías salen duras.", "El martillo grande da la hora. Cada cuatro segundos, eso sí.", "Se me cayó un anillo en la colada. Ahora es parte de un ancla."],
 	"luna_cobre": ["Esta luna ya no sale. Con lo que costó sentarla.", "Aquí todo suena a cazo. Hasta el silencio.", "Los faroles se encienden solos. Será la costumbre."],
+	"sirga": ["Aquí todo cuelga de algo. Yo, de la nómina.", "No te pongas debajo de nada. Y si te pones, no silbes.", "Las mulas cobran más que yo. Y tienen razón."],
+	"fuerte_aldaba": ["Once años sin que nos ataque nadie. Ya ni nos peinamos.", "El correo sale los martes que hay barco. Barco no hay.", "¿Vas a llamar? Espera, que aparto la sopa del fuego."],
 }
 const NOMBRES := [      ## ellos y ellas
 	["Abel", "Basilio", "Damián", "Eusebio", "Fabián", "Gonzalo", "Hilario", "Isidro", "Justo", "Leandro", "Macario", "Néstor", "Onofre", "Pascual", "Rómulo", "Severino", "Teófilo", "Valentín"],

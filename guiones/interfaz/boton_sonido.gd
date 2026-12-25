@@ -128,15 +128,17 @@ func cambia(cual: int) -> void:
 func _pinta_altavoz() -> void:
 	var c := caja().get_center()
 	var mudo := callado()
-	_altavoz.draw_circle(c, LADO * 0.5, Color(GRIS if mudo else VERDE, 0.86))
-	_altavoz.draw_arc(c, LADO * 0.5, 0.0, TAU, 40, Color(TINTA, 0.94), 4.0, true)
-	_altavoz.draw_colored_polygon(PackedVector2Array([c + Vector2(-17, -6), c + Vector2(-9, -6), c + Vector2(1, -15), c + Vector2(1, 15), c + Vector2(-9, 6), c + Vector2(-17, 6)]), CREMA)
+	var t := DibujoUnico.new()      # suelto salia por once dibujos, y va siempre en la pantalla
+	t.circulo(c, LADO * 0.5, Color(GRIS if mudo else VERDE, 0.86))
+	t.arco(c, LADO * 0.5, 0.0, TAU, 4.0, Color(TINTA, 0.94))
+	t.poligono(PackedVector2Array([c + Vector2(-17, -6), c + Vector2(-9, -6), c + Vector2(1, -15), c + Vector2(1, 15), c + Vector2(-9, 6), c + Vector2(-17, 6)]), CREMA)
 	if mudo:
-		_altavoz.draw_line(c + Vector2(7, -7), c + Vector2(19, 7), CREMA, 4.0, true)
-		_altavoz.draw_line(c + Vector2(19, -7), c + Vector2(7, 7), CREMA, 4.0, true)
+		t.linea(PackedVector2Array([c + Vector2(7, -7), c + Vector2(19, 7)]), 4.0, CREMA)
+		t.linea(PackedVector2Array([c + Vector2(19, -7), c + Vector2(7, 7)]), 4.0, CREMA)
 	else:
-		_altavoz.draw_arc(c + Vector2(1, 0), 9.0, -0.8, 0.8, 10, CREMA, 3.5, true)
-		_altavoz.draw_arc(c + Vector2(1, 0), 16.0, -0.8, 0.8, 14, CREMA, 3.5, true)
+		t.arco(c + Vector2(1, 0), 9.0, -0.8, 0.8, 3.5, CREMA)
+		t.arco(c + Vector2(1, 0), 16.0, -0.8, 0.8, 3.5, CREMA)
+	t.pinta(_altavoz)
 
 
 func _pinta_panel() -> void:

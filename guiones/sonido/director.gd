@@ -20,8 +20,8 @@ const VOCES := {
 	"quincallera": ["voz_aguda", 0.94, 0.12], "carbonero": ["voz_grave", 1.02, 0.22],
 	"farera": ["voz_media", 0.9, 0.17], "arqueologa": ["voz_media", 1.14, 0.14], "cartero": ["voz_grave", 1.18, 0.13], "maestra": ["voz_media", 0.86, 0.17], "desertor": ["voz_grave", 1.04, 0.19], "farolera": ["voz_aguda", 0.92, 0.15],
 	"sastra": ["voz_media", 0.95, 0.14], "herrera": ["voz_media", 0.78, 0.16], "aprendiza": ["voz_aguda", 1.02, 0.12], "crupier": ["voz_grave", 1.10, 0.10], "apostador": ["voz_grave", 0.92, 0.26], "damista": ["voz_media", 0.84, 0.19], "trilera": ["voz_aguda", 0.98, 0.13],
-	"minero": ["voz_grave", 0.78, 0.18], "alcaide": ["voz_grave", 0.90, 0.08], "capitana": ["voz_media", 0.90, 0.22], "cocinera": ["voz_media", 1.06, 0.18], "picador": ["voz_grave", 1.04, 0.28], "tendero": ["voz_grave", 0.87, 0.32], "cantinera": ["voz_media", 1.0, 0.14],
-	"cribadora": ["voz_aguda", 0.90, 0.16],
+	"minero": ["voz_grave", 0.78, 0.18], "alcaide": ["voz_grave", 0.90, 0.08], "capitan": ["voz_grave", 0.90, 0.08], "centinela": ["voz_grave", 1.12, 0.22], "artillera": ["voz_media", 0.96, 0.20], "capitana": ["voz_media", 0.90, 0.22], "cocinera": ["voz_media", 1.06, 0.18], "picador": ["voz_grave", 1.04, 0.28], "tendero": ["voz_grave", 0.87, 0.32], "cantinera": ["voz_media", 1.0, 0.14],
+	"cribadora": ["voz_aguda", 0.90, 0.16], "mulero": ["voz_grave", 1.0, 0.24], "siguiente": ["voz_aguda", 0.88, 0.20], "engrasadora": ["voz_media", 1.10, 0.16],
 }
 const AVISOS := 5              ## colores de los que avisa un dueno, y su golpe de atencion
 
@@ -192,12 +192,12 @@ func _ambiente() -> void:
 		if not _en_mar:
 			Sonido.toca("campana_barco", Vector3.INF, 0.8)
 	elif g.escenario != null:
-		var agua := SonidoSuelos.orilla(g.viaje.donde, p)
+		var agua := SonidoSuelos.orilla(g.viaje.aqui(), p)
 		if agua < ORILLA:
 			quiere["mar_orilla"] = [0.85 * pow(1.0 - agua / ORILLA, 1.4), 1.0]
 		if p.y > ALTO:
 			quiere["viento"] = [clampf((p.y - ALTO) / 9.0, 0.15, 0.9), 1.0]
-		if g.viaje.donde == "cascabel":
+		if g.viaje.aqui() == "cascabel":
 			quiere["organillo"] = [clampf(1.0 - Vector2(p.x, p.z).distance_to(ORGANILLO) / 75.0, 0.12, 0.7), 1.0]
 	_en_mar = mar != null
 	var veces := j.rapidez / Jugador.CORRE
@@ -227,4 +227,4 @@ func pisa(j: Jugador) -> void:
 	if not mio and j.global_position.distance_squared_to(s.juego.jugador.global_position) > 150.0:
 		return
 	var fuerza := 0.45 + 0.55 * minf(1.0, j.rapidez / Jugador.CORRE)
-	Sonido.toca("paso_" + SonidoSuelos.de(s.juego.viaje.donde, j.global_position), j.global_position, fuerza if mio else fuerza * TERCIO)
+	Sonido.toca("paso_" + SonidoSuelos.de(s.juego.viaje.aqui(), j.global_position), j.global_position, fuerza if mio else fuerza * TERCIO)

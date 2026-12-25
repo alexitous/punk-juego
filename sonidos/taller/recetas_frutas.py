@@ -270,3 +270,44 @@ R("eclipse_posa", "habilidad", -15, 1, lambda i: satura(capas((acorde(1.4, [f * 
 R("eclipse_oscurece", "habilidad", -18, 1, lambda i: capas((acorde(2.6, [73.4, 110, 146.8, 174.6, 220, 329.6], 2.5, 0.25, 0.7), 1.2), (tono(2.2, 330, 82) * cae(2.2, 2.1, 0.2), 0.3), (bajos(ruido(2.0, 2), 300) * cuerpo(2.0, 0.6, 1.2), 0.5)))
 R("eclipse_asoma", "habilidad", -21, 1, lambda i: capas((reves(acorde(0.72, [587, 880, 1174.7], 0.9, 0.01)), 1.0), (soplo(0.72, 700, 5200, 0.9, 0.5), 0.5)))
 R("eclipse_diamante", "habilidad", -13.5, 1, lambda i: satura(capas((acorde(1.8, [146.8, 220, 293.7, 440, 587.3, 880], 1.7, 0.002, 1.4), 1.2), (pum(1.2, 130, 30, 1.1), 1.2), (soplo(0.9, 6500, 400, 0.03, 0.9), 0.6)), 1.5), fuerte=1)
+
+# ================================================================ las veinte de docs/FRUTAS_NUEVAS_2.md: sin grabaciones, solo con piezas
+# Lo que comparten: un resbalon, que silba hacia abajo y acaba de culo en el suelo
+R("resbala", "habilidad", -21, 1, lambda i: capas((tono(0.42, 1350, 420, "tri", 0.7) * tiembla(cuerpo(0.42, 0.02, 0.10), 17, 0.35), 0.55), (banda(ruido(0.40, 0.5), 700, 3000) * cuerpo(0.40, 0.05, 0.2), 0.35),
+    (pum(0.24, 190, 78, 0.2), 1.0, 0.42), (bajos(ruido(0.16, 1), 900) * cae(0.16, 0.14), 0.7, 0.42)))
+
+# ---------------------------------------------------------------- Macedonia: fruta madura que se parte, cocos huecos y una ensaladera de loza
+def jugo(seg, cuantos, f=520):
+    return capas((granos(seg, cuantos, lambda k, u: madera(0.035, f * az(.6, 1.9), 0.022) * az(.3, 1) * (1 - .6 * u), lambda u: u ** 1.7), 0.8), (banda(ruido(seg, 0.4), 500, 3800) * cae(seg, seg * .8, 0.003), 0.55), (gluglu(seg, max(3, cuantos // 3), 330), 0.45, 0.02))
+
+
+R("macedonia_lanza", "habilidad", -24, 2, lambda i: capas((soplido(0.24, [1250, 1500][i], 0.45, 0.6), 0.8), (tono(0.08, [400, 470][i], [820, 930][i], "tri", 0.6) * cuerpo(0.08, 0.003, 0.06), 0.7)))
+R("macedonia_revienta", "habilidad", -19, 2, lambda i: satura(capas((jugo(0.42, 20, [470, 560][i]), 1.0), (pum(0.2, [230, 260][i], 85, 0.17), 1.0)), 1.3))
+R("macedonia_coco", "habilidad", -20, 2, lambda i: capas((modos(0.24, [([540, 610][i], 1, .15), ([1290, 1440][i], .5, .09), ([2150, 2380][i], .25, .05)]), 1.0), (modos(0.2, [([500, 565][i], 1, .10), (1180, .4, .06)]), 0.45, 0.11), (pum(0.12, 240, 120, 0.1), 0.6)))
+R("macedonia_gong", "habilidad", -16, 1, lambda i: satura(capas((campana(1.2, 246, 1.1, 0.95), 1.0), (campana(0.9, 371, 0.8, 0.9), 0.45, 0.004), (madera(0.12, 380, 0.09), 0.9), (pum(0.35, 150, 60, 0.3), 0.7)), 1.3), fuerte=1)
+
+# ---------------------------------------------------------------- Derribo: motor de obra, hierro gordo y cascote
+def motor(seg, f, sube=1.0):
+    r = curva(seg, [(0, f), (.35, f * sube), (1, f * .8)])
+    return bajos(tiembla(tono(seg, r, forma="sierra") + 0.6 * tono(seg, r * 1.51, forma="cuadrada"), 21, 0.5), 1500)
+
+
+def chatarra(seg, f, cuantos):
+    return granos(seg, cuantos, lambda k, u: metal(0.09, f * az(.7, 1.7), 0.06, 6) * az(.3, 1) * (1 - .5 * u), lambda u: u ** 1.5)
+
+
+R("derribo_cazo", "habilidad", -21.5, 2, lambda i: capas((motor(0.36, [70, 82][i], 1.5) * cuerpo(0.36, 0.02, 0.15), 0.8), (altos(ruido(0.24), 3200) * cuerpo(0.24, 0.05, 0.12), 0.35), (metal(0.4, [300, 345][i], 0.28, 12), 0.5, 0.11), (chatarra(0.3, 900, 7), 0.35, 0.12)))
+R("derribo_martillo", "habilidad", -20, 2, lambda i: satura(capas(*[(pum(0.055, 230, 95, 0.05), 1.0, 0.042 * k) for k in range(6)], *[(metal(0.05, [780, 860][i] * az(.95, 1.05), 0.035, 7), 0.6, 0.042 * k) for k in range(6)], (banda(ruido(0.27, 0.5), 300, 2600) * cuerpo(0.27, 0.01, 0.06), 0.5)), 1.4))
+R("derribo_motor", "habilidad", -20.5, 1, lambda i: capas((motor(0.8, 58, 2.1) * cuerpo(0.8, 0.05, 0.3), 1.0), (chatarra(0.75, 1200, 24), 0.6), (altos(ruido(0.5), 2600) * cuerpo(0.5, 0.2, 0.25), 0.2, 0.25)))
+R("derribo_bola", "habilidad", -14.5, 1, lambda i: satura(capas((pum(0.8, 135, 38, 0.72), 1.3), (metal(1.0, 148, 0.85, 14), 0.7), (chatarra(0.7, 700, 16), 0.45, 0.05), (barre(ruido(0.6, 1), 2600, 260, 0.9) * cae(0.6, 0.5), 0.6)), 1.6), fuerte=1)
+
+# ---------------------------------------------------------------- Caracol: baba, concha hueca y una tuba sin prisa
+def tuba(seg, f, f1=None):
+    r = curva(seg, [(0, f * .93), (.12, f), (.8, f), (1, f1 or f * .9)])
+    return bajos(tono(seg, r, forma="sierra") + 0.35 * tono(seg, r * 2.0, forma="tri"), 1150) * cuerpo(seg, 0.035, seg * .35)
+
+
+R("caracol_escupe", "habilidad", -22, 2, lambda i: capas((banda(ruido(0.05), 1500, 6500) * cae(0.05, 0.04), 0.7), (burbuja(0.13, [250, 290][i], [640, 720][i]), 0.8, 0.02), (gluglu(0.32, 6, 260), 0.6, 0.06), (bajos(ruido(0.22, 1), 1300) * cae(0.22, 0.18), 0.7, 0.03)))
+R("caracol_repta", "habilidad", -24, 2, lambda i: capas((barre(ruido(0.42, 0.8), [700, 850][i], [1700, 1500][i], 0.5) * cuerpo(0.42, 0.12, 0.2), 1.0), (gluglu(0.42, 8, [210, 240][i]), 0.6), (tono(0.36, [310, 350][i], [450, 400][i], "tri") * cuerpo(0.36, 0.15, 0.15), 0.12)))
+R("caracol_concha", "habilidad", -20, 2, lambda i: capas((modos(0.3, [([300, 345][i], 1, .2), ([700, 790][i], .6, .12), (1560, .3, .06), (2480, .15, .04)]), 1.0), (pum(0.16, 200, 95, 0.13), 0.7), (gluglu(0.2, 3, 300), 0.2, 0.04)))
+R("caracol_tuba", "habilidad", -17.5, 1, lambda i: capas((tuba(0.62, 98), 1.0), (tuba(0.62, 82.4), 1.0, 0.66), (tuba(1.05, 65.4, 60), 1.15, 1.32), (gluglu(2.2, 16, 130), 0.35, 0.1), (pum(0.5, 80, 45, 0.45), 0.6, 1.32)), fuerte=1)
