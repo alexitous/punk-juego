@@ -65,6 +65,52 @@ void casa_cae(inout highp vec3 p, vec3 normal, int i, highp vec4 a, highp vec4 b
 	suya = vec3((0.5 + 0.5 * clamp(0.42 + 2.6 * cara, 0.0, 1.0)) * mix(1.0, b.z, v), mix(dentro ? 0.62 : 1.0, b.w, v), dentro ? 1.0 : smoothstep(0.0, 0.5, v));
 }
 
+// Las que se parten solas (de que es: 9): tiemblan igual, y cada pieza cae a plomo volcandose, se queda un momento tumbada y se hunde entre los escombros comunes (Montones).
+// Las mismas cuentas que `pose` en /root/punk-escenario/edificios.py. Las dos fichas de una pieza: centro y objeto; hacia donde mira (x, z), lo que tarda en salir y a que
+// altura para. Al acabar no queda nada suyo: todos sus puntos van al mismo sitio, bajo tierra
+const int SOLA = 9;
+const float SOLA_FIN = 3.6;
+const float SOLA_QUIETA = 0.10;
+const float SOLA_TARDA = 0.50;
+const float SOLA_HUNDE = 1.9;
+
+void sola_cae(inout highp vec3 p, vec3 normal, highp vec4 a, highp vec4 b, highp vec4 r, highp vec4 q, highp float num, out vec3 suya) {
+	highp float t = clamp(reloj - r.x, 0.0, SOLA_FIN);
+	if (q.w > 0.0) {      // vuelve por donde se fue
+		highp float w = clamp((reloj - q.w) / CASA_REHACE, 0.0, 1.0);
+		t = SOLA_FIN * (1.0 - w * w * (3.0 - 2.0 * w));
+	}
+	suya = vec3(1.0);
+	if (t > SOLA_FIN - 0.01) {
+		p = vec3(a.x, -30.0, a.z);
+		return;
+	}
+	highp float tc = min(t, CASA_TIEMBLA + b.z);
+	highp float k = clamp(tc / CASA_TIEMBLA, 0.0, 1.0);
+	highp float alto = pow(clamp(p.y, 0.0, 20.0) / CASA_ALTO, 1.2);
+	highp vec2 corre = r.yw * (CASA_INCLINA * k * k * alto) + vec2(-r.w, r.y) * (0.05 * k * sin(tc * 62.0) * alto);
+	highp float n1 = pieza_azar(num);
+	highp float n2 = pieza_azar(num + 17.3);
+	highp float n3 = pieza_azar(num + 51.7);
+	highp float cae = max(a.y - b.w, 0.0);
+	highp float dura = clamp(sqrt(2.0 * cae / CASA_PESO), 0.3, 1.7);
+	highp float u = clamp((t - CASA_TIEMBLA - b.z) / dura, 0.0, 1.0);
+	highp float v = smoothstep(0.15, 1.0, u);
+	bool de_lado = length(b.xy) > 0.1;
+	highp vec2 f = normalize(de_lado ? b.xy : vec2(n1 - 0.5, n2 - 0.49));
+	float g = n1 < 0.6 ? 1.0 : -1.0;
+	highp float angulo = (de_lado ? g * (1.25 + 0.40 * n2) : (n3 - 0.5) * 1.1) * v;
+	highp float vuelta = (n3 - 0.5) * 1.5 * v;
+	highp vec3 eje = vec3(f.y, 0.0, -f.x);
+	highp float s = smoothstep(0.0, 1.0, (t - CASA_TIEMBLA - b.z - dura - SOLA_QUIETA) / SOLA_TARDA);
+	highp float abre = de_lado ? (g > 0.0 ? 0.16 : -0.26) * min(cae, 7.0) + g * 0.2 : 0.0;
+	highp vec3 c = vec3(a.x + (f.x * abre + (n2 - 0.5) * 1.1) * v, a.y - cae * u * u - SOLA_HUNDE * s, a.z + (f.y * abre + (n3 - 0.5) * 1.1) * v);
+	p = c + pieza_gira(pieza_gira(p - a.xyz, eje, angulo), vec3(0.0, 1.0, 0.0), vuelta) * (1.0 - 0.45 * s);
+	p.xz += corre * (1.0 - v);
+	float cara = dot(pieza_gira(pieza_gira(normal, eje, angulo), vec3(0.0, 1.0, 0.0), vuelta), CASA_SOL);
+	suya = vec3(0.5 + 0.5 * clamp(0.42 + 2.6 * cara, 0.0, 1.0), mix(1.0, 0.85, v), smoothstep(0.0, 0.5, v));
+}
+
 // mueve `p`, que es un punto de la pieza `num`, a donde este ahora. 0, su objeto sigue entero; 1, esta suelta; 2, es de una casa en pie; 3, de una que tiembla o que cae,
 // aun con sus heridas; 4, de una caida
 int pieza_suelta(inout highp vec3 p, vec3 normal, highp float num, out vec3 suya) {
@@ -83,6 +129,11 @@ int pieza_suelta(inout highp vec3 p, vec3 normal, highp float num, out vec3 suya
 	if (de == CASA) {
 		int como = p.y > -0.5 && reloj - r.x < CASA_TIEMBLA + CASA_LLEGA ? 3 : 4;
 		casa_cae(p, normal, i, a, b, r, q, suya);
+		return como;
+	}
+	if (de == SOLA) {
+		int como = reloj - r.x < CASA_TIEMBLA + CASA_LLEGA ? 3 : 4;
+		sola_cae(p, normal, a, b, r, q, num, suya);
 		return como;
 	}
 	if (de == 7) {      // un gato: ya no esta
