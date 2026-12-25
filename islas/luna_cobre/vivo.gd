@@ -2,7 +2,7 @@ extends Node3D
 ## Lo que se mueve en Luna Cobre: las vagonetas, que dan la vuelta de la mina al lavadero; los dos cubos del andamio, con su rueda; los que pican, las lumbres, los humos, las ondas del lavadero
 ## y los pajaros. No choca nada. Es un solo dibujo: una malla (viva.glb) con un hueso por cosa, que hace islas/luna_cobre/mueve.py del generador y se pinta con el sombreador de la isla.
 ## saca(si) la llama Llave: al llegar, con lo que haya (y entonces se pone sin mas), y con true cuando se corta la rama de cobre de la veta: tres mazazos, se vence, cae, bota y se deshace.
-## libre(ya) la llama Duelo cuando cae el capitan: los faroles se encienden uno tras otro, de abajo arriba, hasta el borde de la luna, y los que pican levantan el pico.
+## Los faroles del andamio se encienden solos cada poco, uno tras otro, de abajo arriba, hasta el borde de la luna; al rato se apagan igual.
 
 const D := preload("res://islas/luna_cobre/vivo_datos.gd")
 const VIENTO := Vector3(2.6, 6.0, 1.3)        ## por donde se va el humo, en metros
@@ -12,7 +12,9 @@ const TARDA := 11.0                           ## segundos que tarda un cubo en s
 const PARA := 3.5                             ## ...y los que espera
 const BAJO := 2.85                            ## a que altura se queda el asa del cubo de abajo, y la del de arriba
 const ALTO := 23.6
-const ENCIENDE := 6.0                         ## segundos desde el primer farol hasta el ultimo
+const RATO := 60.0                            ## segundos de una ronda de los faroles a la siguiente
+const LUCEN := 46.0                           ## los que lleva cada uno encendido
+const ENCIENDE := 6.0                         ## y los que van desde el primero hasta el ultimo
 const PRENDE := 0.45                          ## los que tarda cada uno
 const DURA := 3.6                             ## lo que dura la caida de la rama, dentro de los 4 s que se mira
 const GOLPES := [0.25, 0.70, 1.15]            ## cuando da el mazo
@@ -30,8 +32,7 @@ var _reloj := 0.0
 var _hecha := false                           ## ya se ha dicho una vez si la rama esta
 var _t := 0.0                                 ## segundos desde que se empieza a cortar; DURA, ya no esta
 var _golpes := 0
-var _libre := false
-var _luz := 0.0                               ## segundos desde que se encienden; al acabar no se vuelven a tocar
+var _luz := -1.0                              ## por donde iba la ronda la ultima vez que se tocaron
 
 
 func _ready() -> void:
@@ -77,22 +78,12 @@ func saca(si: bool) -> void:
 	_pon_rama()
 
 
-## Ya no manda nadie en la mina (Duelo). `ya`: desde antes de llegar, sin que se vea como se encienden
-func libre(ya: bool) -> void:
-	_libre = true
-	if ya:
-		_luz = ENCIENDE + PRENDE
-	_pon_faroles()
-
-
 func _process(dt: float) -> void:
 	_reloj += dt
 	if cortada and _t < DURA:
 		_t = minf(DURA, _t + dt)
 		_pon_rama()
-	if _libre and _luz < ENCIENDE + PRENDE:
-		_luz = minf(ENCIENDE + PRENDE, _luz + dt)
-		_pon_faroles()
+	_pon_faroles()
 	_coloca()
 
 
@@ -131,15 +122,24 @@ func _pon_rama() -> void:
 		_e.set_bone_pose_scale(h + i, Vector3.ONE * maxf(r, 0.001) if u > 0.0 and u < 1.0 else NADA)
 
 
+## Solo se tocan mientras alguno cambia: lo demas de la ronda se quedan como estan
 func _pon_faroles() -> void:
+	var t := fposmod(_reloj + RATO * 0.8, RATO)
+	var tardan := ENCIENDE + PRENDE
+	var quietos := t > tardan and t < LUCEN or t > LUCEN + tardan
+	var a := tardan if t < LUCEN else LUCEN + tardan      # si estan quietos, el final de lo ultimo que hicieron
+	if quietos and is_equal_approx(_luz, a):
+		return
+	_luz = a if quietos else t
 	var h: int = _h["farol0"]
 	var n := D.FAROLES.size()
 	encendidos = 0
 	for i in n:
-		var u := clampf((_luz - ENCIENDE * i / maxf(1.0, n - 1.0)) / PRENDE, 0.0, 1.0) if _libre and _luz > 0.0 else 0.0
-		encendidos += 1 if u > 0.0 else 0
-		var r := u * (1.0 + 1.1 * sin(u * PI))      # se enciende de un fogonazo
-		_e.set_bone_pose_scale(h + i, Vector3.ONE * maxf(r, 0.001))
+		var tras := _luz - ENCIENDE * i / maxf(1.0, n - 1.0)
+		var u := clampf(tras / PRENDE, 0.0, 1.0)
+		var va := 1.0 - clampf((tras - LUCEN) / PRENDE, 0.0, 1.0)
+		encendidos += 1 if u > 0.0 and va > 0.0 else 0
+		_e.set_bone_pose_scale(h + i, Vector3.ONE * maxf(u * (1.0 + 1.1 * sin(u * PI)) * va, 0.001))      # se enciende de un fogonazo
 
 
 ## Un punto de la via, a s metros del principio
@@ -179,17 +179,12 @@ func _coloca() -> void:
 		_e.set_bone_pose_position(int(_h["cubo0"]) + i, Vector3(D.GARRUCHA.x + x, y, D.GARRUCHA.z + m * (D.GARRUCHA.y - y)))
 		_e.set_bone_pose_rotation(int(_h["cubo0"]) + i, Quaternion(Vector3.UP, 0.5 * sin(t * 0.7 + i)))
 	h = _h["pica0_"]
-	for i in D.PICADORES.size():      # suben el pico despacio y lo dejan caer; libres ya, lo levantan y lo agitan
+	for i in D.PICADORES.size():      # suben el pico despacio y lo dejan caer
 		var p := D.PICADORES[i]
 		var u := fposmod(t / (1.55 + 0.13 * i) + i * 0.37, 1.0)
 		var a := lerpf(0.42, -1.25, smoothstep(0.0, 0.62, u)) if u < 0.74 else lerpf(-1.25, 0.42, pow((u - 0.74) / 0.26, 2.0))
-		var bota := 0.0
-		if _libre:
-			var f := smoothstep(0.0, 1.2, _luz - 0.4 * i)
-			a = lerpf(a, -1.75 + 0.22 * sin(t * 7.0 + i), f)
-			bota = 0.16 * f * absf(sin(t * 3.5 + i * 0.8))
-		_e.set_bone_pose_position(h + i * 2, Vector3(p.x, p.y + bota, p.z))
-		_e.set_bone_pose_position(h + i * 2 + 1, Vector3(p.x, p.y + D.HOMBRO + bota, p.z))
+		_e.set_bone_pose_position(h + i * 2, Vector3(p.x, p.y, p.z))
+		_e.set_bone_pose_position(h + i * 2 + 1, Vector3(p.x, p.y + D.HOMBRO, p.z))
 		_e.set_bone_pose_rotation(h + i * 2 + 1, Quaternion(Vector3.UP, p.w) * Quaternion(Vector3.RIGHT, a))
 	h = _h["lengua0_0"]
 	for i in D.LUMBRES.size():
