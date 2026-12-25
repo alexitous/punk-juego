@@ -254,9 +254,8 @@ func _las_demas() -> void:
 
 ## Con cada fruta, con los punnos y con las armas: usa todas sus habilidades y embarca en medio de la ultima. Con TODAS=1, en medio de cada una
 func _cada_fruta() -> void:
-	_con_marines()
-	await juego.despeja()
-	juego.puebla(true)
+	_con_marines()      # los del proximo desembarco: de los que atacan
+	_comprueba("se vuelve a desembarcar, ahora con marines", await _viaja(Islas.PRIMERA) and juego.bots.size() == 3)
 	var turno := 0
 	for id: String in _frutas():
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null, 400)      # con una habilidad en marcha no se cambia de fruta
@@ -275,6 +274,8 @@ func _cada_fruta() -> void:
 
 func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	await _al_muelle()
+	for b: Bot in juego.bots:
+		b.pelea = true
 	await _espera(5)
 	j.repertorio.modo = modo
 	var suyas: Array = j.repertorio.de_modo(modo).duplicate()
@@ -296,6 +297,8 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	if bien:
 		v.mar.llega.emit(Islas.PRIMERA)
 		bien = await _hasta(func() -> bool: return v.mar == null and not v.ocupado)
+	for b: Bot in juego.bots:      # ya estan al desembarcar: que no llenen esto de chispas mientras se mira
+		b.pelea = false
 	await _espera(3)
 	var raro := _raro()
 	# y sigue pudiendo pelear: anda y lanza
@@ -307,10 +310,8 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	_toca(0, palanca, false)
 	await _espera(2)
 	var anda := p.distance_to(j.global_position)
+	await _hasta(func() -> bool: return _restos().is_empty(), 240)      # el humo de un disparo, mientras se abria el telon, se apaga solo
 	var restos := _restos()
-	for b: Bot in juego.bots:
-		b.pelea = false
-	await _espera(3)
 	j.repertorio.modo = modo
 	for t: Tecnica in suyas:
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null and j.puede_actuar(), 300)
