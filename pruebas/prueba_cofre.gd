@@ -37,7 +37,7 @@ func _corre() -> void:
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
 	juego.enemigos.clear()
-	Partida.archivo = "user://prueba_cofre.json"
+	Partida.archivo = "user://prueba_cofre_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego.pon_villa()
 	_carrera()

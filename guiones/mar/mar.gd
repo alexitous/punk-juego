@@ -17,6 +17,7 @@ const LLEGANDO := 1.35         ## metros por segundo que pierde cada segundo al 
 const JUNTO := 60.0            ## metros hasta su muelle a los que ya se puede atracar...
 const DESPACIO := 9.0          ## ...yendo a menos de esto
 const AVISA := 130.0           ## metros de la orilla de una isla sin hacer a los que se dice que no se puede
+const JUNTO_AL_PASO := 90.0      ## y de un paso a otro mar a los que se dice que falta para cruzarlo
 const SALTO := 480.0           ## las olas y el dibujo del agua se repiten a estos metros: el origen se cambia a multiplos
 const MUY_LEJOS := 4000.0
 const GUIA := 4.0              ## segundos que se respeta la camara tras girarla con el dedo
@@ -401,7 +402,9 @@ func _mira_las_islas() -> void:
 		_salio = true
 	var c := islas.cercana(p)
 	var id: String = c[0]
-	if id == "" or _atracado:
+	var paso := _paso_cerca(p) if not _atracado else ""
+	mandos.junto_a_un_paso(paso, jugador.progreso.llaves if jugador.progreso != null else [])
+	if id == "" or _atracado or paso != "":
 		mandos.junto_a("", false)
 		return
 	if hecha(id):
@@ -410,6 +413,14 @@ func _mira_las_islas() -> void:
 		mandos.junto_a(id if si else "", si)
 	else:
 		mandos.junto_a(id if c[1] < AVISA else "", false)
+
+
+## El paso a otro mar que tenga delante, si lo hay
+func _paso_cerca(p: Vector2) -> String:
+	for q: Dictionary in CartaDatos.PASOS:
+		if zona in q["entre"] and p.distance_to(Vector2(q["punto"][0], q["punto"][1])) < q["radio"] + JUNTO_AL_PASO:
+			return q["id"]
+	return ""
 
 
 ## Ha llegado. Se avisa una sola vez
@@ -499,4 +510,5 @@ func abre_carta() -> void:
 	var p := jugador.progreso
 	carta.encargos = p.encargos.por_islas() if p != null else {}
 	carta.esconden = p.esconden() if p != null else {}
+	carta.llaves.assign(p.llaves if p != null else [])
 	carta.abre(desde, p.talentos.nivel if p != null else 1)

@@ -6,6 +6,7 @@ signal golpeado(cantidad: float, direccion: Vector3)   ## acaba de recibir un go
 
 const GRUPO := "luchadores"
 const GRAVEDAD := 18.0
+const FRENA_EMPUJE := 16.0     ## metros por segundo que pierde un empujon cada segundo
 
 var vida_maxima := 100.0
 var vida := 100.0
@@ -22,11 +23,14 @@ var preso := false:            ## encerrado por una habilidad: ni anda, ni ataca
 			_al_encerrar()
 
 # estados que ponen y quitan las habilidades
+var de_charla := false         ## hablando con un vecino (Gente): nadie va a por el
 var a_salvo := 0.0             ## segundos, recien levantado, en los que nada lo hiere
 var intocable := false         ## no recibe dano ni empujones: bajo el suelo, convertido en rayo...
 var encaja := 1.0              ## multiplica el dano que recibe: 0.3 con una coraza
 var aplomo := 1.0              ## multiplica los empujones que recibe: 0 no lo mueve nada
 var oculto := false            ## los enemigos no lo ven: van a donde lo vieron por ultima vez y se quedan mirando
+var sin_senas := false         ## nada en la pantalla dice donde esta, ni se le puede elegir: ni marca, ni barra, ni mapa (Trile)
+var de_papel := false          ## no es nadie: sin barra de vida, y tumbarlo ni da experiencia ni cuenta para los encargos
 var tempo := 1.0               ## velocidad de su tiempo: 0.25 a camara lenta, 0 congelado
 var retiene := false:          ## guarda el dano en `retenido` en vez de perder vida
 	set(v):
@@ -220,13 +224,18 @@ func distrae(_senuelo: Luchador, _de: Luchador) -> void:
 	pass
 
 
+## No hay quien se lo lleve mas alla en esa direccion (Dueno, en el borde de su pista)
+func se_planta(_hacia: Vector3) -> bool:
+	return false
+
+
 ## La barrera lo aparta: `direccion` hacia fuera
 func apartado(_barrera: Barrera, _direccion: Vector3, _de_golpe: bool) -> void:
 	pass
 
 
 func _frena_empuje(dt: float) -> void:
-	empuje = empuje.move_toward(Vector3.ZERO, 16.0 * dt)
+	empuje = empuje.move_toward(Vector3.ZERO, FRENA_EMPUJE * dt)
 	_freno_t = maxf(0.0, _freno_t - dt)
 	if _flojo_t > 0.0:
 		_flojo_t -= dt

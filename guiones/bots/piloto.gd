@@ -179,7 +179,11 @@ func paso(dt: float) -> void:
 	_mira_a_quien_toca()
 	if _rayo() > 0.0:
 		_apunta_lo_que_quita(dt)
-	super(dt)
+	if not Farol.encendidos.is_empty() and Farol.da_en(quien):      # le da la luz del sereno: quieto hasta que pase
+		_suelta_boton()
+		_pon(Vector2.ZERO)
+	else:
+		super(dt)
 	if presa == null or not quien.puede_actuar():
 		quien.camara.busca = NAN
 	else:

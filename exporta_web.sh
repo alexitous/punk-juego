@@ -1,5 +1,6 @@
 #!/bin/bash
 # version web (sin hilos, para que funcione en GitHub Pages). Usa el Godot normal: el de .NET no exporta a web.
+# VERSION="Versión 28 · 25 de diciembre" ./exporta_web.sh lo escribe en la pantalla de carga.
 # Exporta desde una copia con las texturas en WebP: pesan mucho menos que las comprimidas para la tarjeta grafica.
 cd "$(dirname "$0")"; R=$PWD
 grep -q '^driver/driver.web="Dummy"' project.godot && grep -rqE "AudioStream|AudioServer" guiones && { echo "ERROR: ya hay sonidos y la web sale muda: quita driver/driver.web de project.godot"; exit 1; }
@@ -25,8 +26,13 @@ cd "$R"; touch salida/web/.nojekyll; echo "web: $C"
 V='explicitSwapControl:HEAP8[attributes+25]'; [ "$(grep -oF "$V" salida/web/index.js | wc -l)" = 1 ] || { echo "ERROR: index.js ha cambiado, revisa el arreglo del lienzo"; exit 1; }
 sed -i 's#explicitSwapControl:HEAP8\[attributes+25\]#explicitSwapControl:/[?\&]copia=1/.test(location.search)?1:0#' salida/web/index.js; grep -oE 'explicitSwapControl:/.{0,45}' salida/web/index.js; grep -E "ERROR|Parse Error" salida/exporta_web.log | sort | uniq -c | head
 # y antes que nada, dentro de la propia pagina, el arreglo de las copias que se dibujaban con datos de otra cosa y el que solo compila los programas que se usan
-python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js y web_pereza.js"; exit 1; }
-p = 'salida/web/index.html'; s = open(p).read(); assert s.count('<head>') == 1
-open(p, 'w').write(s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + open('web_pereza.js').read() + '</script>'))
+python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js, web_pereza.js y web/portada.js"; exit 1; }
+import os
+p = 'salida/web/index.html'; s = open(p).read(); assert s.count('<head>') == 1 and s.count('id="status"') == 1 and s.count('id="status-progress"') == 1
+s = s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + open('web_pereza.js').read() + '</script>')
+# la pantalla de carga, y la ficha para ponerlo en el movil como una aplicacion, sin la barra del navegador
+s = s.replace('</head>', '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#2f9bea">\n<script>\n' + open('web/portada.js').read().replace('@VERSION@', os.environ.get('VERSION') or '@VERSION@') + '</script>\n</head>', 1)
+open(p, 'w').write(s)
 E
+cp web/*.webp web/*.png web/manifest.webmanifest salida/web/; cp web/icono_192.png salida/web/index.apple-touch-icon.png; cp web/icono_192.png salida/web/index.icon.png
 for f in salida/web/index.{html,js,wasm,pck}; do echo "$f $(stat -c %s $f) comprimido $(gzip -c $f | wc -c)"; done

@@ -24,6 +24,9 @@ const LANZADO_ALEJA := 2.4     ## ...y metros que se queda atras
 const SE_QUEDA := 8.0          ## con el boton Auto y a esa velocidad, lo que tira de ella quien corre (14 siempre): llega un poco despues que el
 const CORREA := 5.0            ## y metros que se le puede escapar
 const APRIETA := 90.0          ## lo que tira de mas de ella si se le esta saliendo por un lado
+# En la pelea con un dueno, mas alta y mas atras: en vertical quien juega lo taparia, y hay que ver lo que marca en el suelo. El dedo sigue mandando: es de mas
+const DUELO_SUBE := 0.24       ## radianes
+const DUELO_ALEJA := 1.35      ## metros
 const SE_PIERDE := 12.0        ## metros en un cuadro que no son correr: ha aparecido en otro lado
 # Girar sola, con el boton Auto puesto: arranca y frena con suavidad, y nunca de golpe aunque el rival este a la espalda
 const GIRA := 3.3              ## radianes por segundo, como mucho
@@ -54,6 +57,8 @@ var _gira := 0.0            ## radianes por segundo que esta girando sola
 var lanzado := 0.0          ## de 0 a 1, cuanto corre de mas de lo que corre cualquiera: se abre para que se note y se vea venir lo que haya delante
 var suelta := false         ## con el boton Auto: puede llegar despues que el personaje, y entre carrera y carrera no vuelve a cerrarse
 var _lanzado := 0.0
+var duelo := 0.0            ## 1 en la pelea con un dueno (Duelo)
+var _duelo := 0.0
 var _rastro := PackedVector2Array()      ## por donde ha ido pasando quien corre mas que cualquiera, lo ultimo al final
 var _atras := 0.0                        ## y metros que le saca a la camara por ahi
 
@@ -137,9 +142,10 @@ func _actualiza(dt: float) -> void:
 			_foco.x = lerpf(_foco.x, meta.x, tira)
 			_foco.z = lerpf(_foco.z, meta.z, tira)
 		_foco.y = lerpf(_foco.y, meta.y, 1.0 - exp(-9.0 * dt))
-	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -cabeceo)
+	_duelo = lerpf(_duelo, duelo, 1.0 - exp(-2.4 * dt))
+	var giro := Basis(Vector3.UP, guinada) * Basis(Vector3.RIGHT, -minf(maxf(cabeceo, CABECEO_MAX), cabeceo + DUELO_SUBE * _duelo))
 	_aleja = lerpf(_aleja, aleja, 1.0 - exp(-7.0 * dt))
-	var lejos := distancia + _extra * 0.5 + _lanzado * LANZADO_ALEJA + _aleja
+	var lejos := distancia + _extra * 0.5 + _lanzado * LANZADO_ALEJA + _aleja + _duelo * DUELO_ALEJA
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla.x < pantalla.y:
 		lejos = lejos * 1.25 + _aleja * 0.8   # en vertical se ve menos a los lados

@@ -22,6 +22,8 @@ var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
 var tablon := Tablon.new()          ## los encargos de las bases
 var barra_dueno := BarraDueno.new()
 var faro := Faro.new()
+var gente := Gente.new()             ## los vecinos de la isla y lo que cuentan
+var llave := Llave.new()             ## lo que hace falta para cruzar a otro mar, si se consigue en esta isla
 var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
 var encargos_renglones := RenglonesEncargos.new()
 var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
@@ -33,6 +35,7 @@ var _empezado := false    ## el jugador ya ha tocado algo
 const RIVALES := 0         ## con fruta. De momento no sale ninguno; en la web, ?bots=1&marines=3 pone uno
 const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
 const ESPERA_MAXIMA := 900 ## cuadros que se le dan como mucho al navegador para compilar lo que falte
+const AYUDA_ALTO := 340.0  ## donde empieza la ayuda en vertical: debajo de los encargos y por encima de la cabeza
 const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los rivales.
                            ## Con todas, la espera de la carga creceria con cada fruta nueva
 
@@ -82,6 +85,10 @@ func _ready() -> void:
 	capa.add_child(tablon)
 	faro.juego = self
 	capa.add_child(faro)
+	llave.juego = self
+	capa.add_child(llave)
+	gente.juego = self
+	capa.add_child(gente)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
@@ -172,6 +179,9 @@ func _al_sitio(cual: String) -> void:
 	elif cual == "faro" and f.has("faro"):
 		mira = f.get("linterna", f["faro"])
 		p = f["faro"]
+	elif cual in Llave.QUE and f.has(cual):
+		p = f[cual]
+		mira = p + (p - Vector3(f.get("pista", Vector3.ZERO))).normalized()
 	elif cual.split_floats(",").size() == 2:
 		p = Vector3(cual.split_floats(",")[0], 0.0, cual.split_floats(",")[1])
 	if p.is_finite():
@@ -262,7 +272,7 @@ func _salen_los_bots() -> void:
 	var aviso := Label.new()
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	aviso.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	aviso.offset_top = 150.0
+	aviso.offset_top = 150.0 if get_window().size.x >= get_window().size.y else AYUDA_ALTO - 50.0      # en vertical, debajo de los encargos
 	aviso.add_theme_font_size_override("font_size", 30)
 	aviso.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1))
 	aviso.add_theme_color_override("font_outline_color", Color(1.0, 1.0, 0.96))
@@ -390,8 +400,8 @@ func _encaja() -> void:
 		ayuda.append("Mantén Auto y pelea solo" if not "WASD para moverte" in ayuda else "Mantén la barra espaciadora y pelea solo")
 		_ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if ancho else Control.PRESET_TOP_WIDE)
 		_ayuda.grow_vertical = Control.GROW_DIRECTION_BEGIN if ancho else Control.GROW_DIRECTION_END
-		_ayuda.offset_top = -186.0 if ancho else 216.0
-		_ayuda.offset_bottom = -152.0 if ancho else 250.0
+		_ayuda.offset_top = -186.0 if ancho else AYUDA_ALTO
+		_ayuda.offset_bottom = -152.0 if ancho else AYUDA_ALTO + 34.0
 	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
 
 
@@ -465,6 +475,10 @@ func pon_isla(id: String) -> void:
 	tablon.pon_isla(id)
 	faro.juego = self
 	faro.pon_isla(id)
+	llave.juego = self
+	llave.pon_isla(id)
+	gente.juego = self
+	gente.pon_isla(id)
 	minimapa.tablon = ficha.get("tablon", Vector3.INF)
 	escenario.destrozos.roto.connect(_han_roto)
 	duelo = Duelo.pon(self, id)
@@ -694,8 +708,12 @@ func _calienta_fruta() -> void:
 ## Lo que hace el dueno de esta isla, listo antes de que lo haga
 func _calienta_al_dueno() -> void:
 	if duelo != null:
-		var suya: String = Islas.ficha(duelo.isla)["dueno"]["fruta"]
-		_calienta(suya, Frutas.tecnicas(suya))
+		var suyo: Dictionary = Islas.ficha(duelo.isla)["dueno"]
+		if suyo.has("fruta"):
+			_calienta(suyo["fruta"], Frutas.tecnicas(suyo["fruta"]))
+		if not suyo["es"] in _tibias:
+			_tibias[suyo["es"]] = true
+			load(Duelo.CLASES[suyo["es"]]).muestra(_caja_tibia())
 
 
 func _calienta(id: String, tecnicas: Array[Tecnica]) -> void:
@@ -725,6 +743,8 @@ func _estado() -> Dictionary:
 	if duelo != null:
 		e["duelo"] = duelo.estado()
 	e["faro"] = faro.estado()
+	e["llave"] = llave.estado()
+	e["gente"] = gente.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

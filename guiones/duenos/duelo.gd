@@ -1,14 +1,16 @@
 class_name Duelo
 extends Node3D
 ## La pelea con el dueno de una isla (Islas: `dueno` y `pista`). Espera en el centro de su pista y llama a quien pasa cerca. Al entrar quien juega, o al herirlo
-## desde fuera, los demas enemigos se apartan y empieza. Si quien juega se va lejos, lo deja y recupera la vida. Al tumbarlo se gana, la primera vez, un punto de
+## desde fuera, los demas enemigos se apartan, o se ponen a sus ordenes si es de los que mandan (Cabo), y empieza. Si quien juega se va lejos, lo deja y recupera la vida. Al tumbarlo se gana, la primera vez, un punto de
 ## talento; y no vuelve a su pista hasta que se desembarque otra vez.
 
 enum Fase { NADIE, ESPERA, PELEA, HECHO }
 
-const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd"}
+const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd", "cabo": "res://guiones/duenos/cabo.gd", "encuadernadora": "res://guiones/duenos/encuadernadora.gd",
+	"comandante": "res://guiones/duenos/comandante.gd", "sereno": "res://guiones/duenos/sereno.gd"}
 const ENTRA := 9.5             ## metros al centro a los que empieza
-const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista
+const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista...
+const AL_LADO := 10.0          ## ...si no lo tiene a menos de estos
 const OYE := 26.0              ## desde donde se le oye llamar
 const LLAMA := 7.0             ## segundos entre dos llamadas
 const VUELVEN := 5.0           ## segundos despues de acabar hasta que vuelven los demas
@@ -19,6 +21,7 @@ var isla := ""
 var dueno: Dueno
 var fase := Fase.NADIE
 var _t := 0.0
+var _dicho := false            ## a la isla, si ya no manda nadie en ella
 
 
 ## Le deja sitio en esa isla, si tiene dueno. El sale con los demas enemigos (principal.puebla)
@@ -41,6 +44,11 @@ func prepara() -> void:
 	var suya: Dictionary = Islas.ficha(isla)["dueno"]
 	dueno = load(CLASES[suya["es"]]).new()
 	dueno.nivel = suya["nivel"]
+	dueno.pista = global_position
+	if dueno is Cabo:      # hay muchos: cada uno se llama, viste y habla como el de su isla
+		dueno.nombre = suya["quien"]
+		dueno.ropa = suya.get("ropa", "marine")
+		dueno.llamadas = suya.get("llama", Cabo.LLAMADAS)
 	dueno.humano = juego.jugador
 	dueno.marcador = juego.marcador
 	dueno.position = global_position
@@ -59,8 +67,17 @@ func _lejos() -> float:
 	return Vector2(d.x, d.z).length()
 
 
+func _exit_tree() -> void:
+	juego.camara.duelo = 0.0
+
+
 func _physics_process(dt: float) -> void:
 	_t -= dt
+	if not _dicho and juego.jugador.progreso != null:
+		_dicho = true
+		if juego.jugador.progreso.duenos.has(isla):
+			_avisa_a_la_isla(true)
+	juego.camara.duelo = 1.0 if fase == Fase.PELEA else 0.0
 	if fase == Fase.HECHO:
 		if _t <= 0.0 and _t + dt > 0.0:
 			_que_vuelvan()
@@ -84,7 +101,7 @@ func _physics_process(dt: float) -> void:
 				dueno.pelea = false
 				dueno.espera = true
 				fase = Fase.NADIE
-			elif _lejos() > SE_VA:
+			elif _lejos() > SE_VA and j.global_position.distance_to(dueno.global_position) > AL_LADO:
 				_lo_deja()
 
 
@@ -93,8 +110,10 @@ func _empieza() -> void:
 		return
 	fase = Fase.PELEA
 	for b: Bot in juego.bots:
-		if b != dueno:
+		if b != dueno and dueno.a_solas:
 			b.se_aparta()
+		elif b != dueno:
+			b.vuelve = false      # los que caigan, que esperen a que los llame
 	dueno.empieza()
 	juego.barra_dueno.abre()
 	Efectos.aro(juego, global_position + Vector3.UP * 0.03, ENTRA, dueno.color(), 0.8, 0.30)
@@ -113,14 +132,24 @@ func _lo_deja() -> void:
 func _gana() -> void:
 	fase = Fase.HECHO
 	_t = VUELVEN
+	for b: Bot in juego.bots:      # sin quien los mande, los suyos se van
+		if b != dueno and b.en_pie():
+			b.se_aparta()
 	juego.barra_dueno.cierra()
 	juego.camara.sacude(0.08, 0.5)
 	Efectos.aro(juego, dueno.global_position + Vector3.UP * 0.03, 7.0, CONFETI[1], 0.9, 0.30)
 	for i in CONFETI.size():
 		Efectos.chispas(juego, dueno.global_position + Vector3.UP * (1.1 + 0.3 * i), Vector3.UP, CONFETI[i], 26)
 	var j: Jugador = juego.jugador
-	if j.progreso != null:
-		j.progreso.tumba_dueno(isla, dueno.corto)
+	if j.progreso != null and j.progreso.tumba_dueno(isla, dueno.corto):      # solo la primera vez
+		_avisa_a_la_isla(false)
+
+
+## Una isla puede cambiar cuando ya no manda nadie en ella: Modorra se despierta. Lo hace su vivo.gd, si tiene `libre(ya)`; `ya`, sin que se vea el cambio
+func _avisa_a_la_isla(ya: bool) -> void:
+	var vivo: Node = juego.get_node_or_null("Vivo")
+	if vivo != null and vivo.has_method("libre"):
+		vivo.call("libre", ya)
 
 
 ## Lo leen las pruebas

@@ -278,7 +278,7 @@ func _sueltos() -> void:
 			"el foco de la ventana":
 				get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 			"la pantalla de los talentos":
-				Partida.archivo = "user://prueba_piloto.json"
+				Partida.archivo = "user://prueba_piloto_%d.json" % OS.get_process_id()
 				Partida.borra()
 				juego.empieza_carrera()
 				j.progreso.guarda = false

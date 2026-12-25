@@ -160,7 +160,7 @@
    "que_es": "El punto donde se tocan los dos cráteres. Las dos corrientes giran al revés y aquí corren juntas, una al lado de la otra, como dos ruedas dentadas.",
    "por_que_no": "Un bote sin quilla no puede saltar de una corriente a la otra: la de Nácar lo recoge y lo devuelve. Además, Fuerte Cerrojo tiene echada la cadena.",
    "como": "Carta de mareas (Luna Nácar), quilla (Quilla Vieja) y cadena bajada (Fuerte Cerrojo). Desde entonces se cruza siempre, en los dos sentidos.",
-   "llaves": ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"],
+   "llaves": ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"], "piden": ["La carta de mareas, en Luna Nácar", "Una quilla para el barco, en Quilla Vieja", "Bajar la cadena, en Fuerte Cerrojo"],
    "canales": [{"de": [6.543, 5.709], "a": [7.623, 5.769], "ancho": 0.6, "zona_de": 0, "zona_a": 1, "hondo": 0.34}]
   },
   {
@@ -175,7 +175,7 @@
    "que_es": "La tercera luna rompió aquí el borde del Mar de Cobre. Como Tizón está treinta metros más bajo, el mar entero baja por la brecha en tres kilómetros de rápidos.",
    "por_que_no": "Nada lo cierra: cualquiera puede caer. Pero el agua de abajo abrasa la madera y la corriente no deja volver, así que quien entra pronto pierde el barco y la pelea.",
    "como": "Casco forrado (cobre de Luna Cobre, trabajo de Yunque) y nivel de Tizón. Para volver, La Sirga.",
-   "llaves": ["luna_cobre", "yunque", "fuerte_aldaba"],
+   "llaves": ["luna_cobre", "yunque", "fuerte_aldaba"], "piden": ["El cobre de su mina, en Luna Cobre", "Un casco forrado, en Yunque", "Vencer en Fuerte Aldaba"],
    "canales": [{"de": [12.936, 7.566], "a": [14.056, 7.496], "ancho": 0.62, "zona_de": 1, "zona_a": 2, "hondo": 0.32}]
   },
   {
@@ -191,7 +191,7 @@
    "que_es": "Un camino de cables por el acantilado del borde, con un cabrestante arriba.",
    "por_que_no": "Está parado hasta que se toma la isla desde arriba.",
    "como": "Se pone en marcha en La Sirga. Después sube cualquier barco desde Tizón en un minuto.",
-   "llaves": ["sirga"],
+   "llaves": ["sirga"], "piden": ["Ponerla en marcha, en La Sirga"],
    "canales": [
     {"de": [15.155, 4.017], "a": [15.635, 4.517], "ancho": 0.15, "zona_de": 1, "zona_a": 2, "hondo": 0.2, "fuerza": 0.8, "abre": 0.4}
    ]
@@ -209,7 +209,7 @@
    "que_es": "La tercera luna llegó rasante y rebotó en La Somera como una piedra plana antes de abrir su mar. Cada bote dejó una poza redonda de agua negra, y las une un surco.",
    "por_que_no": "Casi siempre falta agua en el surco y el barco encalla. Se abre unos minutos con la marea viva.",
    "como": "La dueña de La Última Taza avisa de la próxima marea viva y el calendario de Perigeo dice todas. Hay que pasar de poza en poza antes de que baje. Acaba en Ojo Hondo, sin base segura cerca.",
-   "llaves": ["ultima_taza", "perigeo"],
+   "llaves": ["ultima_taza", "perigeo"], "piden": ["Saber cuándo hay marea viva, en La Última Taza", "El calendario de mareas, en Perigeo"],
    "pozas": [[8.8, 11.32, 0.4], [10.35, 11.5, 0.56], [11.85, 11.45, 0.48], [13.15, 11.1, 0.6]],
    "abre": [[7.62, 11.15, 0.22], [14.1, 10.9, 0.24]],
    "canales": [

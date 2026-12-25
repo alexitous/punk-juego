@@ -106,6 +106,8 @@ func dano(e: Luchador, cantidad: float, rama: StringName, id: String) -> float:
 	if _bronce > 0.0:
 		m *= 1.0 + float(T["bronce_dano"])
 	m *= voluntad.dano(e)
+	if not quien.pesa.is_empty():
+		m *= float(quien.pesa.get(id if id != "" or rama != Autoria.FRUTA else _ultima, 1.0))
 	var mas := 0.0
 	match rama:
 		Autoria.CUERPO:
@@ -134,7 +136,6 @@ func dano(e: Luchador, cantidad: float, rama: StringName, id: String) -> float:
 			m *= 1.0 + 0.5 * t.v("metralla")
 		Autoria.FRUTA:
 			var suya := id if id != "" else _ultima
-			m *= float(quien.pesa.get(suya, 1.0))
 			if _maduras.has(suya):
 				m *= 1.0 + float(P["madura_dano"])
 			if _arbol > 0.0:

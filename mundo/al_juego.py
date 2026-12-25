@@ -140,6 +140,7 @@ def isla(i):
              pisos=i['pisos'], contorno=anillos(i), vecinas=i['vecinas'], se_ve=i['emblema'], hay=i['motivo'], emblema=d['emblema'], mide=d['talla'], en=d['en'], semilla=i['semilla'],
              adornos=[[a[0], a[1], a[2]] + ([hexa(a[3])] if len(a) > 3 else []) for a in d['adornos']])
     if i.get('huecos'): q['huecos'] = anillos(i, True)
+    if e['mando']: q['manda'] = [e['mando']['quien'], e['mando'].get('fruta') or '']      # lo ensena el mapa de ese mar (Progreso.MAPAS)
     return q
 
 
@@ -155,7 +156,7 @@ L = ['class_name CartaDatos', '## El mundo para navegarlo: mares, pasos, islas e
      'const SOMERA := %s     ## lo que no se navega' % g([hexa(c) for c in D['somera']['paleta']]), 'const ZONAS := [']
 L += ['\t%s,' % g(zona(z)) for z in D['zonas']] + [']', 'const FRONTERAS := [']
 L += ['\t%s,' % g(dict(id=f['id'], nombre=f['nombre'], entre=[de_zona(q) for q in f['entre']], que_es=f['que_es'], linea=plano(np.array(f.get('linea', [])).reshape(-1, 2) * 1000))) for f in D['fronteras']] + [']', 'const PASOS := [']
-L += ['\t%s,' % g(dict(id=f['id'], nombre=f['nombre'], entre=[de_zona(q) for q in f['entre']], punto=km(f['punto']), radio=int(f['radio'] * 1000), resumen=f['resumen'])) for f in D['pasos']] + [']', '## de, a, y si es la ruta principal (1), un desvio (0) o el atajo (2)', 'const RUTAS := [']
+L += ['\t%s,' % g(dict(id=f['id'], nombre=f['nombre'], entre=[de_zona(q) for q in f['entre']], punto=km(f['abre'][0][:2] if 'pozas' in f else f['punto']), radio=int(f['radio'] * 1000), resumen=f['resumen'], que_es=f['que_es'], llaves=f['llaves'], piden=f['piden'])) for f in D['pasos']] + [']', '## de, a, y si es la ruta principal (1), un desvio (0) o el atajo (2)', 'const RUTAS := [']
 L += ['\t' + ' '.join(g([r['de'], r['a'], {'principal': 1, 'atajo': 2}.get(r['tipo'], 0)]) + ',' for r in D['rutas']), ']', '## tierra, segundo tono, arena y cortado', 'const BIOMAS := {']
 usa = {i['bioma'] for i in D['islas']}
 L += ['\t' + ' '.join('"%s":%s,' % (k, g([hexa(c) for c in v])) for k, v in P.BIOMAS.items() if k in usa), '}', 'const ISLAS := {']

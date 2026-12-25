@@ -70,7 +70,7 @@ var _avisado := -9999
 # lo que le hacen los rivales
 var aguante := 0.6             ## parte de los aturdimientos que le llega: al jugador no se le deja vendido tanto rato
 var regenera := 14.0           ## vida por segundo tras un rato sin recibir golpes
-var pesa := {}                 ## id de habilidad de la fruta -> por cuanto se multiplica lo que quita. Solo la gastan los duenos (Dueno)
+var pesa := {}                 ## id de ataque -> por cuanto se multiplica lo que quita. Solo la gastan los duenos (Dueno)
 var suelto_hace := 99.0        ## segundos desde que salio del ultimo encierro
 var lanzo_hace := 99.0         ## segundos desde que uso una habilidad
 var _aturdido := 0.0           ## segundos que le quedan sin poder moverse ni atacar
@@ -313,7 +313,7 @@ func _physics_process(dt: float) -> void:
 		camara.suelta = piloto != null and piloto.puesto
 		_polvo.levanta(rapidez / CORRE, is_on_floor() and _modelo.visible)
 		_trazos.corre(camara.lanzado if rapidez > CORRE * Trazos.DESDE and _modelo.visible else 0.0)
-	if arsenal != null and not self is Marine:
+	if arsenal != null and not (self is Marine or self is Cabo):      # ellos llevan siempre la suya
 		arsenal.con_la_postura(dt)
 	_sin_dano += dt
 	if _sin_dano > 2.5 and en_pie():

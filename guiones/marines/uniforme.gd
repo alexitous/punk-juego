@@ -10,9 +10,18 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"marine": ["marine.glb", "marine.png"],
 	"contrabandista": ["contrabandista.glb", "contrabandista.png"],
 	"pregonera": ["pregonera.glb", "pregonera.png"],
-	"encuadernadora": ["marine.glb", "marine.png"],
+	"encuadernadora": ["encuadernadora.glb", "encuadernadora.png"],
+	"cabo": ["cabo.glb", "cabo.png"],
+	"comandante": ["marine.glb", "marine.png"],
+	"sereno": ["contrabandista.glb", "contrabandista.png"],
+	"vecina_1": ["contrabandista.glb", "contrabandista.png"],
+	"vecina_2": ["contrabandista.glb", "contrabandista.png"],
+	"vecina_3": ["contrabandista.glb", "contrabandista.png"],
+	"vecino_1": ["contrabandista.glb", "contrabandista.png"],
+	"vecino_2": ["contrabandista.glb", "contrabandista.png"],
+	"vecino_3": ["contrabandista.glb", "contrabandista.png"],
 }
-const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18)}
+const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 

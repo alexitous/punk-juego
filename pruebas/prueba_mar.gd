@@ -205,7 +205,7 @@ func _mano() -> void:
 ## Con el pueblo y con Viaje: se embarca en el muelle de Albada, se da una vuelta a mano, se elige Albada en la carta y se vuelve a tierra
 func _real() -> void:
 	var v: Viaje = juego.viaje
-	Partida.archivo = "user://prueba_mar.json"
+	Partida.archivo = "user://prueba_mar_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego.pon_isla(Islas.PRIMERA)
 	juego.empieza_carrera()

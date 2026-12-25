@@ -1,6 +1,6 @@
 extends "res://pruebas/base_prueba.gd"
 ## Los encargos: que cada clase avance con lo suyo y con nada mas, que se cobren, que se guarden y que lo que se pide se pueda cumplir siempre; y el tablon de Socaire
-## con el dedo: el boton, coger, dejar y cerrar, sin que nada se salga del papel en ninguna pantalla. PARTES=logica,partida,sorteo,juego,tablon
+## con el dedo: el boton, coger, dejar y cerrar, sin que nada se salga del papel en ninguna pantalla. PARTES=logica,partida,sorteo,rumbo,juego,tablon
 
 var j: Jugador
 var en: Encargos
@@ -11,7 +11,7 @@ func _corre() -> void:
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
 	juego.enemigos.clear()
-	Partida.archivo = "user://prueba_encargos.json"
+	Partida.archivo = "user://prueba_encargos_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego.viaje.donde = Islas.PRIMERA
 	juego.pon_isla(Islas.PRIMERA)
@@ -20,7 +20,7 @@ func _corre() -> void:
 	en = j.progreso.encargos
 	await _espera(4)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["logica", _logica], ["partida", _partida], ["sorteo", _sorteo], ["juego", _jugando], ["tablon", _con_el_dedo]]:
+	for par: Array in [["logica", _logica], ["partida", _partida], ["sorteo", _sorteo], ["rumbo", _el_rumbo], ["juego", _jugando], ["tablon", _con_el_dedo]]:
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
 	Partida.borra()
@@ -141,7 +141,7 @@ func _se_puede(p: Dictionary, de: Progreso) -> bool:
 		"cofre":
 			return Islas.ficha(p["isla"]).has("cofre") and not de.cofres.has(p["isla"])
 		"manera":
-			return p["isla"] == "" and Encargos.RAMAS.has(p["rama"])
+			return p["isla"] == "" and Encargos.RAMAS.has(p["rama"]) and (p["cogido"] or de.encargos._lleva(p["rama"]))
 		"mando":
 			return p["isla"] == ""
 	return Islas.hecha(p["isla"]) and int(Islas.ficha(p["isla"])["marines"]) > 0
@@ -150,13 +150,17 @@ func _se_puede(p: Dictionary, de: Progreso) -> bool:
 ## Mil encargos seguidos, a varios niveles
 func _sorteo() -> void:
 	var otra := Progreso.new(j)
-	for nivel: int in [1, 6, 12, 40, 100]:
+	for nivel: int in [1, 3, 6, 12, 40, 100]:
 		otra.talentos.nivel = nivel
+		if nivel == 12:      # desde aqui, con sable
+			otra.talentos.rangos["sable"] = 1
 		otra.cofres.assign(["migas"] if nivel > 6 else [])
 		otra.encargos.empieza()
 		var salen := {}
 		var mal := 0
 		var repes := 0
+		var lejos := 0
+		var maneras := {}
 		var pagan := 0.0
 		for k in 200:
 			var i := k % 3
@@ -167,10 +171,47 @@ func _sorteo() -> void:
 			var p: Dictionary = otra.encargos.papeles[i]
 			mal += int(not _se_puede(p, otra))
 			salen[p["tipo"]] = salen.get(p["tipo"], 0) + 1
+			lejos += int(p["isla"] != "" and Islas.ficha(p["isla"])["nivel"].x > nivel + Encargos.SE_ATREVE)
+			if p["tipo"] == "manera":
+				maneras[p["rama"]] = true
 			pagan += p["parte"]
 			var clases := otra.encargos.papeles.map(func(x: Dictionary) -> String: return x["tipo"])
 			repes += int(clases.count(p["tipo"]) > 1)
-		_comprueba("nivel %d: 200 encargos, %d imposibles, %d repetidos en el tablon; pagan %.2f niveles de media; %s" % [nivel, mal, repes, pagan / 200.0, salen], mal == 0 and repes == 0 and salen.size() >= 5 and (nivel >= Encargos.MANDO_DESDE or not salen.has("mando")) and pagan / 200.0 > 0.15 and pagan / 200.0 < 0.4)
+		_comprueba("nivel %d: 200 encargos, %d imposibles, %d repetidos en el tablon; pagan %.2f niveles de media; %s; a una isla que le viene grande, %d; %s" % [nivel, mal, repes, pagan / 200.0, salen, lejos, maneras.keys()], mal == 0 and repes == 0 and lejos == 0 and maneras.has("espadas") == (nivel >= 12) and not maneras.has("fuego") and salen.size() >= 5 and (nivel >= Encargos.MANDO_DESDE or not salen.has("mando")) and pagan / 200.0 > 0.15 and pagan / 200.0 < 0.4)
+
+
+## Lo siguiente del camino: ni antes del primer encargo, ni a donde ya no pinta nada, ni a repetir lo hecho
+func _el_rumbo() -> void:
+	var p := Progreso.new(j)
+	_comprueba("con el primer encargo en la mano no dice nada mas", Rumbo.siguiente(p).is_empty())
+	p.encargos.papeles[0]["cogido"] = false
+	var va := func(nivel: int) -> String:
+		p.talentos.nivel = nivel
+		var r := Rumbo.siguiente(p)
+		return "" if r.is_empty() else r["dice"] + (" (nivel %d)" % r["pide"] if r["pide"] > 0 else "")
+	_comprueba("a nivel 1: %s" % va.call(1), va.call(1) == "Las Migas: busca el cofre (nivel 2)" and va.call(2) == "Las Migas: busca el cofre")
+	p.cofres.append("migas")
+	_comprueba("con el cofre abierto: %s" % va.call(3), va.call(3) == "Faro Tuerto: enciende el faro (nivel 4)")
+	p.cofres.clear()
+	_comprueba("a nivel 10, sin nada hecho, no lo manda a Las Migas: %s" % va.call(10), va.call(10).begins_with("Cascabel") and va.call(11) == "Luna Nácar: la carta de mareas")
+	_comprueba("ya en la isla, primero quien manda: %s; y luego: %s" % [Rumbo._aqui("luna_nacar", "la carta de mareas", p), Rumbo._aqui("migas", "busca el cofre", p)],
+		Rumbo._aqui("luna_nacar", "la carta de mareas", p) == "Tumba al cabo de la excavación" and Rumbo._aqui("migas", "busca el cofre", p) == "Busca el cofre")
+	p.duenos.append("luna_nacar")
+	_comprueba("con el tumbado: %s" % Rumbo._aqui("luna_nacar", "la carta de mareas", p), Rumbo._aqui("luna_nacar", "la carta de mareas", p) == "La carta de mareas")
+	var vistos := []
+	for paso: Array in Rumbo.CAMINO:      # haciendo cada cosa en cuanto la manda
+		var r := Rumbo.siguiente(p)
+		vistos.append(r.get("isla", ""))
+		if r.is_empty() or r["pronto"]:
+			break
+		p.talentos.nivel = maxi(p.talentos.nivel, Islas.ficha(r["isla"])["nivel"].x)
+		for q: Array in Rumbo.CAMINO:
+			if q[0] == r["isla"]:
+				(p.get(q[1]) as Array).append(q[0])
+	_comprueba("nunca manda dos veces a lo mismo: %s" % [vistos], vistos.size() > 2 and vistos.all(func(x: String) -> bool: return x != "" and vistos.count(x) == 1))
+	for paso: Array in Rumbo.CAMINO:
+		(p.get(paso[1]) as Array).append(paso[0])
+	_comprueba("con todo hecho, nada", Rumbo.siguiente(p).is_empty())
 
 
 ## Peleando de verdad en Albada
@@ -327,6 +368,9 @@ func _cabe(p: PantallaEncargos) -> void:
 	var largo := 0.0
 	for e: Dictionary in _los_mas_largos():
 		largo = maxf(largo, letra.get_string_size(Encargos.corto(e) + "  20/20", HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA).x)
+	for paso: Array in Rumbo.CAMINO:
+		for que: String in ["%s: %s  nv 17" % [CartaDatos.ISLAS[paso[0]]["nombre"], paso[2]], Rumbo._aqui(paso[0], paso[2], Progreso.new(j)) if Islas.hecha(paso[0]) else ""]:
+			largo = maxf(largo, letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA).x)
 	var hasta := RenglonesEncargos.X + 19.0 + largo
 	_comprueba("los renglones llegan como mucho a %.0f y el minimapa empieza en %.0f" % [hasta, juego.minimapa.caja().position.x], hasta < juego.minimapa.caja().position.x and r.visible)
 	await _espera(2)
@@ -335,7 +379,7 @@ func _cabe(p: PantallaEncargos) -> void:
 func _los_mas_largos() -> Array:
 	var l := []
 	for tipo: String in Encargos.PAGA:
-		for isla: String in ["socaire", "migas", "albada"]:
+		for isla: String in Islas.HECHAS:
 			for rama: String in Encargos.RAMAS:
 				l.append({"tipo": tipo, "isla": isla, "rama": rama, "n": 20, "va": 0, "cogido": false, "parte": 0.3})
 	return l

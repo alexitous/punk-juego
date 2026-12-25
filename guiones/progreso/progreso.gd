@@ -13,7 +13,9 @@ const PEGAR := 0.5             ## por quitarle toda la vida a un rival
 const ENCAJAR := 6.0           ## por perder la vida entera
 const CORRER := 0.05           ## por metro andado con un rival cerca; quien corre diez veces mas, por cada diez metros
 const RIVAL_CERCA := 14.0      ## metros
+const MAPAS := {"cuartilla": 1}      ## isla -> el mar (CartaDatos.ZONAS) cuyo mapa guarda quien manda en ella: con el, la carta dice quien espera en cada isla de alli
 const POR_FARO := 0.5          ## la que da encender un faro
+const POR_LLAVE := 0.5         ## y conseguir algo de lo que hace falta para cruzar a otro mar
 const POR_DUENO := 0.5         ## parte de un nivel que da tumbar al dueno de una isla la primera vez, ademas de lo que valga la pelea
 
 var quien: Jugador
@@ -28,6 +30,8 @@ var isla := ""                 ## la ultima en la que ha desembarcado
 var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
 var duenos: Array[String] = [] ## y aquellas a cuyo dueno ha tumbado
 var faros: Array[String] = []  ## y las que tienen el faro encendido
+var oidas := {}                 ## vecino -> la ultima charla suya que ha oido entera (Charlas.numero)
+var llaves: Array[String] = [] ## y donde ha conseguido algo de lo que hace falta para cruzar a otro mar (Llave, CartaDatos.PASOS)
 var encargos: Encargos
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
@@ -50,7 +54,7 @@ func hasta_subir() -> float:
 
 ## Le ha quitado esa vida a un rival. Los munecos de entrenamiento y los senuelos no ensenan nada
 func por_dano(e: Luchador, quita: float, rama := &"") -> void:
-	if not e is Bot or quita <= 0.0:
+	if not e is Bot or e.de_papel or quita <= 0.0:
 		return
 	var parte := Experiencia.POR_DANO * quita / e.vida_maxima + (0.0 if e.en_pie() else 1.0 - Experiencia.POR_DANO)
 	_usa(Estadisticas.FUERZA, PEGAR * quita / e.vida_maxima)
@@ -154,13 +158,19 @@ func tumba_dueno(cual: String, quien_es: String) -> bool:
 	if nuevo:
 		duenos.append(cual)
 		_regala()
-		premia.emit(["¡Has tumbado a %s!" % (quien_es.left(1).to_lower() + quien_es.substr(1)), "+1 punto de talento", str(CartaDatos.ISLAS[cual]["nombre"])])
+		premia.emit(["¡Has tumbado %s!" % a_quien(quien_es), "+1 punto de talento",
+			"Y el mapa del %s" % CartaDatos.ZONAS[MAPAS[cual]]["nombre"] if MAPAS.has(cual) else str(CartaDatos.ISLAS[cual]["nombre"])])
 		if talentos.nivel < Talentos.NIVEL_MAXIMO:
 			suma(roundf(POR_DUENO * Experiencia.pide(talentos.nivel)))
 	encargos.tumba_dueno(cual)
 	_sucio = true
 	escribe()
 	return nuevo
+
+
+## "La pregonera" -> "a la pregonera"; "El cabo" -> "al cabo"
+static func a_quien(nombre: String) -> String:
+	return "al " + nombre.substr(3) if nombre.begins_with("El ") else "a " + nombre.left(1).to_lower() + nombre.substr(1)
 
 
 ## Enciende el faro de esa isla, una sola vez: medio nivel, y la carta ensena desde entonces lo que esconde cada una
@@ -177,9 +187,32 @@ func enciende_faro(cual: String) -> bool:
 	return true
 
 
+## Lo que hay en esa isla y hace falta para cruzar a otro mar, una sola vez: medio nivel
+func consigue(cual: String, titulo: String, dice: String) -> bool:
+	if llaves.has(cual):
+		return false
+	llaves.append(cual)
+	premia.emit([titulo, dice, str(CartaDatos.ISLAS[cual]["nombre"])])
+	if talentos.nivel < Talentos.NIVEL_MAXIMO:
+		suma(roundf(POR_LLAVE * Experiencia.pide(talentos.nivel)))
+	_sucio = true
+	escribe()
+	return true
+
+
+## Ha oido entera esa charla de ese vecino: no la vuelve a anunciar
+func oye(quien_es: String, cual: int) -> void:
+	if oidas.get(quien_es, 0) != cual:
+		oidas[quien_es] = cual
+		_sucio = true
+
+
 ## Isla -> lo que hay en ella, si se ha encendido algun faro: `cofre` y `dueno`, si aun quedan, y `dice`, para leerlo
 func esconden() -> Dictionary:
 	var d := {}
+	for cual: String in MAPAS:
+		if duenos.has(cual):
+			_mapa_de(MAPAS[cual], d)
 	if faros.is_empty():
 		return d
 	for id: String in Islas.HECHAS:
@@ -191,12 +224,27 @@ func esconden() -> Dictionary:
 			l.append("cofre ya abierto" if cofres.has(id) else "un cofre sin abrir")
 		if f.has("dueno"):
 			var suyo: String = f["dueno"]["quien"]
-			l.append(("has tumbado a " if duenos.has(id) else "manda ") + suyo.left(1).to_lower() + suyo.substr(1))
+			l.append("has tumbado " + a_quien(suyo) if duenos.has(id) else "manda " + suyo.left(1).to_lower() + suyo.substr(1))
 		if f.has("faro"):
 			l.append("faro encendido" if faros.has(id) else "un faro apagado")
 		if not l.is_empty():
 			d[id] = {"cofre": f.has("cofre") and not cofres.has(id), "dueno": f.has("dueno") and not duenos.has(id), "dice": " · ".join(l)}
 	return d
+
+
+## Quien manda en cada isla de ese mar
+func _mapa_de(zona: int, d: Dictionary) -> void:
+	for id: String in CartaDatos.ISLAS:
+		var f: Dictionary = CartaDatos.ISLAS[id]
+		if f["zona"] != zona or not f.has("manda"):
+			continue
+		var quien_es: String = f["manda"][0]
+		var fruta: String = f["manda"][1]
+		var lleva := ""
+		if fruta != "":
+			lleva = ", con la fruta %s" % Frutas.FICHAS[fruta][0] if Frutas.FICHAS.has(fruta) else ", con una fruta"
+		d[id] = {"cofre": false, "dueno": fruta != "" and not duenos.has(id), "de": "En el mapa",
+			"dice": "has tumbado " + a_quien(quien_es) if duenos.has(id) else "manda %s%s" % [quien_es.left(1).to_lower() + quien_es.substr(1), lleva]}
 
 
 ## Los puntos que no vienen del nivel: uno por cofre y otro por dueno
@@ -231,6 +279,10 @@ func a_datos() -> Dictionary:
 		d["duenos"] = duenos.duplicate()
 	if not faros.is_empty():
 		d["faros"] = faros.duplicate()
+	if not llaves.is_empty():
+		d["llaves"] = llaves.duplicate()
+	if not oidas.is_empty():
+		d["oidas"] = oidas.duplicate()
 	d["encargos"] = encargos.a_datos()
 	return d
 
@@ -239,6 +291,12 @@ func de_datos(d: Dictionary) -> void:
 	_islas_de(d.get("cofres"), cofres)
 	_islas_de(d.get("duenos"), duenos)
 	_islas_de(d.get("faros"), faros)
+	_islas_de(d.get("llaves"), llaves)
+	oidas.clear()
+	if d.get("oidas") is Dictionary:
+		for q: Variant in d["oidas"]:
+			if q is String and Charlas.QUIENES.has(q) and (d["oidas"][q] is int or d["oidas"][q] is float):
+				oidas[q] = int(d["oidas"][q])
 	talentos.regalo = cofres.size() + duenos.size()      # antes que los talentos, que se vuelven a aprender con los puntos que haya
 	talentos.de_datos(d)
 	xp = _numero(d.get("xp", 0.0))

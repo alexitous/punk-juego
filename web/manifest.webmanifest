@@ -1,0 +1,19 @@
+{
+  "id": "/punk-juego/",
+  "name": "Punk",
+  "short_name": "Punk",
+  "description": "Peleas con frutas prohibidas, de isla en isla.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#2f9bea",
+  "theme_color": "#2f9bea",
+  "icons": [
+    { "src": "icono_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

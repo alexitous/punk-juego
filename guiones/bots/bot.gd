@@ -200,6 +200,12 @@ func se_aparta() -> void:
 	Efectos.humo(get_parent(), global_position + Vector3.UP * 0.8, color().lightened(0.25), 10, 0.3)
 
 
+## Lo llaman: si esta fuera, vuelve ya
+func acude() -> void:
+	if not en_pie() and _caido_t >= SE_VA:
+		_vuelve()
+
+
 func _vuelve() -> void:
 	_limpia()
 	global_position = _sitio()

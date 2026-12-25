@@ -20,7 +20,7 @@ static var _plano: PlaneMesh
 var quien: Luchador
 var elegido: Luchador:
 	get:
-		return elegido if is_instance_valid(elegido) else null
+		return elegido if is_instance_valid(elegido) and not elegido.sin_senas else null
 
 var _auto: Luchador            ## ultimo objetivo automatico
 var _visto: Luchador           ## el que lleva la marca
@@ -73,7 +73,7 @@ func _enemigos() -> Array[Luchador]:
 	var lista: Array[Luchador] = []
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e != quien and e.bando != quien.bando and e.en_pie():
+		if e != quien and e.bando != quien.bando and e.en_pie() and not e.sin_senas:
 			lista.append(e)
 	return lista
 
