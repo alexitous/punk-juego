@@ -66,7 +66,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 	var quien := OS.get_environment("QUIEN") if OS.get_environment("QUIEN") != "" else "pregonera"
 	var con_tropa := quien == "cabo"
 	var d: Dueno = load(Duelo.CLASES[quien]).new()
-	d.nivel = {"pregonera": 7, "cabo": 11, "encuadernadora": 14, "comandante": 20, "sereno": 10, "sastra": 31}[quien]
+	d.nivel = {"pregonera": 7, "cabo": 11, "encuadernadora": 14, "comandante": 20, "sereno": 10, "sastra": 31, "herrera": 36, "crupier": 34}[quien]
 	d.humano = b
 	if OS.get_environment("PESA") != "":
 		for id: String in d.pesa:

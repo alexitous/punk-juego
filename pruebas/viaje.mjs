@@ -24,7 +24,8 @@ const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/r
 const [w, h] = [296, 640], prisa = +(process.env.PRISA || 6)
 const c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = []
 p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
-const bajadas = []; p.on('request', r => { const m = r.url().match(/islas\/(\w+)\.pck/); if (m) bajadas.push(m[1]) })
+// el de la gente que no sale en Albada (gente.pck) se pide solo al rato de empezar: ese no cuenta
+const bajadas = []; let gente = 0; p.on('request', r => { const m = r.url().match(/islas\/(\w+)\.pck/); if (m?.[1] === 'gente') gente++; else if (m) bajadas.push(m[1]) })
 const sueltas = fs.existsSync(path.join(raiz, 'islas/socaire.pck'))
 await p.addInitScript(() => {
   const que = window.que = [], fuente = new WeakMap(), G = WebGL2RenderingContext.prototype, pone = G.shaderSource, compila = G.compileShader
@@ -71,6 +72,7 @@ async function navega(de, a, n, llega = a) {
     if (!v.ocupado && !v.mar.desde) break
     await espera(500)
   }
+  if (sueltas && llega !== 'albada') mira(`y con ella, o antes, la gente (${gente})`, gente === 1)
   mira(`el barco va solo (a ${lejos.toFixed(1)} m/s) y se desembarca en ${v.isla} a los ${((Date.now() - t) / 1000).toFixed(0)} s de reloj`, v.isla === llega && !v.ocupado && lejos > 10)
   await espera(2500); await foto(`${n}_4_${a}`)
   const que = await p.evaluate('window.que'); mira(`desde el muelle hasta ${a} no se compila nada (${que.length})`, que.length === 0); for (const x of new Set(que)) console.log('    compila:', x)
