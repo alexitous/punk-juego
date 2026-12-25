@@ -86,8 +86,14 @@ const QUIENES := {
 		{"dice": ["El capitán no pelea: juega al ajedrez. Y si va perdiendo, se cambia de sitio con una torre.", "Se enciende una y, ¡zas!, él sale allí y la torre te cae a ti encima.", "Yo, para que se tome la sopa, lo espero en la que se enciende. Sale mareadísimo."]},
 	]},
 	"aprendiza": {"nombre": "Remedios, aprendiza", "ropa": "vecina_1", "tinte": Color(0.90, 0.45, 0.14), "saluda": "¡Quieto, que está caliente!", "charlas": [
-		{"si": "dueno:yunque", "dice": ["¡La doblaste! A la maestra. ¡Doblada! Lo he apuntado en la pared.", "Dice que te forra el barco. Pero el cobre lo traes tú, y solo lo hay en Luna Cobre."]},
-		{"dice": ["Busco a alguien que doble a la maestra. A mí me sale fatal.", "Fría no hay manera: le das y suena a campana. Pero trabajando se pone al rojo.", "Entonces corre a la pila a templarse. Si no la dejas llegar… se dobla ella."]},
+		{"si": "llave:yunque", "dice": ["¡Qué bien te ha quedado el barco! Las planchas de popa las clavé yo. Casi todas.", "La maestra dice que ya puedo coger el martillo bueno. Los martes."]},
+		{"si": "llave:luna_cobre", "dice": ["¡Traes cobre de luna! Llévalo al dique, que la maestra ya ha sacado los clavos.", "Es todo recto y, pasado el patio de la fragua, a la derecha."]},
+		{"dice": ["Cada poco se abren las compuertas y el metal llena los moldes. No metas el pie. Yo lo metí.", "La maestra está en el patio de la fragua, dándole al yunque. Pregúntale por tu barco."]},
+	]},
+	"herrera": {"nombre": "Engracia, herrera", "ropa": "herrera", "tinte": Color(0.44, 0.25, 0.16), "saluda": "¡Ojo con las chispas!", "charlas": [
+		{"si": "llave:yunque", "dice": ["¿Aguanta el forro? Claro que aguanta. Lo he puesto yo.", "Si oyes que algo chisporrotea, es el agua de Tizón, que se queja. Tú, ni caso."]},
+		{"si": "llave:luna_cobre", "dice": ["Eso es cobre de luna. Huele a tormenta, ¿a que sí?", "Vete al dique, al este del patio. Un rato de martillo y tu barco no se quema."]},
+		{"dice": ["Aquí se cuela hierro desde siempre. El martillo grande lo colgó mi abuela.", "¿Vas a bajar por El Tragadero? El agua de Tizón quema la madera. Hay que forrar el casco.", "Con cobre de luna, que ese no arde. Lo cortan en Luna Cobre, al nordeste. Tráelo y te lo clavo."]},
 	]},
 }
 
