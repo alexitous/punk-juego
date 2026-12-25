@@ -2,6 +2,7 @@
 # Arranca el juego como lo hace quien juega (las demas pruebas entran entrenando, y por ahi no se ve lo que falla en la carga) en cada isla y con cada cosa que se
 # puede pedir en la direccion. Mira que no haya errores y que salgan los enemigos que tocan. uso: pruebas/arranca.sh [solo los que contengan esto]
 cd "$(dirname "$0")/.." || exit 1; MAL=0; T=$(mktemp -d)
+ulimit -f 204800      # ningun archivo de mas de 200 MB: un error que se repite en cada cuadro lleno el disco con un registro de 2 GB
 while IFS='|' read -r PIDE TOCAN; do
   [ -n "$TOCAN" ] || continue
   [ -z "$1" ] || [[ "$PIDE" == *$1* ]] || continue
