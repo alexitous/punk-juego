@@ -19,6 +19,7 @@ const SEPARA := 1.25
 
 var _cam: Camera3D
 var _todos: Array[Maniqui] = []
+var _anterior := ""          ## la ultima postura
 
 
 ## Un marine con la ropa de otro, que no pelea
@@ -84,7 +85,8 @@ func _postura(que: String) -> void:
 		m.encarado = false
 		m.postura(false)
 		m.arsenal.empunna(Arsenal.NADA if not _armado(m) else (Arsenal.FUSIL if que == "fusil" and _armado(m, que) else Arsenal.SABLE))
-	await _avanza(45)
+	await _avanza(110 if _anterior in ["tajo2", "estocada"] else 45)      # que acabe el gesto de antes
+	_anterior = que
 	match que:
 		"corre", "corre2":
 			for m in _todos:
@@ -106,13 +108,9 @@ func _postura(que: String) -> void:
 			for m in _todos:
 				m.gesto("tajo2" if que == "tajo_2" else "carga")
 			await _avanza(14 if que == "tajo_2" else 24)
-		"cruz":
+		"cruz", "invoca":
 			for m in _todos:
-				m.postura(true, 0.0, "cruz")
-			await _avanza(40)
-		"invoca":
-			for m in _todos:
-				m.en_aire(true, "invoca")
+				m.en_aire(true, que)
 			await _avanza(40)
 		"suelo", "bruces":
 			for m in _todos:
