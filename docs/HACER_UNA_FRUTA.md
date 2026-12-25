@@ -61,11 +61,15 @@ Las habilidades también tienen el suyo: `MoldeToque` (un toque, o toques seguid
 - **`Comun`:** `rivales`, `cercano`, `hacia`, `libre`, `sacude`, `hiere` (un golpe sin ficha, firmado), `hunde` (cráter) y `mira`/`deja_de_mirar` (aparta la cámara mientras dura un efecto).
 - `muestra(padre)`: llama a `Comun.muestra(padre)` y cuelga además tus mallas, para que se construyan al cargar y no al lanzar.
 - **La prueba de la fruta entera:** `pruebas/fruta.sh <fruta>` pasa las cinco suyas y las comunes y escribe solo los fallos. Las suyas heredan de `pruebas/base_frutas2.gd`. No toques ningún `.gd` mientras corre.
-- **Verla:** `pruebas/mallas.sh <fruta>` dibuja las siluetas de sus piezas sin pantalla, en segundos, y dice los triángulos de cada una: míralas antes de seguir. `pruebas/lamina.sh <fruta>` juega las cinco con dibujo y monta su lámina; los momentos de cada foto, en `CUANDO` de `pruebas/prueba_lamina.gd`.
+- **Verla:** `pruebas/mallas.sh <fruta>` dibuja las siluetas de sus piezas sin pantalla, en segundos, y dice los triángulos de cada una: míralas antes de seguir. `pruebas/lamina.sh <fruta>` juega las cinco con dibujo y monta su lámina; los momentos de cada foto, en `CUANDO` de `pruebas/prueba_lamina.gd`. Con `VILLA=1`, en el pueblo.
+- **Los topes:** `FRUTA=<fruta> pruebas/seco.sh topes` cuenta los dibujos y triángulos que añade cada habilidad en su peor momento (va dentro de `fruta.sh`). Lo que dice el motor no sirve para esto: cambia con la distancia al rival y con lo que se esconde.
 - **Tropiezos ya vistos:**
   - Una fruta de nivel 1 lleva sus ataques a +2 en `ATAQUES`: con +1 queda en tablas hasta con lo más flojo.
   - Lo que acompaña a la fruta (el cascote, la baba) mira él mismo `repertorio.id_fruta` y se quita: `deja()` solo limpia lo que esa habilidad llegó a usar.
   - Un empujón de `v` metros por segundo manda a `v²/32` metros: para seis, 13,6.
+  - Mírala como se juega, desde detrás y desde arriba: una concha de canto era una judía, un martillo entre las manos no se veía y el cascote a los hombros tapaba la cabeza. Lo ancho asoma; lo que está justo delante, no.
+  - Lo que le pasa al rival debajo de algo grande no lo ve nadie: que dure hasta que se aparte. `chafa` puede durar más que `aturde`, que solo cambia la forma.
+  - Antes de escribir `pruebas/prueba_<algo>.gd`, mira que no exista ya.
   - En las pruebas, el joystick se mueve con `_joystick(...)`. Escribir en `entrada.vector` no hace nada, y «anda despacio» sale bien porque no anda.
 
 ## Móvil

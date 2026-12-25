@@ -20,8 +20,8 @@ Concha caramelo y crema, baba pistacho. **La más lenta del juego:** quien la ll
   Rebota en las paredes y, si rueda por encima de alguien, 5 de daño. Sale mareado si ha rodado mucho.
 - **Carrera** `carrera`, un toque, 9 s. Tres caracoles con dorsal salen a la vez hacia el rival, cada uno a su paso (de 1,2 a 2,6 m/s), y nunca gana el mismo.
   El que llega se le sube encima: 2 de daño y un 18 % más lento durante 3 s; si se le suben varios, se apilan y pesan todos. Dejan su baba por el camino, y alguno se para a echar la siesta.
-- **Ya viene** `yaviene`, un toque, 16 s. Un caracol de 4,5 m sale del suelo a 3,4 m a un lado del rival y le cruza por encima a 1,7 m/s, sin prisa y sin parar, durante 11 m.
-  A quien no se aparte lo aplasta: 8 de daño y 1,6 s planchado. También a quien lo ha llamado (4), si se queda en medio. *Cambiado: iba a salir detrás de él, pero ahí está la cámara y tapaba la pantalla; de lado se le ve entero.*
+- **Ya viene** `yaviene`, un toque, 16 s. Un caracol de 4,5 m sale del suelo a 3,4 m a un lado del rival y le cruza por encima a 1,5 m/s, sin prisa y sin parar, durante 11 m.
+  A quien no se aparte lo aplasta: 8 de daño y 1,6 s aturdido, y sigue plano hasta 1,3 s después de que le pase la cola: debajo del caracol no lo vería nadie. También a quien lo ha llamado (4), si se queda en medio. *Cambiado: iba a salir detrás de él, pero ahí está la cámara y tapaba la pantalla; de lado se le ve entero.*
 
 ## Hipo (`hipo`), nivel 1
 Limón y turquesa, burbujas gordas que revientan. **Los saltos no los controla del todo y el hipo se contagia:** el rival con hipo suelta lo que esté haciendo a cada brinco.
@@ -55,12 +55,12 @@ Sandía, plátano, coco, uva y piña. **Cada lanzamiento es una fruta distinta c
   Uvas: un racimo que se abre en cinco, 1 cada una. Piña: se clava y a los 0,7 s revienta, 4 y empuja 3 m.
 - **Cáscaras** `cascaras`, un toque, 7 s. Tres cáscaras de plátano en abanico que se quedan 9 s en el suelo.
   Quien pisa una patina 3 m hacia donde iba y cae sentado: 3 de daño y 0,8 s. A él también le pasa si pisa la suya.
-- **Media sandía** `mediasandia`, mantener 4 s, 9 s. Se tapa con media sandía de 2 m y se la va comiendo por dentro: se cura 4 por segundo y anda despacio.
+- **Media sandía** `mediasandia`, mantener 4 s, 9 s. Se pone media sandía de sombrero, con los pies fuera, y se la va comiendo por dentro: se cura 4 por segundo y anda despacio.
   Cada golpe le arranca un gajo; con el tercero revienta y salen pepitas alrededor: 1 cada una, seis por rival como mucho.
 - **Cocotero** `cocotero`, un toque, 10 s. Una palmera de 5 m brota junto al rival, se cimbrea y le suelta tres cocos en la cabeza.
   4 de daño cada uno, y el último aturde 1 s. Los que fallan se quedan rodando.
-- **Ensaladera** `ensaladera`, apuntar, 14 s. Una ensaladera de cristal de 3 m cae boca abajo: 6 de daño, y el que pille queda dentro 1,1 s.
-  Entonces un cucharón de madera la golpea como un gong: 8 más y 0,9 s aturdido.
+- **Ensaladera** `ensaladera`, apuntar, 14 s. Una ensaladera de loza de 3 m cae boca abajo: 6 de daño, y el que pille queda dentro 1,1 s.
+  Entonces un cucharón de madera la golpea como un gong: 8 más, sale volando y él queda 0,9 s aturdido. *Cambiado: iba a ser de cristal; de loza se lee mejor sobre el fondo claro.*
 
 ## Gallinero (`gallinero`), nivel 2
 Crema, cresta roja, paja. **Las gallinas se quedan sueltas y cada una va a lo suyo;** si alguien les da, se enfadan con ese, sea quien sea.
