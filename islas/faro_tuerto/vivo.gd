@@ -1,8 +1,9 @@
 extends Node3D
 ## Lo que se mueve en Faro Tuerto: la linterna, que es un ojo, su haz de luz y las olas que rompen por el lado del mar abierto. Tres dibujos, y no choca nada.
 ## Al empezar esta dormido y mira al muelle; de vez en cuando da una cabezada. enciende(true) le abre el ojo y pone el haz a dar vueltas; enciende(false) lo vuelve a dormir.
-## Las mallas (linterna.glb) las hace islas/faro_tuerto/linterna.py del generador y se pintan con el sombreador de la isla. El haz no estrena ninguno: son conos casi
-## transparentes, unos dentro de otros, con el de los aros de Efectos; donde se juntan mas, mas luz.
+## Las mallas (linterna.glb) las hace islas/faro_tuerto/linterna.py del generador y se pintan con el sombreador de la isla. El haz no estrena ninguno: lleva
+## el de los aros de Efectos en un abanico plano que gira sobre su eje para dar la cara a la camara, con siete capas casi transparentes, cada una mas estrecha y mas corta
+## que la anterior. Con conos de verdad eran 22 capas: en la peor vista, dibujar costaba la mitad mas.
 
 const EJE := Vector3(5.53, 25.57, -16.72)     ## donde gira: EJE_L de faro_tuerto.py
 const OJO := Vector3(0.0, 2.15, 2.60)         ## el cristal, desde el eje
@@ -11,7 +12,8 @@ const LARGO := 74.0                           ## metros de haz
 const ABRE := 0.105                           ## lo que se abre: metros a cada lado por metro de largo
 const CAE := 0.05                             ## y lo que baja
 const AMARILLO := Color(1.0, 0.955, 0.73)
-const TENUE := 0.928                          ## la `t` del aro: de 0.55, macizo, a 1, nada. Cada capa tapa un 7 %
+const TENUE := 0.895                          ## la `t` del aro: de 0.55, macizo, a 1, nada. Cada capa tapa un 14 %
+const CAPAS := 7
 const DESPIERTA := 2.2                        ## segundos en encenderse del todo
 const CABEZADA := 7.0                         ## cada cuanto cierra el ojo del todo mientras duerme
 const ROMPE := 6.4                            ## segundos entre dos olas en el mismo sitio
@@ -44,9 +46,8 @@ func _ready() -> void:
 	_q.set_shader_parameter("color", AMARILLO)
 	_q.set_shader_parameter("grosor", 1.0)
 	_q.set_shader_parameter("t", 1.0)
-	_haz.mesh = _conos()
+	_haz.mesh = _abanico()
 	_haz.position = OJO
-	_haz.rotation.x = CAE
 	_haz.visible = false
 	_cuelga(_haz, _q, _linterna)
 	_rompe.transform_format = MultiMesh.TRANSFORM_3D
@@ -89,25 +90,23 @@ func _pintura() -> ShaderMaterial:
 	return mat
 
 
-## El haz: siete conos igual de abiertos y cada vez mas cortos, y cuatro mas estrechos por dentro. La UV cae siempre en la banda del aro, y cambia de punta a punta porque el sombreador divide por lo que cambia
-func _conos() -> ArrayMesh:
+## El haz, tumbado en el plano xz y hacia +z, con la punta redonda. La UV cae siempre en la banda del aro, y cambia de punta a punta porque el sombreador divide por lo que cambia
+func _abanico() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var n := PackedVector3Array()
-	var cual: Array[Vector2] = []             # largo y cuanto se abre, de 0 a 1
-	for i in 7:
-		cual.append(Vector2(pow((i + 1) / 7.0, 1.25), 1.0))
-	for i in 4:
-		cual.append(Vector2(0.62 + 0.10 * i, 0.30 + 0.18 * i))
-	for c in cual:
-		for j in 24:
-			var a := TAU * j / 24.0
-			var b := TAU * (j + 1) / 24.0
-			var p := [_punto(a, 0.0, c.y), _punto(b, 0.0, c.y), _punto(b, c.x, c.y), _punto(a, c.x, c.y)]
-			var u := [Vector2(0.900, 0.47 + 0.05 * (j % 2)), Vector2(0.900, 0.52 - 0.05 * (j % 2)), Vector2(0.945, 0.52 - 0.05 * (j % 2)), Vector2(0.945, 0.47 + 0.05 * (j % 2))]
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				v.append(p[k])
-				uv.append(u[k])
+	for i in CAPAS:
+		var parte := 1.0 - 0.13 * i               # de lo ancho
+		var largo := LARGO * (1.0 - 0.085 * i)
+		for k in 14:
+			var p: Array[Vector3] = []
+			for q: float in [k / 14.0, (k + 1) / 14.0]:
+				var w := (0.62 * (0.4 + 0.6 * parte) + largo * q * ABRE * parte) * sqrt(1.0 - pow(maxf(q - 0.72, 0.0) / 0.28, 2.0))
+				p.append(Vector3(-w, 0.0, largo * q))
+				p.append(Vector3(w, 0.0, largo * q))
+			for c: int in [0, 1, 3, 0, 3, 2]:
+				v.append(p[c])
+				uv.append(Vector2(0.900 + 0.045 * p[c].z / LARGO, 0.47 + 0.05 * (c % 2)))
 				n.append(Vector3.UP)
 	var cara := []
 	cara.resize(Mesh.ARRAY_MAX)
@@ -119,9 +118,14 @@ func _conos() -> ArrayMesh:
 	return m
 
 
-func _punto(a: float, largo: float, abre: float) -> Vector3:
-	var r := 0.62 * (0.4 + 0.6 * abre) + LARGO * largo * ABRE * abre
-	return Vector3(cos(a) * r, sin(a) * r, LARGO * largo)
+## Lo pone de cara a quien mira: girado sobre su eje, que es el del haz, nunca se ve de canto
+func _encara(largo: float) -> void:
+	var cae := Basis(Vector3.RIGHT, CAE)
+	var lente := get_viewport().get_camera_3d()
+	var c := Vector3.DOWN
+	if lente != null:
+		c = cae.inverse() * (_linterna.global_transform.affine_inverse() * lente.global_position - OJO)
+	_haz.basis = cae * Basis(Vector3.BACK, atan2(c.y, c.x) + PI * 0.5) * Basis.from_scale(Vector3(1.0, 1.0, largo))
 
 
 func _process(dt: float) -> void:
@@ -147,7 +151,7 @@ func _pon() -> void:
 	var sale := smoothstep(0.42, 1.0, luz)
 	_haz.visible = sale > 0.0
 	if _haz.visible:
-		_haz.scale = Vector3(1.0, 1.0, 0.05 + 0.95 * sale)
+		_encara(0.05 + 0.95 * sale)
 		_q.set_shader_parameter("t", lerpf(1.0, TENUE, sqrt(sale)))
 
 
