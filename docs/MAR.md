@@ -45,7 +45,10 @@ Se cruza con las tres llaves que piden sus datos (`Bisagra.se_puede`); en la web
 - **La bruma tapa el cambio.** Entre 32 y 7 m de la raya sube hasta comerse el fondo: ahí cambian el cielo, el aire y las olas (`_entre`, `_pon_el_aire`).
 - **La cadena** está mientras falte la llave de Fuerte Cerrojo. **La quilla** la pone `Barco.pon_quilla(si)`, y cambia también los botes ya amarrados.
 
-El paso de Tizón (`CartaDatos.PASOS[1]`) no está hecho: el tercer mar sigue siendo solo para verlo.
+El paso de Tizón (`CartaDatos.PASOS[1]`) no está hecho: el tercer mar sigue siendo solo para verlo. Cuando se haga, dos de sus islas, Tropezón y Cuenco Negro, caen fuera del polígono del mar en `mundo.json` (a 3,8 y 1 km de donde se navega) y el barco no llega: hay que ensancharlo. `IslasMar.alcanza(id)` lo dice.
+
+## El chubasco
+Uno cada cuatro a nueve minutos, 54 segundos, y luego 26 de arco iris enfrente del sol. No empieza a menos de 1700 m de La Bisagra, para que se vea bien. No tiene sombreador propio: las gotas son una malla de `mar_pieza`, y el agua, lo macizo y el cielo llevan `nublado` y `arco`, que pone `Mar._pon_el_aire`. Para verlo ya: `mar._chubasco.empieza()`.
 
 ## Cuando se hace una isla nueva
 1. Basta con su ficha en `Islas.HECHAS`: en la carta sale entera y con un ancla, en el mar aparece su embarcadero y el barco atraca frente a `muelle`, saliendo hacia `mira`.
@@ -63,6 +66,8 @@ Las mallas y la textura del agua: `/root/habitacion-3d/venv/bin/python mar/haz_b
 ## Lo que ha costado aprender
 - **La orilla pegajosa.** A miles de metros del cero, `is_point_in_polygon` falla por un centímetro. El barco lento quedaba siempre «dentro» y se le quitaba la velocidad de salida. Por eso `aparta` mide desde el centro de cada isla y deja dos centímetros de aire, y `_navega` no toca la posición si no ha habido contacto.
 - **Los muelles no caben en un mapa de casillas grandes.** El general es de 32 m y se aparta 24 m de la costa; cerca de cada punta se busca con casillas de 8 m hasta mar abierto (`ruta`).
+- **`Geometry2D.is_point_in_polygon` se equivoca** unas tres veces por millón: cuando su raya pasa justo por una esquina la cuenta dos veces o ninguna. Una sola bastaba para creer que el barco se había salido del mar y llevarlo al borde, a dos kilómetros. Si la respuesta va a mover algo, confírmala con `IslasMar.dentro`. La prueba `saltos` guarda cinco puntos en los que falla.
+- **El borde del mar hace recodos.** `libre` también mira que la línea no se salga de él; si no, el rumbo solo atajaba por fuera y el barco se quedaba empujando.
 - **Una casilla libre no es mar abierto.** Entre una isla y sus islotes quedan charcas de dos o tres casillas. El trazado salía a una, no encontraba por dónde seguir y tiraba en línea recta contra el islote. `_es_charca` las descarta.
 - **Los islotes, por casillas.** En una sola malla se dibujaban los de todo el mar aunque no se viera ninguno: 17.000 triángulos en Cobre. Partidos en nueve, unos 4.000.
 - **Godot normaliza `NORMAL`** al guardar la malla: no sirve para llevar metros. Los datos sueltos, en `UV2`.
@@ -76,4 +81,4 @@ MAR=viaje,mano YA=1 TMPDIR=... pruebas/seco.sh mar      # partes sueltas; sin MA
 MAR=fotos YA=1 pruebas/corre.sh mar <carpeta> 780x1688
 MAR=retratos ISLAS=faro_tuerto LEJOS=1500,500,80 YA=1 pruebas/corre.sh mar <carpeta> 780x1688
 ```
-Partes: `datos`, `viaje`, `mano`, `idas`, `rumbos`, `todas` (solo, por las islas de los tres mares), `choca`, `carta`, `deriva`, `cruza` (La Bisagra, 16 veces en cada sentido), `cruza_a_mano`, `cerrada`, `otro_mar` (de Albada a Candil y vuelta con un toque), `llueve`, `real` (con `Viaje` y las islas cargadas); y con dibujo, `cuesta`, `fotos`, `bisagra`, `quilla`, `retratos` y `carta_fotos`.
+Partes: `datos`, `saltos`, `bordes` (caminos desde la orilla de cada mar), `viaje`, `mano`, `idas`, `rumbos`, `todas` (solo, por las islas de los tres mares), `choca`, `carta`, `deriva`, `cruza` (La Bisagra, 16 veces en cada sentido), `cruza_a_mano`, `cerrada`, `otro_mar` (de Albada a Candil y vuelta con un toque), `llueve`, `real` (con `Viaje` y las islas cargadas); y con dibujo, `cuesta`, `fotos`, `bisagra`, `quilla`, `retratos` y `carta_fotos`.

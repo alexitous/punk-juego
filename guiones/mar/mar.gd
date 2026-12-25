@@ -285,13 +285,22 @@ func _traza() -> void:
 		_estrechos = IslasMar._todos(_ruta.size(), EN_EL_PASO)
 		if otra != zona:
 			_fin = [IslasMar.sitio(destino), Vector2.DOWN]
-		else:
-			_fin = islas.atraque(destino, _ficha(destino), _ruta[-1])
-		_ruta.append(_fin[0])
-		_estrechos.append(0)
+			_ruta.append(_fin[0])
+			_estrechos.append(0)
+		else:      # y desde donde se sale, hasta la isla
+			var ya := _ruta
+			var suyos := _estrechos
+			_fin = islas.atraque(destino, _ficha(destino), ya[-1])
+			_traza_hasta(ya[-1], _fin[0], _fin[1], hecha(destino))
+			ya.append_array(_ruta.slice(1))
+			suyos.append_array(_estrechos.slice(1))
+			_ruta = ya
+			_estrechos = suyos
 		return
 	if otra != zona:
-		_traza_hasta(Bisagra.puerta(zona), Vector2.ZERO, false)
+		if _otras != null:
+			_adelanta()
+		_traza_hasta(p, Bisagra.puerta(zona), Vector2.ZERO, false)
 		var c := Bisagra.camino(_ruta[-1], otra)
 		_ruta.append_array(c.slice(1))
 		_estrechos.append_array(IslasMar._todos(c.size() - 1, EN_EL_PASO))
@@ -300,12 +309,17 @@ func _traza() -> void:
 		_estrechos.append(0)
 		return
 	_fin = islas.atraque(destino, _ficha(destino), p)
-	_traza_hasta(_fin[0], _fin[1], hecha(destino))
+	_traza_hasta(p, _fin[0], _fin[1], hecha(destino))
 
 
-## Hasta ese punto de este mar, entrando en el desde donde dice `sale` si es un muelle
-func _traza_hasta(fin: Vector2, sale: Vector2, es_muelle: bool) -> void:
-	var p := sitio + origen
+## El mapa menudo del muelle al que se va, si esta en el otro mar: asi trazar el camino al pasar la raya no cuesta nada
+func _adelanta() -> void:
+	if destino != "" and CartaDatos.ISLAS[destino]["zona"] == 1 - zona:
+		_otras.adelanta(destino, _ficha(destino), Bisagra.puerta(1 - zona, false))
+
+
+## De un punto a otro de este mar, entrando en el ultimo desde donde dice `sale` si es un muelle
+func _traza_hasta(p: Vector2, fin: Vector2, sale: Vector2, es_muelle: bool) -> void:
 	_ruta = PackedVector2Array([p])
 	_estrechos = PackedByteArray([0])
 	# del muelle se sale de frente, y al final se entra igual
@@ -318,12 +332,7 @@ func _traza_hasta(fin: Vector2, sale: Vector2, es_muelle: bool) -> void:
 				_ruta.append(a)
 				_estrechos.append(1)
 				break
-	var b := fin
-	if es_muelle:
-		for d: float in [70.0, 50.0, 35.0, 20.0]:
-			if islas.libre(fin, fin + sale * d, IslasMar.HOLGURA + 0.2):
-				b = fin + sale * d
-				break
+	var b := islas.boca(fin, sale) if es_muelle else fin
 	if a.distance_to(fin) > 12.0 and not islas.libre(a, fin, IslasMar.JUSTO):
 		var r := islas.ruta(a, b)
 		_ruta.append_array((r[0] as PackedVector2Array).slice(1))
@@ -476,6 +485,7 @@ func _mira_el_paso() -> void:
 		if Bisagra.cerca(p, ASOMA):
 			_otras = IslasMar.new(1 - zona, agua, paso, true)
 			_otras.prepara(p, true)
+			_adelanta()
 			add_child(_otras)
 			_pon_origen()
 		return
@@ -561,7 +571,7 @@ func _mira_las_islas() -> void:
 	var c := islas.cercana(p)
 	var id: String = c[0]
 	var delante := _paso_cerca(p) if not _atracado else ""
-	mandos.junto_a_un_paso(delante, llaves, _consejo(p) if delante != "" else "")
+	mandos.junto_a_un_paso(delante, llaves, _consejo(p, delante) if delante != "" else "")
 	if id == "" or _atracado or delante != "":
 		mandos.junto_a("", false)
 		return
@@ -573,9 +583,11 @@ func _mira_las_islas() -> void:
 		mandos.junto_a(id if c[1] < AVISA else "", false)
 
 
-## Lo que se dice delante del paso con las llaves en la mano. Yendo solo, dentro no se dice nada: que se vea
-func _consejo(p: Vector2) -> String:
-	if paso == null or not paso.abierta or Bisagra.P != Vector2(Carta.paso(Bisagra.ID)["punto"][0], Carta.paso(Bisagra.ID)["punto"][1]):
+## Lo que se dice delante de ese paso con las llaves en la mano. Yendo solo, dentro no se dice nada: que se vea
+func _consejo(p: Vector2, cual: String) -> String:
+	if cual != Bisagra.ID:
+		return "Aún no se puede cruzar"
+	if paso == null or not paso.abierta:
 		return ""
 	var u := absf(Bisagra.uv(p).x)
 	if u > Bisagra.RIO * 1.6:
@@ -641,7 +653,7 @@ func _process(dt: float) -> void:
 	_delfines.sigue(barco.get_global_transform_interpolated().origin, rumbo, vel.length() / TOPE if _alza < 0.05 else 0.0, dt)      # entre remolinos, no
 	if paso != null:
 		paso.sigue(sitio + origen, _t)
-	_chubasco.sigue(lente.global_position, vel, dt, not _atracado and (paso == null or not Bisagra.cerca(sitio + origen, ASOMA)))      # delante del paso, no: que se vea
+	_chubasco.sigue(lente.global_transform, vel, dt, not _atracado and (paso == null or not Bisagra.cerca(sitio + origen, ASOMA)))      # delante del paso, no: que se vea
 	_pon_el_aire()
 	_cielo.position = Vector3(lente.global_position.x, 0.0, lente.global_position.z)
 	var angulo := 0.0

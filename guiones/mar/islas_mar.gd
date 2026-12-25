@@ -280,6 +280,24 @@ func atraque(id: String, ficha: Dictionary, desde: Vector2) -> Array:
 	return [mejor + sale * 26.0, sale]
 
 
+## Delante de un muelle, donde ya se puede virar: por ahi se le entra
+func boca(fin: Vector2, sale: Vector2) -> Vector2:
+	for d: float in [70.0, 50.0, 35.0, 20.0]:
+		if libre(fin, fin + sale * d, HOLGURA + 0.2):
+			return fin + sale * d
+	return fin
+
+
+## Va haciendo, poco a poco, el mapa menudo de donde se atraca en esa isla viniendo de `de`
+func adelanta(id: String, ficha: Dictionary, de: Vector2) -> void:
+	_obra.append(func() -> void:
+		var a := atraque(id, ficha, de)
+		var b := boca(a[0], a[1]) if not ficha.is_empty() else a[0] as Vector2
+		if not _menudos.has(Vector2i(b.round())):
+			_obra.append_array(_pasos_de_menudo(b, CERCA)))
+	set_process(true)
+
+
 ## La isla que queda mas a mano y a cuantos metros de su orilla: [id, metros]
 func cercana(p: Vector2) -> Array:
 	var id := ""
@@ -440,12 +458,16 @@ func _es_charca(i: Vector2i) -> bool:
 ## Casillas menudas alrededor de un sitio: por donde cabe el barco, y mas caro cuanto mas pegado a la orilla
 func _menudo(c: Vector2, medio: float) -> AStarGrid2D:
 	var cual := Vector2i(c.round())
-	if _menudos.has(cual):      # el del muelle de destino sirve para todo el viaje: al soltar el joystick no hay que rehacerlo
-		return _menudos[cual]
+	if not _menudos.has(cual):      # el del muelle de destino sirve para todo el viaje: al soltar el joystick no hay que rehacerlo
+		for p in _pasos_de_menudo(c, medio):
+			p.call()
+	return _menudos[cual]
+
+
+func _pasos_de_menudo(c: Vector2, medio: float) -> Array[Callable]:
 	if _menudos.size() > 5:
 		_menudos.clear()
 	var m := AStarGrid2D.new()
-	_menudos[cual] = m
 	var n := ceili(medio * 2.0 / MENUDA)
 	m.region = Rect2i(0, 0, n, n)
 	m.cell_size = Vector2.ONE * MENUDA
@@ -457,6 +479,15 @@ func _menudo(c: Vector2, medio: float) -> AStarGrid2D:
 	var duras: Array[PackedVector2Array] = []
 	var caras: Array[PackedVector2Array] = []
 	var redondos: Array[Vector3] = []
+	var r: Array[Callable] = [_lo_de_alrededor.bind(c, medio, duras, caras, redondos)]
+	var orilla := _al_borde(c) < medio * 1.5
+	for y in range(0, n, 5):
+		r.append(_menudo_filas.bind(m, y, mini(y + 5, n), duras, caras, redondos, orilla))
+	r.append(func() -> void: _menudos[Vector2i(c.round())] = m)
+	return r
+
+
+func _lo_de_alrededor(c: Vector2, medio: float, duras: Array[PackedVector2Array], caras: Array[PackedVector2Array], redondos: Array[Vector3]) -> void:
 	for e in estorbos:
 		if c.distance_to(e["c"]) > float(e["r"]) + medio * 1.42 + 20.0:
 			continue
@@ -466,16 +497,17 @@ func _menudo(c: Vector2, medio: float) -> AStarGrid2D:
 		for f: PackedVector2Array in e["forma"]:
 			duras.append_array(Geometry2D.offset_polygon(f, JUSTO + 0.6, Geometry2D.JOIN_ROUND))
 			caras.append_array(Geometry2D.offset_polygon(f, 17.0, Geometry2D.JOIN_ROUND))
-	var orilla := _al_borde(c) < medio * 1.5
-	for y in n:
-		for x in n:
+
+
+func _menudo_filas(m: AStarGrid2D, de_y: int, a_y: int, duras: Array[PackedVector2Array], caras: Array[PackedVector2Array], redondos: Array[Vector3], orilla: bool) -> void:
+	for y in range(de_y, a_y):
+		for x in m.region.size.x:
 			var p := m.offset + Vector2(x, y) * MENUDA
 			var i := Vector2i(x, y)
 			if duras.any(func(g: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, g)) or redondos.any(func(q: Vector3) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + JUSTO + 0.6) or orilla and not Geometry2D.is_point_in_polygon(p, limite):
 				m.set_point_solid(i)
 			elif caras.any(func(g: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, g)):
 				m.set_point_weight_scale(i, 3.0)
-	return m
 
 
 ## El camino por esas casillas, con sus puntas en su sitio; vacio si no lo hay

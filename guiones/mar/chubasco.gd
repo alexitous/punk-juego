@@ -10,8 +10,9 @@ const PRIMERO := Vector2(45.0, 420.0)      ## a los cuantos segundos de zarpar p
 const OTRO := Vector2(240.0, 520.0)        ## ...y los demas, desde que acabo el anterior
 const CAE := 22.0              ## metros por segundo
 const ALTO := 15.0             ## lo que mide el dibujo de las gotas, que se repite
-const LEJOS := 13.0            ## a los lados de la camara
-const GOTAS := 95
+const LEJOS := 15.0            ## lo que se alejan de la camara
+const ABRE := 0.95             ## y lo que se abren a cada lado de donde mira, en radianes: detras no hacen falta
+const GOTAS := 190
 
 var gris := 0.0                ## lo nublado que esta, de 0 a 1
 var arco := 0.0                ## lo que se ve el arco iris
@@ -32,8 +33,8 @@ func empieza() -> void:
 	_t = 0.0
 
 
-## Cada cuadro. deja: si ahora puede empezar uno. va: a donde va el barco, que la lluvia viene de cara
-func sigue(ojo: Vector3, va: Vector2, dt: float, deja: bool) -> void:
+## Cada cuadro. ojo: la camara. deja: si ahora puede empezar uno. va: a donde va el barco, que la lluvia viene de cara
+func sigue(ojo: Transform3D, va: Vector2, dt: float, deja: bool) -> void:
 	_reloj += dt
 	if _t == INF:
 		_falta -= dt
@@ -51,9 +52,10 @@ func sigue(ojo: Vector3, va: Vector2, dt: float, deja: bool) -> void:
 	visible = gris > 0.45
 	if visible:
 		var y := Vector3(va.x * 0.55 + 1.6, CAE, va.y * 0.55 + 0.7).normalized()
-		var x := y.cross(Vector3.BACK).normalized()
-		basis = Basis(x, y, x.cross(y))
-		position = ojo + y * (ALTO * 0.5 - fmod(_reloj * CAE, ALTO))
+		var z := Vector3(ojo.basis.z.x, 0.0, ojo.basis.z.z)
+		z = (z - y * z.dot(y)).normalized()
+		basis = Basis(y.cross(z), y, z)
+		position = ojo.origin + y * (ALTO * 0.5 - fmod(_reloj * CAE, ALTO))
 
 
 ## Dos veces el mismo dibujo, uno encima de otro: al bajar uno entero se vuelve arriba y no se nota
@@ -62,10 +64,11 @@ static func _gotas(mat: Material) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = 6
 	for i in GOTAS:
-		var p := Vector2.from_angle(r.randf() * TAU) * lerpf(2.6, LEJOS, sqrt(r.randf()))
+		var lejos := lerpf(2.8, LEJOS, sqrt(r.randf()))
+		var p := Vector2.from_angle(-PI * 0.5 + r.randf_range(-ABRE, ABRE)) * lejos
 		var y := r.randf() * ALTO
-		var largo := r.randf_range(0.45, 1.05)
+		var largo := r.randf_range(0.5, 1.1)
 		for k in 2:
 			var a := Vector3(p.x, y + (k - 1) * ALTO, p.y)
-			t.palo(a, a + Vector3.UP * largo, 0.011, Color(0.90, 0.96, 1.0))
+			t.palo(a, a + Vector3.UP * largo, 0.006 + 0.0009 * lejos, Color(0.92, 0.98, 1.0))
 	return t.malla(mat)

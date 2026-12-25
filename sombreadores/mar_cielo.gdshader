@@ -31,9 +31,10 @@ void fragment() {
 	if (arco > 0.0) {
 		float a = acos(clamp(dot(e, normalize(vec3(-sol.x, -0.16, -sol.z))), -1.0, 1.0));
 		float f = (a - 0.60) / 0.10;      // de 0, por dentro, a 1, por fuera
-		float tira = (floor(clamp(f, 0.0, 0.999) * 6.0) + smoothstep(0.80, 1.0, fract(clamp(f, 0.0, 0.999) * 6.0))) / 6.0;
+		float seis = clamp(f, 0.0, 0.999) * 6.0;
+		float tira = min((floor(seis) + smoothstep(0.80, 1.0, fract(seis))) / 5.0, 1.0);
 		vec3 tinte = 0.5 + 0.5 * cos(TAU * (vec3(0.97, 0.64, 0.33) + (1.0 - tira) * 0.80));
-		c = mix(c, mix(tinte, vec3(1.0), 0.42), arco * 0.62 * smoothstep(0.0, 0.07, f) * (1.0 - smoothstep(0.93, 1.0, f)) * smoothstep(0.0, 0.10, y));
+		c = mix(c, mix(tinte, vec3(1.0), 0.42), arco * 0.78 * smoothstep(0.0, 0.07, f) * (1.0 - smoothstep(0.93, 1.0, f)) * smoothstep(0.0, 0.10, y));
 	}
 	ALBEDO = mix(c, aire, bruma * (1.0 - 0.45 * smoothstep(0.25, 0.95, y)));
 }

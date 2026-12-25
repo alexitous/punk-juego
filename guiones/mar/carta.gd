@@ -667,7 +667,7 @@ func _pinta_ficha_del_paso(p: Dictionary) -> void:
 	var ancho := q.size.x - 44.0
 	var y := q.position.y + 46.0
 	_pon(_ficha, Vector2(x, y), p["nombre"], 36, CREMA)
-	var n := "Ya puedes cruzar" if quedan == 0 else ("Te falta una cosa" if quedan == 1 else "Te faltan %d cosas" % quedan)
+	var n := ("Ya puedes cruzar" if p["id"] == Bisagra.ID else "Aún no se puede cruzar") if quedan == 0 else ("Te falta una cosa" if quedan == 1 else "Te faltan %d cosas" % quedan)
 	var w := _ancho(n, 24) + 28.0
 	var pildora := Rect2(q.end.x - 20.0 - w, q.position.y + 16.0, w, 38.0) if _alta() else Rect2(x, y + 16.0, w, 38.0)
 	_pastilla(_ficha, pildora, color, TINTA, 19, 3)
