@@ -5,16 +5,16 @@ extends Node3D
 ## islas/fuerte_aldaba/mueve.py del generador, con el sombreador de la isla.
 
 const D := preload("res://islas/fuerte_aldaba/vivo_datos.gd")
-const GOLPES := [0.95, 1.90, 2.85]            ## cuándo da cada uno, desde que se llama
-const SUBE := 0.62                            ## lo que tarda la mano en alzarse...
+const GOLPES := [0.80, 1.65, 2.50]            ## cuándo da cada uno, desde que se llama
+const SUBE := 0.56                            ## lo que tarda la mano en alzarse...
 const CAE := 0.26                             ## ...y en caer
 const ALZA := 0.50                            ## lo que se alza, en radianes: la bola se va casi seis metros
 const PALMO := 0.020                          ## y lo que la mueve el viento
-const ABRE := 3.15                            ## cuándo empiezan a abrirse las hojas...
+const ABRE := 2.75                            ## cuándo empiezan a abrirse las hojas...
 const TARDA := 1.7                            ## ...lo que tardan...
 const ABIERTA := 0.45                         ## ...y cuánto, en radianes: entre las dos, un hueco de dos metros
-const LUCES := 3.4                            ## cuándo se enciende la primera ventana...
-const UNA_A_UNA := 0.15                       ## ...y lo que pasa hasta la siguiente
+const LUCES := 2.9                            ## cuándo se enciende la primera ventana...
+const UNA_A_UNA := 0.105                      ## ...y lo que pasa hasta la siguiente
 const POLVAREDA := 0.90                       ## lo que dura el polvo de un golpe
 const VIENTO := Vector3(0.90, 0.0, 0.43)      ## por donde se va el humo
 const VIVE := 8.0                             ## segundos que vive una bocanada
@@ -88,7 +88,7 @@ func llama(ya: bool) -> void:
 
 ## Segundos que dura todo, hasta la última ventana
 func dura() -> float:
-	return maxf(ABRE + TARDA, LUCES + UNA_A_UNA * D.VENTANAS.size() + 0.4)
+	return maxf(ABRE + TARDA, LUCES + UNA_A_UNA * D.VENTANAS.size() + 0.32)
 
 
 func _process(dt: float) -> void:
