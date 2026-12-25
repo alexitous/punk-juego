@@ -1,6 +1,7 @@
 #!/bin/bash
 # Publicacion completa y sin nadie delante: repasa todo, busca llamadas a nodos borrados, exporta, prueba en el navegador y publica solo si pasa. Una media hora
 # uso: [REPASO="solo estas pruebas"|nada] [SEMILLAS="5 11 12 13"] pruebas/publica_sola.sh <nombre> [frutas para medir tirones... | todas]
+# LUEGO=1: los arranques no frenan la exportacion, se les espera antes de subir. PUERTA=<guion>: no se sube nada hasta que ese guion devuelva 0
 # SALTA="caza arranca portada partida derrota programas negro": lo que ya paso en el intento anterior y no ha cambiado desde entonces
 # Desde una copia del proyecto con todo guardado, que nadie toque mientras tanto. Lo que va saliendo queda en $TMPDIR/publica/<nombre>
 cd "$(dirname "$0")/.." || exit 1; P=$PWD; T=${TMPDIR:-/tmp}/publica/${1:?falta el nombre}; shift; TIR="$*"; mkdir -p "$T"
@@ -29,7 +30,9 @@ ya_paso caza || { : > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{}
 # un rival con fruta que se queda unos segundos resbalando junto a una esquina sale una vez de cada veinte tandas: uno suelto y corto no para la publicacion
 BIEN=$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt"); UNO=$(grep -c 'salida 1, .* 1 mal, 0 llamadas' "$T/caza.txt"); CORTO=$(grep -cE 'FALLO ningun bot pasa mas de 3 s atascado \(el peor, [3-5]\.[0-9] s' "$T/caza.txt")
 if [ "$BIEN$UNO$CORTO" = 311 ]; then echo "  un atasco corto en una de las cuatro: se deja pasar"; elif [ "$BIEN" != 4 ]; then PEOR="$PEOR pelea-en-la-villa"; fi
-[ -z "$ARR" ] || { wait "$ARR"; [ "$(cat "$T/arranca.cod")" = 0 ] || PEOR="$PEOR arranque"; }; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
+arranques() { [ -z "$ARR" ] || { wait "$ARR"; [ "$(cat "$T/arranca.cod")" = 0 ] || PEOR="$PEOR arranque"; }; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200; }
+# con LUEGO=1 no se les espera aqui sino antes de subir: siguen en el procesador que sobra mientras el navegador hace lo suyo
+[ -n "$LUEGO" ] || arranques
 date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
 MES=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
 N=$(basename "$T"); VERSION="Versión ${N#p} · $(date +%-d) de ${MES[$(($(date +%-m) - 1))]}" nice -n -5 ./exporta_web.sh | tail -1
@@ -65,6 +68,9 @@ timeout 900 node pruebas/negro.mjs salida/web 3 "$T/negro" "&frutas=orbita,zarza
 [ "$(echo "$N" | grep -oE 'peor [0-9]+' | tr -dc 0-9)" -lt 40 ] 2>/dev/null || PEOR="$PEOR manchas-negras"
 }
 for f in $TIR; do JUGANDO=$([ $f = panal ] || echo 1) timeout 900 node pruebas/tirones.mjs - $f 1 > "$T/tirones_$f.txt" 2>&1; echo "tirones $f: $(tail -1 "$T/tirones_$f.txt" | cut -c1-120)"; grep -q "TODO BIEN" "$T/tirones_$f.txt" || PEOR="$PEOR tirones-$f"; done
+[ -z "$LUEGO" ] || arranques
+# PUERTA=<guion>: lo que se prueba aparte y tiene que acabar bien antes de subir nada. Espera lo que haga falta y devuelve 0 si vale
+[ -z "$PUERTA" ] || { bash "$PUERTA" > "$T/puerta.txt" 2>&1 || PEOR="$PEOR lo-de-aparte"; cut -c1-220 "$T/puerta.txt" | tail -12; }
 if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; date +%T; exit 1; fi
 cd /root/punk-juego && { git merge -q --ff-only $C 2>/dev/null || git merge -q --no-ff -X theirs -m "Une la version que se publica: $(git log -1 --format=%h $C) [skip ci]" $C; } && [ -z "$(git diff $C HEAD -- guiones sombreadores escenas project.godot)" ] && git push -q origin main || echo "AVISO: main no se ha actualizado"; cd "$P"; YA=1 ./publica_web.sh
 L=$(stat -c %s salida/web/index.pck)
