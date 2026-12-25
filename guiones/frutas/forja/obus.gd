@@ -153,6 +153,10 @@ class Aro extends MeshInstance3D:
 		material_override = _pintura
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	## Para otra explosion que no mida lo que la suya
+	func alcanza(metros: float) -> void:
+		_pintura.set_shader_parameter("radio", metros)
+
 	## Cuanto le falta a la bola: de 0 a 1
 	func cae(cuanto: float) -> void:
 		_pintura.set_shader_parameter("cae", maxf(cuanto, 0.001))

@@ -1,12 +1,12 @@
 class_name Duelo
 extends Node3D
 ## La pelea con el dueno de una isla (Islas: `dueno` y `pista`). Espera en el centro de su pista y llama a quien pasa cerca. Al entrar quien juega, o al herirlo
-## desde fuera, los demas enemigos se apartan y empieza. Si quien juega se va lejos, lo deja y recupera la vida. Al tumbarlo se gana, la primera vez, un punto de
+## desde fuera, los demas enemigos se apartan, o se ponen a sus ordenes si es de los que mandan (Cabo), y empieza. Si quien juega se va lejos, lo deja y recupera la vida. Al tumbarlo se gana, la primera vez, un punto de
 ## talento; y no vuelve a su pista hasta que se desembarque otra vez.
 
 enum Fase { NADIE, ESPERA, PELEA, HECHO }
 
-const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd"}
+const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd", "cabo": "res://guiones/duenos/cabo.gd"}
 const ENTRA := 9.5             ## metros al centro a los que empieza
 const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista
 const OYE := 26.0              ## desde donde se le oye llamar
@@ -41,6 +41,9 @@ func prepara() -> void:
 	var suya: Dictionary = Islas.ficha(isla)["dueno"]
 	dueno = load(CLASES[suya["es"]]).new()
 	dueno.nivel = suya["nivel"]
+	dueno.pista = global_position
+	if suya["es"] == "cabo":      # hay muchos: cada uno se llama como el de su isla
+		dueno.nombre = suya["quien"]
 	dueno.humano = juego.jugador
 	dueno.marcador = juego.marcador
 	dueno.position = global_position
@@ -93,8 +96,10 @@ func _empieza() -> void:
 		return
 	fase = Fase.PELEA
 	for b: Bot in juego.bots:
-		if b != dueno:
+		if b != dueno and dueno.a_solas:
 			b.se_aparta()
+		elif b != dueno:
+			b.vuelve = false      # los que caigan, que esperen a que los llame
 	dueno.empieza()
 	juego.barra_dueno.abre()
 	Efectos.aro(juego, global_position + Vector3.UP * 0.03, ENTRA, dueno.color(), 0.8, 0.30)
@@ -113,6 +118,9 @@ func _lo_deja() -> void:
 func _gana() -> void:
 	fase = Fase.HECHO
 	_t = VUELVEN
+	for b: Bot in juego.bots:      # sin quien los mande, los suyos se van
+		if b != dueno and b.en_pie():
+			b.se_aparta()
 	juego.barra_dueno.cierra()
 	juego.camara.sacude(0.08, 0.5)
 	Efectos.aro(juego, dueno.global_position + Vector3.UP * 0.03, 7.0, CONFETI[1], 0.9, 0.30)

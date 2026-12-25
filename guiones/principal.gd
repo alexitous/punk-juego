@@ -694,8 +694,12 @@ func _calienta_fruta() -> void:
 ## Lo que hace el dueno de esta isla, listo antes de que lo haga
 func _calienta_al_dueno() -> void:
 	if duelo != null:
-		var suya: String = Islas.ficha(duelo.isla)["dueno"]["fruta"]
-		_calienta(suya, Frutas.tecnicas(suya))
+		var suyo: Dictionary = Islas.ficha(duelo.isla)["dueno"]
+		if suyo.has("fruta"):
+			_calienta(suyo["fruta"], Frutas.tecnicas(suyo["fruta"]))
+		elif not suyo["es"] in _tibias:
+			_tibias[suyo["es"]] = true
+			load(Duelo.CLASES[suyo["es"]]).muestra(_caja_tibia())
 
 
 func _calienta(id: String, tecnicas: Array[Tecnica]) -> void:
