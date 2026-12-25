@@ -113,6 +113,8 @@ func _exit_tree() -> void:
 func pared(punto: Vector3, normal: Vector3, radio: float, hacia := Vector3.ZERO) -> void:
 	if absf(normal.y) > 0.75:
 		return
+	if casa.destrozos and casa.destrozos.derrumbes and casa.destrozos.derrumbes.en_ruina(punto):
+		return
 	var c := _cara(punto, normal)
 	if c.is_empty():
 		return
@@ -145,7 +147,7 @@ func suelo(punto: Vector3, radio: float) -> void:
 	var p := Vector3(punto.x, 0.0, punto.z)
 	radio = clampf(radio, 0.35, MAYOR_SUELO)
 	var b := Escenario.barrio(p)
-	if b == "" or not _hay_suelo(b, p):
+	if b == "" or not _hay_suelo(b, p) or casa.destrozos and casa.destrozos.derrumbes and casa.destrozos.derrumbes.en_ruina(p):
 		return
 	for h in crateres:
 		if h.cierra < 0.5 and h.punto.distance_to(p) < h.radio * 0.8:
@@ -675,6 +677,14 @@ func _cura(h: Herida) -> void:
 	_por_mirar = _por_mirar.filter(func(q: Array) -> bool: return q[0] != h)
 
 
+## Las de ese choque, ya: su casa se cae
+func cura_de(choque: int) -> void:
+	for h: Herida in paredes.duplicate():
+		if h.cara / 4 == choque:
+			_cura(h)
+	_manda()
+
+
 func _ensucia(h: Herida) -> void:
 	for b in h.barrios:
 		_sucios[("s" if h.suelo else "p") + b] = true
@@ -918,6 +928,7 @@ func muestra(padre: Node3D) -> void:
 			mat.set_shader_parameter("crateres", 1)
 			mat.set_shader_parameter("crater", _lista(Vector4(p.x, p.z, 1.0, 1.0), CRATERES))
 			mat.set_shader_parameter("crater_que", _lista(Vector4(0.2, 0.1, 1.0, 0.0), CRATERES))
+	Derrumbes.muestra(padre)
 	var c := Cascotes.new()
 	c.top_level = true      # su sombreador trabaja en metros del mundo: no puede heredar la talla de la caja
 	padre.add_child(c)

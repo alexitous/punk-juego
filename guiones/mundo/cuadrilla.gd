@@ -47,6 +47,11 @@ func en_pie() -> Array[Bot]:
 	return suyos.filter(func(b: Bot) -> bool: return b.en_pie())
 
 
+## Donde estaban ya no se puede estar: a otro sitio, en cuanto no haya pelea
+func se_muda() -> void:
+	_t = 0.0
+
+
 func enfadados() -> bool:
 	return suyos.any(func(b: Bot) -> bool: return b.en_pie() and not b.tranquilo())
 
