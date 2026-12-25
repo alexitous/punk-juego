@@ -1,0 +1,162 @@
+extends Node3D
+## Lo que se mueve en Faro Tuerto: la linterna, que es un ojo, su haz de luz y las olas que rompen por el lado del mar abierto. Tres dibujos, y no choca nada.
+## Al empezar esta dormido y mira al muelle; de vez en cuando da una cabezada. enciende(true) le abre el ojo y pone el haz a dar vueltas; enciende(false) lo vuelve a dormir.
+## Las mallas (linterna.glb) las hace islas/faro_tuerto/linterna.py del generador y se pintan con el sombreador de la isla. El haz no estrena ninguno: son conos casi
+## transparentes, unos dentro de otros, con el de los aros de Efectos; donde se juntan mas, mas luz.
+
+const EJE := Vector3(5.53, 25.57, -16.72)     ## donde gira: EJE_L de faro_tuerto.py
+const OJO := Vector3(0.0, 2.15, 2.60)         ## el cristal, desde el eje
+const VUELTA := 20.0                          ## segundos en dar una vuelta
+const LARGO := 74.0                           ## metros de haz
+const ABRE := 0.105                           ## lo que se abre: metros a cada lado por metro de largo
+const CAE := 0.05                             ## y lo que baja
+const AMARILLO := Color(1.0, 0.955, 0.73)
+const TENUE := 0.928                          ## la `t` del aro: de 0.55, macizo, a 1, nada. Cada capa tapa un 7 %
+const DESPIERTA := 2.2                        ## segundos en encenderse del todo
+const CABEZADA := 7.0                         ## cada cuanto cierra el ojo del todo mientras duerme
+const ROMPE := 6.4                            ## segundos entre dos olas en el mismo sitio
+const OLAS: Array[Vector4] = [Vector4(-36.4, 5.1, 2.6, 0.00), Vector4(-34.8, -10.0, 3.4, 0.38), Vector4(-28.6, -19.3, 4.2, 0.75), Vector4(-19.2, -28.4, 3.2, 0.13), Vector4(-11.1, -38.8, 3.8, 0.51), Vector4(5.1, -41.6, 3.0, 0.89), Vector4(18.4, -31.8, 3.4, 0.26), Vector4(27.2, -21.2, 2.6, 0.64), Vector4(-32.8, -33.3, 3.0, 0.50), Vector4(-20.1, -45.6, 3.0, 0.85)]               ## x, z, alto y a que parte del ciclo le toca
+
+var encendido := false
+var luz := 0.0                                ## 0 dormido, 1 encendido del todo
+var giro := 0.0                               ## 0 mira al sur, al muelle
+
+var _reloj := 0.0
+var _linterna := MeshInstance3D.new()
+var _haz := MeshInstance3D.new()
+var _rompe := MultiMesh.new()
+var _ojos: Array[Mesh] = []                   ## dormido, a medias y abierto
+var _q := ShaderMaterial.new()
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var mallas: Node = load("res://islas/faro_tuerto/linterna.glb").instantiate()
+	for n: String in ["dormido", "medio", "abierto"]:
+		_ojos.append((mallas.find_child(n, true, false) as MeshInstance3D).mesh)
+	var mat := _pintura()
+	_linterna.position = EJE
+	_linterna.mesh = _ojos[1]
+	_cuelga(_linterna, mat, self)
+	_q.shader = load("res://sombreadores/aro.gdshader")
+	_q.set_shader_parameter("color", AMARILLO)
+	_q.set_shader_parameter("grosor", 1.0)
+	_q.set_shader_parameter("t", 1.0)
+	_haz.mesh = _conos()
+	_haz.position = OJO
+	_haz.rotation.x = CAE
+	_haz.visible = false
+	_cuelga(_haz, _q, _linterna)
+	_rompe.transform_format = MultiMesh.TRANSFORM_3D
+	_rompe.mesh = (mallas.find_child("rompe", true, false) as MeshInstance3D).mesh
+	_rompe.instance_count = OLAS.size()
+	var olas := MultiMeshInstance3D.new()
+	olas.multimesh = _rompe
+	olas.custom_aabb = AABB(Vector3(-55.0, -1.0, -60.0), Vector3(110.0, 9.0, 110.0))
+	_cuelga(olas, mat, self)
+	mallas.free()
+	_olas()
+
+
+## Enciende o apaga el faro. `ya`: de golpe, sin verlo despertar
+func enciende(si := true, ya := false) -> void:
+	encendido = si
+	if ya:
+		luz = 1.0 if si else 0.0
+		_pon()
+
+
+func _cuelga(n: GeometryInstance3D, mat: Material, de: Node3D) -> void:
+	n.material_override = mat
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	de.add_child(n)
+
+
+## La de la isla. En UV2 no va un mapa, sino cuanto sol y cuanto cielo le toca a cada vertice: una rampa
+func _pintura() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://sombreadores/villa.gdshader")
+	mat.set_shader_parameter("capas", load(IslaDatos.COMUN + "capas.png"))
+	if Escenario.actual:
+		Escenario.actual._de_isla(mat)
+	var im := Image.create(36, 36, false, Image.FORMAT_RG8)
+	for y in 36:
+		for x in 36:
+			im.set_pixel(x, y, Color(x / 35.0, y / 35.0, 0.0))
+	mat.set_shader_parameter("luz", ImageTexture.create_from_image(im))
+	return mat
+
+
+## El haz: siete conos igual de abiertos y cada vez mas cortos, y cuatro mas estrechos por dentro. La UV cae siempre en la banda del aro, y cambia de punta a punta porque el sombreador divide por lo que cambia
+func _conos() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var n := PackedVector3Array()
+	var cual: Array[Vector2] = []             # largo y cuanto se abre, de 0 a 1
+	for i in 7:
+		cual.append(Vector2(pow((i + 1) / 7.0, 1.25), 1.0))
+	for i in 4:
+		cual.append(Vector2(0.62 + 0.10 * i, 0.30 + 0.18 * i))
+	for c in cual:
+		for j in 24:
+			var a := TAU * j / 24.0
+			var b := TAU * (j + 1) / 24.0
+			var p := [_punto(a, 0.0, c.y), _punto(b, 0.0, c.y), _punto(b, c.x, c.y), _punto(a, c.x, c.y)]
+			var u := [Vector2(0.900, 0.47 + 0.05 * (j % 2)), Vector2(0.900, 0.52 - 0.05 * (j % 2)), Vector2(0.945, 0.52 - 0.05 * (j % 2)), Vector2(0.945, 0.47 + 0.05 * (j % 2))]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				v.append(p[k])
+				uv.append(u[k])
+				n.append(Vector3.UP)
+	var cara := []
+	cara.resize(Mesh.ARRAY_MAX)
+	cara[Mesh.ARRAY_VERTEX] = v
+	cara[Mesh.ARRAY_NORMAL] = n
+	cara[Mesh.ARRAY_TEX_UV] = uv
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cara)
+	return m
+
+
+func _punto(a: float, largo: float, abre: float) -> Vector3:
+	var r := 0.62 * (0.4 + 0.6 * abre) + LARGO * largo * ABRE * abre
+	return Vector3(cos(a) * r, sin(a) * r, LARGO * largo)
+
+
+func _process(dt: float) -> void:
+	_reloj += dt
+	luz = move_toward(luz, 1.0 if encendido else 0.0, dt / DESPIERTA)
+	if encendido:
+		giro = wrapf(giro + TAU * dt / VUELTA * smoothstep(0.6, 1.0, luz), -PI, PI)
+	elif luz < 0.5:
+		giro = lerp_angle(giro, 0.0, 1.0 - exp(-0.8 * dt))      # se vuelve hacia el muelle
+	_pon()
+	_olas()
+
+
+func _pon() -> void:
+	_linterna.rotation.y = giro
+	var cual := 1
+	if luz > 0.42:
+		cual = 2
+	elif luz < 0.12 and (fmod(_reloj, CABEZADA) < 1.1 or fmod(_reloj, CABEZADA) > 1.5 and fmod(_reloj, CABEZADA) < 1.7):
+		cual = 0
+	if _linterna.mesh != _ojos[cual]:
+		_linterna.mesh = _ojos[cual]
+	var sale := smoothstep(0.42, 1.0, luz)
+	_haz.visible = sale > 0.0
+	if _haz.visible:
+		_haz.scale = Vector3(1.0, 1.0, 0.05 + 0.95 * sale)
+		_q.set_shader_parameter("t", lerpf(1.0, TENUE, sqrt(sale)))
+
+
+## Cada penacho sube de golpe, se abre y cae; el resto del rato no esta
+func _olas() -> void:
+	for i in OLAS.size():
+		var o := OLAS[i]
+		var u := fposmod(_reloj / ROMPE + o.w, 1.0) / 0.30
+		if u >= 1.0:
+			_rompe.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(o.x, -2.0, o.y)))
+			continue
+		var h := o.z * sin(PI * pow(u, 0.62))
+		var r := o.z * (0.34 + 0.40 * u)
+		_rompe.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.9 + floorf(_reloj / ROMPE + o.w) * 2.4).scaled_local(Vector3(r, maxf(h, 0.01), r)), Vector3(o.x, -0.35, o.y)))
