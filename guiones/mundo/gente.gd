@@ -56,13 +56,9 @@ func _ready() -> void:
 	add_child(_boton)
 
 
-## Se ha puesto esa isla. Ellos se van con ella
+## Se ha puesto esa isla
 func pon_isla(id: String) -> void:
-	vecinos.clear()
-	_llamadas.clear()
-	_saludados.clear()
-	_nuevos.clear()
-	calla()
+	olvida()
 	if not tienen_cuerpo():
 		return
 	for f: Dictionary in Islas.ficha(id).get("gente", []):
@@ -75,6 +71,15 @@ func pon_isla(id: String) -> void:
 		v.add_child(m)
 		_llamadas[v] = m
 	_mira_en = 0.0
+
+
+## Se quita la isla, y ellos se van con ella: en el mar no hay ninguno. Con los borrados en la lista, `estado` escribia un error cada medio segundo
+func olvida() -> void:
+	vecinos.clear()
+	_llamadas.clear()
+	_saludados.clear()
+	_nuevos.clear()
+	calla()
 
 
 ## Mientras lleven la malla de un contrabandista no salen: parecerian enemigos. Las pruebas, si (VECINOS=1)

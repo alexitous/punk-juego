@@ -521,6 +521,8 @@ func _han_roto(o: int) -> void:
 
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
+	if gente.juego != null:
+		gente.olvida()
 	for n: Variant in _de_la_isla:
 		if is_instance_valid(n):
 			_conserva_sombreadores(n)

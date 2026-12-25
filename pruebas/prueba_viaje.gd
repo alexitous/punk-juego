@@ -202,6 +202,7 @@ func _con_el_dedo() -> void:
 	_comprueba("no queda nada de la isla: %s" % [_restos()], Escenario.actual == null and Destrozos.actual == null and juego.bots.is_empty() and _restos() == [str(v.mar.name)] and get_tree().get_nodes_in_group(Luchador.GRUPO) == [j])
 	var quietos := [juego.botonera, juego.marcador, juego.minimapa, juego.talentos_boton, juego.auto_boton].filter(func(n: CanvasItem) -> bool: return n.visible or n.can_process())
 	_comprueba("ni los mandos de pelear", quietos.is_empty())
+	_comprueba("ni vecinos apuntados: ya no estan", juego.gente.vecinos.is_empty())
 	_comprueba("y el joystick esta suelto (%s)" % juego.entrada.vector, juego.entrada.vector == Vector2.ZERO)
 	var antes: int = juego.botonera.lanzadas
 	_toca(4, juego.botonera.centro(0), true)
