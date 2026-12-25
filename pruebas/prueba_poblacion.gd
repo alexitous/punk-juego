@@ -1,7 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La gente y los piratas de las islas (Poblacion). Lo que pidio Alex: nadie ataca por su cuenta, y no sale nadie mas. Los de una cuadrilla se defienden juntos, se les pasa,
 ## el que cae no vuelve, y al volver a la isla hay otros. La gente normal pasea y charla, se aparta de las peleas y tiene algo que decir.
-## ISLA=<id>: en esa. PARTES=paz,pelea,caen,gente,auto,tumbado,vuelta
+## ISLA=<id>: en esa. PARTES=paz,pelea,caen,gente,auto,tumbado,vuelta; y si se pide, y con pantalla (corre.sh), coste: lo que cuesta dibujarlos a todos
 
 var isla := "albada"
 var q: Poblacion
@@ -31,6 +31,8 @@ func _corre() -> void:
 	juego.puebla(true)
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
+	if "coste" in partes:
+		await _coste()
 	for par: Array in [["paz", _paz], ["pelea", _pelea], ["gente", _la_gente], ["caen", _caen], ["tumbado", _tumbado], ["auto", _con_auto], ["vuelta", _otra_visita]]:
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
@@ -59,6 +61,56 @@ func _la_mayor() -> Cuadrilla:
 
 func _de_pie() -> int:
 	return juego.bots.filter(func(b: Bot) -> bool: return b.en_pie()).size()
+
+
+# ---------------------------------------------------------------- lo que cuestan
+
+const DIBUJOS := 70          ## los que pueden sumar entre todos, en el peor sitio...
+const TRIANGULOS := 90000    ## ...y los triangulos
+
+## Desde los sitios con mas gente, mirando a todas partes: lo que se dibuja con ellos y sin ellos
+func _coste() -> void:
+	var todos: Array = q.paisanos + juego.bots
+	var sitios: Array[Vector3] = [v.muelle(), Vector3(0.0, 0.0, 4.0)]
+	for c in q.cuadrillas:
+		sitios.append(c.sitio + Vector3(4.0, 0.0, 0.0))
+	for i in mini(4, q.paisanos.size()):
+		sitios.append(q.paisanos[i].global_position + Vector3(3.0, 0.0, 0.0))
+	var peor := [0, 0, 0, Vector3.ZERO, 0.0]
+	RenderingServer.render_loop_enabled = true
+	for p in sitios:
+		_pon_en(p)
+		await _espera(30)
+		for k in 8:
+			j.camara.guinada = TAU * k / 8.0
+			j.camara.coloca()
+			var con := await _dibujado()
+			var se_ven := todos.filter(func(n: Node3D) -> bool: return n.visible and j.camara.lente.is_position_in_frustum(n.global_position + Vector3.UP)).size()
+			q.set_process(false)
+			juego.gente.set_process(false)
+			var estaban := todos.filter(func(n: Node3D) -> bool: return n.visible)
+			for n: Node3D in estaban:
+				n.visible = false
+			var sin_ellos := await _dibujado()
+			for n: Node3D in estaban:
+				n.visible = true
+			q.set_process(true)
+			juego.gente.set_process(true)
+			if con[0] - sin_ellos[0] > peor[0]:
+				peor = [con[0] - sin_ellos[0], con[1] - sin_ellos[1], se_ven, j.global_position, j.camara.guinada, con[0], con[1]]
+	RenderingServer.render_loop_enabled = false
+	_comprueba("COSTE %s: en el peor sitio (%.0f, %.0f) se ven %d y suman %d dibujos y %d triangulos (en total, %d y %d)" % [isla, peor[3].x, peor[3].z, peor[2], peor[0], peor[1], peor[5], peor[6]], peor[0] <= DIBUJOS and peor[1] <= TRIANGULOS)
+	_pon_en(peor[3])
+	j.camara.guinada = peor[4]
+	j.camara.coloca()
+	await _espera(2)
+	await _foto("coste_peor")
+
+
+func _dibujado() -> Array:
+	for k in 3:
+		await RenderingServer.frame_post_draw
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
 
 
 # ---------------------------------------------------------------- nadie empieza

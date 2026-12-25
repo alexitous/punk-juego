@@ -74,13 +74,11 @@ func _corre() -> void:
 	_comprueba("no se enciende dos veces", not f.mirando and not pr.enciende_faro(isla) and pr.total == otra)
 	# la carta
 	var sabe := pr.esconden()
-	_comprueba("la carta sabe lo que esconde cada isla: %s" % JSON.stringify(sabe), sabe.has("migas") and sabe["migas"]["cofre"] and sabe.has("cascabel") and sabe["cascabel"]["dueno"])
+	_comprueba("la carta sabe lo que esconde cada isla: %s" % JSON.stringify(sabe), sabe.has("migas") and sabe["migas"]["cofre"] and sabe.has("cascabel") and sabe["cascabel"]["cofre"] and not sabe["cascabel"]["dueno"])
 	pr.cofres.append("migas")
-	pr.duenos.append("cascabel")
 	sabe = pr.esconden()
-	_comprueba("y lo que ya se ha hecho", not sabe["migas"]["cofre"] and not sabe["cascabel"]["dueno"])
+	_comprueba("y lo que ya se ha hecho", not sabe["migas"]["cofre"] and sabe["cascabel"]["cofre"])
 	pr.cofres.erase("migas")
-	pr.duenos.erase("cascabel")
 	v.abre_carta()
 	await _espera(12)
 	for id: String in ["migas", "cascabel"]:

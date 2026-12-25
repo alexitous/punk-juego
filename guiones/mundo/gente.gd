@@ -57,7 +57,6 @@ func _ready() -> void:
 	add_child(_boton)
 
 
-## Se ha puesto esa isla. Ellos se van con ella
 ## La isla se va, y sus vecinos con ella
 func quita_isla() -> void:
 	vecinos.clear()
@@ -67,6 +66,7 @@ func quita_isla() -> void:
 	calla()
 
 
+## Se ha puesto esa isla: los suyos. Los que no tienen nombre los pone despues Poblacion
 func pon_isla(id: String) -> void:
 	quita_isla()
 	if not tienen_cuerpo():
@@ -95,6 +95,12 @@ func _hay() -> bool:
 ## En plena pelea con un dueno nadie da conversacion
 func _peleando() -> bool:
 	return juego.duelo != null and juego.duelo.fase == Duelo.Fase.PELEA
+
+
+## Para saber a quien se le habla: el mas cercano, pero de los que estan a mano, antes el que tiene nombre que uno que pasaba
+func _antes(v: Vecino) -> float:
+	var d := lejos(v)
+	return d - 100.0 if d < CERCA and not v is Paisano else d
 
 
 func lejos(v: Vecino) -> float:
@@ -126,7 +132,7 @@ func _process(dt: float) -> void:
 	var conocido: Vecino = null      # el mas cercano de los que tienen nombre: es quien saluda
 	for v in vecinos:
 		v.atiende(juego.jugador.global_position, dt)
-		if mejor == null or lejos(v) < lejos(mejor):
+		if mejor == null or _antes(v) < _antes(mejor):
 			mejor = v
 		if v is Paisano:
 			continue
@@ -196,7 +202,7 @@ func toca() -> void:
 	if _cual < 0:
 		var mejor: Vecino = null
 		for v in vecinos:
-			if mejor == null or lejos(v) < lejos(mejor):
+			if mejor == null or _antes(v) < _antes(mejor):
 				mejor = v
 		if mejor == null or lejos(mejor) > CERCA + 0.5:
 			return

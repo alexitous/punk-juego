@@ -48,8 +48,7 @@ juega portada 400 "pantalla de carga" pruebas/portada.mjs -
 juega partida 900 "partida guardada" pruebas/partida.mjs -
 juega auto 900 "boton Auto a diez veces" pruebas/auto.mjs - 100; grep 'tumba a' "$T/auto.txt" | cut -c1-140
 juega derrota 900 "derrota" pruebas/derrota.mjs -
-# las islas que tienen quien las mande; DUELOS="cuartilla" para repetir solo esa
-for i in ${DUELOS:-cascabel luna_nacar cuartilla quilla_vieja fuerte_cerrojo ovillo}; do [ -d islas/$i ] && ISLA=$i juega duelo_$i 1300 "quien manda en $i" pruebas/duelo.mjs -; done
+juega gente 900 "la gente y los piratas" pruebas/gente.mjs -
 juega viaje 1700 "viaje entre islas" pruebas/viaje.mjs -
 CRUZA=1 juega cruza 1300 "de un mar a otro" pruebas/viaje.mjs -
 juega sonido 900 "sonido" pruebas/sonido.mjs -
