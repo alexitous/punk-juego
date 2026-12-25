@@ -162,7 +162,7 @@ func _a_punto(lejos: float) -> bool:
 
 
 func _vale(e: Luchador) -> bool:
-	return e != null and e.is_inside_tree() and e.en_pie() and not e.oculto and not e.sin_senas and e.bando != quien.bando
+	return e != null and e.is_inside_tree() and e.en_pie() and not e.oculto and not e.sin_senas and not e.de_charla and e.bando != quien.bando
 
 
 ## El mas a mano, mejor si esta herido y si no lo tienen ya rodeado

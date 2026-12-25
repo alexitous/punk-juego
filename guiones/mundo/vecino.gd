@@ -8,10 +8,16 @@ const VE := 6.5                ## metros a los que se vuelve a mirar...
 const GIRA := 3.4              ## ...y radianes por segundo a los que gira
 const DUERME := 45.0           ## metros a los que ni se mueve: no se le distingue
 const FUNDE := 0.22
+const TEME := 8.0              ## metros a los que una pelea lo hace agacharse
 
 var quien := ""                ## su clave en Charlas.QUIENES
 var mira := 0.0                ## hacia donde esta cuando no hay nadie
 var hablando := false
+var asustado := false:         ## hay pelea al lado: se agacha hasta que se vayan
+	set(v):
+		if v != asustado:
+			asustado = v
+			_vuelve()
 
 var _modelo: Node3D
 var _repro: AnimationPlayer
@@ -42,7 +48,7 @@ func _ready() -> void:
 	add_child(_modelo)
 	_repro = _modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	_repro.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-	for n: String in ["idle", _pose]:
+	for n: String in ["idle", "agacha", _pose]:
 		_repro.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	_repro.animation_finished.connect(func(_n: StringName) -> void: _vuelve())
 	_repro.play(_pose)
@@ -56,14 +62,14 @@ func cabeza() -> Vector3:
 
 ## Un gesto suelto, y vuelve a lo suyo
 func gesto(toma: String, ritmo := 1.0) -> void:
-	if _repro.has_animation(toma):
+	if _repro.has_animation(toma) and not asustado:
 		_haciendo = toma
 		_repro.play(toma, FUNDE, ritmo)
 
 
 func _vuelve() -> void:
 	_haciendo = ""
-	_repro.play("idle" if hablando else _pose, FUNDE)
+	_repro.play("agacha" if asustado else "idle" if hablando else _pose, FUNDE)
 
 
 func habla(si: bool) -> void:

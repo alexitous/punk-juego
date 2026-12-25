@@ -18,6 +18,7 @@ func _corre() -> void:
 	Partida.archivo = "user://prueba_gente_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego._ayuda.visible = false
+	OS.set_environment("VECINOS", "1")
 	_las_charlas()
 	if OS.get_environment("ISLA") != "":
 		isla = OS.get_environment("ISLA")
@@ -88,6 +89,32 @@ func _corre() -> void:
 	_ante(p, 7.0)
 	await _espera(3)
 	_comprueba("si se va, se acaba", g.con == null and not g._globo.visible and not p.hablando)
+	# con enemigos cerca
+	juego.puebla(true)
+	await _espera(4)
+	var m: Bot = juego.bots[0]
+	m.vuelve = false
+	for b: Bot in juego.bots:
+		b.pelea = b == m
+	m.global_position = juego.escenario.sitio_libre(p.global_position + Vector3(4.0, 0.0, 3.0), 0.5)
+	_ante(p, 2.0)
+	j.intocable = false
+	await _hasta(func() -> bool: return m.presa == j, 200)
+	await _espera(40)
+	_comprueba("con un enemigo encima se agacha", p.asustado and p._repro.current_animation == "agacha")
+	_ante(p, 2.0)
+	await _espera(2)
+	await _pulsa()
+	await _espera(150)
+	_comprueba("mientras habla nadie va a por el", g._cual >= 0 and j.de_charla and m.presa == null)
+	j.repertorio.modo = Repertorio.Modo.FISICO
+	j.repertorio.lanza(j.repertorio.fisico[0], j)
+	await _espera(3)
+	_comprueba("si pega, se acaba la charla y la tregua", g.con == null and not j.de_charla)
+	j.intocable = true
+	await juego.despeja()
+	await _espera(40)
+	_comprueba("y sin enemigos se levanta", not p.asustado and p._repro.current_animation != "agacha")
 	# no se atraviesa
 	_ante(p, 0.2)
 	await _espera(3)

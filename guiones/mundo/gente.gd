@@ -1,8 +1,8 @@
 class_name Gente
 extends Control
 ## Los vecinos de la isla (Islas: `gente`, con `quien`, `donde` y `mira`) y la conversacion con ellos. Saludan al verlo pasar; al lado sale el boton Hablar, y lo que
-## cuentan va en un bocadillo blanco sobre su cabeza, de uno en uno: el mismo boton pasa al siguiente. Al irse, se acaba. Quien tiene algo nuevo que contar lleva la
-## llamada encima, como el tablon.
+## cuentan va en un bocadillo blanco sobre su cabeza, de uno en uno: el mismo boton pasa al siguiente. Mientras dura nadie ataca a quien juega; si se va o pelea, se
+## acaba. Quien tiene algo nuevo que contar lleva la llamada encima, como el tablon. Con una pelea al lado se agachan.
 
 const CERCA := 3.0             ## metros a los que sale el boton
 const SE_VA := 6.0             ## y a los que se da por acabada
@@ -63,6 +63,8 @@ func pon_isla(id: String) -> void:
 	_saludados.clear()
 	_nuevos.clear()
 	calla()
+	if not tienen_cuerpo():
+		return
 	for f: Dictionary in Islas.ficha(id).get("gente", []):
 		var v := Vecino.pon(juego, f)
 		vecinos.append(v)
@@ -73,6 +75,11 @@ func pon_isla(id: String) -> void:
 		v.add_child(m)
 		_llamadas[v] = m
 	_mira_en = 0.0
+
+
+## Mientras lleven la malla de un contrabandista no salen: parecerian enemigos. Las pruebas, si (VECINOS=1)
+static func tienen_cuerpo() -> bool:
+	return Uniforme.ROPA["vecina_1"][0] != "contrabandista.glb" or OS.get_environment("VECINOS") == "1"
 
 
 func _hay() -> bool:
@@ -99,7 +106,9 @@ func _process(dt: float) -> void:
 	_mira_en -= dt
 	if _mira_en <= 0.0:
 		_mira_en = 0.5
+		var vienen: Array = juego.bots.filter(func(b: Bot) -> bool: return b.en_pie() and b.pelea and b.presa != null)
 		for v in vecinos:
+			v.asustado = vienen.any(func(b: Bot) -> bool: return b.global_position.distance_to(v.global_position) < Vecino.TEME)
 			_nuevos[v] = juego.jugador.progreso.oidas.get(v.quien, 0) != Charlas.numero(v.quien, Charlas.toca(v.quien, juego.jugador.progreso))
 	var mejor: Vecino = null
 	for v in vecinos:
@@ -113,7 +122,7 @@ func _process(dt: float) -> void:
 	var d := lejos(mejor)
 	if juego.listo and con == null and d < SALUDA and not _saludados.has(mejor) and not _peleando():
 		_saluda(mejor)
-	if con != null and (_peleando() or lejos(con) > (SE_VA if _cual >= 0 else SALUDA + 4.0)):
+	if _cual >= 0 and juego.jugador.repertorio.en_marcha() != null or con != null and (_peleando() or lejos(con) > (SE_VA if _cual >= 0 else SALUDA + 4.0)):
 		calla()
 	var libre: bool = juego.listo and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto and not _peleando()
 	_boton.toca = libre and (_cual >= 0 and _dura <= 0.0 or d < CERCA and _cual < 0) and not _hay_otro_boton()
@@ -166,6 +175,7 @@ func toca() -> void:
 		_frases = Charlas.frases(con.quien, _charla)
 		_cual = 0
 		con.habla(true)
+		juego.jugador.de_charla = true
 		_di(_frases[0], 0.0)
 	elif _sale < _letras():      # con prisa: entera de golpe
 		_t = INF
@@ -195,6 +205,7 @@ func calla() -> void:
 	_cual = -1
 	_dura = 0.0
 	_globo.visible = false
+	juego.jugador.de_charla = false
 
 
 func _letras() -> int:

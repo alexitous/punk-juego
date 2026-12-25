@@ -22,6 +22,7 @@ var preso := false:            ## encerrado por una habilidad: ni anda, ni ataca
 			_al_encerrar()
 
 # estados que ponen y quitan las habilidades
+var de_charla := false         ## hablando con un vecino (Gente): nadie va a por el
 var a_salvo := 0.0             ## segundos, recien levantado, en los que nada lo hiere
 var intocable := false         ## no recibe dano ni empujones: bajo el suelo, convertido en rayo...
 var encaja := 1.0              ## multiplica el dano que recibe: 0.3 con una coraza
