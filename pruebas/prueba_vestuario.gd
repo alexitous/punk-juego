@@ -3,7 +3,7 @@ extends "res://pruebas/base_prueba.gd"
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
 ## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
-## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=contrabandista, a quien se retrata
+## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=sereno,sastra: a quien se retrata
 
 const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
@@ -108,7 +108,7 @@ func _postura(que: String) -> void:
 			for m in _todos:
 				m.gesto("tajo2" if que == "tajo_2" else "carga")
 			await _avanza(14 if que == "tajo_2" else 24)
-		"cruz", "invoca":
+		"cruz", "invoca", "agacha":
 			for m in _todos:
 				m.en_aire(true, que)
 			await _avanza(40)
@@ -430,7 +430,7 @@ func _corre() -> void:
 	if que.is_empty() or "vecinos" in que:
 		await _los_vecinos()
 	for m in _todos:
-		if de != "" and m.de != de:
+		if de != "" and not m.de in de.split(","):
 			continue
 		_solo(m)
 		var p := m.position
@@ -456,6 +456,8 @@ func _corre() -> void:
 			var cuales := ["corre", "corre2", "tajo", "tajo2", "invoca", "suelo", "bruces"]
 			if m.de == "comandante":
 				cuales = ["corre", "corre2", "guardia", "tajo", "tajo_2", "tajo2", "estocada", "cruz", "invoca", "suelo", "bruces"]
+			elif m.de in DUENAS:
+				cuales = ["corre", "corre2", "tajo", "invoca", "agacha", "suelo", "bruces"]
 			for par: String in cuales:
 				await _postura(par)
 				var tumbada := par in ["suelo", "bruces"]
