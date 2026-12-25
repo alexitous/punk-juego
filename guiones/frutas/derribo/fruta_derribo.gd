@@ -2,7 +2,7 @@ class_name FrutaDerribo
 extends RefCounted
 ## Fruta Derribo, nivel 6: recoge lo que rompe del pueblo y pega con ello. El encargo esta en docs/FRUTAS_NUEVAS_2.md
 
-const LISTA := false
+const LISTA := true
 const FICHA := ["Derribo", Color(0.80, 0.56, 0.08), Color(1.0, 0.86, 0.30)]
 const PODER := 6
 
