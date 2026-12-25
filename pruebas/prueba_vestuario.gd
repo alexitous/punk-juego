@@ -1,13 +1,14 @@
 extends "res://pruebas/base_prueba.gd"
-## El vestuario de los que no son el protagonista: marine, contrabandista y pregonera. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## El vestuario de los que no son el protagonista: marine, contrabandista, pregonera y encuadernadora. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
-## Con pantalla deja fotos: los tres juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
-## QUE=juntos,solos,cerca,lejos limita las fotos; DE=contrabandista, a quien se retrata
+## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
+## QUE=juntos,solos,vuelta,gestos,cerca,lejos limita las fotos (vuelta: los ocho lados); DE=contrabandista, a quien se retrata
 
-const QUIENES := ["marine", "contrabandista", "pregonera"]
-const TRIANGULOS := {"marine": 6500, "contrabandista": 6500, "pregonera": 7500}
+const QUIENES := ["marine", "contrabandista", "pregonera", "encuadernadora"]
+const DUENAS := ["pregonera", "encuadernadora"]      ## pelean con su fruta: ni fusil ni sable
+const TRIANGULOS := {"marine": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
@@ -68,7 +69,7 @@ func _postura(que: String) -> void:
 		m.rapidez = 0.0
 		m.encarado = false
 		m.postura(false)
-		m.arsenal.empunna(Arsenal.FUSIL if que == "fusil" and m.de != "pregonera" else Arsenal.SABLE)
+		m.arsenal.empunna(Arsenal.NADA if m.de in DUENAS else (Arsenal.FUSIL if que == "fusil" else Arsenal.SABLE))
 	await _avanza(45)
 	match que:
 		"corre", "corre2":
@@ -85,7 +86,7 @@ func _postura(que: String) -> void:
 			await _avanza(20 if que == "tajo" else 34)
 		"fusil":
 			for m in _todos:
-				m.encarado = m.de != "pregonera"
+				m.encarado = not m.de in DUENAS
 			await _avanza(45)
 		"invoca":
 			for m in _todos:
@@ -241,7 +242,7 @@ func _gasto() -> Vector2i:
 
 
 func _gastos() -> void:
-	_mira(Vector3(0, 0.95, 0), 12, 2.4, SEPARA * 2.0 + 1.2)
+	_mira(Vector3(0, 0.95, 0), 12, 2.4, SEPARA * (QUIENES.size() - 1) + 1.2)
 	for m in _todos:
 		m.arsenal.empunna(Arsenal.NADA)
 		m.visible = false
@@ -262,7 +263,7 @@ func _corre() -> void:
 	await _espera(5)
 	juego.jugador.global_position = Vector3(0, 0, 60)
 	for i in QUIENES.size():
-		_todos.append(_pon(QUIENES[i], Vector3((i - 1) * SEPARA, 0, 0)))
+		_todos.append(_pon(QUIENES[i], Vector3((i - (QUIENES.size() - 1) * 0.5) * SEPARA, 0, 0)))
 	await _espera(60)
 	for m in _todos:
 		m.set_physics_process(false)
@@ -281,7 +282,7 @@ func _corre() -> void:
 	var que := OS.get_environment("QUE").split(",", false)
 	var de := OS.get_environment("DE")
 	var c := Vector3(0, 0.98, 0)
-	var ancho := SEPARA * 2.0 + 1.3
+	var ancho := SEPARA * (QUIENES.size() - 1) + 1.3
 	if que.is_empty() or "juntos" in que:
 		for par: Array in [["quietos", "quieto"], ["corren", "corre"], ["tajo", "tajo"], ["fusil", "fusil"], ["suelo", "suelo"], ["bruces", "bruces"]]:
 			await _postura(par[1])
@@ -297,7 +298,7 @@ func _corre() -> void:
 		var p := m.position
 		if que.is_empty() or "solos" in que:
 			for par: String in ["quieto", "corre", "tajo", "fusil"]:
-				if par == "fusil" and m.de == "pregonera":
+				if par == "fusil" and m.de in DUENAS:
 					continue
 				await _postura(par)
 				for v: Array in [["a", 0.0], ["b", 90.0], ["c", 180.0], ["d", 270.0]]:
@@ -308,6 +309,19 @@ func _corre() -> void:
 				_mira(p + Vector3(0, 0.2, 0), v[1], 2.2, 2.2, 0.8)
 				await _foto("%s_suelo_%s" % [m.de, v[0]])
 			_endereza()
+		if "vuelta" in que:
+			await _postura("quieto")
+			for k in 8:
+				_mira(p + Vector3(0, 1.0, 0), k * 45.0, 2.25, 1.3)
+				await _foto("%s_vuelta_%03d" % [m.de, k * 45])
+		if "gestos" in que:
+			for par: String in ["corre", "corre2", "tajo", "tajo2", "invoca", "suelo", "bruces"]:
+				await _postura(par)
+				var tumbada := par in ["suelo", "bruces"]
+				for v: Array in [["a", 30.0], ["b", 100.0], ["c", 205.0]]:
+					_mira(p + Vector3(0, 0.25 if tumbada else 1.0, 0), v[1], 2.5, 2.3 if tumbada else 1.7, 0.6 if tumbada else 0.10)
+					await _foto("%s_%s_%s" % [m.de, par, v[0]])
+				_endereza()
 		if que.is_empty() or "cerca" in que:
 			await _postura("quieto")
 			for v: Array in [["cara", 1.66, 8.0, 0.72, 0.03], ["perfil", 1.66, 80.0, 0.72, 0.03], ["nuca", 1.60, 165.0, 0.80, 0.20], ["pecho", 1.28, 20.0, 0.80, 0.05], ["espalda", 1.25, 200.0, 0.85, 0.10], ["cintura", 0.95, 60.0, 0.75, 0.05], ["botas", 0.32, 30.0, 0.75, 0.15]]:
