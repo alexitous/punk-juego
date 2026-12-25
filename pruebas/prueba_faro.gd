@@ -40,6 +40,7 @@ func _corre() -> void:
 	_pon_en(pie)
 	await _espera(4)
 	_comprueba("a su pie sale el boton, a %.1f m" % j.global_position.distance_to(pie), f._boton.visible and j.global_position.distance_to(pie) < Faro.CERCA)
+	_comprueba("el mapa ensena donde se enciende", juego.minimapa._llama.visible)
 	await _foto("1_boton")
 	var m: Marine = juego._marine("sable", juego.escenario.sitio_libre(pie + Vector3(2.5, 0.0, 2.0), 0.5))
 	m.pelea = true
@@ -65,6 +66,7 @@ func _corre() -> void:
 	_comprueba("al acabar vuelve todo: la camara, los mandos y el joystick", bien and not v.ocupado and get_viewport().get_camera_3d() == juego.camara.lente and juego.botonera.visible and juego.entrada.visible and juego.marcador.visible and juego.botonera.process_mode == Node.PROCESS_MODE_INHERIT)
 	_comprueba("da medio nivel (+%.0f) y lo dice: %s" % [pr.total - antes[0], dicho], pr.total - antes[0] > 50.0 and dicho.size() == 1 and pr.faros == ([isla] as Array[String]))
 	_comprueba("ya no hay boton", not f._boton.visible)
+	_comprueba("ni marca en el mapa", not juego.minimapa._llama.visible)
 	await _espera(40)
 	await _foto("5_dicho")
 	var otra := pr.total

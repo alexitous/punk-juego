@@ -34,6 +34,7 @@ func _ready() -> void:
 func pon_isla(id: String) -> void:
 	_isla = id if Islas.ficha(id).has("faro") else ""
 	_mirado = false
+	juego.minimapa.faro = Vector3.INF
 
 
 func encendido() -> bool:
@@ -49,6 +50,8 @@ func _process(dt: float) -> void:
 		_mirado = true
 		if encendido():
 			_da_luz()
+		else:
+			juego.minimapa.faro = Islas.ficha(_isla)["faro"]
 	if not hay or encendido():
 		_boton.toca = false
 		return
@@ -111,6 +114,7 @@ func _acaba() -> void:
 	juego.viaje._mandos(true)
 	juego.viaje.ocupado = false
 	juego.jugador.progreso.enciende_faro(_isla)
+	juego.minimapa.faro = Vector3.INF
 
 
 func _pinta_llama(l: CanvasItem, c: Vector2) -> void:
