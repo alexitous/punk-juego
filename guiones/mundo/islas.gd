@@ -32,7 +32,7 @@ const HECHAS := {
 		"dueno": {"es": "encuadernadora", "quien": "La encuadernadora", "fruta": "pliego", "nivel": 14},
 		"gente": [{"quien": "cartero", "donde": Vector3(2.9, 0.0, 65.2), "mira": -0.39}]},
 	"fuerte_cerrojo": {"nombre": "Fuerte Cerrojo", "muelle": Vector3(0.0, 0.0, 110.6), "mira": 0.0, "bote": Vector3(4.2, 0.0, 108.6), "proa": 0.0, "marines": 4, "nivel": Vector2i(17, 20), "cabo": "El sargento de llaves", "pista": Vector3(0.0, 0.0, 8.0),
-		"cadena": Vector3(8.8, 0.0, 20.1), "cadena_mira": Vector3(75.8, 0.0, 112.4), "cofre": Vector3(-67.0, 0.0, -13.8), "cofre_mira": 1.25,
+		"cadena": Vector3(8.8, 0.0, 20.1), "cadena_mira": Vector3(78.1, 0.0, 115.4), "cofre": Vector3(-67.0, 0.0, -13.8), "cofre_mira": 1.25,
 		"dueno": {"es": "comandante", "quien": "La comandante del Cerrojo", "nivel": 20},
 		"gente": [{"quien": "desertor", "donde": Vector3(-8.2, 0.0, 88.6), "mira": 0.6}]},
 }

@@ -31,5 +31,9 @@ isla=cuartilla|0
 isla=cuartilla&sitio=cofre|4
 isla=cuartilla&nivel=14&sitio=dueno|4
 isla=cuartilla&nivel=14&sitio=dueno&dueno=0|3
+isla=fuerte_cerrojo|0
+isla=fuerte_cerrojo&sitio=cofre|5
+isla=fuerte_cerrojo&nivel=20&sitio=dueno|5
+isla=fuerte_cerrojo&nivel=20&sitio=cadena|5
 FIN
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }
