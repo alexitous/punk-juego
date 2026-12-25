@@ -14,6 +14,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"cabo": ["cabo.glb", "cabo.png"],
 	"comandante": ["marine.glb", "marine.png"],
 	"sereno": ["contrabandista.glb", "contrabandista.png"],
+	"sastra": ["encuadernadora.glb", "encuadernadora.png"],
 	"vecina_1": ["contrabandista.glb", "contrabandista.png"],
 	"vecina_2": ["contrabandista.glb", "contrabandista.png"],
 	"vecina_3": ["contrabandista.glb", "contrabandista.png"],
@@ -21,7 +22,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"vecino_2": ["contrabandista.glb", "contrabandista.png"],
 	"vecino_3": ["contrabandista.glb", "contrabandista.png"],
 }
-const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62)}
+const TINTE := {"sastra": Color(0.22, 0.30, 0.56), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 

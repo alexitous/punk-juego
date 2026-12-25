@@ -19,6 +19,7 @@ const PLAN := {
 	"afondo": {"desde": 2.4, "hasta": 8.0, "peso": 2.2, "mueve": "quieto"},      # las de la comandante
 	"lunas": {"desde": 3.5, "hasta": 12.0, "peso": 1.4, "mueve": "quieto"},
 	"ronda": {"hasta": 13.0, "peso": 2.0, "mueve": "quieto"},      # la del sereno
+	"hebra": {"desde": 2.0, "hasta": 10.0, "peso": 2.0, "mueve": "quieto"},      # el hilo largo de la sastra
 	"derodillas": {"hasta": 12.0, "peso": 2.0, "mueve": "quieto"},
 	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
 	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},
