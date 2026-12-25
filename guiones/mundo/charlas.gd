@@ -70,8 +70,12 @@ const QUIENES := {
 		{"dice": ["Vine a cambiar un billete. De eso hace tres años.", "El crupier echa un dado como un armario. Si lo dejas caer solo, sale seis. Siempre.", "Yo le di sin querer y salió un uno. Pagó él. ¡Se quedó sin blanca un buen rato!", "Y si echa uno rojo, ni te acerques: está cargado. De pólvora."]},
 	]},
 	"picador": {"nombre": "Fulgencio, picador", "ropa": "vecino_3", "tinte": Color(0.78, 0.42, 0.20), "saluda": "¡Cuidado con la cabeza!", "charlas": [
-		{"si": "dueno:luna_cobre", "dice": ["¿Que se estampó él solito? Cuéntamelo otra vez, anda.", "Coge el cobre que quieras. Por una vez, que lo ponga la casa."]},
-		{"dice": ["Aquí todos picamos con el pico. El capitán, con la cabeza.", "Cuando grita que le abran paso, embiste. Y no mira por dónde va.", "Ponte donde le quede una columna verde en el camino. Se la come. Siempre.", "Luego ve las estrellas un buen rato. Tú, a lo tuyo."]},
+		{"si": "llave:luna_cobre", "dice": ["¿La rama la cortaste tú? Buen corte. Algo torcido, pero buen corte.", "Quédate a ver los faroles. Se encienden uno a uno hasta el borde de la luna."]},
+		{"dice": ["Esta luna se cayó y se partió. Media se la tragó el mar. La otra media es esa.", "Vivimos de ella: el tejado, la cuchara y el orinal. Todo es luna.", "Sigue el camino. Dentro está la plaza del pozo y, al fondo, la veta viva."]},
+	]},
+	"minero": {"nombre": "Crispín, capitán de mina", "ropa": "minero", "tinte": Color(0.16, 0.50, 0.42), "saluda": "¡Agacha, que hay techo!", "charlas": [
+		{"si": "llave:luna_cobre", "dice": ["Ya llevas tu rama. Ni se nota: esta luna echa brotes como una higuera.", "Te la clava en el casco Engracia, la herrera de Yunque, al sudoeste. Dile que vas de mi parte."]},
+		{"dice": ["Capitán de mina, sí. Mando en el pozo. Y en el pozo no hay nadie.", "Abro las galerías con la cabeza. El médico dice que no. La galería dice que sí.", "¿Es para tu barco? Pues corta una rama, ahí al fondo. El cobre de luna no se quema."]},
 	]},
 	"mulero": {"nombre": "Eladio, mulero", "ropa": "vecino_2", "tinte": Color(0.80, 0.52, 0.20), "saluda": "¡So!", "charlas": [
 		{"si": "dueno:sirga", "dice": ["¿Le cayó el piano? Ese piano ha hundido más barcos que las rocas.", "Las mulas están contentas. A una le has dado las gracias, ¿verdad? Bien hecho."]},
