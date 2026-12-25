@@ -30,6 +30,7 @@ func _corre() -> void:
 	if ResourceLoader.exists(vivo):
 		juego.add_child(load(vivo).new())
 	juego.ambiente.sky.sky_material = Escenario.cielo()
+	juego.sol.rotation_degrees.x = Escenario.sol()
 	juego._plano.visible = false
 	juego.minimapa.visible = true
 	juego.minimapa.pon_isla(juego.escenario.datos)

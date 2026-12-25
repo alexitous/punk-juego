@@ -28,6 +28,14 @@ const MARES: Array[Dictionary] = [
 		"tierra": {"solea": Vector3(1.0, 0.90, 0.74), "contraluz": Vector3(0.89, 0.76, 0.79), "sombra": Vector3(0.74, 0.63, 0.78), "hueco": Vector3(0.70, 0.58, 0.72), "tinta": Vector3(0.52, 0.36, 0.44), "aire_calle": Vector3(0.93, 0.78, 0.62), "aire_bosque": Vector3(1.0, 0.78, 0.50)},
 		"agua": {"hondo": Vector3(0.19, 0.50, 0.49), "bajo": Vector3(0.45, 0.72, 0.58), "sombra": Vector3(0.74, 0.68, 0.74), "aire": Vector3(0.95, 0.86, 0.745), "orilla": Vector3(0.90, 0.84, 0.58), "veta": Vector3(0.94, 0.627, 0.40), "fuerza": 0.62}},
 ]
+## Y la de una isla que tiene la suya: lo que diga va por encima de lo de su mar. `sol`: los grados que baja, que mueven la sombra de la gente; los mismos que SOL en su plano del generador, que alargan la horneada.
+## Modorra: un atardecer que no acaba, lila y melocotón
+const SUYAS := {
+	"modorra": {"sol": -38.0, "cielo": {"arriba": Color(0.60, 0.60, 0.89), "abajo": Color(0.99, 0.83, 0.82), "nube": Color(1.0, 0.94, 0.90), "nube_sombra": Color(0.93, 0.76, 0.87), "claro": Color(1.0, 0.81, 0.68), "tronco": Color(1.0, 0.77, 0.71), "copa": Color(0.78, 0.70, 0.91)},
+		"tierra": {"solea": Vector3(1.0, 0.905, 0.85), "contraluz": Vector3(0.87, 0.80, 0.95), "sombra": Vector3(0.77, 0.71, 0.93), "hueco": Vector3(0.68, 0.62, 0.95), "tinta": Vector3(0.52, 0.42, 0.66), "aire_calle": Vector3(0.90, 0.81, 0.93), "aire_bosque": Vector3(1.0, 0.84, 0.76), "tinte": Vector3(1.18, 0.88, 1.34)},
+		"agua": {"hondo": Vector3(0.44, 0.54, 0.80), "bajo": Vector3(0.68, 0.76, 0.89), "sombra": Vector3(0.78, 0.72, 0.92), "aire": Vector3(0.95, 0.83, 0.87), "orilla": Vector3(0.98, 0.87, 0.82), "veta": Vector3(1.0, 0.78, 0.70), "fuerza": 0.45}},
+}
+const SOL := -58.0            ## grados que baja el sol donde no se dice otra cosa
 
 var datos: IslaDatos
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
@@ -170,10 +178,27 @@ func mar() -> int:
 	return mini(CartaDatos.ISLAS[datos.id]["zona"], MARES.size() - 1) if CartaDatos.ISLAS.has(datos.id) else 0
 
 
+## La luz de esta isla: la de su mar y, encima, la suya si la tiene
+func luz_suya() -> Dictionary:
+	var l: Dictionary = MARES[mar()].duplicate(true)
+	var suya: Dictionary = SUYAS.get(datos.id, {})
+	for q: String in suya:
+		if suya[q] is Dictionary:
+			(l[q] as Dictionary).merge(suya[q], true)
+		else:
+			l[q] = suya[q]
+	return l
+
+
+## Los grados que baja el sol en la isla en la que se esta. Se pide como el cielo, al cambiar de isla
+static func sol() -> float:
+	return SUYAS.get(actual.datos.id, {}).get("sol", SOL) if actual != null else SOL
+
+
 ## Lo que cambia en los materiales fuera de Albada
 func _de_isla(mat: ShaderMaterial) -> void:
 	if datos.id != Islas.PRIMERA:
-		var luz: Dictionary = MARES[mar()]["tierra"]
+		var luz: Dictionary = luz_suya()["tierra"]
 		for q: String in luz:
 			mat.set_shader_parameter(q, luz[q])
 		mat.set_shader_parameter("mojada", 1.0)
@@ -289,7 +314,7 @@ func _mat_agua(b: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_agua.gdshader")
 	_de_isla(mat)
-	var agua: Dictionary = MARES[mar()]["agua"]
+	var agua: Dictionary = luz_suya()["agua"]
 	for q: String in agua:
 		mat.set_shader_parameter(q, agua[q])
 	var d := datos.ficha(b)
@@ -379,7 +404,7 @@ static func cielo() -> ShaderMaterial:
 		mat.set_shader_parameter("fondo", load(IslaDatos.COMUN + "fondo.png"))
 		return mat
 	# en las islas no hay arboleda al sur: con troncos y copas lisos, ese lado es luz de tarde sobre el mar
-	var m := MARES[actual.mar()]
+	var m := actual.luz_suya()
 	mat.set_shader_parameter("fondo", load("res://islas/%s.png" % m["fondo"]))
 	for q: String in m["cielo"]:
 		mat.set_shader_parameter(q, m["cielo"][q])
