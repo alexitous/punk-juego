@@ -16,6 +16,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"cabo": ["cabo.glb", "cabo.png"],
 	"comandante": ["marine.glb", "marine.png"],
 	"sereno": ["contrabandista.glb", "contrabandista.png"],
+	"sastra": ["encuadernadora.glb", "encuadernadora.png"],
 	"vecina_1": ["vecina.glb", "vecina_1.png"],
 	"vecina_2": ["vecina.glb", "vecina_2.png"],
 	"vecina_3": ["vecina.glb", "vecina_3.png"],
@@ -23,7 +24,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"vecino_2": ["vecino.glb", "vecino_2.png"],
 	"vecino_3": ["vecino.glb", "vecino_3.png"],
 }
-const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62),
+const TINTE := {"sastra": Color(0.22, 0.30, 0.56), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62),
 	"vecina_1": Color(0.93, 0.42, 0.56), "vecina_2": Color(0.86, 0.36, 0.22), "vecina_3": Color(0.92, 0.70, 0.20), "vecino_1": Color(0.25, 0.42, 0.66), "vecino_2": Color(0.55, 0.62, 0.30), "vecino_3": Color(0.27, 0.45, 0.50)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 

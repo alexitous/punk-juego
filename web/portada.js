@@ -20,6 +20,7 @@
 		'En los tablones hay encargos. Se cobran solos.',
 		'Rebobina, de la fruta Péndulo, te devuelve la vida que tenías hace tres segundos.',
 	]
+	const VERSION = '@VERSION@'      // la pone exporta_web.sh; sin ella no se dice nada
 	const e = d.createElement('style')
 	e.textContent = `
 #status{background:#2f9bea!important;overflow:hidden}
@@ -35,6 +36,7 @@
 #portada .barra.abre i{transform:none;width:35%;border-radius:8px;animation:va 1.1s ease-in-out infinite alternate}
 @keyframes va{from{transform:translateX(0)}to{transform:translateX(186%)}}
 #portada .va{font-size:14px;opacity:.9}
+#portada .ver{font-size:12px;opacity:.62;margin-top:4px}
 #portada button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));height:44px;padding:0 14px 0 10px;display:flex;align-items:center;gap:8px;border:3px solid #0f0d0f;border-radius:14px;background:#2a252e;color:inherit;font:inherit;font-size:14px;touch-action:manipulation}
 #portada svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.6;fill:none}
 @media (orientation:landscape){#portada .pie{padding:56px 28px calc(20px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left));text-align:left;background:linear-gradient(transparent,rgba(15,13,15,.72) 70%)}#portada .pie *{margin-left:0}#portada .consejo{justify-content:flex-start}}`
@@ -46,7 +48,7 @@
 		const x = d.createElement('div')
 		x.id = 'portada'
 		x.innerHTML = '<picture><source media="(orientation: portrait)" srcset="portada_v.webp"><img src="portada_h.webp" alt="" fetchpriority="high" decoding="sync"></picture>' +
-			'<div class="pie"><p class="consejo"></p><div class="barra"><i></i></div><p class="va">Bajando el juego</p></div>'
+			'<div class="pie"><p class="consejo"></p><div class="barra"><i></i></div><p class="va">Bajando el juego</p>' + (VERSION.includes('@') ? '' : `<p class="ver">${VERSION}</p>`) + '</div>'
 		const [dice, barra, cuanto] = ['.consejo', '.barra', '.va'].map(q => x.querySelector(q))
 		if (r.requestFullscreen && !app) {
 			const b = d.createElement('button')

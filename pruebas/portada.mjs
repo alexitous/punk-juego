@@ -21,7 +21,7 @@ const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/r
 const errores = []
 const lee = p => p.evaluate(() => {
   const x = document.getElementById('portada'), i = x?.querySelector('img')
-  return { esta: !!x, cargando: !!document.getElementById('status'), dibujo: i?.naturalWidth || 0, cual: i?.currentSrc?.split('/').pop() || '', dice: x?.querySelector('.consejo').textContent || '', va: x?.querySelector('.va').textContent || '',
+  return { esta: !!x, cargando: !!document.getElementById('status'), dibujo: i?.naturalWidth || 0, cual: i?.currentSrc?.split('/').pop() || '', dice: x?.querySelector('.consejo').textContent || '', version: x?.querySelector('.ver')?.textContent || '', va: x?.querySelector('.va').textContent || '',
     u: +(x?.querySelector('.barra i').style.transform.match(/[\d.]+/)?.[0] || 0), listo: !!window.punk, completa: !!document.fullscreenElement }
 })
 async function abre(w, h, guardado, red = 30) {
@@ -35,7 +35,7 @@ async function abre(w, h, guardado, red = 30) {
 const { c, p } = await abre(390, 844)
 await p.waitForFunction(() => document.querySelector('#portada img')?.naturalWidth > 0, null, { timeout: 20000 }).catch(() => {})
 let v = await lee(p); await p.screenshot({ path: `${dir}/1_empieza.png` })
-mira(`de pie, el dibujo sale antes que el juego (${v.cual}, ${v.dibujo} px, a los ${van()} s) con un consejo: ${v.dice}`, v.cual === 'portada_v.webp' && v.dibujo === 900 && v.dice.length > 10 && v.cargando)
+mira(`de pie, el dibujo sale antes que el juego (${v.cual}, ${v.dibujo} px, a los ${van()} s) con un consejo: ${v.dice}; ${v.version || 'sin version'}`, v.cual === 'portada_v.webp' && v.dibujo === 900 && v.dice.length > 10 && v.cargando)
 const pasos = [], consejos = new Set([v.dice])
 for (let i = 0; i < 400; i++) {
   v = await lee(p).catch(() => v); if (!v.cargando) break
