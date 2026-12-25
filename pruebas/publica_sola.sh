@@ -50,8 +50,9 @@ juega portada 400 "pantalla de carga" pruebas/portada.mjs -
 juega partida 900 "partida guardada" pruebas/partida.mjs -
 juega auto 900 "boton Auto a diez veces" pruebas/auto.mjs - 100; grep 'tumba a' "$T/auto.txt" | cut -c1-140
 juega derrota 900 "derrota" pruebas/derrota.mjs -
+juega casa 900 "la casa que se cae" pruebas/casa.mjs -
 # la isla tal como sale, y las que estrena cada version; GENTE="modorra" para repetir solo esa
-for i in ${GENTE:-albada modorra ovillo}; do ISLA=$i NIVEL=$([ $i = ovillo ] && echo 45 || echo 30) juega gente_$i 1300 "la gente y los piratas de $i" pruebas/gente.mjs -; done
+for i in ${GENTE:-albada modorra ovillo}; do case $i in ovillo|luna_cobre|yunque|fuerte_aldaba) NIV=45;; cubilete) NIV=35;; *) NIV=30;; esac; ISLA=$i NIVEL=$NIV juega gente_$i 1300 "la gente y los piratas de $i" pruebas/gente.mjs -; done
 juega viaje 1700 "viaje entre islas" pruebas/viaje.mjs -
 CRUZA=1 juega cruza 1300 "de un mar a otro" pruebas/viaje.mjs -
 juega sonido 900 "sonido" pruebas/sonido.mjs -
