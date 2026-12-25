@@ -2,7 +2,7 @@ class_name FrutaCaracol
 extends RefCounted
 ## Fruta Caracol, nivel 1: la mas lenta del juego. Solo corre por encima de su propia baba. El encargo esta en docs/FRUTAS_NUEVAS_2.md
 
-const LISTA := false
+const LISTA := true
 const FICHA := ["Caracol", Color(0.66, 0.40, 0.20), Color(0.80, 0.91, 0.50)]
 const PODER := 1
 
