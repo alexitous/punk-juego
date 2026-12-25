@@ -136,7 +136,7 @@ func _el_trile() -> void:
 	_comprueba("en la suya la pillan: aturdida %.1f s, a la vista, y recibe %.1f veces" % [ella._aturdido, ella.encaja], ella._aturdido > 2.0 and ella._modelo.visible and not ella.oculto and not ella.intocable and not ella.sin_senas and is_equal_approx(ella.encaja, Encuadernadora.TIERNA))
 	_comprueba("no quedan cajas, y el golpe que la abre no la hiere (%.0f)" % (vida - ella.vida), _cajas().is_empty() and ella.vida == vida)
 	await _espera(roundi(Encuadernadora.PILLADA * 60.0) + 12)
-	_comprueba("y se repone", ella.puede_actuar() and is_equal_approx(ella.encaja, 1.0) and ella._tonta <= 0.0)
+	_comprueba("y se repone", ella.puede_actuar() and is_equal_approx(ella.encaja, 1.0) and ella._tonto <= 0.0)
 	# nadie elige
 	t = await _saca_el_trile()
 	await _hasta(func() -> bool: return ella.trile == null, 900)

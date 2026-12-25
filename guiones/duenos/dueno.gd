@@ -30,6 +30,9 @@ var espera := true:            ## aun no ha empezado la pelea: esta en su sitio,
 var figura: Tecnica            ## la que anuncia, si en vez de decirla la dibuja en el bocadillo (Encuadernadora)
 var cantados := {}             ## id de habilidad -> veces que la ha cantado (pruebas)
 
+var _tonto := 0.0              ## segundos que le quedan vendido (`atonta`)
+var _tierno := 1.0
+
 
 func _init() -> void:
 	super()
@@ -76,6 +79,31 @@ func _physics_process(dt: float) -> void:
 		var d := humano.global_position - global_position
 		apunta = atan2(d.x, d.z)
 	super(dt)
+	if _tonto > 0.0:
+		_tonto -= dt * tempo
+		if _tonto <= 0.0:
+			_se_repone()
+
+
+## Se queda vendido ese rato: ni se mueve ni se defiende, y lo que reciba se multiplica. Es el premio por hacer bien lo suyo de cada uno
+func atonta(dura: float, tierno: float) -> void:
+	se_repone()
+	_aturdido = dura
+	_tonto = dura
+	_tierno = tierno
+	encaja *= tierno
+
+
+## Antes de tiempo, si hace falta
+func se_repone() -> void:
+	if _tonto > 0.0:
+		_se_repone()
+		_aturdido = 0.0
+
+
+func _se_repone() -> void:
+	_tonto = 0.0
+	encaja /= _tierno
 
 
 # ---------------------------------------------------------------- lo que dice

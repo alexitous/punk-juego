@@ -36,14 +36,20 @@ func pon_isla(id: String) -> void:
 	_llama = null
 	if _isla == "":
 		return
-	var f := Forjado.new()
-	f.torno("laton", PackedVector2Array([Vector2(0.0, 0.16), Vector2(0.055, 0.17), Vector2(0.11, 0.56), Vector2(0.10, 0.62), Vector2(0.0, 0.64)]), Transform3D.IDENTITY)
-	f.torno("laton", PackedVector2Array([Vector2(0.0, -0.08), Vector2(0.06, -0.06), Vector2(0.085, 0.0), Vector2(0.06, 0.06), Vector2(0.0, 0.08)]), Transform3D.IDENTITY)
-	_llama = Armeria._nodo(Armeria._una(f), Armeria.pintura())
-	_llama.name = "Llamada"
+	_llama = llamada()
 	_llama.position = Vector3(Islas.ficha(id)["tablon"]) + Vector3.UP * ALTURA
 	_llama.scale = Vector3.ONE * 1.35
 	juego.add_child(_llama)      # se va con la isla
+
+
+## La admiracion de laton que flota sobre quien tiene algo que decir: el tablon y los vecinos (Gente)
+static func llamada() -> MeshInstance3D:
+	var f := Forjado.new()
+	f.torno("laton", PackedVector2Array([Vector2(0.0, 0.16), Vector2(0.055, 0.17), Vector2(0.11, 0.56), Vector2(0.10, 0.62), Vector2(0.0, 0.64)]), Transform3D.IDENTITY)
+	f.torno("laton", PackedVector2Array([Vector2(0.0, -0.08), Vector2(0.06, -0.06), Vector2(0.085, 0.0), Vector2(0.06, 0.06), Vector2(0.0, 0.08)]), Transform3D.IDENTITY)
+	var m := Armeria._nodo(Armeria._una(f), Armeria.pintura())
+	m.name = "Llamada"
+	return m
 
 
 func _process(dt: float) -> void:

@@ -22,6 +22,7 @@ var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
 var tablon := Tablon.new()          ## los encargos de las bases
 var barra_dueno := BarraDueno.new()
 var faro := Faro.new()
+var gente := Gente.new()             ## los vecinos de la isla y lo que cuentan
 var llave := Llave.new()             ## lo que hace falta para cruzar a otro mar, si se consigue en esta isla
 var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
 var encargos_renglones := RenglonesEncargos.new()
@@ -85,6 +86,8 @@ func _ready() -> void:
 	capa.add_child(faro)
 	llave.juego = self
 	capa.add_child(llave)
+	gente.juego = self
+	capa.add_child(gente)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
@@ -473,6 +476,8 @@ func pon_isla(id: String) -> void:
 	faro.pon_isla(id)
 	llave.juego = self
 	llave.pon_isla(id)
+	gente.juego = self
+	gente.pon_isla(id)
 	minimapa.tablon = ficha.get("tablon", Vector3.INF)
 	escenario.destrozos.roto.connect(_han_roto)
 	duelo = Duelo.pon(self, id)
@@ -738,6 +743,7 @@ func _estado() -> Dictionary:
 		e["duelo"] = duelo.estado()
 	e["faro"] = faro.estado()
 	e["llave"] = llave.estado()
+	e["gente"] = gente.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

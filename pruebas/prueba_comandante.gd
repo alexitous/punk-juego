@@ -1,4 +1,4 @@
-extends "res://pruebas/prueba_duelo.gd"
+extends "res://pruebas/duelo_comun.gd"
 ## La pelea con la comandante del Cerrojo: lo comun a todos los duenos, de prueba_duelo, y lo suyo. En cada fase ensena una rama de Temple: de bronce por delante, se aparta
 ## del primer golpe, y una onda de la que se sale detras de algo o pegado a ella. PARTES=basico,avisos,ramas,ataques,onda,deja,gana,pierde,embarca,fotos.
 ## ISLA=fuerte_cerrojo: en la suya; sin ella, en la plaza de Albada.
@@ -31,55 +31,16 @@ func _nivel() -> int:
 	return 20
 
 
-func _bien_caida() -> bool:
-	return duelo.dueno._modelo.visible
+func _distintos(f: int) -> int:
+	return 3 if f == 2 else 2
 
 
-# ---------------------------------------------------------------- los avisos
-
-func _escucha() -> void:
-	oidos.clear()
-	hechos.clear()
-	_hacia = null
-	duelo.dueno.canta.connect(func(que: String, c: Color, _s: float) -> void:
-		if c != Dueno.NEUTRO:
-			oidos.append({"que": que, "tinte": c, "cuando": _cuadro, "fase": duelo.dueno.fase}))
-	_oye = true
+func _sin_guardia() -> void:
+	(duelo.dueno as Comandante)._abre = 1.0
 
 
-func _avisos() -> void:
-	await _otra_visita()
-	ella = duelo.dueno
-	juego.entrada.set_process(false)
-	_escucha()
-	_a(8.0)
-	for f in 3:
-		if f > 0:
-			ella.fase = f - 1
-			ella.vida = ella.vida_maxima * (float(Comandante.PARTES[f - 1]) + 0.01)
-			ella._abre = 1.0      # sin guardia, que el golpe llegue entero
-			ella.recibe(ella.vida_maxima * 0.02, Vector3.FORWARD, 0.0)
-			_comprueba("cambia de fase (%d) y se lee: %s" % [ella.fase, juego.barra_dueno._consejo], ella.fase == f and juego.barra_dueno._consejo != "")
-			oidos.clear()
-			hechos.clear()
-		for k in 3:
-			ella.vida = maxf(ella.vida, ella.vida_maxima * ([1.0, 0.59, 0.24][f] as float))
-			await _corretea(20.0)
-		_mira_lo_oido(["con Armadura", "con Observación", "con Conquistador"][f], f, false)
-	_oye = false
-	juego.entrada.set_process(true)
-
-
-func _mira_lo_oido(como: String, en_fase: int, _miente: bool) -> void:
-	var de_sable := hechos.filter(func(h: Dictionary) -> bool: return h["cual"] is TecnicaSable)
-	var suyos := hechos.filter(func(h: Dictionary) -> bool: return h["fase"] == en_fase and not h["cual"] is TecnicaSable and not h["aviso"].is_empty())
-	var mal := suyos.filter(func(h: Dictionary) -> bool: return h["aviso"]["tinte"] != ella.tinte(h["cual"]) or h["aviso"]["que"] != "¡%s!" % h["cual"].nombre)
-	var tarde := suyos.filter(func(h: Dictionary) -> bool: return h["cuando"] - h["aviso"]["cuando"] < CabezaDueno.AVISA[en_fase] * 60.0 - 2.0 or h["cuando"] - h["aviso"]["cuando"] > 120)
-	var distintas := {}
-	for h: Dictionary in suyos:
-		distintas[h["cual"].id] = distintas.get(h["cual"].id, 0) + 1
-	_comprueba("%s: %d ataques cantados %s y %d de sable" % [como, suyos.size(), JSON.stringify(distintas), de_sable.size()], suyos.size() >= 8 and distintas.size() == (3 if en_fase == 2 else 2))
-	_comprueba("%s: la palabra y el color son los del ataque que viene (%d mal) y avisa con tiempo (%d tarde)" % [como, mal.size(), tarde.size()], mal.is_empty() and tarde.is_empty())
+func _callado(t: Tecnica) -> bool:
+	return t is TecnicaSable
 
 
 # ---------------------------------------------------------------- las tres ramas
