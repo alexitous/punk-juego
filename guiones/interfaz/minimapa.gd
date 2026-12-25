@@ -1,7 +1,7 @@
 class_name Minimapa
 extends Control
-## La isla vista desde arriba, en la esquina de arriba a la derecha: gira con la camara, el jugador es la flecha del centro y los rivales, puntos rojos; los que
-## quedan lejos, en el borde. Al tocarlo se abre el mapa entero, con el norte arriba y los nombres de los barrios, y con otro toque se cierra.
+## La isla vista desde arriba, en la esquina de arriba a la derecha: gira con la camara, el jugador es la flecha del centro, los rivales, puntos rojos, y los piratas
+## que van a lo suyo, amarillos; los rivales que quedan lejos, en el borde. Al tocarlo se abre el mapa entero, con el norte arriba y los nombres de los barrios, y con otro toque se cierra.
 ## Nada se repinta al andar: el fondo es un sombreador, y la flecha y los puntos solo se mueven. El dibujo sale de /root/punk-escenario/mapa.py.
 
 const RADIO := 86.0           ## en horizontal
@@ -14,6 +14,7 @@ const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
 const RIVAL := Color(0.90, 0.24, 0.20)
 const AMIGO := Color(0.30, 0.62, 0.95)
+const EN_PAZ := Color(0.95, 0.72, 0.28)      ## un pirata que va a lo suyo. De lejos no sale en el borde; en el mapa abierto, todos
 const MAR := Color(0.16, 0.42, 0.62)
 const NADIE := -1
 const BOTON := Vector2(330.0, 76.0)      ## el de la carta de navegar, con el mapa abierto
@@ -214,6 +215,9 @@ func _pon_puntos() -> void:
 		var e := q as Luchador
 		if e == jugador or (_corona.visible and e == dueno) or not e.en_pie() or e.sin_senas or (e.oculto and e.bando != jugador.bando and not oye):
 			continue
+		var en_paz := e is Bot and (e as Bot).tranquilo()
+		if en_paz and not abierto and e.global_position.distance_to(jugador.global_position) > ALCANCE:
+			continue
 		if n == _puntos.size():
 			var nuevo := Node2D.new()
 			nuevo.draw.connect(_pinta_punto.bind(nuevo))
@@ -222,9 +226,9 @@ func _pon_puntos() -> void:
 			_puntos.append(nuevo)
 		var punto := _puntos[n]
 		n += 1
-		var amigo := e.bando == jugador.bando
-		if punto.get_meta(&"amigo", false) != amigo:
-			punto.set_meta(&"amigo", amigo)
+		var color := AMIGO if e.bando == jugador.bando else EN_PAZ if en_paz else RIVAL
+		if punto.get_meta(&"color", RIVAL) != color:
+			punto.set_meta(&"color", color)
 			punto.queue_redraw()
 		var s := sitio(e.global_position)
 		var lejos := not abierto and s.distance_to(centro()) > tope
@@ -237,7 +241,7 @@ func _pon_puntos() -> void:
 
 func _pinta_punto(l: Node2D) -> void:
 	l.draw_circle(Vector2.ZERO, PUNTO + 2.5, TINTA)
-	l.draw_circle(Vector2.ZERO, PUNTO, AMIGO if l.get_meta(&"amigo", false) else RIVAL)
+	l.draw_circle(Vector2.ZERO, PUNTO, l.get_meta(&"color", RIVAL))
 
 
 func _pinta_papel() -> void:

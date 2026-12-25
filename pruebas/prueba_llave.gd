@@ -1,15 +1,15 @@
 extends "res://pruebas/prueba_viaje.gd"
-## Lo que se consigue en una isla para cruzar a otro mar (Llave), y los pasos en la carta de navegar: mientras lo guarda alguien no se puede coger, se coge una vez, la
+## Lo que se consigue en una isla para cruzar a otro mar (Llave), y los pasos en la carta de navegar: no lo guarda nadie, se coge una vez, la
 ## partida lo recuerda, la carta se abre por el paso y dice lo que falta; y en el mar, delante del paso, tambien. ISLA=luna_nacar, quilla_vieja o yunque, en la de verdad y con
 ## lo suyo; sin ella, en la plaza de Albada, con una carta de mentira, y las otras cinco en su muelle.
 
-const DE_PEGA := {"dueno": {"es": "cabo", "quien": "El cabo de la excavación", "nivel": 11}, "pista": Vector3(0.0, 0.0, 4.0), "carta": Vector3(0.0, 0.0, -8.0), "marines": 1, "nivel": Vector2i(9, 11)}
+const DE_PEGA := {"pista": Vector3(0.0, 0.0, 4.0), "carta": Vector3(0.0, 0.0, -8.0), "piratas": 0, "paisanos": 0, "gente": []}
 
-## lo que piden para bajar por El Tragadero: la isla, quien lo guarda en ella y como se llama lo que hace su vivo.gd
+## lo que piden para bajar por El Tragadero: la isla y como se llama lo que hace su vivo.gd
 const PARA_BAJAR := {
-	"cobre": ["luna_cobre", {"es": "minero", "quien": "El capitán de la mina", "fruta": "geoda", "nivel": 43}, "saca"],
-	"forro": ["yunque", {"es": "herrera", "quien": "La herrera", "fruta": "forja", "nivel": 36}, ""],
-	"aldaba": ["fuerte_aldaba", {"es": "alcaide", "quien": "El capitán de la Aldaba", "fruta": "gambito", "nivel": 44}, "llama"],
+	"cobre": ["luna_cobre", "saca"],
+	"forro": ["yunque", ""],
+	"aldaba": ["fuerte_aldaba", "llama"],
 }
 
 var isla := Islas.PRIMERA
@@ -53,20 +53,15 @@ func _corre() -> void:
 	j.intocable = true
 	_pon_en(donde)
 	await _espera(6)
-	_comprueba("mientras la guardan no hay boton", l.guardada() and not l._boton.visible)
-	l.consigue()
-	_comprueba("ni se consigue por la fuerza", pr.llaves.is_empty())
-	juego.duelo.dueno.recibe(99999.0, Vector3.FORWARD, 0.0)
-	await _espera(6)
 	for al: float in [6.0, -6.0]:      # hacia donde haya suelo
 		_pon_en(donde + Vector3(0.0, 0.0, al))
 		if j.global_position.distance_to(donde) > Llave.CERCA + 1.0:
 			break
 	await _espera(4)
-	_comprueba("de lejos tampoco", not l.guardada() and not l._boton.visible)
+	_comprueba("de lejos no hay boton", not l.guardada() and not l._boton.visible)
 	_pon_en(donde)
 	await _espera(4)
-	_comprueba("con el guardian en el suelo sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == Llave.QUE[que]["boton"])
+	_comprueba("al lado sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == Llave.QUE[que]["boton"])
 	await _foto("1_boton")
 	if Llave.QUE[que].has("pide"):
 		l.consigue()
@@ -164,8 +159,6 @@ func _corre() -> void:
 ## La quilla, la cadena, el cabrestante y el remo: con un plano de lo que pasa, y sin nadie que los guarde. En el muelle de Albada
 func _las_que_se_ven() -> void:
 	var pr := j.progreso
-	var duelo: Duelo = juego.duelo
-	juego.duelo = null
 	j.intocable = true
 	var muelle: Vector3 = Islas.ficha(isla)["muelle"]
 	var al_mar := Islas.al_mar(isla)
@@ -210,17 +203,15 @@ func _las_que_se_ven() -> void:
 	_comprueba("no queda nada por ahi", juego.get_children().all(func(n: Node) -> bool: return not n is Plano and not n is PoneQuilla))
 	vivo.free()
 	pr.llaves.clear()
-	juego.duelo = duelo
 	Islas.prueba[isla] = DE_PEGA
 	l.pon_isla(isla)
 	await _espera(4)
 
 
-## El cobre, el forro y la aldaba, en el muelle de Albada y cada una con su guardian: con el en pie no se coge; el forro, sin el cobre, dice lo que falta y no hace nada mas; se mira lo que
+## El cobre, el forro y la aldaba, en el muelle de Albada y sin que las guarde nadie; el forro, sin el cobre, dice lo que falta y no hace nada mas; se mira lo que
 ## pasa, la isla se entera y no se repite. Y al acabar, lo que dicen de El Tragadero la carta, el camino y el mar con unas llaves si y otras no
 func _para_bajar() -> void:
 	var pr := j.progreso
-	var duelo: Duelo = juego.duelo
 	var muelle: Vector3 = Islas.ficha(isla)["muelle"]
 	var al_mar := Islas.al_mar(isla)
 	var tierra := muelle - al_mar * 6.0
@@ -230,27 +221,19 @@ func _para_bajar() -> void:
 	for que: String in PARA_BAJAR:
 		var suya: Array = PARA_BAJAR[que]
 		var alto := {"cobre": 4.5, "forro": 0.0, "aldaba": 5.0}[que] as float
-		Islas.prueba[isla] = {que: tierra, que + "_mira": muelle + al_mar.rotated(Vector3.UP, 1.1) * 7.0 + Vector3.UP * alto, "dueno": suya[1], "pista": tierra - al_mar * 16.0, "marines": 0}
+		Islas.prueba[isla] = {que: tierra, que + "_mira": muelle + al_mar.rotated(Vector3.UP, 1.1) * 7.0 + Vector3.UP * alto, "piratas": 0, "paisanos": 0}
 		pr.llaves.clear()
 		pr.duenos.clear()
 		vivo.dicho.clear()
 		j.intocable = true
-		juego.duelo = Duelo.pon(juego, isla)
-		juego.duelo.prepara()
 		l.pon_isla(isla)
 		_pon_en(tierra)
 		await _espera(6)
-		l.consigue()
-		_comprueba("%s: con %s en pie ni sale el botón ni se coge por la fuerza" % [que, suya[1]["es"]], l.guardada() and not l._boton.visible and pr.llaves.is_empty() and not v.ocupado)
-		juego.duelo.dueno.recibe(9999999.0, Vector3.FORWARD, 0.0)
-		await _espera(4)
-		_pon_en(tierra)
-		await _espera(6)
-		_comprueba("%s: tumbado, sale «%s»" % [que, l._boton.dice], l._boton.visible and l._boton.dice == Llave.QUE[que]["boton"])
+		_comprueba("%s: sale «%s»" % [que, l._boton.dice], l._boton.visible and l._boton.dice == Llave.QUE[que]["boton"])
 		await _foto("7_%s_boton" % que)
 		if que == "forro":
 			dicho.clear()
-			juego.talentos_boton.calla()      # lo de haberla tumbado
+			juego.talentos_boton.calla()
 			await _toca_el_boton()
 			await _toca_el_boton()
 			_comprueba("forro: sin el cobre no pasa nada", not v.ocupado and pr.llaves.is_empty() and dicho.is_empty() and l._boton.visible and vivo.dicho.is_empty())
@@ -263,7 +246,7 @@ func _para_bajar() -> void:
 		dicho.clear()
 		await _toca_el_boton()
 		_comprueba("%s: se mira lo que pasa, sin mandos" % que, v.ocupado and l._plano != null and get_viewport().get_camera_3d() == l._plano.ojo and pr.llaves == tenia)
-		_comprueba("%s: se avisa a la isla %s" % [que, vivo.dicho], vivo.dicho == ([[suya[2], false], [suya[2], true]] if suya[2] != "" else []))
+		_comprueba("%s: se avisa a la isla %s" % [que, vivo.dicho], vivo.dicho == ([[suya[1], false], [suya[1], true]] if suya[1] != "" else []))
 		var fuera := []
 		for k in 8:
 			await _espera(44)
@@ -293,12 +276,7 @@ func _para_bajar() -> void:
 		l.pon_isla(isla)
 		await _espera(4)
 		l.consigue()
-		_comprueba("%s: al volver ya está hecho" % que, not l._boton.visible and not v.ocupado and vivo.dicho == ([[suya[2], true]] if suya[2] != "" else []))
-		if is_instance_valid(juego.duelo.dueno):
-			juego.bots.erase(juego.duelo.dueno)
-			juego.duelo.dueno.queue_free()
-		juego.duelo.queue_free()
-		juego.duelo = null
+		_comprueba("%s: al volver ya está hecho" % que, not l._boton.visible and not v.ocupado and vivo.dicho == ([[suya[1], true]] if suya[1] != "" else []))
 		await _espera(4)
 	_comprueba("y no queda nada por ahí", juego.get_children().all(func(n: Node) -> bool: return not n is Plano and not n is PoneForro))
 	vivo.free()
@@ -351,7 +329,6 @@ func _para_bajar() -> void:
 	pr.pisadas.assign(de_antes[3])
 	pr.llaves.clear()
 	pr.talentos.pon_nivel(10)
-	juego.duelo = duelo
 	Islas.prueba[isla] = DE_PEGA
 	l.pon_isla(isla)
 	await _espera(4)

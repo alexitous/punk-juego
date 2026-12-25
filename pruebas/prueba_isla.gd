@@ -20,6 +20,7 @@ func _toca_hacer(que: String) -> bool:
 
 
 func _corre() -> void:
+	_con_marines()
 	_comprueba("%s esta entre las islas hechas" % id, Islas.hecha(id))
 	ficha = Islas.ficha(id)
 	plano = JSON.parse_string(FileAccess.get_file_as_string("res://pruebas/isla_%s.json" % id))
@@ -30,6 +31,7 @@ func _corre() -> void:
 	if ResourceLoader.exists(vivo):
 		juego.add_child(load(vivo).new())
 	juego.ambiente.sky.sky_material = Escenario.cielo()
+	juego.sol.rotation_degrees.x = Escenario.sol()
 	juego._plano.visible = false
 	juego.minimapa.visible = true
 	juego.minimapa.pon_isla(juego.escenario.datos)

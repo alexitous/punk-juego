@@ -146,7 +146,7 @@ func _se_puede(p: Dictionary, de: Progreso) -> bool:
 			return p["isla"] == "" and Encargos.RAMAS.has(p["rama"]) and (p["cogido"] or de.encargos._lleva(p["rama"]))
 		"mando":
 			return p["isla"] == ""
-	return Islas.hecha(p["isla"]) and int(Islas.ficha(p["isla"])["marines"]) > 0
+	return Islas.hecha(p["isla"]) and Islas.piratas(p["isla"]) >= p["n"] * int(p["tipo"] != "rompe")
 
 
 ## Mil encargos seguidos, a varios niveles
@@ -187,6 +187,14 @@ func _sorteo() -> void:
 	_comprueba("a las %d islas hechas de Cobre no se manda a nadie sin las tres llaves (%d), y con ellas si (%d)" % [alla.size(), antes.size(), alla.filter(otra.encargos._alcanza).size()], antes.is_empty() and alla.all(otra.encargos._alcanza))
 
 
+## Ese paso del camino, dado. El mapa no se apunta: lo da quien lo tiene, al hablarle
+func _hecho(p: Progreso, paso: Array) -> void:
+	if paso[1] == "mapas":
+		p.oidas[Progreso.MAPAS[paso[0]][1]] = 1
+	else:
+		(p.get(paso[1]) as Array).append(paso[0])
+
+
 ## Lo siguiente del camino: ni antes del primer encargo, ni a donde ya no pinta nada, ni a repetir lo hecho
 func _el_rumbo() -> void:
 	var p := Progreso.new(j)
@@ -200,11 +208,11 @@ func _el_rumbo() -> void:
 	p.cofres.append("migas")
 	_comprueba("con el cofre abierto: %s" % va.call(3), va.call(3) == "Faro Tuerto: enciende el faro (nivel 4)")
 	p.cofres.clear()
-	_comprueba("a nivel 10, sin nada hecho, no lo manda a Las Migas: %s" % va.call(10), va.call(10).begins_with("Cascabel") and va.call(11) == "Luna Nácar: la carta de mareas")
-	_comprueba("ya en la isla, primero quien manda: %s; y luego: %s" % [Rumbo._aqui("luna_nacar", "la carta de mareas", p), Rumbo._aqui("migas", "busca el cofre", p)],
-		Rumbo._aqui("luna_nacar", "la carta de mareas", p) == "Tumba al cabo de la excavación" and Rumbo._aqui("migas", "busca el cofre", p) == "Busca el cofre")
-	p.duenos.append("luna_nacar")
-	_comprueba("con el tumbado: %s" % Rumbo._aqui("luna_nacar", "la carta de mareas", p), Rumbo._aqui("luna_nacar", "la carta de mareas", p) == "La carta de mareas")
+	_comprueba("a nivel 10, sin nada hecho, no lo manda a Las Migas: %s" % va.call(10), va.call(10).begins_with("Cascabel") and va.call(11) == "Modorra: un pueblo que duerme" and va.call(14) == "Luna Nácar: la carta de mareas")
+	var era: String = Escenario.actual.datos.id
+	Escenario.actual.datos.id = "luna_nacar"
+	_comprueba("ya en la isla, lo de alli antes que lo que se ha dejado atras: %s" % va.call(11), va.call(11) == "La carta de mareas")
+	Escenario.actual.datos.id = era
 	var vistos := []
 	for paso: Array in Rumbo.CAMINO:      # haciendo cada cosa en cuanto la manda
 		var r := Rumbo.siguiente(p)
@@ -216,10 +224,10 @@ func _el_rumbo() -> void:
 		p.talentos.nivel = maxi(p.talentos.nivel, Islas.ficha(r["isla"])["nivel"].x)
 		for q: Array in Rumbo.CAMINO:
 			if q[0] == r["isla"]:
-				(p.get(q[1]) as Array).append(q[0])
+				_hecho(p, q)
 	_comprueba("nunca manda dos veces a lo mismo: %s" % [vistos], vistos.size() > 2 and vistos.all(func(x: String) -> bool: return vistos.count(x) == 1))
 	for paso: Array in Rumbo.CAMINO:
-		(p.get(paso[1]) as Array).append(paso[0])
+		_hecho(p, paso)
 	_comprueba("con todo hecho, nada", Rumbo.siguiente(p).is_empty())
 	var otro := Progreso.new(j)
 	otro.encargos.papeles[0]["cogido"] = false
@@ -228,7 +236,7 @@ func _el_rumbo() -> void:
 		otro.talentos.nivel = (Islas.ficha(paso[0])["nivel"] as Vector2i).x if Islas.hecha(paso[0]) else 30
 		var r := Rumbo.siguiente(otro)
 		orden.append("" if r.get("isla", "") == paso[0] else "%s en vez de %s" % [r.get("isla", "nada"), paso[0]])
-		(otro.get(paso[1]) as Array).append(paso[0])
+		_hecho(otro, paso)
 	_comprueba("y el camino entero, por orden %s" % [orden.filter(func(x: String) -> bool: return x != "")], orden.all(func(x: String) -> bool: return x == ""))
 
 
@@ -347,11 +355,11 @@ func _con_el_dedo() -> void:
 	await _espera(3)
 	# los que piden algo que solo tienen algunas islas: con su dibujo y su texto
 	var antes := en.papeles.duplicate(true)
-	en.papeles.assign([{"tipo": "dueno", "isla": "cascabel", "rama": "", "n": 1, "va": 0, "cogido": true, "parte": 0.45}, {"tipo": "faro", "isla": "faro_tuerto", "rama": "", "n": 1, "va": 0, "cogido": false, "parte": 0.3},
+	en.papeles.assign([{"tipo": "cofre", "isla": "cascabel", "rama": "", "n": 1, "va": 0, "cogido": true, "parte": 0.25}, {"tipo": "faro", "isla": "faro_tuerto", "rama": "", "n": 1, "va": 0, "cogido": false, "parte": 0.3},
 		{"tipo": "mando", "isla": "", "rama": "", "n": 1, "va": 0, "cogido": false, "parte": 0.35}])
 	juego.tablon.pantalla.abre()
 	await _espera(20)
-	await _foto("9_dueno_y_faro")
+	await _foto("9_cofre_y_faro")
 	juego.tablon.pantalla.cierra()
 	await _espera(3)
 	en.papeles.assign(antes)
@@ -387,7 +395,7 @@ func _cabe(p: PantallaEncargos) -> void:
 	for e: Dictionary in _los_mas_largos():
 		largo = maxf(largo, letra.get_string_size(Encargos.corto(e) + "  20/20", HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA).x)
 	for paso: Array in Rumbo.CAMINO:
-		for que: String in ["%s: %s  nv 17" % [CartaDatos.ISLAS[paso[0]]["nombre"], paso[2]], Rumbo._aqui(paso[0], paso[2], Progreso.new(j)) if Islas.hecha(paso[0]) else ""]:
+		for que: String in ["%s: %s  nv 17" % [CartaDatos.ISLAS[paso[0]]["nombre"], paso[2]]]:
 			largo = maxf(largo, letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA).x)
 	var hasta := RenglonesEncargos.X + 19.0 + largo
 	_comprueba("los renglones llegan como mucho a %.0f y el minimapa empieza en %.0f" % [hasta, juego.minimapa.caja().position.x], hasta < juego.minimapa.caja().position.x and r.visible)

@@ -1,7 +1,7 @@
 class_name Derrota
 extends Node
-## Cuando tumban a quien juega. El mundo se frena un momento, cae el telon y despierta en el muelle de la isla con la vida entera y sin nadie alrededor: los
-## enemigos vuelven a salir al alejarse, como recien desembarcado. No pierde experiencia, ni talentos, ni encargos; solo lo que pida no caer (Encargos.cae).
+## Cuando tumban a quien juega. El mundo se frena un momento, cae el telon y despierta en el muelle de la isla con la vida entera. Los piratas que quedaban en pie
+## siguen por ahi, calmados y enteros; los que habian caido, no (Poblacion). No pierde experiencia, ni talentos, ni encargos; solo lo que pida no caer (Encargos.cae).
 
 const FRENO := 0.32            ## a lo que va el tiempo mientras cae
 const CAE := 1.15              ## segundos de reloj que dura eso

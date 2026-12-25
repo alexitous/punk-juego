@@ -30,6 +30,7 @@ var encaja := 1.0              ## multiplica el dano que recibe: 0.3 con una cor
 var aplomo := 1.0              ## multiplica los empujones que recibe: 0 no lo mueve nada
 var oculto := false            ## los enemigos no lo ven: van a donde lo vieron por ultima vez y se quedan mirando
 var sin_senas := false         ## nada en la pantalla dice donde esta, ni se le puede elegir: ni marca, ni barra, ni mapa (Trile)
+var premia := 1.0              ## multiplica la experiencia que da tumbarlo
 var de_papel := false          ## no es nadie: sin barra de vida, y tumbarlo ni da experiencia ni cuenta para los encargos
 var tempo := 1.0               ## velocidad de su tiempo: 0.25 a camara lenta, 0 congelado
 var retiene := false:          ## guarda el dano en `retenido` en vez de perder vida
