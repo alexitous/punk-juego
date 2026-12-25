@@ -5,7 +5,7 @@ class_name Islas
 ## bote y proa: donde espera el bote y hacia donde apunta; si no se dicen, junto al muelle y a lo largo (Amarre).
 ## tablon: donde esta el de los encargos, si es una base, y tablon_ante, donde se pone uno para leerlo (Tablon). cofre: donde esta, si tiene (Cofre). marines: cuantos hay a la vez; nivel: entre cuales. Vector2i.ZERO, los que le toquen a quien juega (Escalafon)
 
-## gente: los vecinos con quien se habla (Gente): quien (Charlas.QUIENES), donde y mira; pose, si no esta de pie sin mas.
+## gente: los vecinos con quien se habla (Gente): quien (Charlas.QUIENES), donde y mira; pose, si no esta de pie sin mas; ronda, los sitios por los que pasea, en redondo.
 ## cabo: como se llama el mando que viene entre su tropa, si lo hay.
 ## tropa: quienes son sus enemigos de a pie (TROPAS); sin ella, marines. arma: la que llevan todos ("sable" o "fusil"); sin ella, se sortea. dueno: quien manda en ella, si alguien: es (Duelo.CLASES), quien, fruta y nivel; y pista,
 ## el centro del sitio donde pelea, que ha de tener trece metros libres alrededor. faro: donde se pone uno para encenderlo; linterna: la luz, con su altura (Faro).
@@ -31,6 +31,9 @@ const HECHAS := {
 	"cuartilla": {"nombre": "Cuartilla", "muelle": Vector3(0.0, 0.0, 91.0), "mira": 0.0, "marines": 3, "nivel": Vector2i(12, 14), "pista": Vector3(0.0, 0.0, 25.0), "cofre": Vector3(-60.4, 0.0, 1.6), "cofre_mira": 0.0,
 		"dueno": {"es": "encuadernadora", "quien": "La encuadernadora", "fruta": "pliego", "nivel": 14},
 		"gente": [{"quien": "cartero", "donde": Vector3(2.9, 0.0, 65.2), "mira": -0.39}]},
+	"modorra": {"nombre": "Modorra", "muelle": Vector3(0.0, 0.0, 88.0), "mira": 0.0, "marines": 3, "nivel": Vector2i(8, 10), "cofre": Vector3(-55.8, 0.0, 10.3), "cofre_mira": PI,
+		"gente": [{"quien": "tendero", "donde": Vector3(-7.2, 0.0, 0.62), "mira": 0.55}, {"quien": "sereno", "donde": Vector3(0.0, 0.0, -9.6), "mira": 0.0,
+			"ronda": [Vector3(0.0, 0.0, -9.6), Vector3(7.5, 0.0, -12.8), Vector3(10.4, 0.0, -20.0), Vector3(7.5, 0.0, -27.2), Vector3(-0.7, 0.0, -30.4), Vector3(-8.2, 0.0, -26.4), Vector3(-10.4, 0.0, -19.3), Vector3(-7.2, 0.0, -12.5)]}]},
 	"quilla_vieja": {"nombre": "Quilla Vieja", "muelle": Vector3(-2.6, 0.0, 17.4), "mira": 0.0, "marines": 3, "nivel": Vector2i(13, 15), "tropa": "contrabandista", "pista": Vector3(-20.0, 0.0, -32.0),
 		"quilla": Vector3(43.0, 0.0, 49.4), "quilla_mira": Vector3(52.0, 0.0, 50.6), "cofre": Vector3(-87.2, 0.0, 15.9), "cofre_mira": -2.34,
 		"dueno": {"es": "cabo", "quien": "El encargado de la grada", "nivel": 15, "ropa": "contrabandista", "llama": ["¡Eh! ¡Fuera de mi grada!", "¡Aquí se trabaja o se cobra!", "¡Ese casco no se toca!", "¡Ojo, que hay brea caliente!"]},

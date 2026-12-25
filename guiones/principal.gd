@@ -13,6 +13,7 @@ var choque := Choque.new()
 var enemigos: Array[Enemigo] = []   ## munecos de entrenamiento: en las pruebas y con ?entrena=1
 var bots: Array[Bot] = []
 var ambiente := Environment.new()
+var sol: DirectionalLight3D    ## cada isla puede tener el suyo mas alto o mas bajo (Escenario.sol)
 var escenario: Escenario      ## la villa; null en el plano vacio de las pruebas
 var talentos_boton := BotonTalentos.new()
 var talentos_pantalla := PantallaTalentos.new()
@@ -435,8 +436,8 @@ func _mundo() -> void:
 	var m := WorldEnvironment.new()
 	m.environment = e
 	add_child(m)
-	var sol := DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-58.0, -38.0, 0.0)
+	sol = DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(Escenario.SOL, -38.0, 0.0)
 	sol.light_energy = 1.0
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -479,6 +480,7 @@ func pon_isla(id: String) -> void:
 	escenario = Escenario.new(id)
 	add_child(escenario)
 	ambiente.sky.sky_material = Escenario.cielo()
+	sol.rotation_degrees.x = Escenario.sol()
 	_plano.visible = false
 	minimapa.pon_isla(escenario.datos)
 	minimapa.muelle = Islas.ficha(id)["muelle"] if viaje.donde != "" or not _entrena() else Vector3.INF
@@ -524,6 +526,7 @@ func quita_isla() -> void:
 			_conserva_sombreadores(n)
 	_de_la_isla.clear()
 	escenario = null
+	sol.rotation_degrees.x = Escenario.SOL
 	duelo = null
 	await despeja()
 
