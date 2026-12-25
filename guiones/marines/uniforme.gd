@@ -58,7 +58,7 @@ const LLEVA := {"vecino_1": ["gorra"], "vecino_2": ["gorra"], "vecino_3": ["gorr
 ## Con lo que se distingue a cada vecino de los otros que visten igual (`complementa`)
 const CADA_UNO := {
 	"barquero": ["pipa"], "pescador": ["sombrero", "cesta"], "mariscador": ["gorro", "cesta"], "cartero": ["cartera"], "desertor": ["gorro"], "tendero": ["gafas"],
-	"posadera": ["cesta"], "maestra": ["agujas", "tubo"], "globera": ["sombrero_espalda"], "farolera": ["gafas"], "farera": ["agujas"], "pastora": ["agujas", "cesta"], "aprendiza": ["gafas"], "apostador": ["pipa"], "picador": ["gorro"], "cocinera": ["agujas"], "guardesa": ["cartera"], "mulero": ["sombrero"], "arqueologa": ["gafas", "sombrero_espalda"],
+	"posadera": ["cesta"], "maestra": ["agujas", "tubo"], "globera": ["sombrero_espalda"], "farolera": ["gafas"], "farera": ["agujas"], "pastora": ["agujas", "cesta"], "aprendiza": ["gafas"], "apostador": ["pipa"], "picador": ["gorro"], "cocinera": ["agujas"], "guardesa": ["cartera"], "mulero": ["sombrero"], "quincallera": ["gafas", "cesta"], "carbonero": ["gorro", "pipa"], "arqueologa": ["gafas", "sombrero_espalda"],
 }
 
 
