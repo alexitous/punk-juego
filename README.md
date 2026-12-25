@@ -52,6 +52,18 @@ Escenario propio con aire de fondo de dibujo animado. Todo lo que se pisa es pla
 - Las pruebas siguen en el plano vacío. En la web, `?plano=1` quita el pueblo y deja los bots.
 - `pruebas/corre.sh villa`: paredes, cámara, caminos de un barrio a otro, 100 s de pelea y lo que cuesta dibujarlo desde los peores sitios de cada barrio (`VILLA=cuentas,paredes,camara,pelea,coste` elige partes; `BARRIO=puerto`, uno solo). `pruebas/corre.sh villa_fotos`: cámaras fijas (`SOLO=puerto,villa_calle`).
 
+## El mundo
+Islas a las que se va en barco sin recargar el juego. El mapa entero (57 islas, tres mares, niveles) está en `mundo/mundo.json` y se explica en `docs/MUNDO.md`; el mar y la carta, en `docs/MAR.md`; cómo se hace una isla, en `docs/HACER_UNA_ISLA.md`.
+- `guiones/mundo/islas.gd`: la ficha de cada isla hecha: muelle, enemigos, nivel, cofre, quién manda en ella, faro, tablón.
+- `guiones/mundo/viaje.gd`: el botón del muelle, el telón y el cambio de isla. `paquetes.gd`: en la web cada isla es una descarga aparte, que se pide al ponerle rumbo.
+- `guiones/mundo/derrota.gd`: cuando tumban a quien juega. Despierta en el muelle y no pierde nada. `cofre.gd`: un punto de talento por isla.
+- `guiones/progreso/encargos.gd`, `guiones/mundo/tablon.gd` y `guiones/interfaz/pantalla_encargos.gd`: los encargos de Socaire, que pagan una parte de lo que pide subir de nivel.
+- `guiones/mundo/faro.gd`: al encenderlo, la carta enseña qué cofres quedan por abrir y a qué dueños no se ha tumbado.
+- `guiones/duenos/`: quien manda en una isla. `duelo.gd` lleva la pelea (empieza al entrar en su pista y los demás se apartan); `dueno.gd` y `cabeza_dueno.gd` valen para cualquiera; `pregonera.gd` es la de Cascabel. Canta cada ataque antes de hacerlo, con un color por ataque. Con media vida miente con la palabra; el color nunca miente. Sin color, en blanco, es solo charla.
+- Pruebas: `viaje`, `isla` (con `ISLA=<id>`), `mar`, `derrota`, `encargos`, `duelo`, `faro`, `cofre`. `pruebas/arranca.sh` arranca como quien juega, en cada isla: por ahí salen los fallos de la carga, que las demás no ven. En un navegador, `viaje.mjs`, `derrota.mjs` y `duelo.mjs`.
+- Lo que cuesta ganarle a un dueño: `pruebas/equilibrio_dueno.gd` (en su cabecera, la orden).
+- Para probar sin ir andando: `?isla=cascabel&nivel=7&sitio=dueno` (o `cofre`, `faro`, `12,-30`). `?barco=5`, en el mar el tiempo pasa cinco veces más deprisa.
+
 ## Rivales
 En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro sitio con el arma que les toque. El **rival con fruta** está hecho, pero de momento no sale ninguno (`RIVALES` en `principal.gd`); vuelve con otra fruta cada vez.
 - `guiones/bots/bot.gd`: el rival con fruta. Hereda de `Jugador`, así que usa las mismas habilidades. Su cabeza (`cabeza.gd`; la de los marines, `guiones/marines/cabeza_marine.gd`) elige a quién atacar y con qué, y mueve un joystick y unos botones de mentira. De cuerpo, la malla sencilla del personaje teñida del color de su fruta.

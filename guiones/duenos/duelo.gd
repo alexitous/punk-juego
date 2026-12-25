@@ -49,6 +49,7 @@ func prepara() -> void:
 	dueno.molestado.connect(_empieza)
 	juego.bots.append(dueno)
 	juego.barra_dueno.escucha(dueno)
+	juego.minimapa.dueno = dueno
 	fase = Fase.ESPERA
 	_t = 1.0
 

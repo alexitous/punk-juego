@@ -13,6 +13,7 @@ const PEGAR := 0.5             ## por quitarle toda la vida a un rival
 const ENCAJAR := 6.0           ## por perder la vida entera
 const CORRER := 0.05           ## por metro andado con un rival cerca; quien corre diez veces mas, por cada diez metros
 const RIVAL_CERCA := 14.0      ## metros
+const POR_FARO := 0.5          ## la que da encender un faro
 const POR_DUENO := 0.5         ## parte de un nivel que da tumbar al dueno de una isla la primera vez, ademas de lo que valga la pelea
 
 var quien: Jugador
@@ -26,6 +27,7 @@ var _choque_t := 0.0
 var isla := ""                 ## la ultima en la que ha desembarcado
 var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
 var duenos: Array[String] = [] ## y aquellas a cuyo dueno ha tumbado
+var faros: Array[String] = []  ## y las que tienen el faro encendido
 var encargos: Encargos
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
@@ -161,6 +163,42 @@ func tumba_dueno(cual: String, quien_es: String) -> bool:
 	return nuevo
 
 
+## Enciende el faro de esa isla, una sola vez: medio nivel, y la carta ensena desde entonces lo que esconde cada una
+func enciende_faro(cual: String) -> bool:
+	if faros.has(cual):
+		return false
+	faros.append(cual)
+	premia.emit(["¡El faro está encendido!", "Mira la carta de navegar:", "ya se ve lo que esconde cada isla"])
+	if talentos.nivel < Talentos.NIVEL_MAXIMO:
+		suma(roundf(POR_FARO * Experiencia.pide(talentos.nivel)))
+	encargos.enciende_faro(cual)
+	_sucio = true
+	escribe()
+	return true
+
+
+## Isla -> lo que hay en ella, si se ha encendido algun faro: `cofre` y `dueno`, si aun quedan, y `dice`, para leerlo
+func esconden() -> Dictionary:
+	var d := {}
+	if faros.is_empty():
+		return d
+	for id: String in Islas.HECHAS:
+		if not Islas.hecha(id):
+			continue
+		var f := Islas.ficha(id)
+		var l: Array[String] = []
+		if f.has("cofre"):
+			l.append("cofre ya abierto" if cofres.has(id) else "un cofre sin abrir")
+		if f.has("dueno"):
+			var suyo: String = f["dueno"]["quien"]
+			l.append(("has tumbado a " if duenos.has(id) else "manda ") + suyo.left(1).to_lower() + suyo.substr(1))
+		if f.has("faro"):
+			l.append("faro encendido" if faros.has(id) else "un faro apagado")
+		if not l.is_empty():
+			d[id] = {"cofre": f.has("cofre") and not cofres.has(id), "dueno": f.has("dueno") and not duenos.has(id), "dice": " · ".join(l)}
+	return d
+
+
 ## Los puntos que no vienen del nivel: uno por cofre y otro por dueno
 func _regala() -> void:
 	talentos.regalo = cofres.size() + duenos.size()
@@ -191,6 +229,8 @@ func a_datos() -> Dictionary:
 		d["cofres"] = cofres.duplicate()
 	if not duenos.is_empty():
 		d["duenos"] = duenos.duplicate()
+	if not faros.is_empty():
+		d["faros"] = faros.duplicate()
 	d["encargos"] = encargos.a_datos()
 	return d
 
@@ -198,6 +238,7 @@ func a_datos() -> Dictionary:
 func de_datos(d: Dictionary) -> void:
 	_islas_de(d.get("cofres"), cofres)
 	_islas_de(d.get("duenos"), duenos)
+	_islas_de(d.get("faros"), faros)
 	talentos.regalo = cofres.size() + duenos.size()      # antes que los talentos, que se vuelven a aprender con los puntos que haya
 	talentos.de_datos(d)
 	xp = _numero(d.get("xp", 0.0))

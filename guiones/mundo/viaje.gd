@@ -87,7 +87,7 @@ func _process(dt: float) -> void:
 					juego.paquetes.pide(isla)
 		return
 	var lejos := _lejos()
-	if esperan and lejos > SE_ALEJA:
+	if esperan and lejos > SE_ALEJA and juego.listo:      # a media carga no: al acabarla salen otra vez, y serian el doble
 		esperan = false
 		juego.puebla(true)
 	_boton.toca = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto
@@ -150,6 +150,7 @@ func abre_carta() -> void:
 	carta.destino = rumbo
 	carta.barco = Vector2.INF
 	carta.encargos = juego.jugador.progreso.encargos.por_islas() if juego.jugador.progreso != null else {}
+	carta.esconden = juego.jugador.progreso.esconden() if juego.jugador.progreso != null else {}
 	carta.abre(donde, juego.jugador.progreso.talentos.nivel if juego.jugador.progreso != null else 1)
 
 

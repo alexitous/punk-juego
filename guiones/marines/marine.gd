@@ -17,6 +17,7 @@ const MANEJA := 0.02                   ## y lo que sabe de su arma, de 0 a 1
 
 var arma := Arma.SABLE
 var ropa := "marine"                   ## de quien va vestido (Uniforme): la tropa de cada isla
+var nombre := ""                       ## el del mando que manda en una isla (Islas: `cabo`); los demas llevan su grado
 var mando := false                     ## no es un raso: sabe pelear (Escalafon)
 # las armas las lleva Arsenal, como las de quien juega
 var encarado: bool:                    ## el fusil en la cara
@@ -53,10 +54,15 @@ func _carga_modelo() -> void:
 	if Escenario.actual != null and Escenario.actual.datos != null:
 		ropa = Islas.ficha(Escenario.actual.datos.id).get("tropa", "marine")
 	_piel = Uniforme.pintura(ropa)
-	_piel.set_shader_parameter("color_zona", ROJO)
+	_piel.set_shader_parameter("color_zona", _panuelo())
 	_modelo = Uniforme.viste(_piel, ropa)
 	_pinturas = [_piel]
 	arsenal.cuelga(_modelo)
+
+
+## El color del panuelo: dorado el de un mando
+func _panuelo() -> Color:
+	return Escalafon.ORO if mando else Uniforme.TINTE.get(ropa, ROJO)
 
 
 ## Las tomas del personaje y, por encima, las de sus armas
@@ -70,6 +76,10 @@ func _prepara_animacion() -> void:
 
 ## Al azar, pero que no vayan todos con la misma
 func _sortea(_tenia: String) -> String:
+	if Escenario.actual != null and Escenario.actual.datos != null:
+		var de_aqui: String = Islas.ficha(Escenario.actual.datos.id).get("arma", "")
+		if de_aqui != "":
+			return de_aqui
 	var otros := get_tree().get_nodes_in_group(GRUPO).filter(func(n: Node) -> bool: return n is Marine and n != self)
 	var con_fusil := otros.filter(func(n: Marine) -> bool: return n.arma == Arma.FUSIL).size()
 	if otros.size() > 1 and con_fusil in [0, otros.size()]:
@@ -90,7 +100,7 @@ func _equipa(id: String) -> void:
 	repertorio.modo = Repertorio.Modo.FISICO
 	arsenal.empunna(Arsenal.FUSIL if arma == Arma.FUSIL else Arsenal.SABLE)
 	Escalafon.prepara(self)
-	_piel.set_shader_parameter("color_zona", Escalafon.ORO if mando else ROJO)
+	_piel.set_shader_parameter("color_zona", _panuelo())
 	cambia_poderio()
 
 
@@ -124,7 +134,7 @@ func rotulo() -> String:
 
 ## Lo que se lee encima de un mando: su grado. Los rasos no llevan nada
 func cargo() -> String:
-	return FichaPoder.grado(poderio()) if mando else ""
+	return "" if not mando else (nombre if nombre != "" else FichaPoder.grado(poderio()))
 
 
 ## Un golpe de verdad le quita la punteria; un rasguno, no

@@ -70,6 +70,9 @@ func _basico() -> void:
 	await _otra_visita()
 	var d := duelo.dueno
 	_comprueba("esta en su pista, con los de siempre (%d y ella)" % _demas().size(), is_instance_valid(d) and _demas().size() == int(Islas.ficha(isla)["marines"]) and d.nivel == int(Islas.ficha(isla)["dueno"]["nivel"]))
+	var mapa: Minimapa = juego.minimapa
+	_comprueba("el mapa la senala con una corona (a %.0f px del centro, de lejos en el borde)" % mapa._corona.position.distance_to(mapa.centro()), mapa._corona.visible and mapa._corona.position.distance_to(mapa.centro()) <= mapa.radio()
+		and not mapa._puntos.any(func(p: Node2D) -> bool: return p.visible and p.position.distance_to(mapa._corona.position) < 1.0))      # sin el punto rojo encima
 	for b: Bot in _demas():
 		b.pelea = false
 	var dijo := [""]
@@ -232,6 +235,7 @@ func _la_tumba() -> void:
 		_comprueba("%s vez que la tumba: %d punto de regalo, +%.0f de experiencia, %s" % [["primera", "segunda"][vez], gana, pr.total - antes[2], pr.duenos], gana == 1 - vez and duelo.fase == Duelo.Fase.HECHO and pr.duenos == ([isla] as Array[String]))
 		await _espera(60)
 		_comprueba("se queda sentada y dice algo: %s" % juego.barra_dueno._que, duelo.dueno.visible and VerbenaCuerpo.de(duelo.dueno).postura == VerbenaCuerpo.SENTADO)
+		_comprueba("y su corona se va del mapa", not juego.minimapa._corona.visible)
 		await _espera(420)
 		_comprueba("los demas vuelven y ella no", _demas().all(func(b: Bot) -> bool: return b.en_pie()) and not duelo.dueno.en_pie() and not duelo.dueno._modelo.visible)
 	var d: Dictionary = Partida.lee()
@@ -285,6 +289,7 @@ func _embarca_peleando() -> void:
 func _fotos() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	juego._ayuda.visible = false      # se va con el primer toque, y aqui no toca nadie
 	await _otra_visita()
 	for b: Bot in _demas():
 		b.pelea = false
@@ -293,6 +298,11 @@ func _fotos() -> void:
 	d.llama()
 	await _espera(20)
 	await _foto("1_llama")
+	juego.minimapa.abre(true)
+	await _espera(6)
+	await _foto("1_mapa")
+	juego.minimapa.abre(false)
+	await _espera(3)
 	_a(5.0)
 	await _espera(30)
 	await _foto("2_empieza")

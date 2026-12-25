@@ -25,6 +25,7 @@ enum { NADA, CIERRA, YO, RUMBO, FICHA }
 var para := true               ## el juego se detiene mientras esta abierta. En el mar no: el barco sigue su camino
 var abierta := false
 var encargos := {}             ## isla -> renglones de lo que se lleva entre manos en ella (Encargos.por_islas)
+var esconden := {}             ## isla -> lo que se sabe de ella con un faro encendido (Progreso.esconden)
 var nivel := 1
 var aqui := ""                 ## la isla en la que se esta, o de la que se ha salido
 var destino := ""
@@ -444,6 +445,19 @@ func _pinta_rotulo(l: Node2D, id: String) -> void:
 		l.draw_rect(Rect2(h - Vector2(9.0, 11.0), Vector2(18.0, 23.0)), Color(1.0, 0.86, 0.36))
 		for k in 3:
 			l.draw_line(h + Vector2(-5.0, -4.0 + 5.5 * k), h + Vector2(5.0, -4.0 + 5.5 * k), TINTA, 2.0)
+	if esconden.has(id):
+		var lado := -w * 0.5 - 24.0
+		if esconden[id]["cofre"]:
+			var h := Vector2(lado, -3.0)
+			l.draw_rect(Rect2(h - Vector2(14.0, 12.0), Vector2(28.0, 23.0)), TINTA)
+			l.draw_rect(Rect2(h - Vector2(11.0, 9.0), Vector2(22.0, 7.0)), ORO)
+			l.draw_rect(Rect2(h + Vector2(-11.0, 0.0), Vector2(22.0, 8.0)), Color(0.72, 0.44, 0.20))
+			l.draw_rect(Rect2(h + Vector2(-3.0, -4.0), Vector2(6.0, 8.0)), TINTA)
+			lado -= 32.0
+		if esconden[id]["dueno"]:      # una corona
+			var h := Vector2(lado, -3.0)
+			l.draw_colored_polygon(PackedVector2Array([h + Vector2(-15, 12), h + Vector2(-17, -11), h + Vector2(-7, -4), h + Vector2(0, -16), h + Vector2(7, -4), h + Vector2(17, -11), h + Vector2(15, 12)]), TINTA)
+			l.draw_colored_polygon(PackedVector2Array([h + Vector2(-11, 8), h + Vector2(-12.5, -5), h + Vector2(-6, 0), h + Vector2(0, -9.5), h + Vector2(6, 0), h + Vector2(12.5, -5), h + Vector2(11, 8)]), ORO)
 	if hecha:
 		var c := Vector2(-a * 0.5 + 18.0, 26.5)
 		l.draw_multiline(PackedVector2Array([c + Vector2(0, -6), c + Vector2(0, 8), c + Vector2(-4, -3), c + Vector2(4, -3)]), TINTA, 2.6)
@@ -554,6 +568,8 @@ func _pinta_ficha() -> void:
 		else:
 			y += 30.0
 			_pon(_ficha, Vector2(x, y + 38.0), piden, 22, ORO)
+	if esconden.has(_elegida):
+		y = _lineas(_ficha, "A la luz del faro: %s." % esconden[_elegida]["dice"], Vector2(x, y + 74.0), ancho, ORO, 2) - 72.0
 	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, 3 if _alta() else 5) + 6.0
 	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), 3 if _alta() else 7) + 6.0
 	var b := caja_rumbo()

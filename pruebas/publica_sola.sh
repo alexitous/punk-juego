@@ -23,6 +23,7 @@ fi
 # un rival con fruta que se queda unos segundos resbalando junto a una esquina sale una vez de cada veinte tandas: uno suelto y corto no para la publicacion
 BIEN=$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt"); UNO=$(grep -c 'salida 1, .* 1 mal, 0 llamadas' "$T/caza.txt"); CORTO=$(grep -cE 'FALLO ningun bot pasa mas de 3 s atascado \(el peor, [3-5]\.[0-9] s' "$T/caza.txt")
 if [ "$BIEN$UNO$CORTO" = 311 ]; then echo "  un atasco corto en una de las cuatro: se deja pasar"; elif [ "$BIEN" != 4 ]; then PEOR="$PEOR pelea-en-la-villa"; fi
+pruebas/arranca.sh > "$T/arranca.txt" 2>&1 || PEOR="$PEOR arranque"; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
 date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
 nice -n -5 ./exporta_web.sh | tail -1
 nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1; cut -c1-300 "$T/web.txt" | tail -12
@@ -30,6 +31,7 @@ grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"
 timeout 900 node pruebas/partida.mjs - "$T/partida" > "$T/partida.txt" 2>&1; echo "partida guardada: $(grep -c '^OK' "$T/partida.txt") bien; $(tail -1 "$T/partida.txt" | cut -c1-120)"; grep "^FALLO" "$T/partida.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/partida.txt" || PEOR="$PEOR partida-guardada"
 timeout 900 node pruebas/auto.mjs - 100 "$T/auto" > "$T/auto.txt" 2>&1; echo "boton Auto a diez veces: $(grep -c '^OK' "$T/auto.txt") bien; $(grep 'tumba a' "$T/auto.txt" | cut -c1-120)"; grep "^FALLO" "$T/auto.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/auto.txt" || PEOR="$PEOR boton-auto"
 timeout 900 node pruebas/derrota.mjs - "$T/derrota" > "$T/derrota.txt" 2>&1; echo "derrota: $(grep -c '^OK' "$T/derrota.txt") bien; $(tail -1 "$T/derrota.txt" | cut -c1-120)"; grep "^FALLO" "$T/derrota.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/derrota.txt" || PEOR="$PEOR derrota"
+timeout 1300 node pruebas/duelo.mjs - "$T/duelo" > "$T/duelo.txt" 2>&1; echo "duena de Cascabel: $(grep -c '^OK' "$T/duelo.txt") bien; $(tail -1 "$T/duelo.txt" | cut -c1-120)"; grep "^FALLO" "$T/duelo.txt" | cut -c1-200; grep -q "RESULTADO TODO BIEN" "$T/duelo.txt" || PEOR="$PEOR duena"
 timeout 1700 node pruebas/viaje.mjs - "$T/viaje" > "$T/viaje.txt" 2>&1; echo "viaje entre islas: $(grep -c '^OK' "$T/viaje.txt") bien; $(tail -1 "$T/viaje.txt" | cut -c1-120)"; grep "^FALLO" "$T/viaje.txt" | cut -c1-200; grep -q "TODO BIEN" "$T/viaje.txt" || PEOR="$PEOR viaje"
 for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
@@ -42,3 +44,5 @@ L=$(stat -c %s salida/web/index.pck)
 for i in $(seq 1 60); do R=$(curl -sI "https://alexitous.github.io/punk-juego/index.pck?h=$i$L" | grep -i '^content-length' | tr -dc 0-9); [ "$R" = "$L" ] && break; sleep 5; done
 echo "index.pck local $L remoto $R"
 for f in salida/web/islas/*.pck; do n=$(basename "$f"); echo "isla $n local $(stat -c %s "$f") remoto $(curl -sI "https://alexitous.github.io/punk-juego/islas/$n?h=$L" | grep -i '^content-length' | tr -dc 0-9)"; done; date +%T
+# y se navega de verdad en la pagina publicada: GitHub comprime lo que manda y tiene su cache, y eso aqui no se ve
+IDA=1 timeout 600 node pruebas/viaje.mjs https://alexitous.github.io/punk-juego/ "$T/publica" > "$T/publica.txt" 2>&1; echo "en la pagina publicada: $(grep -c '^OK' "$T/publica.txt") bien; $(tail -1 "$T/publica.txt" | cut -c1-120)"; grep "^FALLO" "$T/publica.txt" | cut -c1-200; date +%T
