@@ -1,62 +1,26 @@
 extends Node3D
 ## Lo que se mueve en Cubilete: la rueda de la suerte, que gira a rachas con el viento, y la fila de dominó. Quien juega tira la primera ficha, la roja, de un golpe, y caen las demás una
 ## tras otra, de la boca del cubilete al muelle; la última da en la caja de los pagarés, se abren sus puertas y los papeles echan a volar sobre el mar. Al rato se levantan solas, en el
-## mismo orden, y las deudas vuelven a su sitio. Ninguna choca. Es un solo dibujo: una malla (viva.glb) con un hueso por ficha, que hace islas/cubilete/mueve.py del generador, con el
-## sombreador de la isla.
+## mismo orden, y las deudas vuelven a su sitio. Mientras tanto lo dice Charlas.pasa, y los vecinos cuentan otra cosa. Nada choca. Es un solo dibujo: una malla (viva.glb) con un hueso por
+## ficha, que hace islas/cubilete/mueve.py del generador, con el sombreador de la isla.
 
 enum Fase { DE_PIE, CAE, TUMBADA, SE_LEVANTA }
 
 const D := preload("res://islas/cubilete/vivo_datos.gd")
+const ISLA := "cubilete"
+const ALCANZA := 1.2          ## metros a los que un golpe tira la primera ficha
 const CAE := 0.143            ## segundos de cada ficha a la siguiente al caer: las 56, en ocho
 const DETRAS := 14            ## cuántas de las que ya han caído se siguen moviendo: acaban de tumbarse mientras cae la de delante
 const PORTAZO := 0.9          ## lo que tardan en abrirse las puertas
 const ABIERTA := 1.95         ## y cuánto, en radianes
-const VUELO := 13.0           ## segundos que se ve volar cada puñado de papeles
-const AL_RATO := 24.0         ## y los que pasan desde que se abre la caja hasta que empiezan a levantarse
+const VUELO := 15.0           ## segundos que se ve volar cada puñado de papeles...
+const SALEN := 0.5            ## ...y los que pasan de uno al siguiente
+const AL_RATO := 36.0         ## desde que se abre la caja hasta que empiezan a levantarse: da tiempo a llegar al muelle y verlo
 const ALZA := 0.085           ## de cada ficha a la siguiente al levantarse...
 const TARDA := 0.55           ## ...y lo que tarda cada una
 const VUELVEN := 0.6          ## los papeles, a la caja, mientras se cierra
 
-
-## La primera ficha, para lo que pega: ni se mueve, ni sale en el mapa, ni nadie la busca. Solo nota los golpes de quien juega
-class Primera extends Luchador:
-	var vivo: Node3D
-
-	func _init() -> void:
-		vida_maxima = 1.0e6
-		vida = vida_maxima
-		bando = 99
-		radio = 0.5
-		alto = 2.4
-		aplomo = 0.0
-		sin_senas = true
-		de_papel = true
-		collision_layer = 2
-		collision_mask = 0
-
-	func _ready() -> void:
-		var forma := CollisionShape3D.new()
-		var capsula := CapsuleShape3D.new()
-		capsula.radius = radio
-		capsula.height = alto
-		forma.shape = capsula
-		forma.position.y = alto * 0.5
-		add_child(forma)
-
-	## Se puede tirar, o ya está en el suelo
-	func de_pie(si: bool) -> void:
-		intocable = not si
-		collision_layer = 2 if si else 0
-
-	func _al_recibir(_cantidad: float) -> void:
-		vida = vida_maxima
-		empuje = Vector3.ZERO
-		if not Autoria.busca(self) is Bot:
-			vivo.tira()
-
-
 var fase := Fase.DE_PIE
-var primera := Primera.new()
 
 var _reloj := 0.0
 var _t := 0.0                 ## segundos en esta fase
@@ -77,7 +41,7 @@ func _ready() -> void:
 	var malla: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
 	malla.material_override = _pintura()
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	malla.custom_aabb = AABB(Vector3(-110.0, 0.0, -20.0), Vector3(220.0, 30.0, 220.0))      # se mueva lo que se mueva, no sale de aquí
+	malla.custom_aabb = AABB(Vector3(-110.0, 0.0, -20.0), Vector3(240.0, 30.0, 260.0))      # se mueva lo que se mueva, no sale de aquí
 	_huesos = n.find_children("*", "Skeleton3D", true, false)[0]
 	_ficha = _huesos.find_bone("f0")
 	_rueda = _huesos.find_bone("rueda")
@@ -91,10 +55,11 @@ func _ready() -> void:
 	_abre(0.0)
 	for k in D.PAPELES.size():
 		_guarda(k, 1.0)
-	primera.vivo = self
-	primera.name = "PrimeraFicha"
-	primera.position = Vector3(D.FICHAS[0].x, 0.0, D.FICHAS[0].z) - Vector3(sin(D.FICHAS[0].w), 0.0, cos(D.FICHAS[0].w)) * D.GRUESO * 0.5
-	add_child(primera)
+	Destrozos.actual.alcanza.connect(_golpe)
+
+
+func _exit_tree() -> void:
+	Charlas.pasa.erase(ISLA)
 
 
 ## La de la isla. En UV2 no va un mapa, sino cuánto sol y cuánto cielo le toca a cada vértice: una rampa
@@ -112,17 +77,29 @@ func _pintura() -> ShaderMaterial:
 	return mat
 
 
-## Quien juega le ha dado a la primera
+## Un ataque pasa por ahí, en planta. Solo cuentan los de quien juega
+func _golpe(a: Vector2, b: Vector2, radio: float, de: int) -> void:
+	var c := Vector2(D.FICHAS[0].x, D.FICHAS[0].z)
+	if fase == Fase.DE_PIE and de == get_parent().jugador.get_instance_id() and Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < radio + ALCANZA:
+		tira()
+
+
 func tira() -> void:
-	if fase == Fase.DE_PIE:
-		_pasa(Fase.CAE)
+	if fase != Fase.DE_PIE:
+		return
+	_pasa(Fase.CAE)
+	Charlas.pasa[ISLA] = true
+	_dice("crupier", "¡Ahí van!")
 
 
 func _pasa(a: Fase) -> void:
 	fase = a
 	_t = 0.0
 	_suenan = 0
-	primera.de_pie(a == Fase.DE_PIE)
+
+
+func _dice(quien: String, que: String) -> void:
+	get_parent().gente.suelta(quien, que, 2.8)
 
 
 ## Segundos que tarda en llegar a la caja
@@ -142,8 +119,8 @@ func _process(dt: float) -> void:
 		Fase.TUMBADA:
 			_abre(_t)
 			for k in D.PAPELES.size():
-				_vuela(k, _t - 0.25 - 0.16 * k)
-			if _t > AL_RATO:
+				_vuela(k, _t - 0.25 - SALEN * k)
+			if _t > AL_RATO and not get_parent().jugador.de_charla:      # a media frase, no
 				_pasa(Fase.SE_LEVANTA)
 		Fase.SE_LEVANTA:
 			_se_levanta()
@@ -170,6 +147,7 @@ func _cae() -> void:
 		_pasa(Fase.TUMBADA)
 		Sonido.toca("rompe_madera", D.CAJA + Vector3.UP * 1.6, 0.8)
 		Sonido.toca("rompe_papel", D.CAJA + Vector3.UP * 1.6)
+		_dice("apostador", "¡Vuela, pagaré mío! ¡Vuela!")
 
 
 ## En el mismo orden, que cada una tiene encima a la anterior: de un brinco, se pasan un poco y se asientan. Al final se cierra la caja, con los papeles dentro
@@ -195,6 +173,9 @@ func _se_levanta() -> void:
 			for i in n:
 				_tumba(i, 0.0)
 			_pasa(Fase.DE_PIE)
+			Charlas.pasa.erase(ISLA)
+			_dice("crupier", "Otra vez en pie. Como las deudas.")
+			_dice("apostador", "Y otra vez al armario. Qué corto se hace.")
 
 
 ## De 0 a 1, pasándose un poco

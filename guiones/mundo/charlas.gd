@@ -73,16 +73,19 @@ const QUIENES := {
 		{"dice": ["Toda la lana de la isla acaba en ese ovillo. La mía también.", "Manda la sastra mayor. Te cose a un hilo y lo va recogiendo, despacito.", "¿Soltarse? Clava las tijeras al lado para que no te acerques. Pues son tijeras: cortan."]},
 	]},
 	"apostador": {"nombre": "Ramiro, sin blanca", "ropa": "vecino_2", "tinte": Color(0.42, 0.56, 0.34), "saluda": "Me quedan los calcetines.", "charlas": [
+		{"si": "pasa:cubilete", "dice": ["¡Míralos cómo vuelan! ¡No debo nada! ¡A nadie!", "Déjame disfrutarlo. Luego vuelven todos al armario, y yo a los calcetines."]},
 		{"si": "cofre:cubilete", "dice": ["¿Había un cofre con el trile? ¿Y zapatos? ¿Del cuarenta y tres?", "Da igual. En calcetines se anda más callado."]},
 		{"dice": ["Vine a por agua. De eso hace tres años.", "Esos zapatos de ahí son los míos. Mirarlos todavía es gratis.", "En ese armario duermen los pagarés de todos. El gordo es el mío.",
 			"El dominó llega hasta sus puertas. Si alguien le diera un golpe a la ficha roja, arriba…"]},
 	]},
 	"crupier": {"nombre": "Hilario, crupier", "ropa": "crupier", "tinte": Color(0.10, 0.46, 0.30), "saluda": "¡Pasa, que reparto!", "charlas": [
+		{"si": "pasa:cubilete", "dice": ["¿Has sido tú? Si preguntan, ha sido el viento.", "Tranquilo, que se levantan solas. Y los pagarés, lo mismo: vuelven a casa a dormir."]},
 		{"si": "cofre:cubilete", "dice": ["¿Abriste el cofre del trile? Pues ya eres el único que se va de aquí con algo.", "Te guardo sitio en la mesa. Y unos zapatos, por si acaso."]},
 		{"dice": ["Yo solo reparto. Aquí no gana nadie: se van cambiando los zapatos.", "¿Ves la ficha roja, junto a la boca del cubilete? Dale un golpe. Anda, que nadie mira.",
 			"Caen las cincuenta y seis, una tras otra, hasta el muelle. ¡Y las deudas echan a volar!", "Al rato vuelven. Las deudas siempre vuelven."]},
 	]},
 	"damista": {"nombre": "Filomena, damista", "ropa": "vecina_3", "tinte": Color(0.46, 0.30, 0.66), "saluda": "¡Chist! Me toca a mí.", "charlas": [
+		{"si": "pasa:cubilete", "dice": ["¿Has tirado el dominó? Me has despistado. Ya no sé si me tocaba a mí o a mí."]},
 		{"si": "cofre:cubilete", "dice": ["Yo también me jugué un cofre. Contra mí. Lo perdí y me lo quedé.", "No le digas a la otra que voy ganando."]},
 		{"dice": ["Juego contra mí misma. Voy perdiendo.", "Las rojas hacen trampas. Las blancas también, pero con más educación.", "¿Te sientas? Se juegan los zapatos. Yo ya tengo once, y todos del pie izquierdo."]},
 	]},
