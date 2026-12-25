@@ -42,6 +42,25 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 
 **Mallas**: `Forjado.new().caja(...).torno(...).placa(...).suma(...).pieza()` construye piezas con cantos biselados y contorno limpio. `Aspecto.viste(pieza, {"nombre": color})` las pinta. Para algo translúcido o que se mueve, escribe tu sombreador.
 
+## Los moldes
+Las veinte de `docs/FRUTAS_NUEVAS_2.md` se montan con las piezas de `guiones/frutas/comun/`. Hacen lo que se repite (paredes, barreras, choque, lo que rompe, nodos borrados, cambiar de fruta y perder el foco) y dejan a la fruta la forma, los números y su gracia. Se hereda de ellos y se cambia lo que haga falta. **Que no se note el molde:** si dos frutas seguidas se sienten iguales, cambia el ritmo o la silueta, no solo el color.
+
+| Molde | Qué es | Lo que pones tú |
+|---|---|---|
+| `MoldeCorre` | corre por el suelo y da una vez a cada uno, o solo al primero | `_forma`, `_anda`, `_da`, `_topa` (rebotar), `_llega`, `_rompe` |
+| `MoldeCae` | cae del cielo con su marca, da en redondo, se queda y se va | `_forma` (deja `pieza`), `_golpea`, `_esta`, `_se_va` |
+| `MoldeBrota` | una pieza grande que sale del suelo y se vuelve a hundir | `_forma` (deja `pieza`), `_sale_ya`, `_esta` |
+| `MoldeParabola` | lanzado por el aire; `tiro(de, a, tarda, gravedad)` da la velocidad | `_forma`, `_da`, `_cae`, `_topa` |
+| `MoldeTrampa` | se queda y salta al pisarla; `tope(quien, id, cuantas)` | `_forma`, `_salta`, `_vence` |
+| `MoldeCharcos` | charcos que se funden en una mancha; `vierte`, `pisa` | color, `frena`, `_moja` |
+| `MoldeEscudo` | barrera que se mantiene, entera o de frente, y aguanta unos golpes | `_forma`, `_encaja`, `_se_rompe`, `_se_quita` |
+
+Las habilidades también tienen el suyo: `MoldeToque` (un toque, o toques seguidos con `en_serie`: `_sale`), `MoldeApunta` (`_lanza`), `MoldeManten` (`_empieza`, `_mantiene`, `_suelta`) y `MoldeGolpes` (golpes de cerca encadenados, con su tabla).
+- **Dibujo:** `ComunMalla` construye (cajas, bolas, tornos, gajos de colores, tubos, siluetas hinchadas) y `ComunSuelo` pone marcas, carriles, sombras, grietas y hoyos. Dos sombreadores para las veinte: no hagas otro sin haber probado con estos. Los pedazos, `ComunTrozos.revienta`. Quien resbala, `ComunTumbo.tira`.
+- **`Comun`:** `rivales`, `cercano`, `hacia`, `libre`, `sacude`, `hiere` (un golpe sin ficha, firmado), `hunde` (cráter) y `mira`/`deja_de_mirar` (aparta la cámara mientras dura un efecto).
+- `muestra(padre)`: llama a `Comun.muestra(padre)` y cuelga además tus mallas, para que se construyan al cargar y no al lanzar.
+- **La prueba de la fruta entera:** `pruebas/fruta.sh <fruta>` pasa las cinco suyas y las comunes y escribe solo los fallos.
+
 ## Móvil
 - Objetivo: 60 fps en un teléfono corriente. Cada habilidad, como mucho unas 10 llamadas de dibujo y 8000 triángulos a la vez.
 - Mallas y curvas compartidas en variables `static`; lo repetido, en un `MultiMesh`. Nada de crear nodos en cada disparo si se dispara rápido.
