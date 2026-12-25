@@ -31,6 +31,7 @@ const LEJOS := 60.0           ## desde aqui da igual que la miren
 const LEJOS_DE := 10.0        ## metros desde su pared a los que se la ve entera con el movil de pie (?sitio=casa)
 const OLA := 30               ## bocanadas de la ola de polvo que barre la calle...
 const NUBE := 24              ## ...y de la nube que sube del monton
+const ALERO := 8              ## y las que caen del alero mientras tiembla
 
 
 class Casa:
@@ -181,7 +182,7 @@ func _avisa(c: Casa) -> void:
 	var primera := not c.avisada
 	c.avisada = true
 	Sonido.toca("cruje", c.centro() + Vector3.UP * 2.0, 1.0 if primera else 0.6)
-	_del_alero(c, 9 if primera else 4)
+	_del_alero(c, 9 if primera else 4, d._polvo, true)
 	if not primera:
 		return
 	var suyas := d.casa.heridas.paredes.filter(func(h: Heridas.Herida) -> bool: return h.cara / 4 == c.choque)
@@ -219,15 +220,16 @@ func tira(c: Casa, hacia: Vector3, de := 0) -> void:
 	d._mueve_hasta = maxf(d._mueve_hasta, c.cuando + FIN + 0.2)
 	for t in c.trozos:
 		d._aparta(t)
-	_enciende(c, true)
 	_pinta_marca(c, true)
 	Sonido.toca("cruje", c.centro() + Vector3.UP * 2.0, 1.0, 0.85)
 	_sacude(c, 0.05, TIEMBLA)
-	_del_alero(c, 8)
+	_del_alero(c, ALERO, _suya())
 
 
 func _cede(c: Casa) -> void:
 	c.fase = Fase.CAE
+	_enciende(c, true)
+	_pinta_marca(c, false)
 	var casa := d.casa
 	casa.heridas.cura_de(c.choque)
 	casa.quita_choque(c.choque)
@@ -249,8 +251,10 @@ func _cede(c: Casa) -> void:
 	d.cuenta += 1
 	d.de_quien = c.de
 	d.roto.emit(c.o)
+	d.sin_polvo = true      # ya lo levanta ella
 	for q: int in d._encima.get(c.o, PackedInt32Array()):
 		d.rompe(q, c.hacia, 1.5)
+	d.sin_polvo = false
 
 
 ## A quien este debajo o pegado a la pared: lo tira y le quita un quinto. A quien juega no lo mata nunca
@@ -306,7 +310,6 @@ func _physics_process(_dt: float) -> void:
 					_pilla(c)
 				if c.golpazos == 0 and hace > TIEMBLA + PILLA.x:
 					c.golpazos = 1
-					_pinta_marca(c, false)
 					_sacude(c, 0.09, 0.4)
 				elif c.golpazos == 1 and hace > TIEMBLA + LLEGA:
 					c.golpazos = 2
@@ -352,7 +355,7 @@ func _vuelve(c: Casa) -> void:
 	d._escribe(c.o * 2 + 1, Color(c.centro().x, c.centro().z, TIPO, d._reloj))
 	d._mueve_hasta = maxf(d._mueve_hasta, d._reloj + REHACE + 0.2)
 	Sonido.toca("cruje", c.centro() + Vector3.UP * 2.0, 0.8, 1.15)
-	_del_alero(c, 8)
+	_del_alero(c, ALERO, _suya())
 
 
 ## Como el primer dia, ya
@@ -452,24 +455,27 @@ func _del_borde(c: Casa) -> Array:
 	return [c.centro(), c.hacia]
 
 
-func _del_alero(c: Casa, cuantas: int) -> void:
-	var nube := d._polvo
+func _del_alero(c: Casa, cuantas: int, nube: Explosion.Nube, con_cascotes := false) -> void:
 	nube.visible = true
 	for i in cuantas:
 		var b := _del_borde(c)
 		nube.bocanada(b[0] + b[1] * 0.35 + Vector3.UP * (c.alto - randf_range(0.0, 0.5)), b[1] * randf_range(0.2, 0.7) + Vector3.DOWN * randf_range(3.0, 6.5), randf_range(0.18, 0.36), randf_range(0.7, 1.1), 0.0, randf_range(0.0, 0.35))
-		if i % 3 == 0:
+		if con_cascotes and i % 3 == 0:
 			d.casa.heridas.cascotes.suelta(b[0] + b[1] * 0.35 + Vector3.UP * c.alto, b[1], 2, 0.06, Heridas.YESO, 0.8)
+
+
+func _suya() -> Explosion.Nube:
+	if _nube == null:
+		_nube = Explosion.Nube.crea(self, Vector3.ZERO, ALERO + OLA + NUBE, 2.3, 0.55)
+		_nube.custom_aabb = AABB(Vector3(-500.0, -20.0, -500.0), Vector3(1000.0, 90.0, 1000.0))
+		for q: String in ["humo", "humo_sombra", "tinta"]:
+			_nube._pintura.set_shader_parameter(q, d._polvo._pintura.get_shader_parameter(q))
+	return _nube
 
 
 ## La ola de polvo que tapa el cambio: sale por abajo, barre la calle y luego sube
 func _ola(c: Casa) -> void:
-	if _nube == null:
-		_nube = Explosion.Nube.crea(self, Vector3.ZERO, OLA + NUBE, 2.3, 0.55)
-		_nube.custom_aabb = AABB(Vector3(-500.0, -20.0, -500.0), Vector3(1000.0, 90.0, 1000.0))
-		for q: String in ["humo", "humo_sombra", "tinta"]:
-			_nube._pintura.set_shader_parameter(q, d._polvo._pintura.get_shader_parameter(q))
-	_nube.visible = true
+	_suya().visible = true
 	# dos golpes de polvo: al ceder la planta baja y al llegar la de arriba
 	for i in OLA:
 		var b := _del_borde(c)

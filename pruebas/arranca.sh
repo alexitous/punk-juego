@@ -13,6 +13,7 @@ done <<'FIN'
 |3
 nivel=100&velocidad=10|3
 bots=2&marines=1&frutas=idolo,azar|3
+sitio=casa&puntos=900|3
 isla=socaire|0
 isla=migas|0
 isla=migas&sitio=cofre|2

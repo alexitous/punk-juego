@@ -4,7 +4,7 @@ extends "res://pruebas/base_prueba.gd"
 ## PARTES=cuentas,golpes,aviso,cae,debajo,paso,disparos,vuelve,irse,fotos elige partes. TIRA=<x,z>: en las fotos, desde donde se mira
 
 const TODAS := ["cuentas", "golpes", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "fotos"]
-const CUADROS := [0, 10, 20, 35, 60, 120, 420]
+const CUADROS := [0, 10, 20, 35, 60, 75, 90, 120, 160, 420]
 
 var casa: Escenario
 var des: Destrozos
@@ -419,11 +419,46 @@ func _fotos() -> void:
 	juego.camara.guinada = atan2(-hacia.x, -hacia.z)
 	juego.camara.coloca()
 	await _espera(30)
-	await _foto("casa_antes")
+	var antes: Vector2i = await _retrata("casa_antes")
+	var mas := Vector2i.ZERO
+	# tocada: a la mitad del aguante, con dos boquetes
+	var pared := casa.corta(j.global_position + Vector3.UP * 1.3, c.centro() + Vector3.UP * 1.3, 0.0)
+	for y: float in [1.4, 2.2]:
+		casa.heridas.pared(pared["punto"] + Vector3.UP * (y - 1.3), pared["normal"], 0.8)
+	_golpe(c.aguanta * 0.55, hacia.normalized())
+	await _espera(14)
+	await _retrata("casa_tocada")
 	der.tira(c, Vector3(hacia.x, 0.0, hacia.z), j.get_instance_id())
 	var van := 0
 	for k: int in CUADROS:
 		await _espera(maxi(k - van, 0))
-		van = k
-		await _foto("casa_%03d" % k)
+		van = k + 1
+		var q: Vector2i = await _retrata("casa_%03d" % k)
+		mas = mas.max(q - antes)
+	print("     de pie, %d dibujos y %d triangulos; mientras cae, hasta %d y %d mas" % [antes.x, antes.y, mas.x, mas.y])
+	# la ruina, desde donde la mira quien pasa: x, z, hacia donde y lo que sube la vista
+	juego.camara.set_process(false)
+	juego.camara.set_physics_process(false)
+	var ojo := Camera3D.new()
+	juego.add_child(ojo)
+	ojo.fov = 70.0
+	ojo.make_current()
+	j.global_position = Vector3(17.6, 0.05, -5.4)
+	for v: Array in [["plaza", 6.2, -3.4, 83.0, 2.9], ["paso", 13.4, -6.3, 92.0, 2.2], ["callejon", 19.0, 0.8, 30.0, 2.0], ["fondo", 23.2, 7.5, -14.0, 2.9]]:
+		var a := deg_to_rad(v[3])
+		ojo.global_position = Vector3(v[1], v[4], v[2])
+		ojo.look_at(ojo.global_position + Vector3(sin(a), -0.1, -cos(a)))
+		await _espera(12)
+		await _retrata("ruina_" + String(v[0]))
+	ojo.queue_free()
+	juego.camara.set_process(true)
+	juego.camara.set_physics_process(true)
 	des.limpia()
+
+
+## La foto, y lo que ha costado: dibujos y triangulos
+func _retrata(nombre: String) -> Vector2i:
+	await _foto(nombre)
+	var r := Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	print("     %s: %d dibujos, %d triangulos" % [nombre, r.x, r.y])
+	return r

@@ -50,6 +50,7 @@ var derrumbes: Derrumbes              ## las casas que se caen enteras; null si 
 var rotos: Array[int] = []            ## los que ahora no estan enteros
 var cuenta := 0                       ## rotos desde el principio
 var de_quien := 0                     ## identificador del que esta rompiendo ahora; al avisar `roto`, el que lo ha roto. 0, nadie
+var sin_polvo := false                ## lo que se rompe ahora no levanta el suyo: se lo lleva una casa que se cae
 
 var _d := PackedFloat32Array()
 var _n := 0
@@ -576,8 +577,9 @@ func prepara(m: ShaderMaterial) -> void:
 
 
 func _polvareda(o: int, v: float) -> void:
-	if not _polvo.visible:
-		_polvo.visible = true
+	if sin_polvo:
+		return
+	_polvo.visible = true
 	var b := o * _n
 	var c := centro(o)
 	var r := _d[b + RADIO]
