@@ -62,7 +62,7 @@ void fragment() {
 		} else if (que == 4) {
 			base = mix(base, otro, lista(v_uv.x * 3.0, 0.5));
 		} else if (que == 6) {
-			base = mix(base, base * vec3(0.66, 0.52, 0.42), max(lista((v_uv.x * 14.0 + v_uv.y * 7.0), 0.16), lista((v_uv.x * 14.0 - v_uv.y * 7.0), 0.16)));
+			base = mix(base, base * vec3(0.66, 0.52, 0.42), max(lista(v_uv.x * 1.43239 + v_uv.y * 8.0, 0.17), lista(v_uv.x * 1.43239 - v_uv.y * 8.0, 0.17)));      // UV.x, el angulo: nueve en cada vuelta
 		}
 		vec3 n = normalize(NORMAL);
 		vec3 l = normalize(hacia_luz);

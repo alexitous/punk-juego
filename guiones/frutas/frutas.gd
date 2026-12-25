@@ -46,6 +46,8 @@ const NUEVAS := {
 	"abismo": [FrutaAbismo.LISTA, FrutaAbismo.FICHA, FrutaAbismo.PODER, FrutaAbismo.ATAQUES, FrutaAbismo.PLAN],
 	"eclipse": [FrutaEclipse.LISTA, FrutaEclipse.FICHA, FrutaEclipse.PODER, FrutaEclipse.ATAQUES, FrutaEclipse.PLAN],
 	"idolo": [FrutaIdolo.LISTA, FrutaIdolo.FICHA, FrutaIdolo.PODER, FrutaIdolo.ATAQUES, FrutaIdolo.PLAN],
+	# las veinte de docs/FRUTAS_NUEVAS_2.md
+	"macedonia": [FrutaMacedonia.LISTA, FrutaMacedonia.FICHA, FrutaMacedonia.PODER, FrutaMacedonia.ATAQUES, FrutaMacedonia.PLAN],
 }
 
 static var FICHAS: Dictionary = _junta(_FICHAS, FICHA)
@@ -123,6 +125,8 @@ static func tecnicas(id: String) -> Array[Tecnica]:
 			return FrutaEclipse.tecnicas()
 		"idolo":
 			return FrutaIdolo.tecnicas()
+		"macedonia":
+			return FrutaMacedonia.tecnicas()
 		_:
 			return FrutaPanal.tecnicas()
 
