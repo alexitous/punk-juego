@@ -48,7 +48,7 @@ Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, 
 
 **Cómo está hecho**
 - **Es un objeto más de `villa_rompible.gd`,** de tipo 8, con dos fichas por pieza: dónde está y dónde acaba. La parte en piezas `/root/punk-escenario/derrumbe.py`: paños de pared con su grueso, ventanas, tejado en doce cascos, forjados, vigas, tabiques, muebles y cascotes. De pie no cambia ni el dibujo ni la luz.
-- **Lo que no se ve con la casa en pie** (cantos, forros, muebles, cascotes, y el suelo y las medianeras que tapaba) va en un trozo aparte, encogido bajo el suelo, que no se dibuja hasta que cae. De pie no cuesta ni un dibujo más.
+- **Lo que no se ve con la casa en pie** (cantos, forros, muebles, cascotes, y el suelo y las medianeras que tapaba) va en un trozo aparte, encogido bajo el suelo, que no se dibuja hasta que cae.
 - **La caída** es una fórmula cerrada en `villa_piezas.gdshaderinc` (`casa_cae`): tiembla inclinándose, sale primero la planta baja y lo de arriba baja casi a plomo, cada pieza a su sitio del montón. **Las mismas cuentas están en `pose`, en `derrumbe.py`:** si se cambia una, se cambia la otra.
 - **La luz:** no se hornea dos veces el mapa. Cada pieza lleva el sol y la oclusión del sitio donde acaba, y el suelo y las medianeras, los suyos. La sombra de la casa cae casi toda en su propio solar y en las dos medianeras, que se tapan con paredes nuevas: con otra casa hay que mirarlo.
 - **`Derrumbes`** (`derrumbes.gd`) lleva lo demás: lo encajado, el aviso, los choques de la casa y los de la ruina, los caminos, a quién pilla debajo, el polvo y la vuelta. `Destrozos` le pasa los golpes. Por debajo de 3 de fuerza, nada. Lo de un mismo atacante en 12 pasos es un solo golpe, y de todo lo que dé en 80 (una ráfaga, ocho tentáculos, un rayo) cuenta como mucho 1,5 veces lo más fuerte. El primer golpe cuenta siempre entero. Cuántos hacen falta, en «De un solo toque».
@@ -64,6 +64,6 @@ Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, 
 
 **Lo que costó esta**
 - 4.575 triángulos más en la malla de Albada (de 83.477 a 88.052) y 142 KB más de descarga: 129 el juego y 13 los sonidos.
-- De pie, ni un dibujo más; mientras cae, dos: lo que estaba escondido y su polvo.
+- **Dibujos:** en la peor vista con el móvil de pie, uno menos que antes; tumbado, tres más en pie y cuatro más caída. En el juego, delante de la casa, 125 en pie y hasta 131 mientras cae. Se pedían dos como mucho: para las demás casas, ni uno más en pie.
 - La peor vista a menos de 42 m, con el móvil de pie: de 58.107 triángulos y 37 dibujos a 55.958 y 36, porque al volver a repartir la malla en trozos salió algo mejor. Tumbado: de 71.121 y 48 a 70.592 y 51 en pie, y 74.102 y 52 caída (un 4,2 % más).
 - Unas tres horas, con la máquina llena. `derrumbe.py`, `Derrumbes` y las pruebas ya están hechos y valen para la siguiente: a esa le tocan su ficha y mirarla.
