@@ -355,6 +355,7 @@ func _cruza() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = 5
 		var mal := []
+		var dice := {}
 		var en_el_paso := Vector2(INF, 0.0)
 		for k in 16:
 			if mar.zona == ida[2]:
@@ -381,7 +382,15 @@ func _cruza() -> void:
 				mal.append([k, Bisagra.uv(mar.sitio + mar.origen).round()])
 			else:
 				en_el_paso = Vector2(minf(en_el_paso.x, (sale - entra) / 60.0), maxf(en_el_paso.y, (sale - entra) / 60.0))
+				if k == 0:      # y ya del otro lado, hasta perderlo de vista, no le dice que puede cruzar
+					while n < 60 * 180 and Bisagra.cerca(mar.sitio + mar.origen, 640.0):
+						mar._physics_process(1.0 / 60.0)
+						mar._mira_las_islas()      # la suya va cada varios cuadros de verdad, y aqui no pasan
+						n += 1
+						if mar.mandos.paso != "" and mar.mandos.consejo != "":
+							dice[mar.mandos.consejo] = true
 		_comprueba("de %s a %s se cruza solo 16 de 16 veces, en %.0f a %.0f s %s" % [ida[0], ida[1], en_el_paso.x, en_el_paso.y, mal if mal else ""], mal.is_empty())
+		_comprueba("   y al alejarse no le dice nada del paso %s" % [dice.keys()], dice.is_empty())
 		await _desembarca()
 	_con_llaves = []
 

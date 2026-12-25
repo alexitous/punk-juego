@@ -498,7 +498,7 @@ func _mira_el_paso() -> void:
 		return
 	_otras.asoma(p, lerpf(7500.0, 2200.0, smoothstep(150.0, 1500.0, p.distance_to(Bisagra.P))))
 	if not Bisagra.cerca(p):
-		_salido = false
+		_salido = _salido and _paso_cerca(p) != ""      # si no, al salir del otro lado aun le decia «Ya puedes cruzar»
 		_entre = Vector2(zona, 0.0)
 		return
 	var u := Bisagra.uv(p).x
