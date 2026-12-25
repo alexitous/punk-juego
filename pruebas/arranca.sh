@@ -19,5 +19,8 @@ isla=migas&sitio=cofre|2
 isla=cascabel|0
 isla=cascabel&nivel=7&sitio=dueno|4
 isla=cascabel&nivel=7&sitio=dueno&dueno=0|3
+isla=faro_tuerto|0
+isla=faro_tuerto&sitio=cofre|2
+isla=faro_tuerto&sitio=faro|2
 FIN
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }
