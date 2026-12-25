@@ -19,7 +19,7 @@ var arma := Arma.SABLE
 var ropa := "marine"                   ## de quien va vestido (Uniforme): la tropa de cada isla
 var nombre := ""                       ## el del mando que manda en una isla (Islas: `cabo`); los demas llevan su grado
 var mando := false                     ## no es un raso: sabe pelear (Escalafon)
-var manda := false                     ## es quien manda en un barco (Islas.CUBIERTAS: `manda`): siempre un mando, y vestido de cabo
+var manda := false                     ## es quien manda en un barco (Islas.CUBIERTAS: `manda`): siempre un mando, vestido como diga `viste_manda`
 # las armas las lleva Arsenal, como las de quien juega
 var encarado: bool:                    ## el fusil en la cara
 	get:
@@ -53,7 +53,8 @@ func _ready() -> void:
 ## Lleva siempre las dos armas y se ve una: asi cambiar no cuesta nada
 func _carga_modelo() -> void:
 	if Escenario.actual != null and Escenario.actual.datos != null:
-		ropa = Islas.ficha(Escenario.actual.datos.id).get("tropa", "marine") if not manda else "cabo"
+		var f := Islas.ficha(Escenario.actual.datos.id)
+		ropa = f.get("tropa", "marine") if not manda else f["viste_manda"]
 	_piel = Uniforme.pintura(ropa)
 	_piel.set_shader_parameter("color_zona", _panuelo())
 	_modelo = Uniforme.viste(_piel, ropa)

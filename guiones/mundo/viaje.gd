@@ -98,15 +98,17 @@ func _process(dt: float) -> void:
 	_boton.dice = "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(CartaDatos.ISLAS[rumbo]["nombre"])
 
 
-## Lo que quede por bajar de la isla a la que se va, o junto a la que se pasa, viene por el camino. Y cuando ya esta, la cubierta del barco que vaya a salir al paso
+## Lo que quede por bajar de la isla a la que se va, o junto a la que se pasa, viene por el camino. Y cuando ya esta, las cubiertas de los barcos que haya, por si se aborda alguno
 func _pide_lo_del_camino() -> void:
 	var falta := false
 	for isla: String in [mar.destino, mar.mandos.isla]:
 		if Islas.hecha(isla) and not Paquetes.completa(isla):
 			juego.paquetes.pide(isla)
 			falta = true
-	if not falta and mar.encuentro.toca():
-		juego.paquetes.pide(mar.encuentro.cual)
+	for cual in mar.trafico.cuales():
+		if not falta and not Paquetes.completa(cual):
+			juego.paquetes.pide(cual)
+			falta = true
 
 
 func _input(e: InputEvent) -> void:
@@ -210,7 +212,7 @@ func _llega(isla: String) -> void:
 
 # ---------------------------------------------------------------- la cubierta de otro barco
 
-## Un barco lo ha alcanzado, o el a el: a su cubierta. El mar se queda guardado tal como estaba, y la partida no se entera
+## A la cubierta de ese barco. El mar se queda guardado tal como estaba, y la partida no se entera
 func _al_abordaje(cual: String) -> void:
 	while ocupado:
 		await get_tree().process_frame
@@ -221,7 +223,8 @@ func _al_abordaje(cual: String) -> void:
 	suelta_los_dedos()
 	await _echa("¡Al abordaje!")
 	var j: Jugador = juego.jugador
-	Islas.a_bordo = {"nivel": Abordaje.nivel(mar.destino, j.progreso.talentos.nivel if j.progreso != null else 1), "zona": mar.zona}
+	var suyo := mar.trafico.con
+	Islas.a_bordo = {"nivel": Abordaje.nivel(suyo.hacia, j.progreso.talentos.nivel if j.progreso != null else 1), "zona": mar.zona}
 	var guardado := mar
 	mar = null
 	guardado.duerme()
@@ -232,6 +235,7 @@ func _al_abordaje(cual: String) -> void:
 	abordaje = Abordaje.new()
 	abordaje.juego = juego
 	abordaje.cual = cual
+	abordaje.bajas = suyo.bajas
 	abordaje.mar = guardado
 	abordaje.acaba.connect(_vuelve_al_mar)
 	add_child(abordaje)
@@ -253,10 +257,10 @@ func _vuelve_al_mar(gana: bool) -> void:
 	juego.jugador.intocable = true
 	suelta_los_dedos()
 	await _echa("")
-	await _despierta_el_mar(gana)
+	await _despierta_el_mar("gana" if gana else "deja")
 
 
-func _despierta_el_mar(gana: bool, dura := 0.0) -> void:
+func _despierta_el_mar(como: String, dura := 0.0) -> void:
 	await juego._preparado()
 	juego.jugador.se_embarca()
 	_mandos(false)
@@ -269,7 +273,7 @@ func _despierta_el_mar(gana: bool, dura := 0.0) -> void:
 	if dura > 0.0:
 		await get_tree().create_timer(dura, true, false, true).timeout
 	juego.add_child(mar)
-	mar.despierta(gana)
+	mar.despierta(como)
 	await _abre()
 	Engine.time_scale = prisa
 
@@ -309,7 +313,7 @@ func despierta(dura: float) -> void:
 	if abordaje != null:
 		_debajo.text = "Te despiertas en tu barco"
 		await _echa("Te han tirado al agua", true)
-		await _despierta_el_mar(false, dura)
+		await _despierta_el_mar("pierde", dura)
 		_debajo.text = ""
 		return
 	_debajo.text = "Despiertas en el muelle de %s" % Islas.ficha(donde)["nombre"]

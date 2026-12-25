@@ -16,7 +16,6 @@ const RADIO_CARTA := 48.0
 const RADIO_ATRACA := 66.0
 const ENTRANDO := 4.5          ## segundos que se ve el nombre del mar
 const CORAL := Color(0.96, 0.46, 0.38)
-const AL_BORDE := 58.0         ## de la flecha que dice por donde viene otro barco al canto de la pantalla
 
 var isla := ""                 ## junto a la que se esta
 var puede := false             ## y si se puede atracar en ella
@@ -39,9 +38,6 @@ var _sigue := {}               ## Rumbo.siguiente
 var _entra := []               ## [nombre, lo de debajo]
 var _queda := 0.0              ## segundos que le quedan
 var _dura := ENTRANDO          ## de tantos
-var _acecho := Node2D.new()    ## por donde viene otro barco, en el borde de la pantalla
-var _punta := Node2D.new()     ## su flecha, que gira
-var _metros_de := -1
 var _dice := []                ## lo ultimo pintado en el panel
 var _medida := 0.0
 var _corre := -1
@@ -54,12 +50,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
-	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo], [_renglon, _pinta_renglon], [_acecho, _pinta_acecho]]:
+	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo], [_renglon, _pinta_renglon]]:
 		par[0].draw.connect(par[1])
 		add_child(par[0])
-	_punta.draw.connect(_pinta_punta)
-	_acecho.add_child(_punta)
-	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo, _renglon, _acecho]:
+	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo, _renglon]:
 		n.visible = false
 	resized.connect(_coloca)
 	_coloca()
@@ -184,22 +178,6 @@ func se_aborda(si: bool) -> void:
 		_ve_el_boton()
 
 
-## Por donde viene otro barco que no se ve: angulo como en `pon`, 0 arriba
-func senala(si: bool, angulo := 0.0, metros := 0.0) -> void:
-	_acecho.visible = si
-	if not si:
-		return
-	var va := Vector2(sin(angulo), -cos(angulo))
-	var medio := size * 0.5 - Vector2(AL_BORDE, AL_BORDE + 150.0)      # ni sobre el panel de arriba ni sobre la palanca
-	_acecho.position = size * 0.5 + va * minf(medio.x / maxf(absf(va.x), 0.001), medio.y / maxf(absf(va.y), 0.001))
-	_punta.rotation = angulo
-	_punta.scale = Vector2.ONE * (1.0 + 0.12 * sin(_reloj * 7.0))
-	var m := roundi(metros / 10.0) * 10
-	if m != _metros_de:
-		_metros_de = m
-		_acecho.queue_redraw()
-
-
 ## Delante de que paso a otro mar se esta. "" si de ninguno. `llaves`: lo que se tiene (Progreso.llaves)
 func junto_a_un_paso(cual: String, llaves: Array, que := "") -> void:
 	if cual == paso and que == consejo:
@@ -298,20 +276,6 @@ func _pinta_carta() -> void:
 
 func _pinta_halo() -> void:
 	_halo.draw_circle(Vector2.ZERO, RADIO_ATRACA + 14.0, Color(CORAL if abordable else LIMA, 0.40))
-
-
-func _pinta_acecho() -> void:
-	var que := "%d m" % maxi(0, _metros_de)
-	var p := Vector2(-_ancho(que, 22) * 0.5, 46.0)
-	_acecho.draw_string_outline(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, Color(1.0, 1.0, 0.96, 0.9))
-	_acecho.draw_string(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, TINTA)
-
-
-func _pinta_punta() -> void:
-	var f := PackedVector2Array([Vector2(0.0, -30.0), Vector2(23.0, 16.0), Vector2(0.0, 6.0), Vector2(-23.0, 16.0)])
-	_punta.draw_colored_polygon(f, CORAL)
-	f.append(f[0])
-	_punta.draw_polyline(f, TINTA, 4.0, true)
 
 
 ## Dos sables cruzados

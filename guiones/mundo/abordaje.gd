@@ -1,17 +1,16 @@
 class_name Abordaje
 extends Control
-## La pelea en la cubierta de un barco que ha salido al paso (Encuentro). La pone Viaje, y guarda dormido el mar del que se viene. A bordo van unos rasos y quien los manda (Islas.CUBIERTAS),
-## en dos tandas: los que esperan en cubierta y, cuando de esos queda uno, quien manda con los que faltan, por la puerta de popa. Sin nadie en pie baja la bandera, se abre el cofre y en la
-## plancha espera el barco. Antes tambien se puede volver por ella, pero eso es dejarlo: la patrullera se va como si hubiera ganado, y no se pierde nada.
+## La pelea en la cubierta de un barco (Trafico), que empieza quien juega al saltar a ella. La pone Viaje, y guarda dormido el mar del que se viene. La tripulacion es la que es: estan todos en
+## cubierta al subir, y el que cae no vuelve a salir. Pelean unos pocos a la vez; los demas aguardan en su puesto a que haya hueco, o a que los molesten. Quien manda es uno mas, algo mas
+## fuerte (un mando de Escalafon), y entra el ultimo. Sin nadie en pie baja la bandera, se abre el cofre y en la plancha espera el barco. Antes tambien se puede volver por ella: eso es dejarlo,
+## y el otro sigue su ruta con la gente que le quede.
 
 signal acaba(gana: bool)       ## quien juega ha vuelto a la plancha
 
 enum Fase { ENTRA, PELEA, GANADA }
 
 const TINTA := Color(0.06, 0.05, 0.06)
-const QUEDA_UNO := 1           ## los que quedan en pie de la primera tanda cuando sale la segunda
-const EN_FILA := 0.8           ## segundos entre uno y el siguiente, que salen por la misma puerta
-const DE_CUANTOS := 2.0        ## un marine descansa entre golpe y golpe lo justo para que vengan de tres en tres (CabezaMarine): siendo mas, a proporcion
+const ENCIMA := 3.6            ## metros a los que quien aguardaba su turno ya no espera mas
 const PLANCHA := 3.4           ## metros a ella a los que sale el boton
 const SE_APARTA := 7.0         ## y los que hay que alejarse, recien llegado, para que salga
 const A_SALVO := 1.6           ## segundos sin que nada lo hiera, al llegar y al ganar
@@ -24,25 +23,24 @@ var juego: Node3D              ## principal.gd
 var cual := ""                 ## Islas.CUBIERTAS
 var mar: Mar                   ## dormido
 var fase := Fase.ENTRA
-var gente: Array[Marine] = []
-var jefe: Marine               ## quien los manda; null hasta que sale
-var caidos := 0
+var gente: Array[Marine] = []  ## los que habia en pie al subir
+var bajas: Array[int] = []     ## el puesto de los que han caido, ahora o en otro abordaje al mismo barco (BarcoAjeno.bajas)
 var cofre: Cofre
 
-var _por_salir := 0            ## rasos que faltan por salir, en la segunda tanda...
-var _fila := 0.0               ## ...y lo que le falta al siguiente
-var _muertes := {}             ## marine -> las suyas que ya estan contadas
+var _puesto := {}              ## cada uno -> el suyo (Islas.CUBIERTAS: `puestos`)
 var _boton := BotonSitio.new()
 var _llama: MeshInstance3D     ## la llamada que flota sobre la plancha al ganar
 var _bandera: Bandera
 var _apartado := false
 var _t := 0.0
-var _cuenta := Node2D.new()    ## una gorra por cada uno de los que van a bordo: se apagan segun caen
+var _cuenta := Node2D.new()    ## una gorra por cada uno de la tripulacion: se apagan segun caen
 
 
-## De que nivel es la gente que se va a encontrar: la de la isla a la que va, sin pasar de PASAN mas que el suyo. Sin rumbo, o si es la primera, como el
-static func nivel(destino: String, suyo: int) -> Vector2i:
-	var de_alli: Vector2i = Islas.ficha(destino)["nivel"] if Islas.HECHAS.has(destino) else Vector2i.ZERO
+## De que nivel es su gente: la de la isla a la que va el barco, sin pasar de PASAN mas que quien juega
+static func nivel(hacia: String, suyo: int) -> Vector2i:
+	var de_alli: Vector2i = Islas.ficha(hacia)["nivel"] if Islas.HECHAS.has(hacia) else Vector2i.ZERO
+	if de_alli == Vector2i.ZERO and CartaDatos.ISLAS.has(hacia):
+		de_alli = Vector2i(CartaDatos.ISLAS[hacia]["nivel"][0], CartaDatos.ISLAS[hacia]["nivel"][1])
 	if de_alli == Vector2i.ZERO:
 		de_alli = Vector2i(suyo - 1, suyo)
 	return Vector2i(clampi(de_alli.x, 1, suyo + PASAN), clampi(de_alli.y, 1, suyo + PASAN))
@@ -56,10 +54,11 @@ func _ready() -> void:
 	_boton.pulsado.connect(func() -> void: acaba.emit(fase == Fase.GANADA))
 	add_child(_boton)
 	var f := Islas.ficha(cual)
-	_por_salir = int(f["en_total"])
-	for i in int(f["marines"]):
-		_por_salir -= 1
-		_embarca(juego._marine("", juego.escenario.sitio_libre(f["puestos"][i], 0.42)))
+	var puestos: Array = f["puestos"]
+	for i in puestos.size():
+		if not i in bajas:
+			var manda := i == puestos.size() - 1
+			_embarca(juego._marine("sable" if manda else "", juego.escenario.sitio_libre(puestos[i], 0.42), manda), i)
 	cofre = Cofre.pon(juego, cual, f["botin"], f["botin_mira"], juego.jugador)
 	cofre.botin = _cobra
 	_bandera = Bandera.new(cual, int(f["zona"]))
@@ -70,14 +69,13 @@ func _ready() -> void:
 	resized.connect(_cuenta.queue_redraw)
 
 
-func _embarca(m: Marine) -> void:
-	m.puerta = Islas.ficha(cual)["puerta"]
+func _embarca(m: Marine, puesto: int) -> void:
 	m.pelea = false
 	m.vuelve = false
 	m.rumbo = atan2(muelle().x - m.global_position.x, muelle().z - m.global_position.z)
 	m.rotation.y = m.rumbo
 	gente.append(m)
-	_muertes[m] = 0
+	_puesto[m] = puesto
 
 
 func muelle() -> Vector3:
@@ -88,58 +86,34 @@ func muelle() -> Vector3:
 func empieza() -> void:
 	fase = Fase.PELEA
 	juego.jugador.a_salvo = A_SALVO
-	for m in gente:
-		m.pelea = true
 
 
-## Los que quedan, contando a quien no ha salido
+## Los que quedan en pie
 func quedan() -> int:
-	return int(Islas.ficha(cual)["en_total"]) + 1 - caidos
+	return (Islas.ficha(cual)["puestos"] as Array).size() - bajas.size()
 
 
 func _physics_process(dt: float) -> void:
 	_t += dt
 	if fase != Fase.PELEA:
 		return
-	var en_pie := 0
+	var pelean := 0
 	for m in gente:
-		en_pie += int(m.en_pie())
-		if m.muertes == _muertes[m]:
-			continue
-		_muertes[m] = m.muertes
-		m.vuelve = false
-		caidos += 1
-		_cuenta.queue_redraw()
+		if m.en_pie():
+			pelean += int(m.pelea)
+		elif not _puesto[m] in bajas:
+			bajas.append(_puesto[m])
+			_cuenta.queue_redraw()
 	for m in gente:
-		m.cabeza.respiro = CabezaMarine.RESUELLO * maxf(1.0, en_pie / DE_CUANTOS)
-	if jefe == null and en_pie <= QUEDA_UNO:
-		_sale_quien_manda()
-	elif jefe != null and _por_salir > 0:
-		_fila -= dt
-		if _fila <= 0.0:
-			_sale_otro()
+		if m.en_pie() and not m.pelea and (pelean < int(Islas.ficha(cual)["a_la_vez"]) or _lo_molestan(m)):
+			m.pelea = true
+			pelean += 1
 	if quedan() <= 0:
 		_gana()
 
 
-## La segunda tanda la abre el
-func _sale_quien_manda() -> void:
-	jefe = juego._marine("sable", Islas.ficha(cual)["puerta"], true)
-	_embarca(jefe)
-	jefe.pelea = true
-	_fila = EN_FILA
-	Sonido.toca("campana_barco", jefe.global_position, 1.0)
-	juego.botonera.avisa("Sale %s" % (jefe.nombre.left(1).to_lower() + jefe.nombre.substr(1)))
-
-
-## Y detras, los que faltaban: son los primeros que han caido, con otra arma
-func _sale_otro() -> void:
-	for m in gente:
-		if m != jefe and not m.en_pie() and not m.vuelve:
-			m.vuelve = true
-			_por_salir -= 1
-			_fila = EN_FILA
-			return
+func _lo_molestan(m: Marine) -> bool:
+	return m.vida < m.vida_maxima or m.global_position.distance_to(juego.jugador.global_position) < ENCIMA
 
 
 func _gana() -> void:
@@ -180,16 +154,13 @@ func _exit_tree() -> void:
 	juego.camara.mece = 0.0
 
 
-## Los rasos y, al final y con galon dorado, quien los manda
+## Uno por cada puesto; el ultimo, con galon dorado, el de quien manda
 func _pinta_la_cuenta() -> void:
-	var son := int(Islas.ficha(cual)["en_total"]) + 1
-	var cae_quien_manda := jefe != null and jefe.muertes > 0
-	var rasos := caidos - int(cae_quien_manda)
+	var son := (Islas.ficha(cual)["puestos"] as Array).size()
 	var alta := size.y > size.x
 	_cuenta.position = Vector2(size.x * 0.5, 336.0 if alta else 40.0)
 	for i in son:
-		var suya := i == son - 1
-		var cae := cae_quien_manda if suya else i < rasos
+		var cae := i in bajas
 		var c := Vector2((i - (son - 1) * 0.5) * 42.0, 0.0)
 		var a := 0.30 if cae else 1.0
 		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 14.5, Color(TINTA, a))
@@ -197,7 +168,7 @@ func _pinta_la_cuenta() -> void:
 		if cae:
 			continue
 		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 11.5, Color(0.99, 0.98, 0.95))
-		_cuenta.draw_rect(Rect2(c + Vector2(-13.0, 0.0), Vector2(26.0, 8.0)), Escalafon.ORO if suya else Color(0.30, 0.46, 0.80))
+		_cuenta.draw_rect(Rect2(c + Vector2(-13.0, 0.0), Vector2(26.0, 8.0)), Escalafon.ORO if i == son - 1 else Color(0.30, 0.46, 0.80))
 
 
 func _notification(que: int) -> void:
@@ -208,5 +179,5 @@ func _notification(que: int) -> void:
 ## Lo leen las pruebas y la del navegador
 func estado() -> Dictionary:
 	var c := _boton.caja().get_center() / size if size.x > 0.0 else Vector2.ZERO
-	return {"cual": cual, "fase": Fase.keys()[fase], "quedan": quedan(), "en_pie": gente.filter(func(m: Marine) -> bool: return is_instance_valid(m) and m.en_pie()).size(), "jefe": jefe != null, "cofre": is_instance_valid(cofre) and cofre.abierto,
+	return {"cual": cual, "fase": Fase.keys()[fase], "quedan": quedan(), "pelean": gente.filter(func(m: Marine) -> bool: return is_instance_valid(m) and m.en_pie() and m.pelea).size(), "cofre": is_instance_valid(cofre) and cofre.abierto,
 		"boton": [snappedf(c.x, 0.0001), snappedf(c.y, 0.0001)] if _boton.visible else []}

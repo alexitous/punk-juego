@@ -6,7 +6,7 @@ extends Node3D
 
 signal llega(isla: String)          ## ha atracado ahi. Solo en islas hechas (Islas.hecha)
 signal cambia_de_mar(cual: int)     ## ha pasado la raya de La Bisagra
-signal aborda(cual: String)         ## un barco lo ha alcanzado, o al reves: se pelea en su cubierta (Islas.CUBIERTAS) y despues `despierta`
+signal aborda(cual: String)         ## quien juega salta a la cubierta de otro barco (Islas.CUBIERTAS). Despues, `despierta`
 
 const TOPE := CartaDatos.BARCO     ## metros por segundo
 const ACELERA := 4.2
@@ -58,7 +58,7 @@ var zona := 0
 var paso: Bisagra                   ## el que hay entre el Mar de Nacar y el de Cobre; en el de Tizon, ninguno
 var llaves: Array[String] = []      ## lo que ya ha conseguido para cruzar (Progreso.llaves)
 var arrastre := Vector2.ZERO        ## lo que lo lleva la corriente, en metros por segundo
-var encuentro: Encuentro            ## el barco que puede salir al paso en este viaje
+var trafico: Trafico                ## los otros barcos, que van a lo suyo
 
 var _otras: IslasMar                ## las del mar de al lado, mientras se anda cerca del paso
 var _mat: ShaderMaterial            ## el del barco, las gaviotas, las rocas del paso...
@@ -109,7 +109,7 @@ func zarpa(isla: String, hasta := "") -> void:
 	_pon_origen()
 	islas.prepara(sitio + origen)
 	_embarca()
-	encuentro.zarpa(_mat)
+	trafico.zarpa(_mat)
 	if hasta != "":
 		pon_rumbo(hasta)
 	_anda = true
@@ -134,15 +134,15 @@ func duerme() -> void:
 	get_parent().remove_child(self)
 
 
-## Y se vuelve, ya otra vez dentro del arbol: en el mismo sitio y con el mismo rumbo. gana: ha limpiado la cubierta; si no, lo han tirado al agua
-func despierta(gana: bool) -> void:
+## Y se vuelve, ya otra vez dentro del arbol: en el mismo sitio y con el mismo rumbo. como: "gana", "deja" o "pierde" (Trafico.vuelve)
+func despierta(como: String) -> void:
 	for n: Control in [mandos, carta]:
 		n.process_mode = Node.PROCESS_MODE_INHERIT
 	mandos.visible = true
 	_salio = true
 	vel = Vector2(sin(rumbo), cos(rumbo)) * TOPE * 0.3
 	arrastre = Vector2.ZERO
-	encuentro.vuelve(gana)
+	trafico.vuelve(como)
 	_embarca()
 	if destino != "":
 		_traza()
@@ -179,12 +179,12 @@ func atracado() -> bool:
 	return _atracado
 
 
-## Con un chubasco encima, o a punto
+## Con un chubasco encima
 func nublado() -> bool:
 	return _chubasco.cae()
 
 
-## Lo tienen cogido por el costado
+## Con otro barco pegado al costado
 func la_abordan(si: bool) -> void:
 	_abordado = si
 
@@ -203,7 +203,7 @@ func estado() -> Dictionary:
 	var b := mandos.centro_atraca() / mandos.size
 	return {"desde": desde, "destino": destino, "x": snappedf(p.x, 0.1), "z": snappedf(p.y, 0.1), "rapidez": snappedf(vel.length(), 0.01), "rumbo": snappedf(rumbo, 0.01), "falta": roundi(_falta()),
 		"solo": solo, "junto": mandos.isla, "atraca": mandos.puede and mandos.isla != "", "carta": carta.abierta, "zona": zona, "faltan_islas": islas.pendientes(),
-		"boton_carta": [snappedf(c.x, 0.0001), snappedf(c.y, 0.0001)], "boton_atraca": [snappedf(b.x, 0.0001), snappedf(b.y, 0.0001)], "encuentro": encuentro.estado(), "se_aborda": mandos.abordable}
+		"boton_carta": [snappedf(c.x, 0.0001), snappedf(c.y, 0.0001)], "boton_atraca": [snappedf(b.x, 0.0001), snappedf(b.y, 0.0001)], "barcos": trafico.estado(), "se_aborda": mandos.abordable}
 
 
 ## Una copia quieta de cada cosa con sombreador propio, para compilarlo en la carga
@@ -214,7 +214,8 @@ static func muestra(padre: Node3D) -> void:
 		q.mesh = caja
 		q.material_override = m
 		padre.add_child(q)
-	padre.add_child(BarcoAjeno.new("patrullera", IslasMar.material(0)))
+	for cual: String in Islas.CUBIERTAS:
+		padre.add_child(BarcoAjeno.new(cual, IslasMar.material(0)))
 	var g := Barco.gotas(IslasMar.material(0))
 	padre.add_child(g)
 	g.emitting = true
@@ -256,8 +257,8 @@ func _monta() -> void:
 	add_child(_delfines)
 	_chubasco = Chubasco.new(_mat)
 	add_child(_chubasco)
-	encuentro = Encuentro.new(self)
-	add_child(encuentro)
+	trafico = Trafico.new(self)
+	add_child(trafico)
 	lente.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	lente.near = 0.5
 	lente.far = AguaMar.LEJOS * 1.1
@@ -266,7 +267,7 @@ func _monta() -> void:
 	capa.add_child(mandos)
 	mandos.pide_carta.connect(abre_carta)
 	mandos.atraca.connect(_atraca)
-	mandos.aborda.connect(encuentro.alcanza)
+	mandos.aborda.connect(trafico.alcanza)
 	if jugador.progreso != null:
 		mandos.pon_lo_siguiente(Rumbo.siguiente(jugador.progreso))
 	carta = Carta.new()
@@ -448,7 +449,7 @@ func _physics_process(dt: float) -> void:
 		_mira_el_paso()
 	if sitio.length() > MUY_LEJOS:
 		_muda_origen()
-	encuentro.paso(dt)
+	trafico.paso(dt)
 	var corre := clampf(vel.length() / TOPE, 0.0, 1.0)
 	barco.flota(sitio, rumbo, _giro, corre, agua, dt)
 	estela.sigue(sitio, rumbo, corre, _t)
@@ -573,6 +574,7 @@ func _mira_el_paso() -> void:
 		islas.asoma(p, INF)
 		_salido = true
 		mandos.entra_en(zona)
+		trafico.cambia_de_mar()
 		cambia_de_mar.emit(zona)
 		if destino != "" and solo:
 			_traza()
@@ -698,7 +700,7 @@ func _muda_origen() -> void:
 	sitio -= d
 	_foco -= Vector3(d.x, 0.0, d.y)
 	estela.corre_origen(d)
-	encuentro.corre_origen(d)
+	trafico.corre_origen(d)
 	_pon_origen()
 	barco.flota(sitio, rumbo, _giro, clampf(vel.length() / TOPE, 0.0, 1.0), agua, 0.0)
 	_lleva_al_timonel(0.0)
@@ -717,7 +719,7 @@ func _process(dt: float) -> void:
 	_delfines.sigue(barco.get_global_transform_interpolated().origin, rumbo, vel.length() / TOPE if _alza < 0.05 else 0.0, dt)      # entre remolinos, no
 	if paso != null:
 		paso.sigue(sitio + origen, _t)
-	_chubasco.sigue(lente.global_transform, vel, dt, not _atracado and not encuentro.acecha() and (paso == null or not Bisagra.cerca(sitio + origen, ASOMA)))      # delante del paso, no: que se vea; ni con un barco encima
+	_chubasco.sigue(lente.global_transform, vel, dt, not _atracado and not trafico.abordando() and (paso == null or not Bisagra.cerca(sitio + origen, ASOMA)))      # delante del paso, no: que se vea; ni con un barco al costado
 	_pon_el_aire()
 	_cielo.position = Vector3(lente.global_position.x, 0.0, lente.global_position.z)
 	var angulo := 0.0
@@ -729,19 +731,8 @@ func _process(dt: float) -> void:
 		var va := a - sitio - origen
 		angulo = wrapf(PI - atan2(va.x, va.y) + camara.guinada, -PI, PI)
 	mandos.pon(nombre, _falta(), angulo, (vel + arrastre).length(), solo, dt)
-	_senala()
 	if carta.abierta:
 		carta.pon_barco(sitio + origen, rumbo)
-
-
-## Por donde cae el barco que viene, mientras no se le vea
-func _senala() -> void:
-	if not encuentro.acecha():
-		mandos.senala(false)
-		return
-	var p := encuentro.barco.get_global_transform_interpolated().origin + Vector3.UP * 9.0
-	var d := encuentro.sitio - sitio
-	mandos.senala(not lente.is_position_in_frustum(p), wrapf(PI - atan2(d.x, d.y) + camara.guinada, -PI, PI), d.length())
 
 
 ## Detras y por encima. Si no la toca nadie, se va poniendo a popa

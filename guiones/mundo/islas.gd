@@ -44,15 +44,16 @@ const HECHAS := {
 		"gente": [{"quien": "farolera", "donde": Vector3(-25.3, 0.0, 7.9), "mira": -1.0}]},
 }
 
-## Las cubiertas de los barcos que salen al paso en el mar (Encuentro, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta ni en los encargos,
-## `hecha` dice que no y en la partida no queda que se haya estado en ellas. marines: cuantos rasos hay a la vez; en_total: los que lleva a bordo, sin contar a quien los manda, que se llama `manda`;
-## aguanta: por cuanto se multiplica la vida de todos ellos, que caidos no vuelven.
-## asoma: lo que se dice al verla venir, y asoma_solo, si el barco va sin nadie al timon. puestos: donde esperan los primeros; puerta: por donde salen los demas; botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: donde se pisa al abordarla, junto a la plancha; hacia: a donde se mira entonces
+## Las cubiertas de los barcos que andan por el mar y a los que se puede abordar (Trafico, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta
+## ni en los encargos, `hecha` dice que no y en la partida no queda que se haya estado en ellas. asoma: lo que se dice al verlo de lejos; vencido: y al volver al mar despues de ganarle.
+## puestos: donde esta cada uno de la tripulacion, por el orden en que entran a pelear; el ultimo es quien manda, que se llama `manda` y viste `viste_manda`. a_la_vez: cuantos pelean, como mucho,
+## si no se molesta a los demas. aguanta: por cuanto se multiplica la vida de todos, que son pocos y caidos no vuelven.
+## botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: donde se pisa al abordarlo, junto a la plancha; hacia: a donde se mira entonces
 const CUBIERTAS := {
-	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera viene a cortarte el paso", "asoma_solo": "Es una patrullera: coge el timón o pelea",
-		"muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 4, "en_total": 7, "aguanta": 1.7, "nivel": Vector2i.ZERO,
-		"puestos": [Vector3(-2.4, 0.0, 0.6), Vector3(2.4, 0.0, -0.4), Vector3(-0.6, 0.0, -4.6), Vector3(1.6, 0.0, -7.6)], "bandera": Vector3(0.06, 0.0, -15.48),
-		"manda": "El cabo de la patrullera", "puerta": Vector3(0.0, 0.0, -13.9), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
+	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera de la Marina, a lo suyo", "vencido": "Se va a pique. Su gente ya rema en los botes",
+		"muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
+		"puestos": [Vector3(-2.2, 0.0, 0.4), Vector3(2.4, 0.0, -0.8), Vector3(-0.4, 0.0, -4.8), Vector3(2.4, 0.0, -7.6), Vector3(-2.6, 0.0, -9.8), Vector3(0.5, 0.0, -12.6)],
+		"manda": "Cabo", "viste_manda": "cabo", "bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
 }
 
 static var a_bordo := {}       ## lo que cambia de un abordaje a otro: `nivel`, el de quien haya, y `zona`, en que mar es

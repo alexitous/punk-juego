@@ -216,6 +216,14 @@ func aparta(p: Vector2, a_mano := _suyas) -> Vector2:
 	return p
 
 
+## Lo que hay de su centro a la punta mas saliente
+func radio(id: String) -> float:
+	for e in estorbos:
+		if e["id"] == id:
+			return e["r"]
+	return 0.0
+
+
 ## A que altura queda el suelo de una isla
 static func alto_de(id: String) -> float:
 	return (maxf(2.2, float(CartaDatos.ISLAS[id]["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5) + 0.9      # Albada es llana, a un metro del agua

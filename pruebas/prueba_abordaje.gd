@@ -1,13 +1,14 @@
 extends "res://pruebas/prueba_viaje.gd"
-## El barco que a veces sale al paso: cuando puede, como persigue y como se le escapa uno, y la pelea en su cubierta, ganada, perdida y dejada, con la vuelta al mar en el mismo sitio y con el
-## mismo rumbo. Nada de eso lo sabe la partida. PARTES=cuando,sale,popa,cansado,boton,gana,pierde,deja,cierra,acumula,cuesta,fotos;
-## y para ajustar los numeros, maniobras (cuando se le escapa uno), rutas (en que viajes le da tiempo a salir), dura (la pelea con Auto) y bichos
+## Los barcos que andan por el mar a lo suyo: cuantos hay, que no se meten con nadie, que ceden el paso y que solo se pelea si quien juega se arrima y pulsa «Abordar»; y la pelea en su cubierta,
+## ganada, perdida y dejada, con la vuelta al mar en el mismo sitio y con el mismo rumbo. Nada de eso lo sabe la partida. PARTES=cuantos,suyo,ceden,boton,gana,vacio,pierde,deja,cierra,acumula,cuesta,fotos;
+## y para ajustar los numeros, rutas (en cuantos viajes se ve alguno, y de cerca) y dura (la pelea con Auto). CUAL=pirata: con ese barco
 
 const DE := "albada"
 const A := "luna_nacar"        ## lejos, y con mar abierto por medio
 const DEDO := 1
 
-var en: Encuentro
+var tr: Trafico
+var cual := "patrullera"
 
 
 func _corre() -> void:
@@ -29,12 +30,15 @@ func _corre() -> void:
 	juego.derrota.pon(j)
 	juego.listo = true
 	juego._empezado = true
+	if Islas.CUBIERTAS.has(OS.get_environment("CUAL")):
+		cual = OS.get_environment("CUAL")
 	await _espera(10)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["cuando", _cuando], ["sale", _sale], ["popa", _por_la_popa], ["cansado", _se_cansa], ["maniobras", _maniobras], ["bichos", _bichos], ["rutas", _rutas], ["dura", _dura], ["boton", _con_el_boton], ["gana", _gana], ["pierde", _pierde], ["deja", _lo_deja], ["cierra", _se_cierra], ["acumula", _nada_se_acumula], ["cuesta", _cuesta], ["fotos", _fotos]]:
-		if partes.is_empty() and not par[0] in ["maniobras", "bichos", "rutas", "dura"] or par[0] in partes:
+	for par: Array in [["cuantos", _cuantos], ["suyo", _a_lo_suyo], ["ceden", _ceden], ["rutas", _rutas], ["dura", _dura], ["boton", _con_el_boton], ["gana", _gana], ["vacio", _su_hueco], ["pierde", _pierde], ["deja", _lo_deja], ["cierra", _se_cierra], ["acumula", _nada_se_acumula], ["cuesta", _cuesta], ["fotos", _fotos]]:
+		if partes.is_empty() and not par[0] in ["rutas", "dura"] or par[0] in partes:
 			print("--- ", par[0])
-			Encuentro.fuerza = 0.0
+			Trafico.fuerza = "0"
+			Trafico._vacios.clear()
 			await par[1].call()
 	Partida.borra()
 
@@ -49,16 +53,16 @@ func _segundos(cuando: Callable, tope: float) -> float:
 	return n / 60.0
 
 
-## Sale al mar desde la isla en la que este. fuerza: segundos a los que sale el barco
-func _zarpa(a := A, fuerza := 0.0) -> bool:
-	Encuentro.fuerza = fuerza
+## Sale al mar desde la isla en la que este. fuerza: la de Trafico. "0", sin barcos; el nombre de uno, con ese delante del muelle; "", como quien juega
+func _zarpa(a := A, fuerza := "0") -> bool:
+	Trafico.fuerza = fuerza
 	v.rumbo = a
 	await _al_muelle()
 	v.embarca()
 	var bien := await _hasta(func() -> bool: return v.mar != null and not v.ocupado, 3000)
-	en = v.mar.encuentro if bien else null
+	tr = v.mar.trafico if bien else null
 	if bien:
-		v.mar._chubasco._falta = INF      # que no le toque uno: lo retrasaria
+		v.mar._chubasco._falta = INF      # que no le toque uno
 	if bien and a == "" and v.mar.carta.abierta:
 		v.mar.carta.cierra()
 	return bien
@@ -71,15 +75,11 @@ func _a_tierra() -> void:
 	v.esperan = false
 
 
-## En mar abierto, lejos de todo, yendo a toda vela por el camino que lleva
-func _a_mar_abierto() -> void:
-	var m := v.mar
-	await _segundos(func() -> bool: return m.islas.cercana(m.sitio + m.origen)[1] > Encuentro.DE_TIERRA + 5.0 and m.vel.length() > 12.0, 90.0)
-
-
-## Hasta que asome
-func _asoma() -> bool:
-	return await _segundos(func() -> bool: return en.fase == Encuentro.Fase.VIENE, 90.0) < 90.0
+## Los que saldrian, otra vez al azar
+func _otros() -> void:
+	tr.cambia_de_mar()
+	while not tr._por_botar.is_empty():
+		tr._bota(tr._por_botar.pop_front())
 
 
 ## Lleva el joystick hacia donde diga `va` (una direccion), como haria un pulgar, hasta que se cumpla
@@ -109,7 +109,25 @@ func _al_mar() -> bool:
 	return await _hasta(func() -> bool: return v.mar != null and v.abordaje == null and not v.ocupado, 4000)
 
 
-## Los tumba quien juega, uno a uno, segun salen. deja: con cuantos parar
+## Zarpa con un barco delante, se le planta al costado y salta a su cubierta
+func _hasta_la_cubierta() -> bool:
+	if not await _zarpa(A, cual) or tr.barcos.is_empty():
+		return false
+	return await _lo_aborda()
+
+
+func _lo_aborda() -> bool:
+	var m := v.mar
+	var b := tr.barcos[0]
+	m.sitio = b.sitio + Vector2(cos(b.rumbo), -sin(b.rumbo)) * (BarcoAjeno.ANCHO + 9.0)
+	m.vel = Vector2.ZERO
+	if await _segundos(func() -> bool: return tr.cerca == b, 3.0) >= 3.0:
+		return false
+	tr.alcanza()
+	return await _en_cubierta()
+
+
+## Los tumba quien juega, uno a uno. deja: con cuantos parar
 func _limpia_la_cubierta(deja := 0) -> void:
 	var b := v.abordaje
 	for k in 4000:
@@ -148,239 +166,259 @@ func _solo_mar() -> Array:
 	return r
 
 
-# ---------------------------------------------------------------- cuando
+func _raro_en_el_mar() -> Array:
+	return _raro().filter(func(q: String) -> bool: return not q.begins_with("la camara"))
 
-func _cuando() -> void:
+
+# ---------------------------------------------------------------- los barcos, a lo suyo
+
+func _cuantos() -> void:
 	if not await _zarpa(A):
 		_comprueba("se sale al mar", false)
 		return
+	_comprueba("con ?abordaje=0, ninguno", tr.barcos.is_empty())
 	var m := v.mar
-	var t := j.progreso.talentos
-	var veces := func() -> float:
-		var si := 0
-		for k in 4000:
-			si += int(en._se_lo_encuentra())
-		return si / 4000.0
-	var toca: float = veces.call()
-	_comprueba("toca en uno de cada tres viajes, mas o menos (%.2f)" % toca, toca > 0.28 and toca < 0.42)
-	t.pon_nivel(2)
-	_comprueba("a nivel 2, nunca", veces.call() == 0.0)
-	t.pon_nivel(10)
-	var pisadas := j.progreso.pisadas.duplicate()
-	j.progreso.pisadas.clear()
-	_comprueba("en el primer viaje de una partida, tampoco", veces.call() == 0.0)
-	j.progreso.pisadas.assign(pisadas)
-	_comprueba("junto al muelle no puede salir", not en._puede())
-	await _a_mar_abierto()
-	_comprueba("en mar abierto, a %d m de tierra y a toda vela, si" % roundi(m.islas.cercana(m.sitio + m.origen)[1]), en._puede())
-	en.cual = "no_esta"
-	_comprueba("si su cubierta no esta bajada, no", not en._puede())
-	en.cual = "patrullera"
-	m._chubasco.empieza()
-	_comprueba("con chubasco, no", not en._puede())
-	m._chubasco._t = 9999.0
-	_comprueba("pasado el chubasco, otra vez si", en._puede())
-	m.abre_carta()
-	_comprueba("con la carta abierta, no", not en._puede())
-	m.carta.cierra()
-	var p := m.sitio
-	var bien := true
-	for d: float in [Encuentro.DEL_PASO - 60.0, Encuentro.DEL_PASO * 0.5]:
-		m.sitio = Bisagra.mundo(Vector2(-d, 0.0)) - m.origen
-		bien = bien and not en._puede()
-	_comprueba("a menos de %d m de La Bisagra, no" % roundi(Encuentro.DEL_PASO), bien)
-	m.sitio = p
-	_comprueba("la cubierta no es una isla: ni hecha, ni en los encargos, ni en la carta", not Islas.hecha("patrullera") and not Encargos._con_enemigos().has("patrullera") and not CartaDatos.ISLAS.has("patrullera") and not j.progreso.esconden().has("patrullera"))
+	Trafico.fuerza = ""
+	var son := {}
+	var de := {}
+	var lejos := INF
+	var tierra := INF
+	var paso := INF
+	for k in 60:
+		_otros()
+		son[tr.barcos.size()] = son.get(tr.barcos.size(), 0) + 1
+		for b in tr.barcos:
+			var p := b.sitio + m.origen
+			de[b.cual] = de.get(b.cual, 0) + 1
+			lejos = minf(lejos, b.sitio.distance_to(m.sitio))
+			for u: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+				tierra = minf(tierra, m.islas.cercana(b.viene_de.lerp(b.va_a, u))[1])
+			paso = minf(paso, p.distance_to(Bisagra.P))
+	_comprueba("dos o tres en todo el mar: %s" % son, son.keys().all(func(n: int) -> bool: return n == 2 or n == 3) and son.size() == 2)
+	_comprueba("de todas las clases: %s" % de, de.size() == Islas.CUBIERTAS.size())
+	_comprueba("ninguno a menos de %.0f m del muelle, ni a menos de %.0f de una orilla, ni a menos de %.0f de La Bisagra" % [lejos, tierra, paso], lejos >= Trafico.EMPIEZA and tierra >= Trafico.HOLGURA - 6.0 and paso >= Trafico.DEL_PASO)
+	_comprueba("sus cubiertas no son islas: ni hechas, ni en los encargos, ni en la carta", Islas.CUBIERTAS.keys().all(func(c: String) -> bool: return not Islas.hecha(c) and not Encargos._con_enemigos().has(c) and not CartaDatos.ISLAS.has(c) and not j.progreso.esconden().has(c)))
 	await _a_tierra()
 
 
-# ---------------------------------------------------------------- como sale y como se le escapa uno
-
-func _sale() -> void:
-	await _zarpa(A, 1.0)
-	_comprueba("a 1 s de zarpar aun no: esta la isla al lado", en.fase == Encuentro.Fase.ESPERA and not en.barco.visible)
-	if not await _asoma():
-		_comprueba("asoma", false)
-		await _a_tierra()
-		return
+## Diez minutos de mar con el barco de quien juega quieto en medio de la ruta de uno
+func _a_lo_suyo() -> void:
+	await _zarpa(A)
 	var m := v.mar
-	var d := en.sitio - m.sitio
-	var a := rad_to_deg(absf(m.vel.angle_to(d)))
-	_comprueba("asoma a %.0f m, por delante y a un lado (%.0f grados)" % [d.length(), a], absf(d.length() - 600.0) < 15.0 and a > 22.0 and a < 52.0)
-	var derecha := Vector2(cos(m.rumbo + PI), -sin(m.rumbo + PI))      # la de quien mira a proa
-	var estribor := derecha.dot(d) > 0.0
-	_comprueba("y se dice por que banda: %s" % m.mandos._entra[0], m.mandos._entra[0] == ("¡Vela a estribor!" if estribor else "¡Vela a babor!") and m.mandos._rotulo.visible)
-	m.camara.guinada = atan2(-d.x, -d.y) + PI      # de espaldas a ella
-	await _espera(6)
-	var f: Vector2 = m.mandos._acecho.position
-	_comprueba("si no se la ve, una flecha en el borde dice por donde viene (%s)" % f, m.mandos._acecho.visible and get_viewport().get_visible_rect().has_point(f))
-	m.camara.guinada = atan2(-d.x, -d.y)
-	await _espera(6)
-	_comprueba("y al mirarla se quita", not m.mandos._acecho.visible)
-	# yendo solo, lo alcanza
-	var antes := en.sitio.distance_to(m.sitio)
-	var tarda := await _segundos(func() -> bool: return en.fase != Encuentro.Fase.VIENE, 60.0)
-	_comprueba("yendo solo, el rumbo no la esquiva: lo alcanza en %.0f s (%s, estaba a %.0f m)" % [tarda, Encuentro.Fase.keys()[en.fase], antes], en.fase == Encuentro.Fase.CHOCA)
-	var iba := _donde_iba(m)
-	_comprueba("y se pelea en su cubierta", await _en_cubierta())
-	if v.abordaje == null:
-		return
-	var b := v.abordaje
-	var n := Islas.ficha("patrullera")["nivel"] as Vector2i
-	var suyos: Array = b.gente.map(func(q: Marine) -> int: return q.talentos.nivel if q.talentos != null else 1)
-	_comprueba("hay %d marines de nivel %s (la isla es de %s y el tiene %d)" % [b.gente.size(), suyos, Islas.ficha(A)["nivel"], j.progreso.talentos.nivel], b.gente.size() == 4 and suyos.all(func(q: int) -> bool: return q >= n.x and q <= n.y) and n.y <= j.progreso.talentos.nivel + Abordaje.PASAN)
-	_comprueba("de tierra solo esta la cubierta, con sus mandos: %s" % [_raro()], Escenario.actual.datos.id == "patrullera" and juego.botonera.visible and juego.minimapa.visible and _raro().is_empty() and v.mar == null and not m.is_inside_tree())
-	_comprueba("la partida no se entera: sigue en %s" % Partida.lee().get("isla"), Partida.lee().get("isla") == DE and not j.progreso.pisadas.has("patrullera") and v.donde == DE)
-	v.abre_carta()
-	_comprueba("la carta de navegar no se abre alli", v.carta == null or not v.carta.abierta)
-	await _limpia_la_cubierta()
-	_comprueba("limpia, se gana", await _hasta(func() -> bool: return b.fase == Abordaje.Fase.GANADA, 200))
-	await _hasta(func() -> bool: return b.cofre.abierto, 400)
-	j.global_position = juego.escenario.sitio_libre(b.muelle(), j.radio + 0.1)
-	await _espera(4)
-	_comprueba("en la plancha sale el boton de volver", b._boton.visible)
-	_toca(3, b._boton.centro(), true)
-	await _espera(2)
-	_toca(3, b._boton.centro(), false)
-	_comprueba("y se vuelve al mar", await _al_mar())
-	_comprueba("en el mismo sitio y con el mismo rumbo (%s, %s)" % [iba, _donde_iba(v.mar)], _es_lo_mismo(iba, v.mar))
-	_comprueba("sin nada de la cubierta: %s" % [_solo_mar()], _solo_mar().is_empty())
-	_comprueba("la patrullera se queda atras, con las velas caidas", en.fase == Encuentro.Fase.VENCIDO and en.barco._piezas["caidas"].visible and not en.barco._piezas["velas"].visible)
-	var sigue := await _segundos(func() -> bool: return v.mar.solo and v.mar.vel.length() > 12.0, 20.0)
-	_comprueba("y el barco sigue solo a su destino (%.1f s)" % sigue, sigue < 20.0)
-	await _segundos(func() -> bool: return en.fase == Encuentro.Fase.NADA, 120.0)
-	_comprueba("lejos ya, desaparece, y no sale otro", en.fase == Encuentro.Fase.NADA and not en.toca())
+	Trafico.fuerza = ""
+	_otros()
+	m.set_physics_process(false)
+	m.destino = ""
+	var b := tr.barcos[0]
+	m.sitio = b.sitio + (b.va_a - b.viene_de).normalized().orthogonal() * 300.0
+	var tramos := {}
+	var anduvo := {}
+	var tierra := INF
+	var andaba := {}
+	for q in tr.barcos:
+		andaba[q] = q.sitio
+		anduvo[q] = 0.0
+	for k in 10 * 60 * 20:      # a veinte pasos por segundo
+		tr.paso(0.05)
+		for q in tr.barcos:
+			anduvo[q] += (andaba[q] as Vector2).distance_to(q.sitio)
+			andaba[q] = q.sitio
+			tramos[[q, q.hacia]] = true
+			if k % 40 == 0:
+				tierra = minf(tierra, m.islas.cercana(q.sitio + m.origen)[1])
+	var va: Array = anduvo.values().map(func(d: float) -> float: return snappedf(d / 600.0, 0.1))
+	_comprueba("en diez minutos no paran (%s m/s de media), van a %d islas y no pasan a menos de %.0f m de ninguna" % [va, tramos.size(), tierra], va.all(func(x: float) -> bool: return x > Mar.TOPE * Trafico.VA * 0.85) and tramos.size() > tr.barcos.size() and tierra > 40.0)
+	_comprueba("y nadie ha abordado a nadie", tr.veces == 0 and tr.con == null and tr.barcos.all(func(q: BarcoAjeno) -> bool: return q.fase == BarcoAjeno.Fase.VA))
+	m.set_physics_process(true)
 	await _a_tierra()
 
 
-## Va de frente hacia ella y, a esos metros, vira: una vez que la ha pasado, sigue recto
-func _quiebra(m: Mar, lejos: float, gira: float) -> Callable:
-	var ya := [false, 0.0]
-	return func() -> Vector2:
-		var d := en.sitio - m.sitio
-		if d.length() < lejos and not ya[0]:
-			ya[0] = true
-			ya[1] = atan2(d.x, d.y)
-		if not ya[0]:
-			return d
-		var a: float = ya[1] if Vector2(sin(ya[1]), cos(ya[1])).dot(d) < 0.0 else ya[1] + gira
-		return Vector2(sin(a), cos(a))
-
-
-## Se le gana la popa: se deja que se acerque y se le quiebra a tiempo
-func _por_la_popa() -> void:
-	await _zarpa(A, 1.0)
-	await _asoma()
+func _ceden() -> void:
+	await _zarpa(A, cual)
 	var m := v.mar
-	var tarda := await _pilota(_quiebra(m, 120.0, deg_to_rad(50.0)), func() -> bool: return en.fase != Encuentro.Fase.VIENE, 70.0)
-	_comprueba("pasando por detras se le gana la popa en %.0f s, y lo deja (%s, %s)" % [tarda, Encuentro.Fase.keys()[en.fase], en.por_que], en.fase == Encuentro.Fase.SE_VA and en.por_que == "popa")
-	_comprueba("«Hoy no.»", m.mandos._entra[0] == "«Hoy no.»")
-	var a := en.sitio.distance_to(m.sitio)
-	await _segundos(func() -> bool: return en.fase == Encuentro.Fase.NADA, 150.0)
-	_comprueba("se aleja (estaba a %.0f m) y desaparece" % a, en.fase == Encuentro.Fase.NADA)
+	var b := tr.barcos[0]
+	# quieto, en mitad de su camino
+	m.destino = ""
+	m.solo = false
+	var va := (b.va_a - b.viene_de).normalized()
+	for lejos: float in [900.0, 1200.0, 700.0, 1500.0]:      # a un sitio con agua por los cuatro costados
+		var p := m.sitio + m.origen + Vector2(sin(m.rumbo), cos(m.rumbo)) * lejos
+		if m.islas.cercana(p)[1] > 330.0 and IslasMar.dentro(p, m.islas.limite):
+			m.sitio = p - m.origen
+			break
+	b.viene_de = m.sitio + m.origen - va * 260.0
+	b.va_a = m.sitio + m.origen + va * 900.0
+	b.sitio = b.viene_de - m.origen
+	b.rumbo = atan2(va.x, va.y)
+	var estaba := m.sitio
+	var roza := INF
+	var pasa := false
+	for k in 90 * 60:
+		await get_tree().physics_frame
+		roza = minf(roza, b.al_costado(m.sitio))
+		if (b.sitio - m.sitio).dot(va) > 120.0:
+			pasa = true
+			break
+	_comprueba("a quien esta parado en su camino lo rodea: pasa a %.1f m, y al otro no lo mueve (%.1f m)" % [roza, estaba.distance_to(m.sitio)], pasa and roza > Trafico.AIRE + 1.0 and estaba.distance_to(m.sitio) < 4.0 and tr.veces == 0)
+	# yendo solo, y el otro de cara
+	m.pon_rumbo(A)
+	await _segundos(func() -> bool: return m.vel.length() > 14.0, 30.0)
+	va = m.vel.normalized()
+	b.sitio = m.sitio + va * 420.0
+	b.viene_de = b.sitio + m.origen
+	b.va_a = m.sitio + m.origen - va * 700.0
+	b.rumbo = atan2(-va.x, -va.y)
+	var falta := m._falta()
+	roza = INF
+	for k in 60 * 40:
+		await get_tree().physics_frame
+		roza = minf(roza, b.al_costado(m.sitio))
+	var hecho := (falta - m._falta()) / 40.0
+	_comprueba("cruzandose de cara con uno, el rumbo solo sigue a %.1f m/s de media (pasa a %.1f m)" % [hecho, roza], hecho > Mar.TOPE * 0.9 and roza > 0.5 and tr.veces == 0 and v.abordaje == null)
+	# y a la fuerza, contra su costado
+	m.sitio = b.sitio + Vector2(cos(b.rumbo), -sin(b.rumbo)) * 40.0
+	m.vel = Vector2.ZERO
+	var mas_cerca := [INF]
+	await _pilota(func() -> Vector2: return b.sitio - m.sitio, func() -> bool:
+		mas_cerca[0] = minf(mas_cerca[0], b.al_costado(m.sitio))
+		return false, 14.0)
+	_comprueba("empujando contra el no se le atraviesa (a %.1f m)" % mas_cerca[0], mas_cerca[0] > Trafico.AIRE - 0.6 and mas_cerca[0] < 6.0 and tr.veces == 0)
 	await _a_tierra()
 
 
-## Que tal se le escapa uno segun a cuantos metros vira y cuanto. PARTES=maniobras
-func _maniobras() -> void:
-	await _zarpa(A, 1.0)
-	await _asoma()
-	var m := v.mar
-	var p0 := m.sitio
-	var r0 := m.rumbo
-	var bien := 0
-	var son := 0
-	for lejos: float in [70.0, 100.0, 140.0]:
-		var fila := ""
-		for gira: float in [50.0, 80.0]:
-			for banda: float in [1.0, -1.0]:
-				m.sitio = p0
-				m.rumbo = r0
-				m.vel = Vector2(sin(r0), cos(r0)) * Mar.TOPE
-				en.fase = Encuentro.Fase.ESPERA
-				en._asoma()
-				var s := await _pilota(_quiebra(m, lejos, deg_to_rad(gira) * banda), func() -> bool: return en.fase != Encuentro.Fase.VIENE, 70.0)
-				var escapa := en.fase == Encuentro.Fase.SE_VA
-				son += 1
-				bien += int(escapa)
-				fila += "  %3.0f%s %s %2.0f s" % [gira, "e" if banda > 0.0 else "b", en.por_que if escapa else "ALCANZA", s]
-				m.la_abordan(false)
-		print("      virando a %3.0f m: %s" % [lejos, fila])
-	print("      se escapa en %d de %d" % [bien, son])
-	await _a_tierra()
+# ---------------------------------------------------------------- abordar es cosa de quien juega
 
-
-## Se le aguanta: huyendo no lo alcanza
-func _se_cansa() -> void:
-	await _zarpa(A, 1.0)
-	await _asoma()
-	var m := v.mar
-	var tarda := await _pilota(func() -> Vector2: return m.sitio - en.sitio, func() -> bool: return en.fase != Encuentro.Fase.VIENE, 70.0)
-	_comprueba("huyendo de ella, a los %.0f s se cansa (%s, %s)" % [tarda, Encuentro.Fase.keys()[en.fase], en.por_que], en.fase == Encuentro.Fase.SE_VA and en.por_que in ["cansado", "tierra"])
-	await _a_tierra()
-
-
-## O a por ella: el boton
 func _con_el_boton() -> void:
-	await _zarpa(A, 1.0)
-	await _asoma()
+	await _zarpa(A, cual)
 	var m := v.mar
-	await _pilota(func() -> Vector2: return en.sitio - m.sitio, func() -> bool: return m.mandos.abordable or en.fase != Encuentro.Fase.VIENE, 70.0)
-	_comprueba("a menos de %d m sale «Abordar» (a %.1f)" % [roundi(Encuentro.BOTON), BarcoAjeno.al_casco(m.sitio, en.sitio, en.rumbo)], m.mandos.abordable and m.mandos._boton.visible)
+	var b := tr.barcos[0]
+	_comprueba("hay un %s a %.0f m, y no sale ningun boton" % [b.cual, b.sitio.distance_to(m.sitio)], b.cual == cual and b.visible and not m.mandos.abordable)
+	_comprueba("se dice por donde anda: %s %s" % [m.mandos._entra, b.visto], await _segundos(func() -> bool: return b.visto, 20.0) < 20.0 and str(m.mandos._entra[0]).begins_with("¡Vela") and m.mandos._entra[1] == Islas.CUBIERTAS[cual]["asoma"])
+	var hacia := func() -> Vector2: return b.sitio + Vector2(sin(b.rumbo), cos(b.rumbo)) * b.rapidez * clampf(b.sitio.distance_to(m.sitio) / 20.0, 0.0, 12.0) - m.sitio
+	await _pilota(hacia, func() -> bool: return m.mandos.abordable, 120.0)
+	_comprueba("a menos de %d m de su costado sale «Abordar» (a %.1f)" % [roundi(Trafico.BOTON), b.al_costado(m.sitio)], m.mandos.abordable and m.mandos._boton.visible and b.al_costado(m.sitio) < Trafico.BOTON)
+	await _pilota(func() -> Vector2: return m.sitio - b.sitio, func() -> bool: return b.al_costado(m.sitio) > 70.0, 30.0)
+	_comprueba("si no se toca y se aparta, no pasa nada", not m.mandos.abordable and tr.veces == 0 and v.abordaje == null)
+	b.cual = "no_esta"
+	await _pilota(hacia, func() -> bool: return b.al_costado(m.sitio) < 12.0, 60.0)
+	_comprueba("si su cubierta no esta bajada, no sale", not m.mandos.abordable and b.al_costado(m.sitio) < 20.0)
+	b.cual = cual
+	await _pilota(hacia, func() -> bool: return m.mandos.abordable, 40.0)
+	var iba := _donde_iba(m)
 	_toca(3, m.mandos.centro_atraca(), true)
 	await _espera(2)
 	_toca(3, m.mandos.centro_atraca(), false)
 	await _espera(3)
-	_comprueba("al tocarlo, al abordaje", en.fase == Encuentro.Fase.CHOCA and m.mandos._entra[0] == "¡Al abordaje!")
-	_comprueba("y se pelea igual", await _en_cubierta())
-	v.abordaje.acaba.emit(false)
-	await _al_mar()
+	_comprueba("al tocarlo, al abordaje", b.fase == BarcoAjeno.Fase.CHOCA and m.mandos._entra[0] == "¡Al abordaje!")
+	_comprueba("y se pelea en su cubierta", await _en_cubierta())
+	if v.abordaje == null:
+		return
+	var a := v.abordaje
+	var n := Islas.ficha(cual)["nivel"] as Vector2i
+	var puestos: Array = Islas.ficha(cual)["puestos"]
+	var suyos: Array = a.gente.map(func(q: Marine) -> int: return q.talentos.nivel if q.talentos != null else 1)
+	_comprueba("la tripulacion esta entera en cubierta: %d, de nivel %s (el barco va a %s y quien juega tiene %d)" % [a.gente.size(), suyos, b.hacia, j.progreso.talentos.nivel], a.gente.size() == puestos.size() and a.gente.size() in [6, 7, 8] and suyos.all(func(q: int) -> bool: return q >= n.x and q <= n.y) and n.y <= j.progreso.talentos.nivel + Abordaje.PASAN)
+	_comprueba("de tierra solo esta la cubierta, con sus mandos: %s" % [_raro()], Escenario.actual.datos.id == cual and juego.botonera.visible and juego.minimapa.visible and _raro().is_empty() and v.mar == null and not m.is_inside_tree())
+	_comprueba("la partida no se entera: sigue en %s" % Partida.lee().get("isla"), Partida.lee().get("isla") == DE and not j.progreso.pisadas.has(cual) and v.donde == DE)
+	v.abre_carta()
+	_comprueba("la carta de navegar no se abre alli", v.carta == null or not v.carta.abierta)
+	await _limpia_la_cubierta()
+	_comprueba("limpia, se gana", await _hasta(func() -> bool: return a.fase == Abordaje.Fase.GANADA, 200))
+	await _hasta(func() -> bool: return a.cofre.abierto, 400)
+	j.global_position = juego.escenario.sitio_libre(a.muelle(), j.radio + 0.1)
+	await _espera(4)
+	_comprueba("en la plancha sale el boton de volver", a._boton.visible)
+	_toca(3, a._boton.centro(), true)
+	await _espera(2)
+	_toca(3, a._boton.centro(), false)
+	_comprueba("y se vuelve al mar", await _al_mar())
+	_comprueba("en el mismo sitio y con el mismo rumbo (%s, %s)" % [iba, _donde_iba(v.mar)], _es_lo_mismo(iba, v.mar))
+	_comprueba("sin nada de la cubierta: %s" % [_solo_mar()], _solo_mar().is_empty())
+	_comprueba("el barco vencido tiene las velas caidas: %s" % [m.mandos._entra], b.fase == BarcoAjeno.Fase.SE_HUNDE and b._piezas["caidas"].visible and not b._piezas["velas"].visible and m.mandos._entra[0] == "¡Barco vencido!")
+	var sigue := await _segundos(func() -> bool: return v.mar.solo and v.mar.vel.length() > 12.0, 20.0)
+	_comprueba("y el de quien juega sigue solo a su destino (%.1f s)" % sigue, sigue < 20.0)
+	await _segundos(func() -> bool: return b.hundido > 0.6, 60.0)
+	_comprueba("se va a pique (a %.0f m de hondo)" % -b.position.y, b.position.y < -6.0)
+	var tarda := await _segundos(func() -> bool: return not is_instance_valid(b), 60.0)
+	_comprueba("hasta que no queda nada", tarda < 60.0 and tr.barcos.is_empty())
 	await _a_tierra()
 
 
 # ---------------------------------------------------------------- la cubierta
-
-## Zarpa y va directo a la cubierta
-func _hasta_la_cubierta() -> bool:
-	if not await _zarpa(A, 1.0) or not await _asoma():
-		return false
-	en.alcanza()
-	return await _en_cubierta()
-
 
 func _gana() -> void:
 	if not await _hasta_la_cubierta():
 		_comprueba("se llega a la cubierta", false)
 		return
 	var b := v.abordaje
+	var son := b.gente.size()
 	var e := j.progreso.encargos
+	var suya: String = Islas.ficha(cual).get("tropa", "marine")
 	e.papeles[0] = {"tipo": "tumba", "isla": "albada", "rama": "", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
 	e.papeles[1] = {"tipo": "tumba", "isla": "cascabel", "rama": "", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
 	e.papeles[2] = {"tipo": "mando", "isla": "", "rama": "", "n": 2, "va": 0, "cogido": true, "parte": 0.3}
 	_comprueba("el boton de volver no sale nada mas llegar", not b._boton.visible)
-	await _limpia_la_cubierta(5)
-	await _segundos(func() -> bool: return b.jefe != null and b.jefe._nace >= 1.0, 5.0)
-	_comprueba("cuando queda uno en pie sale quien manda: %s, de nivel %d, vestido de %s" % [b.jefe.cargo(), b.jefe.talentos.nivel, b.jefe.ropa], b.jefe.mando and b.jefe.ropa == "cabo" and b.jefe.cargo() == "El cabo de la patrullera")
-	var salen: Array = b.gente.filter(func(q: Marine) -> bool: return q.muertes > 0)
-	await _segundos(func() -> bool: return salen.any(func(q: Marine) -> bool: return q.en_pie()), 6.0)
-	var de_lejos := salen.filter(func(q: Marine) -> bool: return q.en_pie()).map(func(q: Marine) -> float: return q.global_position.distance_to(Islas.ficha("patrullera")["puerta"]))
-	_comprueba("los que faltan salen por la puerta de popa (a %s m)" % [de_lejos], not de_lejos.is_empty() and de_lejos.all(func(q: float) -> bool: return q < 4.0))
+	j.mortal = false
+	await _espera(30)
+	var pelean := b.gente.filter(func(q: Marine) -> bool: return q.pelea).size()
+	_comprueba("de los %d pelean %d; los demas aguardan en su puesto" % [son, pelean], pelean == int(Islas.ficha(cual)["a_la_vez"]))
+	var manda: Marine = b.gente[-1]
+	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and manda.ropa == Islas.ficha(cual)["viste_manda"] and manda.cargo() == Islas.ficha(cual)["manda"] and juego.duelo == null and not juego.barra_dueno.visible and manda.vida_maxima > b.gente[0].vida_maxima)
+	manda.recibe(1.0, Vector3.FORWARD, 0.0)
+	await _espera(2)
+	_comprueba("a quien se le pega, pelea", manda.pelea)
+	await _limpia_la_cubierta(son - 2)
+	var caidos: Array = b.gente.filter(func(q: Marine) -> bool: return not q.en_pie())
+	await _segundos(func() -> bool: return false, 6.0)
+	_comprueba("el que cae no vuelve a salir: a los seis segundos siguen %d en el suelo, y no ha venido nadie (%d)" % [caidos.size(), juego.bots.size()], caidos.size() >= 2 and caidos.all(func(q: Marine) -> bool: return not q.en_pie() and q.muertes == 1) and juego.bots.size() == son)
 	var xp := j.progreso.total
 	var puntos := j.progreso.talentos.regalo
-	var antes: int = b.caidos
 	await _limpia_la_cubierta()
-	var son := int(Islas.ficha("patrullera")["en_total"]) + 1
-	_comprueba("son %d en total (%d caidos al final)" % [son, b.caidos], b.caidos == son and son in [6, 7, 8] and antes >= 2)
+	await _espera(3)
+	_comprueba("caen los %d" % son, b.bajas.size() == son and b.fase == Abordaje.Fase.GANADA)
 	var por_pelear := j.progreso.total - xp
 	await _hasta(func() -> bool: return b.cofre.abierto, 600)
 	await _espera(3)
-	_comprueba("se abre el cofre: +%.0f de experiencia (un nivel pide %.0f), y ningun punto de talento" % [j.progreso.total - xp - por_pelear, Experiencia.pide(j.progreso.talentos.nivel)], j.progreso.total - xp - por_pelear > 20.0 and j.progreso.talentos.regalo == puntos and not j.progreso.cofres.has("patrullera"))
-	_comprueba("los de tumbar marines cuentan (%d), los de contrabandistas no (%d) y el cabo es un mando (%d)" % [e.papeles[0]["va"], e.papeles[1]["va"], e.papeles[2]["va"]], e.papeles[0]["va"] == son and e.papeles[1]["va"] == 0 and e.papeles[2]["va"] == 1)
+	_comprueba("se abre el cofre: +%.0f de experiencia (un nivel pide %.0f), y ningun punto de talento" % [j.progreso.total - xp - por_pelear, Experiencia.pide(j.progreso.talentos.nivel)], j.progreso.total - xp - por_pelear > 20.0 and j.progreso.talentos.regalo == puntos)
+	var marines: int = e.papeles[0]["va"]
+	var contra: int = e.papeles[1]["va"]
+	_comprueba("cuentan para sus encargos: marines %d, contrabandistas %d y mandos %d" % [marines, contra, e.papeles[2]["va"]], (marines == son and contra == 0 if suya == "marine" else marines == 0 and contra == son) and e.papeles[2]["va"] == 1)
 	await _segundos(func() -> bool: return false, 2.0)
 	_comprueba("la bandera ha bajado", b._bandera.position.y < Bandera.ABAJO + 0.05)
-	_comprueba("y no sale nadie mas", b.estado()["en_pie"] == 0)
+	juego.derrota.pon(j)
 	b.acaba.emit(true)
 	await _al_mar()
+	await _a_tierra()
+
+
+## Al vencido no lo releva nadie en un buen rato
+func _su_hueco() -> void:
+	if not await _hasta_la_cubierta():
+		_comprueba("se llega a la cubierta", false)
+		return
+	await _limpia_la_cubierta()
+	await _hasta(func() -> bool: return v.abordaje.fase == Abordaje.Fase.GANADA, 200)
+	v.abordaje.acaba.emit(true)
+	await _al_mar()
+	Trafico.fuerza = ""
+	var huecos := func() -> Array:
+		var r := {}
+		for k in 12:
+			tr._llama_a_los_suyos()
+			for h in tr._por_botar:
+				r[h] = true
+		tr._por_botar.clear()
+		var s := r.keys()
+		s.sort()
+		return s
+	var ahora: Array = huecos.call()
+	_comprueba("en su mar quedan los otros: %s" % [ahora], ahora == [1, 2])
+	await _a_tierra()
+	await _zarpa(A, "")
+	_comprueba("en el viaje siguiente tampoco hay otro en su lugar: %s" % [tr.barcos.map(func(b: BarcoAjeno) -> int: return b.hueco)], tr.barcos.all(func(b: BarcoAjeno) -> bool: return b.hueco != 0) and tr.barcos.size() <= 2)
+	for k in Trafico._vacios:
+		Trafico._vacios[k] -= Trafico.VACIO
+	_comprueba("a los %d minutos, si" % roundi(Trafico.VACIO / 60.0), huecos.call() == [0, 1, 2])
 	await _a_tierra()
 
 
@@ -391,6 +429,8 @@ func _pierde() -> void:
 	var m := v.abordaje.mar
 	var iba := _donde_iba(m)
 	var xp := j.progreso.total
+	var barco := tr.con
+	await _limpia_la_cubierta(v.abordaje.gente.size() - 1)
 	await _espera(60)
 	j.a_salvo = 0.0
 	j.recibe(99999.0, Vector3.FORWARD, 3.0)
@@ -400,26 +440,26 @@ func _pierde() -> void:
 	_comprueba("«%s»" % v._titulo.text, v._titulo.text == "Te han tirado al agua")
 	_comprueba("se despierta en su barco", await _al_mar() and v.mar == m)
 	_comprueba("en el mismo sitio y con el mismo rumbo", _es_lo_mismo(iba, m))
-	var a := en.sitio.distance_to(m.sitio)
-	await _segundos(func() -> bool: return false, 4.0)
-	_comprueba("con la patrullera a %.0f m, y alejandose (%.0f)" % [a, en.sitio.distance_to(m.sitio)], a > 250.0 and a < 380.0 and en.sitio.distance_to(m.sitio) > a and en.fase == Encuentro.Fase.SE_VA)
+	var a := barco.sitio.distance_to(m.sitio)
+	m.destino = ""
+	m.solo = false
+	await _segundos(func() -> bool: return false, 5.0)
+	_comprueba("con el otro a %.0f m, y a lo suyo (%.0f, a %.1f m/s), con uno menos a bordo" % [a, barco.sitio.distance_to(m.sitio), barco.rapidez], a > 250.0 and a < 380.0 and barco.fase == BarcoAjeno.Fase.VA and barco.rapidez > 4.0 and barco.bajas.size() == 1)
 	_comprueba("entero, sin perder nada: %s %s" % [_solo_mar(), _raro_en_el_mar()], j.vida == j.vida_maxima and j.progreso.total >= xp and _solo_mar().is_empty() and _raro_en_el_mar().is_empty())
 	await _a_tierra()
 	_comprueba("y en tierra vuelve a ser el de siempre: %s %s" % [_raro(), _restos()], _raro().is_empty() and _restos().is_empty() and juego.botonera.visible)
 
 
-func _raro_en_el_mar() -> Array:
-	return _raro().filter(func(q: String) -> bool: return not q.begins_with("la camara"))
-
-
-## Por la plancha a mitad de la pelea
+## Por la plancha a mitad de la pelea, y otra vez al mismo barco: los que cayeron no estan
 func _lo_deja() -> void:
 	if not await _hasta_la_cubierta():
 		_comprueba("se llega a la cubierta", false)
 		return
 	var b := v.abordaje
+	var son := b.gente.size()
+	await _limpia_la_cubierta(son - 2)
 	for q in b.gente:
-		q.pelea = false
+		q.set_physics_process(false)
 	j.global_position = juego.escenario.sitio_libre(Vector3(0.0, 0.0, -2.0), j.radio + 0.1)
 	await _espera(4)
 	j.global_position = juego.escenario.sitio_libre(b.muelle(), j.radio + 0.1)
@@ -428,7 +468,14 @@ func _lo_deja() -> void:
 	_toca(3, b._boton.centro(), true)
 	await _espera(2)
 	_toca(3, b._boton.centro(), false)
-	_comprueba("vuelve al mar y la patrullera se va", await _al_mar() and en.fase == Encuentro.Fase.SE_VA and _solo_mar().is_empty())
+	_comprueba("vuelve al mar y el otro sigue a lo suyo: %s" % [tr.estado()], await _al_mar() and tr.barcos[0].fase == BarcoAjeno.Fase.VA and _solo_mar().is_empty())
+	await _segundos(func() -> bool: return false, 3.0)
+	_comprueba("se le puede abordar otra vez", await _lo_aborda())
+	if v.abordaje == null:
+		return
+	_comprueba("y a bordo quedan los %d que estaban en pie" % v.abordaje.gente.size(), v.abordaje.gente.size() == son - 2 and v.abordaje.quedan() == son - 2 and v.abordaje.gente.all(func(q: Marine) -> bool: return q.en_pie()))
+	v.abordaje.acaba.emit(false)
+	await _al_mar()
 	await _a_tierra()
 
 
@@ -437,11 +484,11 @@ func _se_cierra() -> void:
 	if not await _hasta_la_cubierta():
 		_comprueba("se llega a la cubierta", false)
 		return
-	await _limpia_la_cubierta(5)
+	await _limpia_la_cubierta(3)
 	j.progreso._sucio = true
 	j.progreso.se_va()
 	var d := Partida.lee()
-	_comprueba("lo guardado es de %s, y de la cubierta ni rastro" % d.get("isla"), d.get("isla") == DE and not JSON.stringify(d).contains("patrullera"))
+	_comprueba("lo guardado es de %s, y de la cubierta ni rastro" % d.get("isla"), d.get("isla") == DE and not JSON.stringify(d).contains(cual))
 	var otra := Progreso.new(j)
 	otra.de_datos(d)
 	_comprueba("y se lee entero, a nivel %d" % otra.talentos.nivel, otra.isla == DE and otra.talentos.nivel == j.progreso.talentos.nivel and otra.pisadas == j.progreso.pisadas)
@@ -464,18 +511,8 @@ func _nada_se_acumula() -> void:
 		cuentas.append([Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	var a: Array = cuentas[1]
 	var b: Array = cuentas[-1]
-	_comprueba("cuatro abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + 2 * 5 * 4 + 8 and b[3] < a[3] + 1.0)
-
-
-func _bichos() -> void:
-	var cuenta := func() -> Array: return [Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)]
-	for k in 5:
-		for i in 4:
-			juego._marine("", Vector3(3.0 * i, 0.0, 6.0))
-		await _espera(20)
-		await juego.despeja()
-		await _espera(5)
-		print("      marines %d: %s" % [k, cuenta.call()])
+	var son := (Islas.ficha(cual)["puestos"] as Array).size()
+	_comprueba("cuatro abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + 2 * son * 4 + 8 and b[3] < a[3] + 1.0)
 
 
 # ---------------------------------------------------------------- con pantalla
@@ -489,33 +526,32 @@ func _dibuja() -> Vector2i:
 	return r
 
 
-## El tope del mar son 90.000 triangulos y 60 dibujos, y ella no puede pasar de 4.000 y dos. En su cubierta, 25.000 contando solo lo que es suyo
+## El tope del mar son 90.000 triangulos y 60 dibujos, y uno de estos no puede pasar de 4.000 y dos. En su cubierta, 25.000 contando solo lo que es suyo
 func _cuesta() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	await _zarpa(A, 1.0)
-	await _asoma()
+	await _zarpa(A, cual)
 	var m := v.mar
-	await _segundos(func() -> bool: return en.sitio.distance_to(m.sitio) < 60.0, 60.0)
+	var b := tr.barcos[0]
 	m.set_physics_process(false)
+	m.sitio = b.sitio + Vector2(cos(b.rumbo), -sin(b.rumbo)) * 45.0
 	var peor := Vector2i.ZERO
 	var suyo := Vector2i.ZERO
 	for k in 8:
 		m.camara.guinada = TAU * k / 8.0
 		await _espera(3)
 		var con := await _dibuja()
-		en.barco.visible = false
-		var sin_ella := await _dibuja()
-		en.barco.visible = true
+		b.visible = false
+		var sin_el := await _dibuja()
+		b.visible = true
 		peor = Vector2i(maxi(peor.x, con.x), maxi(peor.y, con.y))
-		suyo = Vector2i(maxi(suyo.x, con.x - sin_ella.x), maxi(suyo.y, con.y - sin_ella.y))
-	_comprueba("la patrullera, %d triangulos y %d dibujos" % [suyo.x, suyo.y], suyo.x <= 4000 and suyo.y <= 2 and suyo.x > 500)
-	_comprueba("y con ella encima, el mar se queda en %d triangulos y %d dibujos en lo peor" % [peor.x, peor.y], peor.x <= 90000 and peor.y <= 60)
+		suyo = Vector2i(maxi(suyo.x, con.x - sin_el.x), maxi(suyo.y, con.y - sin_el.y))
+	_comprueba("%s: %d triangulos y %d dibujos" % [cual, suyo.x, suyo.y], suyo.x <= 4000 and suyo.y <= 2 and suyo.x > 500)
+	_comprueba("y con el encima, el mar se queda en %d triangulos y %d dibujos en lo peor" % [peor.x, peor.y], peor.x <= 90000 and peor.y <= 60)
 	m.set_physics_process(true)
-	en.alcanza()
-	await _en_cubierta()
+	await _lo_aborda()
 	for q in v.abordaje.gente:
-		q.pelea = false
+		q.set_physics_process(false)
 	peor = Vector2i.ZERO
 	var solo_ella := Vector2i.ZERO
 	for k in 8:
@@ -533,32 +569,47 @@ func _cuesta() -> void:
 	await _a_tierra()
 
 
-## Un viaje entero, retratado como lo ve quien juega
+## La camara del mar, mirando a ese barco
+func _miralo(b: BarcoAjeno, sube := 0.24) -> void:
+	var d := b.sitio - v.mar.sitio
+	v.mar.camara.guinada = atan2(-d.x, -d.y)
+	v.mar.camara.cabeceo = sube
+
+
+## Un abordaje entero, retratado como lo ve quien juega
 func _fotos() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	await _zarpa(A, 1.0)
+	await _zarpa(A, cual)
 	await _segundos(func() -> bool: return v.mar.islas.pendientes() == 0, 10.0)
-	await _asoma()
 	var m := v.mar
-	await _segundos(func() -> bool: return false, 1.2)
-	await _foto("1_asoma")
-	m.camara.guinada = m.rumbo + PI + 2.4
-	await _espera(8)
-	await _foto("1b_de_espaldas")
-	m.camara.guinada = m.rumbo + PI
-	for d: float in [300.0, 140.0, 60.0]:
-		await _segundos(func() -> bool: return en.sitio.distance_to(m.sitio) < d, 40.0)
-		await _foto("2_viene_%03d" % d)
-	await _segundos(func() -> bool: return m.mandos.abordable, 20.0)
-	await _espera(4)
+	var b := tr.barcos[0]
+	await _segundos(func() -> bool: return b.visto, 20.0)
+	await _segundos(func() -> bool: return false, 0.8)
+	_miralo(b)
+	await _espera(6)
+	await _foto("1_vela")
+	m.set_physics_process(false)
+	for q: Array in [["2_lejos", 600.0, 0.9], ["2_media", 230.0, 0.7], ["2_cerca", 85.0, 1.2]]:
+		m.sitio = b.sitio + Vector2(sin(b.rumbo + q[2]), cos(b.rumbo + q[2])) * float(q[1])
+		m.barco.flota(m.sitio, m.rumbo, 0.0, 1.0, m.agua, 0.0)
+		_miralo(b)
+		await _espera(8)
+		await _foto(q[0])
+	m.set_physics_process(true)
+	m.sitio = b.sitio + Vector2(cos(b.rumbo), -sin(b.rumbo)) * 26.0
+	m.rumbo = b.rumbo
+	m.vel = Vector2(sin(b.rumbo), cos(b.rumbo)) * b.rapidez
+	await _segundos(func() -> bool: return m.mandos.abordable, 5.0)
+	_miralo(b)
+	await _espera(6)
 	await _foto("3_abordar")
-	await _segundos(func() -> bool: return en.fase == Encuentro.Fase.CHOCA, 20.0)
+	tr.alcanza()
 	await _segundos(func() -> bool: return false, 0.7)
 	await _foto("4_al_abordaje")
 	if not await _en_cubierta():
 		return
-	var b := v.abordaje
+	var a := v.abordaje
 	j.mortal = false
 	await _espera(2)
 	await _foto("5_cubierta")
@@ -566,20 +617,24 @@ func _fotos() -> void:
 		await _segundos(func() -> bool: return false, s)
 		j.vida = j.vida_maxima
 		await _foto("6_pelea_%d" % roundi(s * 10.0))
-	await _limpia_la_cubierta(5)
-	await _segundos(func() -> bool: return b.jefe != null and b.jefe._nace >= 1.0, 5.0)
-	for q in b.gente:
-		q.pelea = false
-	j.global_position = juego.escenario.sitio_libre(Vector3(-0.4, 0.0, -9.0), j.radio + 0.1)
+	for q in a.gente:
+		q.set_physics_process(false)
+	var manda: Marine = a.gente[-1]
+	manda.global_position = juego.escenario.sitio_libre(Vector3(0.2, 0.0, -11.0), 0.42)
+	manda.rumbo = 0.0
+	manda.rotation.y = 0.0
+	j.global_position = juego.escenario.sitio_libre(Vector3(-0.6, 0.0, -7.6), j.radio + 0.1)
 	j.rumbo = PI
 	juego.camara.guinada = 0.0
 	juego.camara.coloca()
 	await _espera(12)
 	await _foto("7_quien_manda")
+	for q in a.gente:
+		q.set_physics_process(true)
 	await _limpia_la_cubierta()
-	await _segundos(func() -> bool: return b._bandera._u > 0.45, 5.0)
+	await _segundos(func() -> bool: return a._bandera._u > 0.45, 5.0)
 	await _foto("8_baja_la_bandera")
-	await _segundos(func() -> bool: return b.cofre.abierto, 5.0)
+	await _segundos(func() -> bool: return a.cofre.abierto, 5.0)
 	await _segundos(func() -> bool: return false, 0.8)
 	await _foto("9_ganada")
 	j.global_position = juego.escenario.sitio_libre(Vector3(-2.6, 0.0, 9.0), j.radio + 0.1)
@@ -594,23 +649,27 @@ func _fotos() -> void:
 		juego.camara.coloca()
 		await _espera(5)
 		await _foto("11_" + g[0])
-	b.acaba.emit(true)
+	a.acaba.emit(true)
 	await _al_mar()
 	await _espera(10)
-	await _foto("12_de_vuelta")
-	await _segundos(func() -> bool: return en.sitio.distance_to(m.sitio) > 45.0, 20.0)
-	var d := en.sitio - m.sitio
-	m.camara.guinada = atan2(-d.x, -d.y)
-	await _espera(8)
-	await _foto("13_vencida")
+	_miralo(b)
+	await _espera(4)
+	await _foto("12_vencido")
+	for u: float in [0.25, 0.55, 0.8]:
+		await _segundos(func() -> bool: return b.hundido > u, 40.0)
+		_miralo(b)
+		await _espera(6)
+		await _foto("13_a_pique_%02d" % roundi(u * 100.0))
 	await _a_tierra()
 	juego.derrota.pon(j)
 
 
+# ---------------------------------------------------------------- para ajustar los numeros
+
 ## Lo que cuesta la pelea con Auto, con los puntos gastados como en prueba_ritmo y otra fruta cada vez: segundos, si se gana y las vidas que le quitan (1, la suya entera).
-## CASOS="4:migas 10:luna_nacar" (nivel y a que isla se va); FRUTAS=panal,tinta; VECES=2
+## CASOS="4:migas 10:luna_nacar" (nivel y a que isla va el barco); FRUTAS=panal,tinta; VECES=2
 func _dura() -> void:
-	var casos := OS.get_environment("CASOS") if OS.get_environment("CASOS") != "" else "4:faro_tuerto 7:cascabel 10:luna_nacar 13:cuartilla 18:fuerte_cerrojo 26:candil"
+	var casos := OS.get_environment("CASOS") if OS.get_environment("CASOS") != "" else "2:socaire 4:faro_tuerto 7:cascabel 10:luna_nacar 13:cuartilla 18:fuerte_cerrojo 26:candil"
 	var frutas := OS.get_environment("FRUTAS") if OS.get_environment("FRUTAS") != "" else "panal,tinta,nimbo,orbita"
 	var quita := [0.0]
 	var con := {}      ## con que se la quitan: habilidad -> vidas
@@ -631,83 +690,75 @@ func _dura() -> void:
 			for fruta: String in frutas.split(","):
 				seed(hash([caso, fruta, vez]))
 				j.come(fruta)
-				if not await _zarpa(A, 1.0) or not await _asoma():
+				if not await _zarpa(A, cual):
 					dice.append("no sale")
 					continue
-				v.mar.destino = caso.get_slice(":", 1)      # de ahi sale el nivel de los que hay a bordo
-				en.alcanza()
-				if not await _en_cubierta():
+				tr.barcos[0].hacia = caso.get_slice(":", 1)      # de ahi sale el nivel de los que hay a bordo
+				if not await _lo_aborda():
 					dice.append("no llega")
 					continue
 				var b := v.abordaje
 				var veces: int = juego.derrota.veces
 				quita[0] = 0.0
 				j.piloto.pulsa()
-				var sale := [-1.0]      # quien manda
-				var va := [0]
-				var s := await _segundos(func() -> bool:
-					va[0] += 1
-					if sale[0] < 0.0 and is_instance_valid(b) and b.jefe != null:
-						sale[0] = va[0] / 60.0
-					return v.abordaje == null or b.fase == Abordaje.Fase.GANADA or juego.derrota.veces > veces, 240.0)
+				var s := await _segundos(func() -> bool: return v.abordaje == null or b.fase == Abordaje.Fase.GANADA or juego.derrota.veces > veces, 240.0)
 				var bien: bool = v.abordaje != null and b.fase == Abordaje.Fase.GANADA
 				gana += int(bien)
 				j.piloto.suelta()
 				en_total = [en_total[0] + 1, en_total[1] + int(bien), en_total[2] + s, en_total[3] + quita[0]]
-				dice.append("%s %s %.0f s (el cabo, a los %.0f), %.1f vidas%s" % [fruta, "GANA" if bien else "pierde", s, sale[0], quita[0], "" if bien or not is_instance_valid(b) else ", quedan %d" % b.quedan()])
+				dice.append("%s %s %.0f s, %.1f vidas%s" % [fruta, "GANA" if bien else "pierde", s, quita[0], "" if bien or not is_instance_valid(b) else ", quedan %d" % b.quedan()])
 				if v.abordaje != null and not v.ocupado:
 					b.acaba.emit(bien)
 				await _al_mar()
 				await _a_tierra()
-		print("      DURA %s, marines de %s: gana %d de %d; %s" % [caso, Abordaje.nivel(caso.get_slice(":", 1), t.nivel), gana, dice.size(), "; ".join(dice)])
+		print("      DURA %s, de nivel %s: gana %d de %d; %s" % [caso, Abordaje.nivel(caso.get_slice(":", 1), t.nivel), gana, dice.size(), "; ".join(dice)])
 	print("      DURA en total: gana %d de %d, %.0f s y %.2f vidas de media; con que: %s" % [en_total[1], en_total[0], en_total[2] / en_total[0], en_total[3] / en_total[0], con.keys().map(func(q: String) -> String: return "%s %.2f" % [q, con[q] / en_total[0]])])
 
 
-## Con las rutas de verdad, a que parte de los viajes les da tiempo a que salga: con TOCA, uno de cada tres
+## De isla en isla, yendo solo por su ruta: en cuantos viajes se tiene algun barco a la vista, y a que distancia pasa
 func _rutas() -> void:
 	var son := 0
-	var cabe := 0.0
+	var cuenta := {1500.0: 0, 620.0: 0, 300.0: 0, 120.0: 0}
 	for a: String in Islas.HECHAS:
 		if not Islas.hecha(a):
 			continue
 		await _zarpa_desde(a)
 		var m := v.mar
+		var parte := m.sitio
+		var mira := m.rumbo
+		Trafico.fuerza = ""
 		for b: String in Islas.HECHAS:
 			if b == a or not Islas.hecha(b) or CartaDatos.ISLAS[b]["zona"] != m.zona:
 				continue
-			m.sitio = _parte
-			m.rumbo = 0.0
+			m.sitio = parte
+			m.rumbo = mira
 			m.pon_rumbo(b)
-			var falta := m._falta()
-			var puede := 0.0      # segundos del viaje en los que podria salir
-			var primero := INF
-			var p := m._ruta[0]
-			var s := 0.0
-			for q in m._ruta.slice(1):
-				var largo := p.distance_to(q)
-				var va := 0.0
-				while va < largo:
-					var aqui := p.lerp(q, va / largo)
-					if falta - s - va > Encuentro.QUEDA and m.islas.cercana(aqui)[1] >= Encuentro.DE_TIERRA and not Bisagra.cerca(aqui, Encuentro.DEL_PASO):
-						primero = minf(primero, (s + va) / Mar.TOPE)
-						puede = (s + va) / Mar.TOPE
-					va += 16.0
-				s += largo
-				p = q
-			# sale en cuanto puede pasado un rato al azar: cabe si ese rato no pasa del ultimo momento en que se puede
-			var parte := clampf((puede - Encuentro.CUANDO.x) / (Encuentro.CUANDO.y - Encuentro.CUANDO.x), 0.0, 1.0) if primero < INF else 0.0
-			son += 1
-			cabe += parte
-			print("      %-15s %-15s %5.0f m, %3.0f s; puede entre %3.0f y %3.0f s: %.2f" % [a, b, falta, falta / Mar.TOPE, primero if primero < INF else 0.0, puede, parte])
+			var ruta := m._ruta
+			for vez in 6:
+				m.sitio = parte
+				_otros()
+				var menos := INF
+				var p := ruta[0]
+				for q in ruta.slice(1):
+					var largo := p.distance_to(q)
+					var va := 0.0
+					while va < largo:
+						m.sitio = p.lerp(q, va / largo) - m.origen
+						tr.paso(0.5)
+						for o in tr.barcos:
+							menos = minf(menos, o.sitio.distance_to(m.sitio))
+						va += Mar.TOPE * 0.5
+					p = q
+				son += 1
+				for d: float in cuenta:
+					cuenta[d] += int(menos < d)
 		await _a_tierra()
-	print("      en %d rutas, a %.2f les da tiempo: sale en %.2f de los viajes" % [son, cabe / son, cabe / son * Encuentro.TOCA])
-
-
-var _parte := Vector2.ZERO
+	for d: float in cuenta:
+		print("      en %d viajes, alguno a menos de %d m: %.2f" % [son, roundi(d), float(cuenta[d]) / son])
 
 
 func _zarpa_desde(a: String) -> void:
-	Encuentro.fuerza = 0.0
+	Trafico.fuerza = "0"
 	v.donde = a
 	juego.jugador.progreso.isla = a
 	v.rumbo = ""
@@ -715,4 +766,4 @@ func _zarpa_desde(a: String) -> void:
 	await _hasta(func() -> bool: return v.mar != null and not v.ocupado, 3000)
 	v.mar.carta.cierra()
 	v.mar.set_physics_process(false)
-	_parte = v.mar.sitio
+	tr = v.mar.trafico

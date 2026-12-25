@@ -118,8 +118,8 @@ func _ready() -> void:
 	jugador.rotation.y = 0.35
 	camara.coloca()
 	viaje.prisa = clampf(float(_pedido("barco")), 1.0, 8.0)
-	# el barco que a veces sale al paso: ?abordaje=1 lo saca al minuto de zarpar, sea el viaje que sea, y ?abordaje=0, nunca. Tampoco en las pruebas, que no cuentan con el
-	Encuentro.fuerza = 60.0 if _pedido("abordaje") == "1" else 0.0 if _entrena() or _pedido("abordaje") == "0" or _pedido("barco") != "" else -1.0
+	# los barcos que andan por el mar: ?abordaje=1 deja uno delante del muelle nada mas zarpar (o el que se diga: patrullera, pirata); ?abordaje=0, ninguno. En las pruebas tampoco, que no cuentan con ellos
+	Trafico.fuerza = _pedido("abordaje") if _pedido("abordaje") != "" or not _entrena() else "0"
 	if viaje.donde != "" and (viaje.donde != Islas.PRIMERA or _pedido("isla") != ""):      # donde lo dejo la ultima vez
 		viaje.pisa_tierra()
 	_al_sitio(_pedido("sitio"))

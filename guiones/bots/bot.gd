@@ -15,7 +15,6 @@ var pelea := true                     ## false: se queda quieto (pruebas)
 var salud := VIDA                     ## la vida con que sale
 var muertes := 0
 var vuelve := true                    ## false: caido, se queda fuera hasta que lo llamen (Duelo)
-var puerta := Vector3.INF             ## por donde sale al volver (Abordaje); si no se dice, cerca de quien juega
 
 var _piel: ShaderMaterial
 var _nace := 0.0                      ## 0..1: crece al aparecer
@@ -220,8 +219,6 @@ func _vuelve() -> void:
 
 ## Cerca del jugador, casi siempre a la vista, y lejos de los demas
 func _sitio() -> Vector3:
-	if puerta.is_finite():
-		return Escenario.actual.sitio_libre(puerta + Vector3(randf_range(-0.9, 0.9), 0.0, randf_range(0.0, 0.8)), radio + 0.1) if Escenario.actual else puerta
 	var centro := humano.global_position if humano else global_position
 	var frente := humano.camara.guinada + PI if humano else 0.0
 	var ancho := minf(1.1, humano.camara.medio_ancho() * 1.25) if humano else 1.1
