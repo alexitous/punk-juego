@@ -1,5 +1,5 @@
 extends Node3D
-## Lo que se mueve en Candil: la llama que no se apaga, con las lenguas y las chispas que suelta; el fuego de la fragua y de los braseros, los humos, el camino de luz de la cala, las ondas de la pila de aceite y los vencejos.
+## Lo que se mueve en Candil: la llama que no se apaga, con las lenguas y las chispas que suelta; el fuego de la fragua y de los braseros, los humos, el camino de luz de la cala, el aceite de la fuente y los vencejos.
 ## No choca nada. Es un solo dibujo: una malla (fuego.glb) con un hueso por cosa, que hace islas/candil/mueve.py del generador y se pinta con el sombreador de la isla. Son huesos y no un MultiMesh,
 ## que pediria otra version del programa, y en la web compilarla al llegar se nota.
 
@@ -22,7 +22,7 @@ func _ready() -> void:
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	malla.custom_aabb = AABB(Vector3(-75.0, -1.6, -75.0), Vector3(110.0, 70.0, 135.0))      # se mueva lo que se mueva, no sale de aqui
 	_e = n.find_children("*", "Skeleton3D", true, false)[0]
-	for q: String in ["l0", "lengua0", "chispa0", "hogar_", "brasa0", "humo0_0", "raya0", "onda0", "v0_0"]:
+	for q: String in ["l0", "lengua0", "chispa0", "hogar_", "gota0", "brasa0", "humo0_0", "raya0", "onda0", "v0_0"]:
 		_h[q] = _e.find_bone(q)
 	_coloca()
 
@@ -81,6 +81,14 @@ func _coloca() -> void:
 	# la fragua respira con el fuelle
 	var f_ := 0.5 + 0.5 * sin(t * 1.5)
 	_e.set_bone_pose_scale(_h["hogar_"], Vector3(1.0 + 0.05 * sin(t * 7.0), 0.80 + 0.34 * f_ + 0.07 * sin(t * 11.0), 1.0))
+	h = _h["gota0"]
+	for i in D.GOTAS:      # caen con el chorro: la misma curva que en fuente_de_aceite()
+		var u := fposmod(t * 1.15 + float(i) / D.GOTAS, 1.0)
+		var p := D.CHORRO[0].lerp(D.CHORRO[1], u)
+		p.y = lerpf(D.CHORRO[0].y, D.CHORRO[1].y, pow(u, 1.9))
+		_e.set_bone_pose_position(h + i, p + Vector3(0.05 * sin(i * 2.6), 0.0, 0.05 * cos(i * 2.6)))
+		_e.set_bone_pose_rotation(h + i, Quaternion(Vector3.RIGHT, PI))
+		_e.set_bone_pose_scale(h + i, Vector3(0.75, 0.8 + 0.5 * u, 0.75))
 	h = _h["brasa0"]
 	for i in D.BRASEROS.size():
 		_e.set_bone_pose_position(h + i, D.BRASEROS[i] + Vector3.UP * 0.12)

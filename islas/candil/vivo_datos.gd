@@ -1,7 +1,7 @@
 extends RefCounted
 ## Donde va cada cosa que se mueve en Candil. Lo escribe islas/candil/mueve.py del generador: no se toca a mano
 
-const LLAMA := Vector3(-2.50, 26.97, -50.71)             ## el pie de la llama
+const LLAMA := Vector3(-3.36, 26.97, -41.89)             ## el pie de la llama
 const ALTO := 9.0                                ## lo que mide
 const ANILLOS: Array[float] = [0.00, 0.10, 0.24, 0.42, 0.60, 0.79, 1.00]
 const LENGUAS := 3
@@ -15,6 +15,8 @@ const RAYAS: Array[Vector4] = [Vector4(-49.29, -0.48, 26.55, 0.53), Vector4(-48.
 const ATRAVIESA := -0.7490
 const PILA := Vector3(-22.17, 0.66, -3.44)
 const BRASEROS: Array[Vector3] = [Vector3(-17.67, 0.98, 2.79), Vector3(-27.54, 0.98, -6.39), Vector3(-62.01, 0.98, 20.32), Vector3(-41.80, 0.98, 39.12)]
+const CHORRO: Array[Vector3] = [Vector3(-22.00, 2.65, -3.36), Vector3(-22.17, 0.64, -3.44)]      ## de donde a donde cae el aceite
+const GOTAS := 4
 const ONDAS := 2
-const CANDIL := Vector3(15.08, 32.54, -45.02)             ## alrededor de donde vuelan
+const CANDIL := Vector3(15.00, 32.54, -44.15)             ## alrededor de donde vuelan
 const VENCEJOS := 5
