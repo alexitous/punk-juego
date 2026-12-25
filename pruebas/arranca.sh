@@ -63,6 +63,10 @@ isla=fuerte_aldaba|12
 isla=fuerte_aldaba&nivel=49&sitio=cofre|12
 isla=fuerte_aldaba&nivel=49&sitio=plaza|12
 isla=fuerte_aldaba&nivel=49&sitio=aldaba|12
+isla=sirga|11
+isla=sirga&nivel=50&sitio=cofre|11
+isla=sirga&nivel=50&sitio=plaza|11
+isla=sirga&nivel=50&sitio=marcha|11
 FIN
 # y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente
 for i in $(sed -nE 's/^\t"([a-z_]+)": \{"nombre".*/\1/p' guiones/mundo/islas.gd); do

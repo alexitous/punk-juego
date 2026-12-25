@@ -58,6 +58,10 @@ const HECHAS := {
 		"aldaba": Vector3(3.0, 0.0, -39.2), "aldaba_mira": Vector3(5.0, 8.85, -43.35), "cofre": Vector3(-90.3, 0.0, -17.6), "cofre_mira": 0.53,
 		"gente": [{"quien": "capitan", "donde": Vector3(9.4, 0.0, -28.6), "mira": -0.77}, {"quien": "cocinera", "donde": Vector3(23.6, 0.0, 41.6), "mira": -0.91},
 			{"quien": "centinela", "donde": Vector3(-5.0, 0.0, 69.4), "mira": 0.40}, {"quien": "artillera", "donde": Vector3(-22.3, 0.0, 15.0), "mira": 0.90}]},
+	"sirga": {"nombre": "La Sirga", "muelle": Vector3(-72.61, 0.0, -45.1), "mira": -PI * 0.75, "piratas": 11, "juntos": 4, "paisanos": 8, "nivel": Vector2i(48, 50), "pista": Vector3(-21.7, 0.0, 14.3),
+		"marcha": Vector3(-9.33, 0.0, 16.49), "marcha_mira": Vector3(-2.96, 3.5, 35.16), "cofre": Vector3(-60.31, 0.0, 6.8), "cofre_mira": -PI * 0.75,
+		"gente": [{"quien": "capitana", "donde": Vector3(-10.53, 0.0, 20.66), "mira": -2.02}, {"quien": "mulero", "donde": Vector3(-0.63, 0.0, -36.19), "mira": 0.24},
+			{"quien": "siguiente", "donde": Vector3(-42.63, 0.0, 40.6), "mira": 2.6}, {"quien": "engrasadora", "donde": Vector3(-8.19, 0.0, 34.59), "mira": -2.55}]},
 }
 
 ## Las cubiertas de los barcos que andan por el mar y a los que se puede abordar (Trafico, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta

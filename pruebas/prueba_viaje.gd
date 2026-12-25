@@ -356,13 +356,14 @@ func _nada_se_acumula() -> void:
 
 ## Tres vueltas por todas las islas: en la tercera no queda nada mas que en la segunda. Si una dejara sus mallas o sus texturas, un movil aguantaria pocos viajes.
 ## La primera no cuenta: de cada isla nueva se quedan para siempre sus guiones de datos (unos 2 MB), que Godot no suelta, y los sombreadores que estrene
-## Al llegar, los nodos y los recursos bailan: en tres vueltas a dieciseis islas suben y bajan hasta seis, sin crecer, segun lo que lleve encima quien ande cerca.
-## Lo que se quedara de verdad lo diria _nada_se_acumula, que no perdona ninguno, o los megas
+## Al llegar, los nodos y los recursos bailan segun quien ande cerca y lo que lleve encima: en una isla suelta, hasta quince nodos y mas de un mega.
+## Pero lo que se queda de verdad se queda en todas las que vienen detras: por eso se mira lo que crece la de en medio, que no perdona ni un mega
 func _la_vuelta_al_mundo() -> void:
 	juego.poblacion.semilla = 5
 	var cuentas := {}
 	var peor := [0.0, "ninguna"]
 	var mal := []
+	var crece := [[], [], []]      # nodos, recursos y megas de mas en la tercera vuelta, isla a isla
 	for vuelta in 3:
 		for id: String in Islas.HECHAS:
 			j.come("panal")
@@ -376,9 +377,16 @@ func _la_vuelta_al_mundo() -> void:
 				cuentas[id] = c
 				continue
 			var a: Array = cuentas[id]
-			if c[0] > a[0] + 10 or c[1] > a[1] or c[3] > a[3] + 10 or c[4] > a[4] + 1.0:
+			crece[0].append(c[0] - a[0])
+			crece[1].append(c[3] - a[3])
+			crece[2].append(c[4] - a[4])
+			if c[0] > a[0] + 40 or c[1] > a[1] or c[3] > a[3] + 40 or c[4] > a[4] + 4.0:
 				mal.append("%s: %d nodos y %d, %d sueltos y %d, %d recursos y %d, %.1f MB y %.1f" % [id, a[0], c[0], a[1], c[1], a[3], c[3], a[4], c[4]])
 			if c[4] - a[4] > peor[0]:
 				peor = [c[4] - a[4], id]
 	juego.poblacion.semilla = -1
-	_comprueba("la vuelta al mundo, %d islas: de una a otra, lo mas que crece son %.1f MB (%s) %s" % [Islas.HECHAS.size(), peor[0], peor[1], mal], mal.is_empty())
+	var queda := crece.map(func(q: Array) -> float:
+		q.sort()
+		return q[q.size() / 2])
+	_comprueba("la vuelta al mundo, %d islas: de una vuelta a otra se quedan %d nodos, %d recursos y %.1f MB; la que mas baila, %s, %.1f MB %s" % [Islas.HECHAS.size(), queda[0], queda[1], queda[2], peor[1], peor[0], mal],
+		mal.is_empty() and queda[0] <= 3 and queda[1] <= 3 and queda[2] <= 0.6)
