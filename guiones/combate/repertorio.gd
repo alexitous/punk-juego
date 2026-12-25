@@ -102,6 +102,8 @@ func lanza(t: Tecnica, quien: Luchador) -> bool:
 	t.pulsa(quien)
 	Autoria.quita()
 	(quien as Jugador).lanzo_hace = 0.0
+	if nueva and (t.activa or t.recarga > 0.0):
+		Sonido.lanza(quien, t)
 	if quien.dotes != null and nueva and (t.activa or t.recarga > 0.0):   # si no ha llegado a salir, no cuenta
 		quien.dotes.lanzada(t)
 	return true

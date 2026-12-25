@@ -123,7 +123,7 @@ Siete, con cinco habilidades cada una (`guiones/frutas/frutas.gd`). Se eligen co
 - **Web:** `exporta_web.sh` cambia una línea del `index.js` del motor para pintar directamente en la página, sin una copia de más ni esperar a la tarjeta gráfica al final de cada cuadro. Con `?copia=1` va como venía, para comparar en un móvil.
 - **Solo se compila lo que se usa, y sin parar el juego:** Godot compila de entrada cuatro variantes de cada sombreador que luego no usa. De 332 programas solo dibujaban 95. `web_pereza.js`, que `exporta_web.sh` mete en la página, los apunta y los compila la primera vez que se dibuja con ellos. En la carga, en el momento. Ya jugando (`_a_jugar` en `principal.gd`), los de los materiales van a una cola: en paralelo si el navegador sabe y, si no, un rato en cada cuadro. Lo que los necesita no se dibuja hasta que están, y como las frutas se preparan en un hueco que no se ve, cambiar de fruta no para el juego. `_enfria` espera a que no falte ninguno. Con `?sinpereza=1` va como venía; con `?revisa=1` avisa si se le escapa algún uniforme.
   - Depende de cómo pregunta el motor. Al cambiar de versión de Godot o tocarlo: `node pruebas/programas.mjs`, que compara programa a programa, y otra vez con `CHROME_ARGS="--enable-angle-features=enableParallelCompileAndLink"`, que compila en paralelo como casi todos los móviles. Después, `JUGANDO=1 node pruebas/tirones.mjs - <fruta> 1`, que elige la fruta ya jugando.
-- **Sonido:** la web va con el motor de audio apagado porque aún no hay sonidos y trabaja en el mismo hilo que el juego. Al poner el primero, quitar `driver/driver.web` de `project.godot`; si se olvida, la exportación se para y lo dice.
+- **Sonido:** en la web no lo mezcla el motor, que lo haría en el mismo hilo que el juego, sino la página: `web_sonido.js`, que `exporta_web.sh` mete en ella. Por eso `driver/driver.web` sigue en `Dummy` en `project.godot`; si alguien lo quita, la exportación se para y lo dice. Los sonidos van al lado del juego, no dentro, y se bajan cuando ya se está jugando. Con `?sonido=0`, callado. Cómo se le pone sonido a algo: `docs/SONIDO.md`.
 - **Medir:** `node pruebas/perfil.mjs <carpeta web>` dice en qué se va el procesador del navegador en una pelea; `QUITA=mente,hud pruebas/seco.sh gasto`, lo que ahorra quitar cada cosa. Sirven para comparar versiones, no son los tiempos de un móvil.
 
 ### Manchas negras
@@ -146,4 +146,5 @@ Tres causas, todas arregladas. Para buscar más: `node pruebas/negro.mjs <carpet
 
 ## Créditos
 - Animaciones: Universal Animation Library de Quaternius (CC0).
+- Sonidos: grabaciones de dominio público (CC0) de rubberduck, qubodup, Kenney, StarNinjas, Rango Mango, Luckius, AntumDeluge, bart y BMacZero, retocadas y mezcladas con otras hechas por ordenador. Una por una, en `sonidos/CREDITOS.md`.
 - Malla base generada con TRELLIS.2 a partir del diseño de Alex; accesorios modelados en Blender.

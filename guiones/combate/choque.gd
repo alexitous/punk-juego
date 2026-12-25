@@ -145,6 +145,8 @@ class Ataque:
 			Choque._al_instante(self)
 		if vivo and Destrozos.actual:
 			Destrozos.actual.hiere(self, true)
+		if vivo:
+			Sonido.cae(self)
 		return vivo
 
 	## Contra otro, seguiria intacto
@@ -171,6 +173,7 @@ static func nuevo(quien: Luchador, id: String, pierde := Callable(), clase := VU
 	x.rama = Autoria.FRUTA
 	if quien.dotes != null:
 		x.poder = quien.dotes.poder(x.rama, x.poder)
+	Sonido.sale(x)
 	return x
 
 
@@ -187,6 +190,7 @@ static func suelto(quien: Luchador, id: String, poder: int, pierde := Callable()
 	x.rama = Autoria.SUELTOS.get(id, &"")
 	if quien.dotes != null:
 		x.poder = quien.dotes.poder(x.rama, x.poder)
+	Sonido.sale(x)
 	return x
 
 

@@ -104,6 +104,7 @@ func consigue() -> void:
 
 func _ya_es_suya() -> void:
 	if juego.jugador.progreso.consigue(_isla, QUE[_es]["titulo"], QUE[_es]["dice"]):
+		Sonido.toca("llave")
 		_abre = ESPERA
 
 

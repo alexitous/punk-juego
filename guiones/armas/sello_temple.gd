@@ -84,6 +84,8 @@ static func onda(j: Jugador, lejos: float, fuerza_: float, tarda_ := 0.0) -> Sel
 	s.scale = Vector3(lejos, 1.0, lejos)
 	s._q.set_shader_parameter("t", 0.0)
 	s.visible = tarda_ <= 0.0
+	if tarda_ <= 0.0:
+		Sonido.toca("mandato", j.pecho(), 0.6 + 0.4 * fuerza_)
 	j.get_parent().add_child(s)
 	s.reset_physics_interpolation()
 	return s

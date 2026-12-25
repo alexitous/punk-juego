@@ -200,6 +200,12 @@ func consigue(cual: String, titulo: String, dice: String) -> bool:
 	return true
 
 
+## Ha cambiado lo que quiere oir (BotonSonido)
+func apunta_sonido() -> void:
+	_sucio = true
+	escribe()
+
+
 ## Ha oido entera esa charla de ese vecino: no la vuelve a anunciar
 func oye(quien_es: String, cual: int) -> void:
 	if oidas.get(quien_es, 0) != cual:
@@ -284,6 +290,7 @@ func a_datos() -> Dictionary:
 	if not oidas.is_empty():
 		d["oidas"] = oidas.duplicate()
 	d["encargos"] = encargos.a_datos()
+	d["sonido"] = Sonido.a_datos()
 	return d
 
 
@@ -302,6 +309,7 @@ func de_datos(d: Dictionary) -> void:
 	xp = _numero(d.get("xp", 0.0))
 	total = _numero(d.get("total", 0.0))
 	isla = str(d.get("isla", ""))
+	Sonido.de_datos(d.get("sonido"))
 	encargos.de_datos(d.get("encargos"))      # despues del nivel y de los cofres: de ellos sale lo que se pide
 	if talentos.nivel >= Talentos.NIVEL_MAXIMO:
 		xp = 0.0

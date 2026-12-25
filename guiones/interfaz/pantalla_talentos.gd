@@ -240,6 +240,7 @@ func _libre() -> bool:
 func _toca(que: Variant) -> void:
 	var antes := _seguro
 	_seguro = false
+	Sonido.toca("toque")
 	if que is String:
 		_elegido = que
 	elif que is Array and que[0] == "cuerpo":
@@ -256,6 +257,7 @@ func _toca(que: Variant) -> void:
 		else:
 			_seguro = true
 	elif que == APRENDE and Ramas.existe(_elegido) and _t().aprende(_elegido):
+		Sonido.toca("aprende")
 		quien.progreso.escribe()      # el juego esta parado: si espera al siguiente paso y se cierra la pagina, se pierde
 	elif que == QUITA and Ramas.existe(_elegido) and _t().quita(_elegido):
 		quien.progreso.escribe()

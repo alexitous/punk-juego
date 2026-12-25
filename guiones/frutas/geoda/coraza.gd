@@ -135,6 +135,7 @@ func _physics_process(dt: float) -> void:
 func revienta() -> void:
 	if is_queued_for_deletion():
 		return
+	Sonido.toca("geoda_rompe", quien.pecho())
 	var mundo: Node3D = quien.get_parent()
 	var centro := quien.global_position
 	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):

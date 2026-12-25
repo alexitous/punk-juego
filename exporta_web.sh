@@ -2,11 +2,13 @@
 # version web (sin hilos, para que funcione en GitHub Pages). Usa el Godot normal: el de .NET no exporta a web.
 # Exporta desde una copia con las texturas en WebP: pesan mucho menos que las comprimidas para la tarjeta grafica.
 cd "$(dirname "$0")"; R=$PWD
-grep -q '^driver/driver.web="Dummy"' project.godot && grep -rqE "AudioStream|AudioServer" guiones && { echo "ERROR: ya hay sonidos y la web sale muda: quita driver/driver.web de project.godot"; exit 1; }
+# En la web el sonido lo mezcla la pagina (web_sonido.js) y no el motor, que lo haria en el mismo hilo que el juego: el suyo, apagado
+grep -q '^driver/driver.web="Dummy"' project.godot || { echo "ERROR: la web suena con web_sonido.js: devuelve driver/driver.web=\"Dummy\" a project.godot"; exit 1; }
 W=${TMPDIR:-/tmp}/punk-web; G=/opt/godot-web/Godot_v4.7.2-stable_linux.x86_64
 rm -rf "$W" salida/web; mkdir -p "$W" salida/web
 tar --exclude=./.git --exclude=./.godot --exclude=./salida --exclude=./.github -cf - . | tar -xf - -C "$W"
 for f in "$W"/personaje/*.png.import; do sed -i 's#^compress/mode=2#compress/mode=1#; s#^compress/lossy_quality=.*#compress/lossy_quality=0.9#' "$f"; done
+rm -rf "$W/sonidos"      # van al lado, no dentro: se bajan con el juego ya en marcha
 cd "$W"; $G --headless --import --path . > "$R/salida/exporta_web.log" 2>&1
 # Las islas van aparte, una en cada paquete, y se bajan al navegar hacia ellas (guiones/mundo/paquetes.gd). JUNTAS=1 las deja dentro
 if [ -z "$JUNTAS" ]; then
@@ -25,8 +27,10 @@ cd "$R"; touch salida/web/.nojekyll; echo "web: $C"
 V='explicitSwapControl:HEAP8[attributes+25]'; [ "$(grep -oF "$V" salida/web/index.js | wc -l)" = 1 ] || { echo "ERROR: index.js ha cambiado, revisa el arreglo del lienzo"; exit 1; }
 sed -i 's#explicitSwapControl:HEAP8\[attributes+25\]#explicitSwapControl:/[?\&]copia=1/.test(location.search)?1:0#' salida/web/index.js; grep -oE 'explicitSwapControl:/.{0,45}' salida/web/index.js; grep -E "ERROR|Parse Error" salida/exporta_web.log | sort | uniq -c | head
 # y antes que nada, dentro de la propia pagina, el arreglo de las copias que se dibujaban con datos de otra cosa y el que solo compila los programas que se usan
-python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js y web_pereza.js"; exit 1; }
+python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js, web_pereza.js y web_sonido.js"; exit 1; }
 p = 'salida/web/index.html'; s = open(p).read(); assert s.count('<head>') == 1
-open(p, 'w').write(s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + open('web_pereza.js').read() + '</script>'))
+open(p, 'w').write(s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + open('web_pereza.js').read() + open('web_sonido.js').read() + '</script>'))
 E
+mkdir -p salida/web/sonidos/musica; cp sonidos/efectos.{bin,json} salida/web/sonidos/; cp sonidos/musica/*.mp3 salida/web/sonidos/musica/ 2>/dev/null
+echo "sonidos: $(stat -c %s salida/web/sonidos/efectos.bin) los efectos; $(cd salida/web/sonidos/musica && stat -c '%n %s' *.mp3 2>/dev/null | tr '\n' ' ')"
 for f in salida/web/index.{html,js,wasm,pck}; do echo "$f $(stat -c %s $f) comprimido $(gzip -c $f | wc -c)"; done
