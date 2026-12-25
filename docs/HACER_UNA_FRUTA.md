@@ -57,9 +57,16 @@ Las veinte de `docs/FRUTAS_NUEVAS_2.md` se montan con las piezas de `guiones/fru
 
 Las habilidades también tienen el suyo: `MoldeToque` (un toque, o toques seguidos con `en_serie`: `_sale`), `MoldeApunta` (`_lanza`), `MoldeManten` (`_empieza`, `_mantiene`, `_suelta`) y `MoldeGolpes` (golpes de cerca encadenados, con su tabla).
 - **Dibujo:** `ComunMalla` construye (cajas, bolas, tornos, gajos de colores, tubos, siluetas hinchadas) y `ComunSuelo` pone marcas, carriles, sombras, grietas y hoyos. Dos sombreadores para las veinte: no hagas otro sin haber probado con estos. Los pedazos, `ComunTrozos.revienta`. Quien resbala, `ComunTumbo.tira`.
+- **`ComunPegada`:** una pieza pegada a un hueso (`pon`, `quita`): un cazo en el brazo, una concha a la espalda. No toca el cuerpo, así que no hay nada que deshacer.
 - **`Comun`:** `rivales`, `cercano`, `hacia`, `libre`, `sacude`, `hiere` (un golpe sin ficha, firmado), `hunde` (cráter) y `mira`/`deja_de_mirar` (aparta la cámara mientras dura un efecto).
 - `muestra(padre)`: llama a `Comun.muestra(padre)` y cuelga además tus mallas, para que se construyan al cargar y no al lanzar.
-- **La prueba de la fruta entera:** `pruebas/fruta.sh <fruta>` pasa las cinco suyas y las comunes y escribe solo los fallos.
+- **La prueba de la fruta entera:** `pruebas/fruta.sh <fruta>` pasa las cinco suyas y las comunes y escribe solo los fallos. Las suyas heredan de `pruebas/base_frutas2.gd`. No toques ningún `.gd` mientras corre.
+- **Verla:** `pruebas/mallas.sh <fruta>` dibuja las siluetas de sus piezas sin pantalla, en segundos, y dice los triángulos de cada una: míralas antes de seguir. `pruebas/lamina.sh <fruta>` juega las cinco con dibujo y monta su lámina; los momentos de cada foto, en `CUANDO` de `pruebas/prueba_lamina.gd`.
+- **Tropiezos ya vistos:**
+  - Una fruta de nivel 1 lleva sus ataques a +2 en `ATAQUES`: con +1 queda en tablas hasta con lo más flojo.
+  - Lo que acompaña a la fruta (el cascote, la baba) mira él mismo `repertorio.id_fruta` y se quita: `deja()` solo limpia lo que esa habilidad llegó a usar.
+  - Un empujón de `v` metros por segundo manda a `v²/32` metros: para seis, 13,6.
+  - En las pruebas, el joystick se mueve con `_joystick(...)`. Escribir en `entrada.vector` no hace nada, y «anda despacio» sale bien porque no anda.
 
 ## Móvil
 - Objetivo: 60 fps en un teléfono corriente. Cada habilidad, como mucho unas 10 llamadas de dibujo y 8000 triángulos a la vez.

@@ -15,11 +15,11 @@ Concha caramelo y crema, baba pistacho. **La más lenta del juego:** quien la ll
 - **Babazo** `babazo`, toques. Escupe un pegote en parábola, 7 m: 2 de daño y el rival anda al 60 % durante 1,2 s.
   Donde cae deja un charco de 1,1 m que dura 12 s: es el camino por el que luego corre.
 - **Reptar** `reptar`, mantener 2,5 s, 5 s. Se tumba y patina a 9 m/s hacia donde diga el joystick, dejando una calle de baba de 1,5 m.
-  El rival que la pisa anda al 45 %. No hiere: es la manera de ir a los sitios.
+  El rival que pisa la baba, toda, anda al 50 %. No hiere: es la manera de ir a los sitios.
 - **Concha** `concha`, mantener 4 s, 8 s. Se mete entero en su concha y nada le hace daño, pero cada golpe lo manda rodando 6 m por donde venía.
   Rebota en las paredes y, si rueda por encima de alguien, 5 de daño. Sale mareado si ha rodado mucho.
 - **Carrera** `carrera`, un toque, 9 s. Tres caracoles con dorsal salen a la vez hacia el rival, cada uno a su paso (de 1,2 a 2,6 m/s), y nunca gana el mismo.
-  El que llega se le sube encima: 2 de daño y un 18 % más lento durante 3 s. Dejan su baba por el camino.
+  El que llega se le sube encima: 2 de daño y un 18 % más lento durante 3 s; si se le suben varios, se apilan y pesan todos. Dejan su baba por el camino, y alguno se para a echar la siesta.
 - **Ya viene** `yaviene`, un toque, 16 s. Un caracol de 4,5 m sale del suelo a 3,4 m a un lado del rival y le cruza por encima a 1,7 m/s, sin prisa y sin parar, durante 11 m.
   A quien no se aparte lo aplasta: 8 de daño y 1,6 s planchado. También a quien lo ha llamado (4), si se queda en medio. *Cambiado: iba a salir detrás de él, pero ahí está la cámara y tapaba la pantalla; de lado se le ve entero.*
 
@@ -187,12 +187,12 @@ Amarillo y negro, acero, cascote. **Recoge lo que rompe del pueblo y pega con el
   El tercero arranca un trozo del suelo si no lleva ninguno.
 - **Bola de derribo** `demoledora`, un toque, 8 s. Una bola de acero de 2,2 m colgada de una grúa entra por un lado, por encima de él, y barre 9 m hacia delante. *Cambiado: iba a cruzar de lado a lado, y con el móvil de pie eso no cabe.*
   20 de daño y sale despedido 6 m. Al volver, la mitad.
-- **Martillo** `martillo`, mantener 2,4 s, 7 s. Martillo neumático: cada 0,3 s un golpe que agrieta el suelo en 2,6 m: 4 de daño.
+- **Martillo** `martillo`, mantener 2,4 s, 7 s. Martillo neumático: cada 0,3 s un golpe que agrieta el suelo en 2,6 m: 4 de daño, y frena al 55 %.
   Cada dos golpes saca un trozo. Anda despacio y tiembla todo.
 - **Parapeto** `parapeto`, mantener 3 s, 9 s. Una valla de obra con el cascote amontonado delante de él: para tres golpes, y uno más por cada dos trozos.
   Al soltar, la empuja y sale hecha pedazos 7 m: 10, y 1 más por trozo.
 - **Fachada** `fachada`, apuntar, 16 s. La fachada de una casa vieja, de 6 m, sale del suelo detrás del rival, se le ven las grietas y se le cae encima entera.
-  30 de daño en 3,6 m más lo que sume el cascote: gasta todo el que lleve. Con diez trozos, 45.
+  30 de daño en lo que ocupa, 5,2 × 6 m, más lo que sume el cascote: gasta todo el que lleve. Con diez trozos, 45, y 0,8 s aturdido.
 
 ## Géiser (`geiser`), nivel 6
 Turquesa, ocre azufre, vapor con contorno. **Deja bocas abiertas en el suelo y elige cuándo soplan; mantiene al rival en el aire.**
