@@ -647,7 +647,7 @@ func _choca() -> void:
 		var ids := CartaDatos.ISLAS.keys().filter(func(q: String) -> bool: return CartaDatos.ISLAS[q]["zona"] == zona[1])
 		for q: String in ids:
 			for w: String in CartaDatos.ISLAS[q]["vecinas"]:
-				if CartaDatos.ISLAS[w]["zona"] != zona[1]:
+				if CartaDatos.ISLAS[w]["zona"] != zona[1] or not mar.islas.alcanza(q) or not mar.islas.alcanza(w):      # dos de Tizon caen fuera de donde se navega
 					continue
 				var a: Array = mar.islas.atraque(q, {}, IslasMar.sitio(w))
 				var b: Array = mar.islas.atraque(w, {}, IslasMar.sitio(q))
@@ -984,6 +984,26 @@ func _estrella() -> void:
 						mal.append([talla, a, b, va, s.round()])
 					c.cierra()
 		c.queue_free()
+	# y en la ficha de cada isla hecha cabe todo: el renglon del rumbo, lo que ensena un faro y lo que hay
+	var largas := []
+	for talla: Vector2 in [Vector2(780, 1688), Vector2(1600, 720)]:
+		marco.size = talla
+		var c := Carta.new()
+		c.para = false
+		marco.add_child(c)
+		var sabe := Progreso.new(j)
+		sabe.faros.append("faro_tuerto")
+		c.esconden = sabe.esconden()
+		for b: String in hechas + ["candil"]:
+			c.sigue = {"isla": b, "dice": "%s: %s" % [CartaDatos.ISLAS[b]["nombre"], "una quilla para el barco"], "pide": 25, "aqui": false, "pronto": false}
+			c.destino = b
+			c.abre("albada" if b != "albada" else "migas", 5)
+			await _espera(2)
+			if c._cortadas > 0:
+				largas.append([talla.x, b, c._cortadas])
+			c.cierra()
+		c.queue_free()
+	_comprueba("y todo lo suyo cabe en la ficha de cada una %s" % [largas if largas else ""], largas.is_empty())
 	marco.queue_free()
 	_comprueba("la estrella, a la vista al abrir la carta en %d casos %s" % [cuantas, mal.slice(0, 6) if mal else ""], mal.is_empty())
 	# el camino entero, con una partida

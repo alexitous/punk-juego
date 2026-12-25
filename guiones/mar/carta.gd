@@ -42,6 +42,7 @@ var _hoja := MeshInstance2D.new()
 var _camino := Node2D.new()
 var _marca := Node2D.new()
 var _estrella := Node2D.new()
+var _cortadas := 0             ## lineas de la ficha que no han cabido la ultima vez que se pinto. Para las pruebas
 var _aro := Node2D.new()
 var _nombres := Node2D.new()
 var _rotulos := {}             ## isla -> Node2D
@@ -662,6 +663,7 @@ func _pinta_fijo() -> void:
 
 
 func _pinta_ficha() -> void:
+	_cortadas = 0
 	if not abierta or _elegida == "":
 		return
 	if not paso(_elegida).is_empty():
@@ -762,6 +764,7 @@ func _lineas(l: CanvasItem, que: String, p: Vector2, ancho: float, color: Color,
 			lineas.append(palabra)
 		else:
 			lineas[-1] = con
+	_cortadas += maxi(0, lineas.size() - tope)
 	for i in mini(tope, lineas.size()):
 		_pon(l, p + Vector2(0.0, 27.0 * i), lineas[i] if i < tope - 1 or lineas.size() <= tope else lineas[i].rstrip(" .,;:") + "…", 22, color)
 	return p.y + 27.0 * mini(tope, lineas.size())
