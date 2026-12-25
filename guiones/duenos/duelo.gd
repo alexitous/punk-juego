@@ -47,6 +47,7 @@ func prepara() -> void:
 	dueno.pista = global_position
 	if dueno is Cabo:      # hay muchos: cada uno se llama, viste y habla como el de su isla
 		dueno.nombre = suya["quien"]
+		dueno.corto = " ".join(dueno.nombre.split(" ").slice(0, 2))      # «El encargado de la grada»: «¡Has tumbado al encargado!»
 		dueno.ropa = suya.get("ropa", "marine")
 		dueno.llamadas = suya.get("llama", Cabo.LLAMADAS)
 	dueno.humano = juego.jugador
