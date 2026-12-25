@@ -169,7 +169,10 @@ func _avanza(j: Jugador) -> void:
 func _pega(j: Jugador, d: Dictionary) -> void:
 	j.camara.sacude(d["sacude"], 0.35 if _paso == 2 else 0.18)
 	var tajo: Vector3 = j.global_basis * camino(j, _paso)["hacia"]
-	for e in Cuchillas.al_alcance(j, ALCANCE, cos(deg_to_rad(ARCO * 0.5))):
+	var hay := Cuchillas.al_alcance(j, ALCANCE, cos(deg_to_rad(ARCO * 0.5)))
+	if hay.is_empty():
+		_ficha.ahora()      # sin nadie delante, el tajo se lo lleva lo que haya
+	for e in hay:
 		var hacia := e.global_position - j.global_position
 		hacia.y = 0.0
 		Cuchillas.corta(j, e, d["dano"], hacia.normalized() + j.global_basis.x * float(d["lado"]), d["empuje"], tajo, 1.35 if _paso == 2 else 1.0, _ficha)
