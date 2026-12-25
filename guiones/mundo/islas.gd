@@ -54,7 +54,7 @@ const HECHAS := {
 		"cobre": Vector3(1.2, 0.0, -28.0), "cobre_mira": Vector3(3.3, 4.7, -31.6), "cofre": Vector3(-9.0, 0.0, -57.1), "cofre_mira": PI,
 		"gente": [{"quien": "minero", "donde": Vector3(-6.4, 0.0, -4.2), "mira": 0.35}, {"quien": "picador", "donde": Vector3(3.6, 0.0, 117.4), "mira": -0.4},
 			{"quien": "cantinera", "donde": Vector3(-14.0, 0.0, 101.4), "mira": 1.2}, {"quien": "cribadora", "donde": Vector3(-63.6, 0.0, 12.6), "mira": 0.8}]},
-	"fuerte_aldaba": {"nombre": "Fuerte Aldaba", "muelle": Vector3(0.0, 0.0, 119.0), "mira": 0.0, "piratas": 12, "juntos": 4, "nivel": Vector2i(46, 49), "pista": Vector3(0.0, 0.0, -19.0),
+	"fuerte_aldaba": {"nombre": "Fuerte Aldaba", "muelle": Vector3(0.0, 0.0, 119.0), "mira": 0.0, "piratas": 12, "juntos": 4, "paisanos": 8, "nivel": Vector2i(46, 49), "pista": Vector3(0.0, 0.0, -19.0),
 		"aldaba": Vector3(3.0, 0.0, -39.2), "aldaba_mira": Vector3(5.0, 8.85, -43.35), "cofre": Vector3(-90.3, 0.0, -17.6), "cofre_mira": 0.53,
 		"gente": [{"quien": "capitan", "donde": Vector3(9.4, 0.0, -28.6), "mira": -0.77}, {"quien": "cocinera", "donde": Vector3(23.6, 0.0, 41.6), "mira": -0.91},
 			{"quien": "centinela", "donde": Vector3(-5.0, 0.0, 69.4), "mira": 0.40}, {"quien": "artillera", "donde": Vector3(-22.3, 0.0, 15.0), "mira": 0.90}]},

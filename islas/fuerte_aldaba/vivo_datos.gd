@@ -15,5 +15,5 @@ const POLVO := 10
 ## las cestas que suben a la bateria: la garrucha de cada una y, en w, hasta que altura baja
 const CESTAS: Array[Vector4] = [Vector4(-22.900, 23.400, -41.000, 3.0000), Vector4(20.200, 23.400, -41.200, 3.4000)]
 ## de donde sale humo, con su tamaño en w, y las bocanadas de cada sitio
-const HUMOS: Array[Vector4] = [Vector4(28.000, 1.900, 39.400, 0.7500), Vector4(16.000, 1.600, 38.000, 0.5500)]
+const HUMOS: Array[Vector4] = [Vector4(28.000, 1.900, 39.400, 0.5200), Vector4(16.000, 1.600, 38.000, 0.4000)]
 const BOCANADAS := 4
