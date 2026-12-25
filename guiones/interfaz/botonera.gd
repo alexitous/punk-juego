@@ -10,7 +10,10 @@ signal arrastra_camara(delta: Vector2)
 const NADA := -2
 const SELECTOR := -1
 const CAMBIA_FRUTA := -3
-const OPCION := -10       ## -10, -11...: cada fruta de la lista desplegada
+const LISTA := -4         ## la lista de frutas desplegada
+const FILA := 56.0
+const TOQUE := 14.0       ## si el dedo se mueve menos, elige; si se mueve mas, arrastra la lista
+const AGARRE := 4.5       ## lo que tarda en pararse al soltarla: mas, antes
 const GRANDE := 66.0
 const CHICO := 47.0
 const ARCO := 200.0
@@ -31,11 +34,19 @@ var _aviso := ""
 var _aviso_t := 0.0
 var _salto := 0.0         ## animacion al cambiar de modo
 var _abierta := false     ## lista de frutas desplegada
+var _corre := 0.0         ## lo que se ha arrastrado, en puntos
+var _corria := 0.0
+var _lanzada := 0.0       ## velocidad que lleva al soltarla
+var _toque := Vector2.ZERO
+var _movido := 0.0
 
 var _letra: Font
 var _piezas: Array[Node2D] = []    ## los botones, con el centro en su origen
 var _cuentas: Array[Node2D] = []   ## encima, lo que les falta para recargarse
-var _fijo := Node2D.new()          ## selector, boton de la fruta y su lista
+var _fijo := Node2D.new()          ## selector, boton de la fruta y el fondo de su lista
+var _ventana := Control.new()      ## recorta la lista
+var _rollo := Node2D.new()         ## la lista entera: se pinta una vez y al arrastrarla solo se mueve
+var _barra := Node2D.new()
 var _letrero := Node2D.new()
 var _caras := []                   ## como era cada boton la ultima vez que se pinto
 var _pasos := PackedInt32Array()
@@ -55,6 +66,14 @@ func _ready() -> void:
 	for i in HUECOS:
 		_cuentas.append(_pieza(Node2D.new(), _pinta_cuenta.bind(i)))
 	_pieza(_fijo, _pinta_fijo)
+	_ventana.clip_contents = true
+	_ventana.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ventana.visible = false
+	add_child(_ventana)
+	_rollo.draw.connect(_pinta_rollo)
+	_ventana.add_child(_rollo)
+	_pieza(_barra, _pinta_barra)
+	_barra.visible = false
 	_pieza(_letrero, _pinta_letrero)
 
 
@@ -102,18 +121,57 @@ func caja_fruta() -> Rect2:
 	return Rect2(24.0, 88.0, 246.0, 46.0)
 
 
-## Lugar de cada fruta en la lista, debajo del boton: en dos columnas en vertical y en tres en horizontal
-func caja_opcion(i: int) -> Rect2:
+## Dos columnas en vertical y tres en horizontal
+func _columnas() -> int:
+	return 3 if size.x > 1000.0 else 2
+
+
+func _alto_lista() -> float:
+	return ceilf(Frutas.TODAS.size() / float(_columnas())) * FILA - (FILA - caja_fruta().size.y)
+
+
+## La ventana por la que se ve la lista, debajo del boton. En vertical acaba antes de los mandos. Si no cabe entera, corta una fila por la mitad: asi se
+## nota que hay mas
+func caja_lista() -> Rect2:
 	var q := caja_fruta()
-	var n := 3 if size.x > 1000.0 else 2
-	return Rect2(q.position + Vector2((i % n) * 258.0, 58.0 + floorf(i / float(n)) * 56.0), q.size)
+	var de := q.position + Vector2(0.0, 58.0)
+	var cabe := (caja_selector().position.y if size.y >= size.x else size.y) - 30.0 - de.y
+	var alto := _alto_lista()
+	if alto > cabe:
+		alto = maxf(FILA, floorf((cabe - FILA * 0.5) / FILA) * FILA + FILA * 0.5)
+	return Rect2(de, Vector2(258.0 * _columnas() - 12.0, alto))
+
+
+## Lo mas que se puede arrastrar
+func _resto() -> float:
+	return maxf(0.0, _alto_lista() - caja_lista().size.y)
+
+
+## Lugar de cada fruta en la lista, tal como este arrastrada
+func caja_opcion(i: int) -> Rect2:
+	var n := _columnas()
+	return Rect2(caja_lista().position + Vector2((i % n) * 258.0, floorf(i / float(n)) * FILA - _corre), caja_fruta().size)
+
+
+## Arrastra la lista hasta que esa quede en medio, si puede
+func asoma(i: int) -> void:
+	_lanzada = 0.0
+	_corre = clampf(floorf(i / float(_columnas())) * FILA + FILA * 0.5 - caja_lista().size.y * 0.5, 0.0, _resto())
+	_corria = _corre
+
+
+## La fruta que hay ahi; -1, ninguna
+func _opcion_en(p: Vector2) -> int:
+	if caja_lista().grow(4.0).has_point(p):
+		for i in Frutas.TODAS.size():
+			if caja_opcion(i).grow(4.0).has_point(p):
+				return i
+	return -1
 
 
 func _que_hay(p: Vector2) -> int:
-	if _abierta:
-		for i in Frutas.TODAS.size():
-			if caja_opcion(i).grow(4.0).has_point(p):
-				return OPCION - i
+	if _abierta and caja_lista().grow(12.0).has_point(p):
+		return LISTA
 	if _rep().tiene_fruta() and caja_fruta().grow(8.0).has_point(p):
 		return CAMBIA_FRUTA
 	if _rep().modos().size() > 1 and caja_selector().grow(8.0).has_point(p):
@@ -129,17 +187,21 @@ func _input(e: InputEvent) -> void:
 		var p: Vector2 = make_input_local(e).position
 		if e.pressed and not e.canceled:
 			var h := _que_hay(p)
-			if h != CAMBIA_FRUTA:
+			if h != CAMBIA_FRUTA and h != LISTA:
 				_abierta = false
 			if h == NADA:
 				return
 			get_viewport().set_input_as_handled()
 			_dedos[e.index] = h
 			_antes[e.index] = p
-			if h <= OPCION:
-				_come(Frutas.TODAS[OPCION - h])
+			if h == LISTA:
+				_toque = p
+				_movido = 0.0
+				_lanzada = 0.0
 			elif h == CAMBIA_FRUTA:
 				_abierta = not _abierta and _rep().en_marcha() == null
+				if _abierta:
+					asoma(Frutas.TODAS.find(_rep().id_fruta))
 			elif h == SELECTOR:
 				var modos := _rep().modos()
 				_elige(modos[clampi(floori((p.x - caja_selector().position.x) / caja_selector().size.x * modos.size()), 0, modos.size() - 1)])
@@ -151,11 +213,21 @@ func _input(e: InputEvent) -> void:
 			_dedos.erase(e.index)
 			if h >= 0:
 				_suelta(h)
+			elif h == LISTA and _abierta and _movido < TOQUE and not e.canceled:
+				var i := _opcion_en(p)
+				if i >= 0:
+					_abierta = false
+					_come(Frutas.TODAS[i])
 	elif e is InputEventScreenDrag and _dedos.has(e.index):
 		get_viewport().set_input_as_handled()
 		var p: Vector2 = make_input_local(e).position
 		if _dedos[e.index] >= 0:
 			arrastra_camara.emit(p - _antes[e.index])
+		elif _dedos[e.index] == LISTA:
+			var ya := _movido >= TOQUE
+			_movido = maxf(_movido, p.distance_to(_toque))
+			if _movido >= TOQUE:
+				_corre = clampf(_corre - (p.y - (_antes[e.index].y if ya else _toque.y)), 0.0, _resto())
 		_antes[e.index] = p
 
 
@@ -263,10 +335,13 @@ func _process(dt: float) -> void:
 		if paso != _pasos[i]:
 			_pasos[i] = paso
 			q.queue_redraw()
-	var fija := [rep.tiene_fruta(), modo, rep.modos().size(), marcha != null, _abierta, rep.id_fruta, size]
+	var fija := [rep.tiene_fruta(), modo, rep.modos().size(), marcha != null, _abierta, rep.id_fruta, size, Frutas.TODAS.size()]
 	if fija != _cara_fija:
 		_cara_fija = fija
 		_fijo.queue_redraw()
+		_rollo.queue_redraw()
+		_barra.queue_redraw()
+	_mueve_lista(dt, rep.tiene_fruta())
 	_letrero.visible = _aviso_t > 0.0
 	if _letrero.visible:
 		_letrero.position = Vector2(size.x * 0.5, size.y * 0.30)
@@ -274,6 +349,29 @@ func _process(dt: float) -> void:
 		if _aviso != _escrito:
 			_escrito = _aviso
 			_letrero.queue_redraw()
+
+
+## La lista sigue corriendo un poco al soltarla, y se para
+func _mueve_lista(dt: float, hay: bool) -> void:
+	_ventana.visible = _abierta and hay
+	_barra.visible = _ventana.visible and _resto() > 0.0
+	if not _ventana.visible:
+		return
+	if LISTA in _dedos.values():
+		_lanzada = lerpf(_lanzada, (_corre - _corria) / maxf(dt, 0.001), 0.35)
+	elif absf(_lanzada) > 8.0:
+		_corre += _lanzada * dt
+		_lanzada *= exp(-AGARRE * dt)
+	else:
+		_lanzada = 0.0
+	_corre = clampf(_corre, 0.0, _resto())
+	_corria = _corre
+	var q := caja_lista()
+	_ventana.position = q.position
+	_ventana.size = q.size
+	_rollo.position = Vector2(0.0, -roundf(_corre))
+	if _barra.visible:
+		_barra.position = Vector2(q.end.x + 2.0, q.position.y + _corre / _alto_lista() * q.size.y)
 
 
 func _pinta_boton(i: int) -> void:
@@ -369,19 +467,7 @@ func _dibuja_fruta(l: CanvasItem, quieto: bool) -> void:
 		fondo.bg_color = Color(CREMA, 0.88)
 		fondo.border_color = Color(TINTA, 0.9)
 		fondo.set_border_width_all(4)
-		l.draw_style_box(fondo, caja_opcion(0).merge(caja_opcion(Frutas.TODAS.size() - 1)).merge(caja_opcion(1)).merge(caja_opcion(2)).grow(12.0))
-		for i in Frutas.TODAS.size():
-			var f: Array = Frutas.FICHAS[Frutas.TODAS[i]]
-			var o := caja_opcion(i)
-			var p := StyleBoxFlat.new()
-			p.set_corner_radius_all(23)
-			p.bg_color = f[1]
-			p.border_color = f[2] if Frutas.TODAS[i] == _rep().id_fruta else TINTA
-			p.set_border_width_all(6 if Frutas.TODAS[i] == _rep().id_fruta else 4)
-			l.draw_style_box(p, o)
-			var w := _letra.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			l.draw_string(_letra, o.get_center() + Vector2(-w * 0.5 + 12.0, 8.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
-			chapa(l, _letra, Vector2(o.position.x + o.size.y * 0.5, o.get_center().y), o.size.y * 0.31, Frutas.TODAS[i])
+		l.draw_style_box(fondo, caja_lista().grow(12.0))
 	var q := caja_fruta()
 	var a := 0.45 if quieto else 0.95
 	var s := StyleBoxFlat.new()
@@ -400,6 +486,38 @@ func _dibuja_fruta(l: CanvasItem, quieto: bool) -> void:
 		var p := c + Vector2.from_angle(g + 2.75) * 9.0
 		var t := Vector2.from_angle(g + 2.75 + PI / 2.0)
 		l.draw_colored_polygon(PackedVector2Array([p + t * 6.0, p + t.orthogonal() * 5.0, p - t.orthogonal() * 5.0]), Color(CREMA, a))
+
+
+## Todas las frutas, sin contar lo que se haya arrastrado: de eso se encarga la posicion de `_rollo`
+func _pinta_rollo() -> void:
+	if quien == null or not _abierta:
+		return
+	var sube := Vector2(0.0, _corre) - caja_lista().position
+	for i in Frutas.TODAS.size():
+		var id: String = Frutas.TODAS[i]
+		var f: Array = Frutas.FICHAS[id]
+		var o := caja_opcion(i)
+		o.position += sube
+		var p := StyleBoxFlat.new()
+		p.set_corner_radius_all(23)
+		p.bg_color = f[1]
+		p.border_color = f[2] if id == _rep().id_fruta else TINTA
+		p.set_border_width_all(6 if id == _rep().id_fruta else 4)
+		_rollo.draw_style_box(p, o)
+		var w := _letra.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		_rollo.draw_string(_letra, o.get_center() + Vector2(-w * 0.5 + 12.0, 8.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
+		chapa(_rollo, _letra, Vector2(o.position.x + o.size.y * 0.5, o.get_center().y), o.size.y * 0.31, id)
+
+
+## Por donde va la lista: solo si no cabe entera
+func _pinta_barra() -> void:
+	if quien == null or not _abierta or _resto() <= 0.0:
+		return
+	var q := caja_lista()
+	var s := StyleBoxFlat.new()
+	s.set_corner_radius_all(4)
+	s.bg_color = Color(TINTA, 0.8)
+	_barra.draw_style_box(s, Rect2(0.0, 0.0, 7.0, q.size.y * q.size.y / _alto_lista()))
 
 
 func _candado(l: CanvasItem, c: Vector2, r: float) -> void:
