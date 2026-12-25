@@ -66,7 +66,7 @@ static func eslabon() -> ArrayMesh:
 	return ComunMalla.una("derribo_eslabon", func() -> ArrayMesh:
 		var m := ComunMalla.new()
 		m.pinta(ACERO, ComunMalla.METAL)
-		m.toro(0.13, 0.24, 0.055, Transform3D(), 14, 6)
+		m.toro(0.13, 0.24, 0.055, Transform3D(), 10, 4)      # van quince
 		return m.malla())
 
 
@@ -89,19 +89,24 @@ static func pluma() -> ArrayMesh:
 ## La punta en el origen y el mando arriba, a 1,15 m
 static func martillo() -> ArrayMesh:
 	return ComunMalla.una("derribo_martillo", func() -> ArrayMesh:
+		# gordo a proposito: por detras lo tapa quien lo lleva, y tiene que asomar por los dos lados
 		var m := ComunMalla.new()
 		m.pinta(ACERO, ComunMalla.METAL)
-		m.torno(PackedVector2Array([Vector2(0.0, -0.10), Vector2(0.035, 0.0), Vector2(0.055, 0.40), Vector2(0.0, 0.40)]), Transform3D(), 10)
+		m.torno(PackedVector2Array([Vector2(0.0, -0.10), Vector2(0.05, 0.02), Vector2(0.09, 0.40), Vector2(0.0, 0.40)]), Transform3D(), 10)
 		m.pinta(NEGRO)
-		_rueda(m, 0.13, 0.12, ComunMalla.en(Vector3(0, 0.42, 0)), 16)
-		_rueda(m, 0.16, 0.10, ComunMalla.en(Vector3(0, 0.98, 0)), 16)
+		_rueda(m, 0.21, 0.12, ComunMalla.en(Vector3(0, 0.41, 0)), 18)
+		_rueda(m, 0.27, 0.10, ComunMalla.en(Vector3(0, 1.00, 0)), 18)
 		m.pinta(AMARILLO, ComunMalla.PELIGRO)
-		_rueda(m, 0.17, 0.46, ComunMalla.en(Vector3(0, 0.71, 0)), 18)
+		_rueda(m, 0.30, 0.50, ComunMalla.en(Vector3(0, 0.71, 0)), 20)
+		# los dos cilindros de los lados
+		m.pinta(ACERO, ComunMalla.METAL)
+		for s: float in [-1.0, 1.0]:
+			_rueda(m, 0.10, 0.44, ComunMalla.en(Vector3(s * 0.38, 0.70, 0)), 12)
 		m.pinta(AMARILLO, ComunMalla.PULIDO)
-		_rueda(m, 0.055, 0.74, ComunMalla.en(Vector3(0, 1.10, 0), Vector3(0, 0, 90)), 12)
+		_rueda(m, 0.065, 1.02, ComunMalla.en(Vector3(0, 1.13, 0), Vector3(0, 0, 90)), 12)
 		m.pinta(NEGRO)
 		for s: float in [-1.0, 1.0]:
-			_rueda(m, 0.075, 0.22, ComunMalla.en(Vector3(s * 0.28, 1.10, 0), Vector3(0, 0, 90)), 12)
+			_rueda(m, 0.085, 0.24, ComunMalla.en(Vector3(s * 0.42, 1.13, 0), Vector3(0, 0, 90)), 12)
 		return m.malla())
 
 

@@ -127,8 +127,8 @@ func _golpea() -> void:
 		e.recibe(dano(), -hacia, 2.4)
 		e.aturde(ATURDE)
 	var lado := hacia.cross(Vector3.UP)
-	for i in 5:
-		Efectos.humo(get_parent(), medio + lado * (i - 2) * 1.25 + Vector3.UP * 0.25, Comun.POLVO, 6, 0.44, 5.4, 0.9, 0.9)
+	for i in 4:
+		Efectos.humo(get_parent(), medio + lado * (i - 1.5) * 1.6 + Vector3.UP * 0.25, Comun.POLVO, 6, 0.44, 5.4, 0.9, 0.9)
 	ComunTrozos.revienta(get_parent(), medio + Vector3.UP * 0.4, "cascote", DerriboPiezas.DE_CASA, 22, 0.34, 6.4, Vector3.ZERO, 2.0)
 	Efectos.aro(get_parent(), medio + Vector3.UP * 0.02, 4.2, DerriboPiezas.AMARILLO, 0.45, 0.20)
 	Comun.sacude(quien, medio, 0.115, 0.5)

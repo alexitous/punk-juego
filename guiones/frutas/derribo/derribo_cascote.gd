@@ -10,11 +10,12 @@ const VUELA := 0.42
 const CASA := 8                ## Destrozos: el tipo de las casas enteras
 const GORDO := 1.4             ## metros de alto desde los que un trasto da dos
 
-## Donde va cada uno, en metros desde el pecho y en los ejes del cuerpo (+Z, al frente), y su talla
+## Donde va cada uno, en metros desde el pecho y en los ejes del cuerpo (+Z, al frente), y su talla. A media espalda, como una mochila: por encima de los hombros le
+## tapaban la cabeza a quien juega
 const SITIOS := [
-	[Vector3(0.0, 0.04, -0.27), 0.36], [Vector3(-0.19, 0.13, -0.22), 0.30], [Vector3(0.20, 0.12, -0.22), 0.31], [Vector3(0.02, 0.27, -0.21), 0.30],
-	[Vector3(-0.31, 0.24, -0.07), 0.27], [Vector3(0.31, 0.24, -0.07), 0.28], [Vector3(-0.15, -0.14, -0.24), 0.27], [Vector3(0.16, -0.15, -0.24), 0.26],
-	[Vector3(-0.20, 0.36, -0.10), 0.24], [Vector3(0.21, 0.37, -0.10), 0.24],
+	[Vector3(0.0, -0.10, -0.25), 0.31], [Vector3(-0.18, 0.0, -0.21), 0.26], [Vector3(0.19, -0.01, -0.21), 0.27], [Vector3(0.01, 0.09, -0.19), 0.24],
+	[Vector3(-0.14, -0.24, -0.23), 0.27], [Vector3(0.15, -0.25, -0.23), 0.26], [Vector3(-0.29, -0.13, -0.12), 0.23], [Vector3(0.30, -0.14, -0.12), 0.24],
+	[Vector3(0.0, -0.38, -0.21), 0.24], [Vector3(-0.04, -0.12, -0.40), 0.24],
 ]
 
 var quien: Jugador
