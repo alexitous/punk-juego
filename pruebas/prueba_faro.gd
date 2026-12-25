@@ -49,7 +49,7 @@ func _corre() -> void:
 	await _espera(3)
 	_toca(0, f._boton.centro(), false)
 	await _espera(4)
-	_comprueba("al pulsarlo se mira la linterna, sin mandos en la pantalla", f.mirando and v.ocupado and get_viewport().get_camera_3d() == f._ojo and not juego.botonera.visible and not juego.entrada.visible and not juego.marcador.visible)
+	_comprueba("al pulsarlo se mira la linterna, sin mandos en la pantalla", f.mirando and v.ocupado and get_viewport().get_camera_3d() == f._plano.ojo and not juego.botonera.visible and not juego.entrada.visible and not juego.marcador.visible)
 	var vivo: Node = juego.get_node_or_null("Vivo")
 	if vivo != null and vivo.has_method("enciende"):
 		_comprueba("y la de la isla se enciende", vivo.get("encendido") == true)

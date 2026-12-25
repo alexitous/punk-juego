@@ -11,7 +11,7 @@ signal aconseja(que: String)   ## lo que se lee bajo su barra unos segundos
 
 const VIDA_DUENO := 440.0      ## antes de lo que da el nivel. Con la de rival y medio que pone mundo.json no duraba ni quince segundos (equilibrio_dueno)
 const CORPULENCIA := 2.2       ## para su puntuacion: pega mas o menos como quien juega, y aguanta el cuadruple
-const FASES := [0.5, 0.2]      ## partes de la vida en las que cambia de fase
+const FASES := [0.5, 0.2]      ## partes de la vida en las que cambia de fase, si no dice otra cosa (`fases`)
 const SE_QUEDA := 3.6          ## segundos que sigue en la pista despues de caer
 const NEUTRO := Color(1.0, 0.98, 0.93)      ## el bocadillo de lo que no es un ataque: en blanco. Con color, siempre es que viene uno
 ## Uno por habilidad de la fruta, en su orden. Se distinguen tambien sin ver bien el rojo o el verde: cambia mucho lo claros que son
@@ -132,10 +132,14 @@ func _al_recibir(cantidad: float) -> void:
 	super(cantidad)
 	if espera:
 		molestado.emit()
-	while en_pie() and fase < FASES.size() and vida <= vida_maxima * FASES[fase]:
+	while en_pie() and fase < fases().size() and vida <= vida_maxima * float(fases()[fase]):
 		fase += 1
 		_cambia(fase)
 		cambia_de_fase.emit(fase)
+
+
+func fases() -> Array:
+	return FASES
 
 
 func _cambia(_fase: int) -> void:

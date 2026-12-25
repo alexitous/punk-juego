@@ -33,7 +33,7 @@ func _init() -> void:
 	corto = nombre
 	primera = "pliego"
 	salud = 400.0
-	pesa = {"avion": 3.6, "abanico": 6.2, "grulla": 5.4, "tigre": 3.3}
+	pesa = {"avion": 3.2, "abanico": 5.2, "grulla": 4.4, "tigre": 2.7}      # equilibrio_dueno, 48 duelos: quien no esquiva ni acierta el trile mas que por azar gana el 75 % a nivel 14 y el 58 % a nivel 12, en 43 s
 
 
 func _ready() -> void:
