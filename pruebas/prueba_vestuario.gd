@@ -266,7 +266,8 @@ func _tomas() -> void:
 
 ## Lo que se cuelga: que exista, que pese poco, que su hueso este y que en cada sitio quepa uno; y que cada vecino de Charlas tenga lo suyo
 func _complementos() -> void:
-	var faltan := Charlas.QUIENES.keys().filter(func(q: String) -> bool: return not Uniforme.CADA_UNO.has(q) or Uniforme.CADA_UNO[q].any(func(c: String) -> bool: return not Uniforme.COMPLEMENTOS.has(c)))
+	# a quien viste como otros vecinos hay que colgarle algo que lo distinga; quien tiene cuerpo propio ya se distingue
+	var faltan := Charlas.QUIENES.keys().filter(func(q: String) -> bool: return (String(Charlas.QUIENES[q]["ropa"]).begins_with("vecin") and not Uniforme.CADA_UNO.has(q)) or Uniforme.CADA_UNO.get(q, []).any(func(c: String) -> bool: return not Uniforme.COMPLEMENTOS.has(c)))
 	_comprueba("los %d vecinos tienen lo suyo %s" % [Charlas.QUIENES.size(), faltan], faltan.is_empty())
 	for cual: String in Uniforme.COMPLEMENTOS:
 		var de := "vecina_1" if cual in ["agujas", "tubo", "sombrero_espalda"] else ("pirata_1a" if Uniforme.COMPLEMENTOS[cual].size() > 3 else "vecino_1")
