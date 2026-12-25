@@ -30,6 +30,7 @@ func _al_azar(b := "", hueco := 0.4) -> Vector3:
 
 
 func _corre() -> void:
+	_con_marines()
 	juego.pon_villa()
 	e = Escenario.actual
 	j = juego.jugador

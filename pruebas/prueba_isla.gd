@@ -20,6 +20,7 @@ func _toca_hacer(que: String) -> bool:
 
 
 func _corre() -> void:
+	_con_marines()
 	_comprueba("%s esta entre las islas hechas" % id, Islas.hecha(id))
 	ficha = Islas.ficha(id)
 	plano = JSON.parse_string(FileAccess.get_file_as_string("res://pruebas/isla_%s.json" % id))

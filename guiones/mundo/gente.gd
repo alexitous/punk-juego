@@ -1,6 +1,6 @@
 class_name Gente
 extends Control
-## Los vecinos de la isla (Islas: `gente`, con `quien`, `donde` y `mira`) y la conversacion con ellos. Saludan al verlo pasar; al lado sale el boton Hablar, y lo que
+## Los vecinos de la isla (Islas: `gente`, con `quien`, `donde` y `mira`; y los Paisanos que pone Poblacion, sin nombre en la ficha) y la conversacion con ellos. Saludan al verlo pasar; al lado sale el boton Hablar, y lo que
 ## cuentan va en un bocadillo blanco sobre su cabeza, de uno en uno: el mismo boton pasa al siguiente. Mientras dura nadie ataca a quien juega; si se va o pelea, se
 ## acaba. Quien tiene algo nuevo que contar lleva la llamada encima, como el tablon. Con una pelea al lado se agachan.
 
@@ -57,7 +57,6 @@ func _ready() -> void:
 	add_child(_boton)
 
 
-## Se ha puesto esa isla. Ellos se van con ella
 ## La isla se va, y sus vecinos con ella
 func quita_isla() -> void:
 	vecinos.clear()
@@ -67,6 +66,7 @@ func quita_isla() -> void:
 	calla()
 
 
+## Se ha puesto esa isla: los suyos. Los que no tienen nombre los pone despues Poblacion
 func pon_isla(id: String) -> void:
 	quita_isla()
 	if not tienen_cuerpo():
@@ -97,6 +97,12 @@ func _peleando() -> bool:
 	return juego.duelo != null and juego.duelo.fase == Duelo.Fase.PELEA
 
 
+## Para saber a quien se le habla: el mas cercano, pero de los que estan a mano, antes el que tiene nombre que uno que pasaba
+func _antes(v: Vecino) -> float:
+	var d := lejos(v)
+	return d - 100.0 if d < CERCA and not v is Paisano else d
+
+
 func lejos(v: Vecino) -> float:
 	var d: Vector3 = juego.jugador.global_position - v.global_position
 	return Vector2(d.x, d.z).length()
@@ -114,20 +120,31 @@ func _process(dt: float) -> void:
 		_mira_en = 0.5
 		var vienen: Array = juego.bots.filter(func(b: Bot) -> bool: return b.en_pie() and b.pelea and b.presa != null)
 		for v in vecinos:
-			v.asustado = vienen.any(func(b: Bot) -> bool: return b.global_position.distance_to(v.global_position) < Vecino.TEME)
-			_nuevos[v] = juego.jugador.progreso.oidas.get(v.quien, 0) != Charlas.numero(v.quien, Charlas.toca(v.quien, juego.jugador.progreso))
+			var cual := Vector3.INF
+			for b: Bot in vienen:
+				if b.global_position.distance_to(v.global_position) < minf(v.teme, cual.distance_to(v.global_position)):
+					cual = b.global_position
+			v.jaleo = cual
+			v.asustado = cual.is_finite()
+			if not v is Paisano:
+				_nuevos[v] = juego.jugador.progreso.oidas.get(v.quien, 0) != Charlas.numero(v.quien, Charlas.toca(v.quien, juego.jugador.progreso))
 	var mejor: Vecino = null
+	var conocido: Vecino = null      # el mas cercano de los que tienen nombre: es quien saluda
 	for v in vecinos:
 		v.atiende(juego.jugador.global_position, dt)
+		if mejor == null or _antes(v) < _antes(mejor):
+			mejor = v
+		if v is Paisano:
+			continue
+		if conocido == null or lejos(v) < lejos(conocido):
+			conocido = v
 		var m: MeshInstance3D = _llamadas[v]
 		m.visible = _nuevos.get(v, false) and v != con
 		m.position.y = ALTURA + 0.07 * sin(_reloj * 2.6 + v.position.x)
 		m.rotation.y = _reloj * 1.4
-		if mejor == null or lejos(v) < lejos(mejor):
-			mejor = v
 	var d := lejos(mejor)
-	if juego.listo and con == null and d < SALUDA and not _saludados.has(mejor) and not _peleando():
-		_saluda(mejor)
+	if juego.listo and con == null and conocido != null and lejos(conocido) < SALUDA and not _saludados.has(conocido) and not _peleando():
+		_saluda(conocido)
 	if _cual >= 0 and juego.jugador.repertorio.en_marcha() != null or con != null and (_peleando() or lejos(con) > (SE_VA if _cual >= 0 else SALUDA + 4.0)):
 		calla()
 	var libre: bool = juego.listo and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto and not _peleando()
@@ -163,7 +180,7 @@ func _saluda(v: Vecino) -> void:
 	con = v
 	_cual = -1
 	v.gesto("alza", 1.2)
-	_di(Charlas.QUIENES[v.quien]["saluda"], 2.6)
+	_di(v.datos()["saluda"], 2.6)
 
 
 ## Uno de ellos dice algo por su cuenta, si se le oye y no hay ya una charla: el sereno, cuando canta las horas. Devuelve si lo ha dicho
@@ -185,14 +202,17 @@ func toca() -> void:
 	if _cual < 0:
 		var mejor: Vecino = null
 		for v in vecinos:
-			if mejor == null or lejos(v) < lejos(mejor):
+			if mejor == null or _antes(v) < _antes(mejor):
 				mejor = v
 		if mejor == null or lejos(mejor) > CERCA + 0.5:
 			return
 		con = mejor
 		_saludados[con] = true
-		_charla = Charlas.toca(con.quien, juego.jugador.progreso)
-		_frases = Charlas.frases(con.quien, _charla)
+		if con is Paisano:
+			_frases = [(con as Paisano).poblacion.frase()]
+		else:
+			_charla = Charlas.toca(con.quien, juego.jugador.progreso)
+			_frases = Charlas.frases(con.quien, _charla)
 		_cual = 0
 		con.habla(true)
 		juego.jugador.de_charla = true
@@ -209,13 +229,13 @@ func toca() -> void:
 
 
 func _di(que: String, dura: float) -> void:
-	Sonido.habla(con.quien, que, con.cabeza())
+	Sonido.habla(con.voz(), que, con.cabeza())
 	_t = 0.0
 	_sale = 0
 	_dura = dura
 	_parte(que)
 	_globo.queue_redraw()
-	if _cual >= 0 and _cual == _frases.size() - 1:      # ya se sabe entera
+	if _cual >= 0 and _cual == _frases.size() - 1 and not con is Paisano:      # ya se sabe entera
 		juego.jugador.progreso.oye(con.quien, Charlas.numero(con.quien, _charla))
 		_mira_en = 0.0
 
@@ -292,8 +312,8 @@ func _pinta_globo() -> void:
 	_globo.draw_colored_polygon(punta, PAPEL)
 	var y := r.position.y + 17.0
 	if _cual >= 0 and is_instance_valid(con):
-		var n: String = Charlas.QUIENES[con.quien]["nombre"]
-		var tinte: Color = (Charlas.QUIENES[con.quien].get("tinte", TINTA) as Color).darkened(0.25)
+		var n := con.nombre()
+		var tinte: Color = (con.datos().get("tinte", TINTA) as Color).darkened(0.25)
 		_globo.draw_string(_letra, Vector2(r.position.x + 28.0, y + _cuerpo * 0.62), n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cuerpo * 0.72), tinte)
 		y += _cuerpo * 0.95
 	var quedan := _sale
@@ -320,5 +340,5 @@ func estado() -> Dictionary:
 	if vecinos.is_empty() or size.x <= 0.0:
 		return {}
 	var b := _boton.caja().get_center() / size
-	return {"hay": vecinos.map(func(v: Vecino) -> String: return v.quien), "con": con.quien if con != null else "", "va": _cual, "de": _frases.size(),
+	return {"hay": vecinos.filter(func(v: Vecino) -> bool: return not v is Paisano).map(func(v: Vecino) -> String: return v.quien), "con": con.quien if con != null else "", "va": _cual, "de": _frases.size(),
 		"boton": [snappedf(b.x, 0.0001), snappedf(b.y, 0.0001)] if _boton.visible else []}

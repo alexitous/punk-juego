@@ -22,6 +22,7 @@ func _corre() -> void:
 	juego._ayuda.visible = false
 	OS.set_environment("VECINOS", "1")
 	v.donde = isla
+	Islas.prueba[isla] = {"piratas": 0, "paisanos": 0}      # solo los que tienen nombre: quien pasea por la plaza se cruza en las carreras
 	juego.pon_isla(isla)
 	juego.empieza_carrera()
 	j.progreso.talentos.pon_nivel(32)

@@ -653,6 +653,11 @@ func _despejado(p: Vector3, hasta: float) -> float:
 	return falta
 
 
+## Metros cuadrados por los que se anda
+func pisable() -> float:
+	return _dentro.count(1) * datos.celda * datos.celda
+
+
 ## Ahi cabe alguien de ese radio: ni toca una pared ni esta fuera de la villa
 func libre(p: Vector3, radio: float) -> bool:
 	var k := _celda(p)
@@ -688,6 +693,8 @@ func sitio_libre(p: Vector3, radio: float) -> Vector3:
 func _physics_process(_dt: float) -> void:
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var l := n as Luchador
+		if l is Bot and (l as Bot)._dormido:
+			continue
 		var cabe := l.radio * 0.8   # algo menos que el cuerpo: rozar una pared no cuenta
 		if not libre(l.global_position, cabe):
 			l.global_position = sitio_libre(l.global_position, l.radio)
