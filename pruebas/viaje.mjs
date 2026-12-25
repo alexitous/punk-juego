@@ -25,7 +25,9 @@ const [w, h] = [296, 640], prisa = +(process.env.PRISA || 6)
 const c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = []
 p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
 // el de la gente que no sale en Albada (gente.pck) se pide solo al rato de empezar: ese no cuenta
-const bajadas = []; let gente = 0; p.on('request', r => { const m = r.url().match(/islas\/(\w+)\.pck/); if (m?.[1] === 'gente') gente++; else if (m) bajadas.push(m[1]) })
+// ni las cubiertas de los barcos que andan por el mar, que se piden mientras aun no hay rumbo: eso lo mira abordaje.mjs
+const CUBIERTAS = ['pirata', 'patrullera']
+const bajadas = []; let gente = 0; p.on('request', r => { const m = r.url().match(/islas\/(\w+)\.pck/); if (m?.[1] === 'gente') gente++; else if (m && !CUBIERTAS.includes(m[1])) bajadas.push(m[1]) })
 const sueltas = fs.existsSync(path.join(raiz, 'islas/socaire.pck'))
 await p.addInitScript(() => {
   const que = window.que = [], fuente = new WeakMap(), G = WebGL2RenderingContext.prototype, pone = G.shaderSource, compila = G.compileShader
