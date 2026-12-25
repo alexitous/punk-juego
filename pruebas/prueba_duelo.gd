@@ -282,6 +282,18 @@ func _se_va() -> void:
 	_a(8.0)
 	await _espera(5)
 	_comprueba("se puede volver a empezar", duelo.fase == Duelo.Fase.PELEA)
+	# al volver a su sitio se le quita lo que lleve colgado, y algo podria ser suyo (`_propios`)
+	j.intocable = true
+	var faltan := []
+	for t: Tecnica in d.repertorio.fruta:
+		var veces: int = d.usadas.get(t.id, 0)
+		d.se_repone()
+		d.cabeza.olvida()
+		d.cabeza.manda(t, j)
+		if not await _hasta(func() -> bool: return d.usadas.get(t.id, 0) > veces and not t.activa, 700):
+			faltan.append(t.id)
+	_comprueba("y sigue sabiendo hacerlo todo (%d ataques) %s" % [d.repertorio.fruta.size(), faltan], faltan.is_empty())
+	j.intocable = false
 
 
 ## Si lo sacan de ella a golpes, quien juega va detras, la pelea se deja a medias y el recupera toda la vida
