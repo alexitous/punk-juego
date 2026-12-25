@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dpknj8guy73f"
+path="res://.godot/imported/viva.glb-5036049cd922f879028070b0b149b00b.scn"
 
 [deps]
 
 source_file="res://islas/ovillo/viva.glb"
+dest_files=["res://.godot/imported/viva.glb-5036049cd922f879028070b0b149b00b.scn"]
 
 [params]
 
