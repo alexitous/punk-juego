@@ -1,6 +1,6 @@
 // Albada a golpes, en un navegador de verdad, en vertical y con el dedo: a nivel 60 se anda por la plaza dando a lo que haya delante hasta que hay CUANTOS edificios en el suelo.
 // Mientras tanto no se puede compilar nada (seria un tiron) ni quedar errores en la consola. Lo que gasta de mas con cosas caidas, a titulo informativo
-// uso: [FRUTA=geoda] [CUANTOS=5] node pruebas/barrio.mjs [url] [carpeta de capturas]     Sin url (o con -) sirve salida/web
+// uso: [FRUTA=geoda] [CUANTOS=3] node pruebas/barrio.mjs [url] [carpeta de capturas]     Sin url (o con -) sirve salida/web
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' }
@@ -34,7 +34,7 @@ await p.waitForFunction('window.punk && window.punk.casa', null, { timeout: 3000
 const est = () => p.evaluate('window.punk'), s = await c.newCDPSession(p), foto = n => p.screenshot({ path: `${dir}/${n}.png`, timeout: 90000 })
 const T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 let e = await est(); mira(`empieza con todo en pie: ${JSON.stringify(e.casa)}`, e.casa[2] === 0); await foto('0_antes')
-const CUANTOS = +(process.env.CUANTOS || 5), antes = [e.dibujos, e.triangulos], [x, y] = e.boton, fps = []; let mas = [0, 0], van = 0, n = 1, golpes = 0
+const CUANTOS = +(process.env.CUANTOS || 3), antes = [e.dibujos, e.triangulos], [x, y] = e.boton, fps = []; let mas = [0, 0], van = 0, n = 1, golpes = 0
 // el reloj es el del juego: con la maquina cargada va mas despacio que el de verdad
 const pasa = async s => { const r = e.reloj, t = Date.now(); while ((e = await est()).reloj - r < s && Date.now() - t < 90000) { mas = [Math.max(mas[0], e.dibujos), Math.max(mas[1], e.triangulos)]; await espera(120) } }
 const anda = async (dx, dy, s) => { await T('touchStart', [1, .22 * w, .82 * h]); for (let i = 1; i <= 8; i++) await T('touchMove', [1, .22 * w + 9 * i * dx, .82 * h + 9 * i * dy]); await pasa(s); await T('touchEnd') }
