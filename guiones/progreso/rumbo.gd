@@ -3,7 +3,8 @@ extends RefCounted
 ## Lo siguiente del camino principal: a que isla ir y a que. Sale de lo que lleva hecho la partida, asi que no se guarda. Se lee en un renglon, encima de los
 ## encargos (RenglonesEncargos) y en el mar (MandosMar), y la carta de navegar pone una estrella en esa isla.
 
-## isla, la lista de Progreso que dice si ya esta hecho, a que se va, y si hace falta para cruzar al otro mar. Lo que no, se salta cuando le queda pequeno
+## isla, la lista de Progreso que dice si ya esta hecho, a que se va, y si hace falta para cruzar a otro mar o volver de el. Lo que no, se salta cuando le queda pequeno.
+## Una isla puede salir dos veces: por Yunque se pasa a conocer a la herrera y se vuelve con el cobre
 const CAMINO := [
 	["migas", "cofres", "busca el cofre", false],
 	["faro_tuerto", "faros", "enciende el faro", false],
@@ -13,6 +14,14 @@ const CAMINO := [
 	["quilla_vieja", "llaves", "una quilla para el barco", true],
 	["fuerte_cerrojo", "llaves", "baja la cadena", true],
 	["candil", "pisadas", "cruza La Bisagra", true],
+	["ovillo", "duenos", "la sastra", false],
+	["cubilete", "duenos", "el crupier", false],
+	["yunque", "duenos", "la herrera", false],
+	["luna_cobre", "llaves", "corta el cobre", true],
+	["yunque", "llaves", "forra el casco", true],
+	["fuerte_aldaba", "llaves", "llama a la puerta", true],
+	["vispera", "llaves", "clava tu remo", false],
+	["sirga", "llaves", "pon en marcha los cables", true],
 ]
 const SOBRA := 3               ## niveles por encima de los de la isla con los que ya no se le manda
 

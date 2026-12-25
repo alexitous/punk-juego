@@ -1,19 +1,19 @@
 extends "res://pruebas/base_prueba.gd"
-## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora, comandante, sereno y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora, comandante, sereno, sastra y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
 ## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
-## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=contrabandista, a quien se retrata
+## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=sereno,sastra: a quien se retrata
 
-const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
-const DUENAS := ["pregonera", "encuadernadora", "sereno"]      ## pelean con su fruta: ni fusil ni sable
+const DUENAS := ["pregonera", "encuadernadora", "sereno", "sastra"]      ## pelean con su fruta: ni fusil ni sable
 const SIN_FUSIL := ["comandante"]      ## solo sable
 const SUYAS := {"cruz": ["marine", "comandante"], "estocada": ["marine", "comandante"], "tajo_2": ["marine", "comandante"]}      ## posturas que solo se miden en algunos
-const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "vecina": 5000, "vecino": 5000}
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "vecina": 5000, "vecino": 5000}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "sastra": Vector2(1.88, 2.08), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
@@ -108,7 +108,7 @@ func _postura(que: String) -> void:
 			for m in _todos:
 				m.gesto("tajo2" if que == "tajo_2" else "carga")
 			await _avanza(14 if que == "tajo_2" else 24)
-		"cruz", "invoca":
+		"cruz", "invoca", "agacha":
 			for m in _todos:
 				m.en_aire(true, que)
 			await _avanza(40)
@@ -243,7 +243,7 @@ func _para(v: Node3D, toma: String, por: float) -> void:
 
 ## Los vecinos, y los duenos que pelean con la fruta, en las tomas que hacen y en cuatro momentos de cada una, contra un marine en la misma
 func _tomas() -> void:
-	var quienes := ["marine", "vecina_1", "vecino_1", "sereno"]
+	var quienes := ["marine", "vecina_1", "vecino_1", "sereno", "sastra"]
 	var v := quienes.map(func(de: String) -> Node3D: return _suelto(de, Vector3(0, 0, -60)))
 	for toma: String in TOMAS:
 		var peor := quienes.map(func(_de: String) -> Array: return [0.0, 0.0, Vector3.ZERO])
@@ -430,7 +430,7 @@ func _corre() -> void:
 	if que.is_empty() or "vecinos" in que:
 		await _los_vecinos()
 	for m in _todos:
-		if de != "" and m.de != de:
+		if de != "" and not m.de in de.split(","):
 			continue
 		_solo(m)
 		var p := m.position
@@ -456,6 +456,8 @@ func _corre() -> void:
 			var cuales := ["corre", "corre2", "tajo", "tajo2", "invoca", "suelo", "bruces"]
 			if m.de == "comandante":
 				cuales = ["corre", "corre2", "guardia", "tajo", "tajo_2", "tajo2", "estocada", "cruz", "invoca", "suelo", "bruces"]
+			elif m.de in DUENAS:
+				cuales = ["corre", "corre2", "tajo", "invoca", "agacha", "suelo", "bruces"]
 			for par: String in cuales:
 				await _postura(par)
 				var tumbada := par in ["suelo", "bruces"]

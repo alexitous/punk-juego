@@ -17,6 +17,7 @@ const BORDE := 10.5            ## ...y a cuantos del centro de su pista se para
 const ANCHO := 1.05            ## a los que da, sin contar lo que abulte el otro
 const CENTRO := 0.25           ## lo que abulta el para estamparse: de refilon no cuenta
 const DANO := 17.0
+const OTRA_DA := 0.6           ## parte del dano que hacen la segunda y la tercera: quien se queda quieto se las lleva todas
 const EMPUJE := 10.0
 const PODER := 8
 const OTRA := ["", "¡Otra!", "¡Y otra!"]
@@ -134,7 +135,7 @@ func _barre() -> void:
 			_de.topetazos += 1
 			var lado := _hacia.cross(Vector3.UP)
 			Autoria.pon(_de, rama, id)
-			e.recibe(DANO, _hacia + lado * (0.6 if d.dot(lado) > 0.0 else -0.6), EMPUJE)      # lo aparta de su camino
+			e.recibe(DANO * (1.0 if van == 1 else OTRA_DA), _hacia + lado * (0.6 if d.dot(lado) > 0.0 else -0.6), EMPUJE)      # lo aparta de su camino
 			Autoria.quita()
 			Efectos.chispas(_de.get_parent(), e.pecho(), Vector3.UP, GeodaCristal.COLOR_CLARA, 14)
 

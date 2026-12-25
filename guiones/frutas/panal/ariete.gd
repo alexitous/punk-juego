@@ -124,7 +124,7 @@ func _hiere(dt: float) -> void:
 	var hacia := sitio.basis.z
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e == duenno or e.bando == duenno.bando or not _toca(e):
+		if e == duenno or e.bando == duenno.bando or e.intocable or not _toca(e):
 			continue
 		if not _tocados.has(e):
 			if not e.en_pie():

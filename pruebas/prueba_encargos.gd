@@ -221,6 +221,15 @@ func _el_rumbo() -> void:
 	for paso: Array in Rumbo.CAMINO:
 		(p.get(paso[1]) as Array).append(paso[0])
 	_comprueba("con todo hecho, nada", Rumbo.siguiente(p).is_empty())
+	var otro := Progreso.new(j)
+	otro.encargos.papeles[0]["cogido"] = false
+	var orden := []      # con lo de antes hecho, cada paso en su sitio: a Yunque se va dos veces, y la segunda es con el cobre
+	for paso: Array in Rumbo.CAMINO:
+		otro.talentos.nivel = (Islas.ficha(paso[0])["nivel"] as Vector2i).x if Islas.hecha(paso[0]) else 30
+		var r := Rumbo.siguiente(otro)
+		orden.append("" if r.get("isla", "") == paso[0] else "%s en vez de %s" % [r.get("isla", "nada"), paso[0]])
+		(otro.get(paso[1]) as Array).append(paso[0])
+	_comprueba("y el camino entero, por orden %s" % [orden.filter(func(x: String) -> bool: return x != "")], orden.all(func(x: String) -> bool: return x == ""))
 
 
 ## Peleando de verdad en Albada

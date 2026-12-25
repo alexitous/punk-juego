@@ -27,6 +27,7 @@ const CUERPO_A_CUERPO := 1.6           ## y lo que le gustan de mas entonces los
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
 const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
 const ESPERA := 0.9                    ## segundos que espera como mucho a que la camara llegue a verla
+const PUERTA := Vector2(24.0, 16.0)    ## a menos de estos metros del dueno que espera en su pista, lo ve estos otros mas cerca: quien se planta ahi con Auto quiere esa pelea, y su tropa no se acaba
 const GIRAN := ["cambiazo"]            ## las que mueven ellas la camara: se les deja
 const DE_FRENTE := ["ballena", "medusas", "enhebra", "capilla", "ovejas"]      ## las que van hacia donde se mira, sin buscar a nadie
 
@@ -188,6 +189,12 @@ func paso(dt: float) -> void:
 	elif not Minero.embisten.is_empty() and Minero.refugio(quien).is_finite():      # el capitan de la mina va a embestir: detras de una columna
 		_suelta_boton()
 		_ve_a(Minero.refugio(quien))
+	elif not Alcaide.enrocan.is_empty() and Alcaide.espera_en(quien).is_finite():      # el capitan de la Aldaba va a cambiarse por una torre: a esperarlo alli
+		_suelta_boton()
+		_ve_a(Alcaide.espera_en(quien))
+	elif not Bulto.cuelgan.is_empty() and Bulto.lleva(quien).is_finite():      # la capitana de los cables le ha echado una carga: a llevarsela, y a un lado
+		_suelta_boton()
+		_ve_a(Bulto.lleva(quien))
 	else:
 		super(dt)
 	if presa == null or not quien.puede_actuar():
@@ -328,6 +335,8 @@ func _elige_presa() -> void:
 			v += 5.0
 		if e.preso:      # ya tiene bastante
 			v += 6.0
+		if e is Dueno and (e as Dueno).espera and d.length() < PUERTA.x and quien.vida > quien.vida_maxima * HERIDO:
+			v -= PUERTA.y
 		if e == presa:
 			v += -2.0 if _recien == null else 0.0
 		if e == _recien:

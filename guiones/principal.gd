@@ -161,7 +161,7 @@ func _ready() -> void:
 			p.set("juego", self)
 			add_child(p)
 	for n in get_children():
-		if n != escenario and not n is Luchador or n == jugador:
+		if not n in _de_la_isla and not n is Luchador or n == jugador:      # la primera isla no es fija: tambien se va, con su bote, su cofre y lo que se mueve en ella
 			_fijos[n.get_instance_id()] = true
 
 
@@ -242,9 +242,11 @@ func empieza_carrera() -> void:
 			for isla: String in p["llaves"]:
 				if not carrera.llaves.has(isla):
 					carrera.llaves.append(isla)
-	var con_quilla := func(_dice := []) -> void: Barco.pon_quilla(carrera.llaves.has("quilla_vieja"))      # tambien el bote amarrado
-	con_quilla.call()
-	carrera.premia.connect(con_quilla)
+	var viste_el_barco := func(_dice := []) -> void:      # tambien el bote amarrado
+		Barco.pon_quilla(carrera.llaves.has("quilla_vieja"))
+		Barco.pon_forro(carrera.llaves.has("yunque"))
+	viste_el_barco.call()
+	carrera.premia.connect(viste_el_barco)
 	jugador.progreso = carrera
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)

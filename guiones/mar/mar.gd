@@ -191,6 +191,7 @@ func _monta() -> void:
 	estela = EstelaMar.new(agua)
 	add_child(estela)
 	Barco.pon_quilla(llaves.has("quilla_vieja"))
+	Barco.pon_forro(llaves.has("yunque"))
 	barco = Barco.new(_mat)
 	add_child(barco)
 	_gaviotas = Gaviotas.new(_mat)
