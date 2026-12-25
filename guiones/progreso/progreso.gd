@@ -74,8 +74,13 @@ func por_encajar(quita: float) -> void:
 
 ## Lo que da un encargo cumplido
 func _paga(e: Dictionary) -> void:
-	var cuanta := roundf(float(e["parte"]) * Experiencia.pide(talentos.nivel)) if talentos.nivel < Talentos.NIVEL_MAXIMO else 0.0
-	premia.emit(["¡Encargo cumplido!", Encargos.titulo(e), "+%d de experiencia" % cuanta if cuanta > 0.0 else ""])
+	botin(float(e["parte"]), "¡Encargo cumplido!", Encargos.titulo(e))
+
+
+## Esa parte de un nivel, y nada mas: se puede repetir. Tambien es lo que hay en el cofre de un barco tomado en el mar (Abordaje)
+func botin(parte: float, titulo: String, de: String) -> void:
+	var cuanta := roundf(parte * Experiencia.pide(talentos.nivel)) if talentos.nivel < Talentos.NIVEL_MAXIMO else 0.0
+	premia.emit([titulo, de, "+%d de experiencia" % cuanta if cuanta > 0.0 else ""])
 	suma(cuanta)
 	_sucio = true
 	escribe()

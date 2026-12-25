@@ -44,6 +44,16 @@ const HECHAS := {
 		"gente": [{"quien": "farolera", "donde": Vector3(-25.3, 0.0, 7.9), "mira": -1.0}]},
 }
 
+## Las cubiertas de los barcos que salen al paso en el mar (Encuentro, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta ni en los encargos,
+## `hecha` dice que no y en la partida no queda que se haya estado en ellas. marines: cuantos rasos hay a la vez; en_total: los que lleva a bordo, sin contar a quien los manda, que se llama `manda`.
+## puestos: donde esperan los primeros; puerta: por donde salen los demas; botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: donde se pisa al abordarla, junto a la plancha; hacia: a donde se mira entonces
+const CUBIERTAS := {
+	"patrullera": {"nombre": "La patrullera", "muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 4, "en_total": 6, "nivel": Vector2i.ZERO,
+		"puestos": [Vector3(-2.4, 0.0, 0.6), Vector3(2.4, 0.0, -0.4), Vector3(-0.6, 0.0, -4.6), Vector3(1.6, 0.0, -7.6)], "bandera": Vector3(0.0, 0.0, -15.8),
+		"manda": "El cabo de la patrullera", "puerta": Vector3(0.0, 0.0, -13.9), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
+}
+
+static var a_bordo := {}       ## lo que cambia de un abordaje a otro: `nivel`, el de quien haya, y `zona`, en que mar es
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha
 
 
@@ -52,7 +62,7 @@ static func hecha(id: String) -> bool:
 
 
 static func ficha(id: String) -> Dictionary:
-	var f: Dictionary = HECHAS.get(id, HECHAS[PRIMERA])
+	var f: Dictionary = (CUBIERTAS[id] as Dictionary).merged(a_bordo, true) if CUBIERTAS.has(id) else HECHAS.get(id, HECHAS[PRIMERA])
 	return f if prueba.is_empty() else f.merged(prueba.get(id, {}), true)
 
 

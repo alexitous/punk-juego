@@ -172,8 +172,10 @@ static func aqui() -> String:
 	return Escenario.actual.datos.id if is_instance_valid(Escenario.actual) and Escenario.actual.datos != null else ""
 
 
+## En la cubierta de un barco no se esta en ninguna isla, pero su gente es la misma: valen los de tumbarla, sean de donde sean
 func _vale_aqui(p: Dictionary) -> bool:
-	return p["isla"] == "" or p["isla"] == aqui()
+	var donde := aqui()
+	return p["isla"] == "" or p["isla"] == donde or Islas.CUBIERTAS.has(donde) and p["tipo"] in ["tumba", "seguidos", "deprisa"] and Islas.tropa(p["isla"]) == Islas.tropa(donde)
 
 
 ## Ha tumbado a ese con algo de esa rama (Autoria)

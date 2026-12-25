@@ -589,7 +589,7 @@ func _saltos() -> void:
 		if k > 4 and Geometry2D.is_point_in_polygon(sitios[k], mar.islas.limite):
 			continue
 		falla += int(not Geometry2D.is_point_in_polygon(sitios[k], mar.islas.limite) and IslasMar.dentro(sitios[k], mar.islas.limite))
-		mar.islas._visto = Vector2.INF
+		mar.islas._suyas.visto = Vector2.INF
 		salta += int(mar.islas.aparta(sitios[k]).distance_to(sitios[k]) > 60.0 and IslasMar.dentro(sitios[k], mar.islas.limite))
 	_comprueba("en %d sitios Geometry2D se equivoca y el barco no salta" % falla, falla > 0 and salta == 0)
 	await _desembarca()

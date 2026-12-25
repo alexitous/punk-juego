@@ -17,7 +17,7 @@ const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve me
 const OJO := 0.20             ## radio de la camara
 const OJO_ANCHO := 0.55       ## con este nota las esquinas antes de llegar, y se acerca sin tirones
 const TODO := -1              ## lo que da _ve_desde donde no se ha calculado: se dibuja todo
-const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0, "arena": 8.0}      ## lo que mide cada textura del suelo antes de repetirse
+const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0, "arena": 8.0, "cubierta": 6.0}      ## lo que mide cada textura del suelo antes de repetirse
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 const ABARCA := 10.0          ## en las islas, metros de mar en los que el agua pasa de baja a honda: ABARCA en costa.py, del generador
 ## La luz de las islas de cada mar (`zona` en CartaDatos): el cielo, y lo que cambia en los sombreadores de las casas, el suelo y el agua. Lo que no se dice se queda como esta en ellos, que es lo de Albada.
@@ -167,7 +167,7 @@ func _capas() -> TextureLayered:
 
 ## En que mar esta: por su numero en MARES
 func mar() -> int:
-	return mini(CartaDatos.ISLAS[datos.id]["zona"], MARES.size() - 1) if CartaDatos.ISLAS.has(datos.id) else 0
+	return mini(CartaDatos.ISLAS[datos.id]["zona"] if CartaDatos.ISLAS.has(datos.id) else Islas.ficha(datos.id).get("zona", 0), MARES.size() - 1)      # un barco, en el que se le haya encontrado
 
 
 ## Lo que cambia en los materiales fuera de Albada
@@ -275,8 +275,8 @@ func _mat_suelo(b: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_suelo.gdshader")
 	var d := datos.ficha(b)
-	mat.set_shader_parameter("suelo_a", load(IslaDatos.COMUN + d[5] + ".png"))
-	mat.set_shader_parameter("suelo_b", load(IslaDatos.COMUN + d[6] + ".png"))
+	mat.set_shader_parameter("suelo_a", _suelo(d[5]))
+	mat.set_shader_parameter("suelo_b", _suelo(d[6]))
 	mat.set_shader_parameter("metros", Vector2(METROS[d[5]], METROS[d[6]]))
 	_de_isla(mat)
 	if b != "":
@@ -297,6 +297,12 @@ func _mat_agua(b: String) -> ShaderMaterial:
 		mat.set_shader_parameter("luz", load(datos.carpeta + b + "_suelo.png"))
 	mat.set_shader_parameter("zona", Vector4(d[1], d[2], d[3] - d[1], d[4] - d[2]))
 	return mat
+
+
+## Las texturas del suelo son de todas las islas; las tablas de un barco, solo suyas
+func _suelo(cual: String) -> Texture2D:
+	var suya := datos.carpeta + cual + ".png"
+	return load(suya if ResourceLoader.exists(suya) else IslaDatos.COMUN + cual + ".png")
 
 
 ## El campo y el mar que se pierden alrededor de los barrios

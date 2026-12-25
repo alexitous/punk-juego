@@ -118,6 +118,8 @@ func _ready() -> void:
 	jugador.rotation.y = 0.35
 	camara.coloca()
 	viaje.prisa = clampf(float(_pedido("barco")), 1.0, 8.0)
+	# el barco que a veces sale al paso: ?abordaje=1 lo saca al minuto de zarpar, sea el viaje que sea, y ?abordaje=0, nunca. Tampoco en las pruebas, que no cuentan con el
+	Encuentro.fuerza = 60.0 if _pedido("abordaje") == "1" else 0.0 if _entrena() or _pedido("abordaje") == "0" or _pedido("barco") != "" else -1.0
 	if viaje.donde != "" and (viaje.donde != Islas.PRIMERA or _pedido("isla") != ""):      # donde lo dejo la ultima vez
 		viaje.pisa_tierra()
 	_al_sitio(_pedido("sitio"))
@@ -390,9 +392,10 @@ func _bot(fruta := "", donde := Vector3.ZERO) -> Bot:
 	return b
 
 
-## Marine raso con esa arma ("sable" o "fusil"), o con la que le toque. Entre ellos no se pegan
-func _marine(arma := "", donde := Vector3.ZERO) -> Marine:
+## Marine raso con esa arma ("sable" o "fusil"), o con la que le toque. Entre ellos no se pegan. manda: es quien manda en un barco (Abordaje)
+func _marine(arma := "", donde := Vector3.ZERO, manda := false) -> Marine:
 	var m := Marine.new()
+	m.manda = manda
 	m.humano = jugador
 	m.marcador = marcador
 	m.primera = arma

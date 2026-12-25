@@ -1,6 +1,6 @@
 class_name Viaje
 extends Control
-## De isla en isla sin recargar el juego. Al acercarse al muelle sale el boton de embarcar; al pulsarlo se cierra el telon, se quita la isla con todo lo que haya
+## De isla en isla sin recargar el juego, y a veces, a mitad, a la cubierta de otro barco (Abordaje). Al acercarse al muelle sale el boton de embarcar; al pulsarlo se cierra el telon, se quita la isla con todo lo que haya
 ## encima y se sale al mar (Mar). Al atracar, al reves: se pone la otra isla y se desembarca en su muelle. Los talentos y la partida viajan con quien juega.
 
 signal desembarca(isla: String)
@@ -18,6 +18,7 @@ var juego: Node3D              ## principal.gd
 var donde := ""                ## la isla en la que se esta, o de la que se ha salido
 var rumbo := ""                ## la que se ha elegido en la carta; "", ninguna
 var mar: Mar                   ## solo mientras se navega
+var abordaje: Abordaje         ## solo mientras se pelea en la cubierta de otro barco. Entonces `mar` es null: lo guarda el
 var carta: Carta               ## la que se mira en tierra; en el mar cada viaje trae la suya
 var ocupado := false           ## con el telon echado o moviendose: nadie toca nada
 var esperan := false           ## los enemigos salen cuando se aleje del muelle
@@ -72,19 +73,22 @@ func caja() -> Rect2:
 	return _boton.caja()
 
 
+## Donde tiene los pies: `donde`, salvo en la cubierta de un barco. De esa no se entera la partida
+func aqui() -> String:
+	return abordaje.cual if abordaje != null else donde
+
+
 func _lejos() -> float:
 	var d: Vector3 = juego.jugador.global_position - muelle()
 	return Vector2(d.x, d.z).length()
 
 
 func _process(dt: float) -> void:
-	if donde == "" or ocupado or mar != null:
+	if donde == "" or ocupado or mar != null or abordaje != null:
 		_boton.toca = false
 		_boton.visible = false
-		if mar != null and mar.mandos != null:      # lo que quede por bajar de la isla a la que se va, o junto a la que se pasa, viene por el camino
-			for isla: String in [mar.destino, mar.mandos.isla]:
-				if Islas.hecha(isla):
-					juego.paquetes.pide(isla)
+		if mar != null and mar.mandos != null:
+			_pide_lo_del_camino()
 		return
 	var lejos := _lejos()
 	if esperan and lejos > SE_ALEJA and juego.listo:      # a media carga no: al acabarla salen otra vez, y serian el doble
@@ -92,6 +96,17 @@ func _process(dt: float) -> void:
 		juego.puebla(true)
 	_boton.toca = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto
 	_boton.dice = "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(CartaDatos.ISLAS[rumbo]["nombre"])
+
+
+## Lo que quede por bajar de la isla a la que se va, o junto a la que se pasa, viene por el camino. Y cuando ya esta, la cubierta del barco que vaya a salir al paso
+func _pide_lo_del_camino() -> void:
+	var falta := false
+	for isla: String in [mar.destino, mar.mandos.isla]:
+		if Islas.hecha(isla) and not Paquetes.completa(isla):
+			juego.paquetes.pide(isla)
+			falta = true
+	if not falta and mar.encuentro.toca():
+		juego.paquetes.pide(mar.encuentro.cual)
 
 
 func _input(e: InputEvent) -> void:
@@ -125,6 +140,7 @@ func embarca() -> void:
 	mar.entrada = juego.entrada
 	mar.capa = get_parent()
 	mar.llega.connect(_llega)
+	mar.aborda.connect(_al_abordaje)
 	juego.add_child(mar)
 	mar.zarpa(donde, rumbo)
 	var sin_rumbo := rumbo == ""
@@ -138,6 +154,10 @@ func embarca() -> void:
 ## La carta de navegar, en tierra: el rumbo que se elija es el del proximo viaje
 func abre_carta() -> void:
 	if ocupado or mar != null or donde == "":
+		return
+	if abordaje != null:
+		juego.minimapa.abre(false)
+		juego.botonera.avisa("La carta está en tu barco")
 		return
 	if carta == null:
 		carta = Carta.new()
@@ -188,6 +208,72 @@ func _llega(isla: String) -> void:
 	desembarca.emit(isla)
 
 
+# ---------------------------------------------------------------- la cubierta de otro barco
+
+## Un barco lo ha alcanzado, o el a el: a su cubierta. El mar se queda guardado tal como estaba, y la partida no se entera
+func _al_abordaje(cual: String) -> void:
+	while ocupado:
+		await get_tree().process_frame
+	if mar == null or mar.atracado():
+		return
+	ocupado = true
+	Engine.time_scale = 1.0
+	suelta_los_dedos()
+	await _echa("¡Al abordaje!")
+	var j: Jugador = juego.jugador
+	Islas.a_bordo = {"nivel": Abordaje.nivel(mar.destino, j.progreso.talentos.nivel if j.progreso != null else 1), "zona": mar.zona}
+	var guardado := mar
+	mar = null
+	guardado.duerme()
+	juego.pon_isla(cual)
+	var f := Islas.ficha(cual)
+	var p: Vector3 = juego.escenario.sitio_libre(f["muelle"], j.radio + 0.1)
+	j.desembarca(p, atan2(f["hacia"].x - p.x, f["hacia"].z - p.z))
+	abordaje = Abordaje.new()
+	abordaje.juego = juego
+	abordaje.cual = cual
+	abordaje.mar = guardado
+	abordaje.acaba.connect(_vuelve_al_mar)
+	add_child(abordaje)
+	_mandos(true)
+	for i in ESPERA:
+		if juego.escenario.entera():
+			break
+		await get_tree().process_frame
+	await juego._preparado()
+	await _abre()
+	abordaje.empieza()
+
+
+## Por la plancha, a su barco. gana: ha limpiado la cubierta
+func _vuelve_al_mar(gana: bool) -> void:
+	if ocupado or abordaje == null:
+		return
+	ocupado = true
+	juego.jugador.intocable = true
+	suelta_los_dedos()
+	await _echa("")
+	await _despierta_el_mar(gana)
+
+
+func _despierta_el_mar(gana: bool, dura := 0.0) -> void:
+	await juego._preparado()
+	juego.jugador.se_embarca()
+	_mandos(false)
+	mar = abordaje.mar
+	abordaje.mar = null
+	abordaje.queue_free()
+	await juego.quita_isla()
+	abordaje = null
+	Islas.a_bordo = {}
+	if dura > 0.0:
+		await get_tree().create_timer(dura, true, false, true).timeout
+	juego.add_child(mar)
+	mar.despierta(gana)
+	await _abre()
+	Engine.time_scale = prisa
+
+
 ## Espera con el telon echado a que este bajada, si aun no lo estaba
 func _trae(isla: String) -> bool:
 	if Paquetes.completa(isla):
@@ -218,8 +304,14 @@ func suelta_los_dedos() -> void:
 		n.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 
 
-## Lo han tumbado (Derrota): se despierta en el muelle, sin enemigos a la vista
+## Lo han tumbado (Derrota): se despierta en el muelle, sin enemigos a la vista. En la cubierta de un barco, en el suyo
 func despierta(dura: float) -> void:
+	if abordaje != null:
+		_debajo.text = "Te despiertas en tu barco"
+		await _echa("Te han tirado al agua", true)
+		await _despierta_el_mar(false, dura)
+		_debajo.text = ""
+		return
 	_debajo.text = "Despiertas en el muelle de %s" % Islas.ficha(donde)["nombre"]
 	await _echa("Te han tumbado", true)
 	await juego._preparado()
@@ -268,6 +360,8 @@ func _mueve_el_telon(hasta: float) -> void:
 func estado() -> Dictionary:
 	var c := caja().get_center() / size if size.x > 0.0 else Vector2.ZERO
 	var e := {"isla": donde, "mar": mar.estado() if mar != null else {}, "ocupado": ocupado, "telon": snappedf(_papel.modulate.a, 0.01) if _telon.visible else 0.0, "boton": [c.x, c.y] if _boton.visible else [], "rumbo": rumbo}
+	if abordaje != null:
+		e["abordaje"] = abordaje.estado()
 	var hoja: Carta = mar.carta if mar != null else carta
 	if hoja != null and hoja.abierta:      # donde cae cada isla a la que se puede ir, y el boton de poner rumbo
 		var r := hoja.caja_rumbo().get_center() / size

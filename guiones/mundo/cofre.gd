@@ -19,6 +19,7 @@ static var _dentro: ArrayMesh
 var isla := ""
 var quien: Jugador
 var abierto := false
+var botin: Callable            ## el de un barco: lo abre quien lo pone (`abre`) y llama a esto en vez de dar un punto
 
 var _bisagra := Node3D.new()
 var _monton: MeshInstance3D
@@ -113,7 +114,7 @@ func _process(dt: float) -> void:
 		return
 	if not _mirado:      # la partida se lee despues de poner la isla
 		_mirado = true
-		if quien.progreso.cofres.has(isla):
+		if not botin.is_valid() and quien.progreso.cofres.has(isla):
 			abierto = true
 			_monton.visible = false
 			_bisagra.rotation.x = ABIERTA
@@ -132,7 +133,7 @@ func _process(dt: float) -> void:
 	_reloj += dt
 	var salta := fmod(_reloj, LLAMA)
 	_bisagra.rotation.x = -0.13 * absf(sin(salta / 0.42 * TAU)) * (1.0 - salta / 0.42) if salta < 0.42 else 0.0
-	if quien.en_pie() and not quien.preso and not quien.de_viaje and Vector2(quien.global_position.x - global_position.x, quien.global_position.z - global_position.z).length() < CERCA:
+	if not botin.is_valid() and quien.en_pie() and not quien.preso and not quien.de_viaje and Vector2(quien.global_position.x - global_position.x, quien.global_position.z - global_position.z).length() < CERCA:
 		_abre()
 
 
@@ -143,7 +144,15 @@ func _abre() -> void:
 	Efectos.aro(get_parent(), global_position + Vector3.UP * 0.03, 2.2, ORO, 0.6, 0.26)
 	Efectos.chispas(get_parent(), global_position + Vector3.UP * (ALTO + 0.15), Vector3.UP, ORO, 30)
 	quien.camara.sacude(0.03, 0.2)
-	quien.progreso.abre_cofre(isla)
+	if botin.is_valid():
+		botin.call()
+	else:
+		quien.progreso.abre_cofre(isla)
+
+
+func abre() -> void:
+	if not abierto:
+		_abre()
 
 
 ## Copia quieta, para que su sombreador este hecho antes de llegar

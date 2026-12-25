@@ -5,6 +5,7 @@ extends Control
 
 signal pide_carta
 signal atraca
+signal aborda
 
 const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
@@ -14,11 +15,14 @@ const NADIE := -1
 const RADIO_CARTA := 48.0
 const RADIO_ATRACA := 66.0
 const ENTRANDO := 4.5          ## segundos que se ve el nombre del mar
+const CORAL := Color(0.96, 0.46, 0.38)
+const AL_BORDE := 58.0         ## de la flecha que dice por donde viene otro barco al canto de la pantalla
 
 var isla := ""                 ## junto a la que se esta
 var puede := false             ## y si se puede atracar en ella
 var paso := ""                 ## el paso a otro mar que tiene delante
 var consejo := ""              ## lo que se dice del paso cuando ya se tienen sus llaves; "", nada
+var abordable := false         ## tiene otro barco al lado: el boton de atracar es el de abordarlo
 var _faltan := 0
 
 var _letra: Font
@@ -34,6 +38,10 @@ var _renglon := Node2D.new()   ## lo siguiente del camino principal, como en tie
 var _sigue := {}               ## Rumbo.siguiente
 var _entra := []               ## [nombre, lo de debajo]
 var _queda := 0.0              ## segundos que le quedan
+var _dura := ENTRANDO          ## de tantos
+var _acecho := Node2D.new()    ## por donde viene otro barco, en el borde de la pantalla
+var _punta := Node2D.new()     ## su flecha, que gira
+var _metros_de := -1
 var _dice := []                ## lo ultimo pintado en el panel
 var _medida := 0.0
 var _corre := -1
@@ -46,10 +54,12 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
-	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo], [_renglon, _pinta_renglon]]:
+	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo], [_renglon, _pinta_renglon], [_acecho, _pinta_acecho]]:
 		par[0].draw.connect(par[1])
 		add_child(par[0])
-	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo, _renglon]:
+	_punta.draw.connect(_pinta_punta)
+	_acecho.add_child(_punta)
+	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo, _renglon, _acecho]:
 		n.visible = false
 	resized.connect(_coloca)
 	_coloca()
@@ -92,6 +102,8 @@ func _input(e: InputEvent) -> void:
 			if _cual == _que_hay(p) and not e.canceled:
 				if _cual == "carta":
 					pide_carta.emit()
+				elif abordable:
+					aborda.emit()
 				else:
 					atraca.emit()
 	elif e is InputEventScreenDrag and e.index == _dedo:
@@ -104,7 +116,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		if k.physical_keycode == KEY_M:
 			pide_carta.emit()
 		elif k.physical_keycode == KEY_SPACE and _boton.visible:
-			atraca.emit()
+			(aborda if abordable else atraca).emit()
 
 
 func _notification(que: int) -> void:
@@ -141,8 +153,8 @@ func pon(destino: String, metros: float, angulo: float, rapidez: float, solo: bo
 	if _queda > 0.0:
 		_queda -= dt
 		_rotulo.visible = _queda > 0.0
-		_rotulo.modulate.a = clampf(minf(_queda, ENTRANDO - _queda) / 0.7, 0.0, 1.0)
-		_rotulo.scale = Vector2.ONE * (1.0 + 0.06 * (_queda / ENTRANDO))
+		_rotulo.modulate.a = clampf(minf(_queda / 0.7, (_dura - _queda) / (0.7 if _dura == ENTRANDO else 0.18)), 0.0, 1.0)      # lo que no puede esperar, de golpe
+		_rotulo.scale = Vector2.ONE * (1.0 + 0.06 * (_queda / _dura))
 	if _halo.visible:
 		_halo.scale = Vector2.ONE * (1.0 + 0.05 * sin(_reloj * 5.0))
 
@@ -153,11 +165,39 @@ func junto_a(id: String, se_puede: bool) -> void:
 		return
 	isla = id
 	puede = se_puede
-	_boton.visible = id != "" and se_puede
-	_halo.visible = _boton.visible
+	_ve_el_boton()
 	_ve_el_aviso()
-	_boton.queue_redraw()
 	_aviso.queue_redraw()
+
+
+func _ve_el_boton() -> void:
+	_boton.visible = isla != "" and puede or abordable
+	_halo.visible = _boton.visible
+	_boton.queue_redraw()
+	_halo.queue_redraw()
+
+
+## Tiene otro barco al costado: se le puede saltar encima
+func se_aborda(si: bool) -> void:
+	if si != abordable:
+		abordable = si
+		_ve_el_boton()
+
+
+## Por donde viene otro barco que no se ve: angulo como en `pon`, 0 arriba
+func senala(si: bool, angulo := 0.0, metros := 0.0) -> void:
+	_acecho.visible = si
+	if not si:
+		return
+	var va := Vector2(sin(angulo), -cos(angulo))
+	var medio := size * 0.5 - Vector2(AL_BORDE, AL_BORDE + 150.0)      # ni sobre el panel de arriba ni sobre la palanca
+	_acecho.position = size * 0.5 + va * minf(medio.x / maxf(absf(va.x), 0.001), medio.y / maxf(absf(va.y), 0.001))
+	_punta.rotation = angulo
+	_punta.scale = Vector2.ONE * (1.0 + 0.12 * sin(_reloj * 7.0))
+	var m := roundi(metros / 10.0) * 10
+	if m != _metros_de:
+		_metros_de = m
+		_acecho.queue_redraw()
 
 
 ## Delante de que paso a otro mar se esta. "" si de ninguno. `llaves`: lo que se tiene (Progreso.llaves)
@@ -180,8 +220,14 @@ func _ve_el_aviso() -> void:
 ## Se acaba de entrar en ese mar
 func entra_en(mar: int) -> void:
 	var z: Dictionary = CartaDatos.ZONAS[mar]
-	_entra = [z["nombre"], "%s · niveles %d–%d" % [z["rotulo"], z["nivel"][0], z["nivel"][1]]]
-	_queda = ENTRANDO
+	anuncia(z["nombre"], "%s · niveles %d–%d" % [z["rotulo"], z["nivel"][0], z["nivel"][1]])
+
+
+## En grande, en medio del cielo
+func anuncia(que: String, debajo: String, segundos := ENTRANDO) -> void:
+	_entra = [que, debajo]
+	_queda = segundos
+	_dura = segundos
 	_rotulo.modulate.a = 0.0
 	_rotulo.visible = true
 	_rotulo.queue_redraw()
@@ -251,11 +297,44 @@ func _pinta_carta() -> void:
 
 
 func _pinta_halo() -> void:
-	_halo.draw_circle(Vector2.ZERO, RADIO_ATRACA + 14.0, Color(LIMA, 0.40))
+	_halo.draw_circle(Vector2.ZERO, RADIO_ATRACA + 14.0, Color(CORAL if abordable else LIMA, 0.40))
+
+
+func _pinta_acecho() -> void:
+	var que := "%d m" % maxi(0, _metros_de)
+	var p := Vector2(-_ancho(que, 22) * 0.5, 46.0)
+	_acecho.draw_string_outline(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, Color(1.0, 1.0, 0.96, 0.9))
+	_acecho.draw_string(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, TINTA)
+
+
+func _pinta_punta() -> void:
+	var f := PackedVector2Array([Vector2(0.0, -30.0), Vector2(23.0, 16.0), Vector2(0.0, 6.0), Vector2(-23.0, 16.0)])
+	_punta.draw_colored_polygon(f, CORAL)
+	f.append(f[0])
+	_punta.draw_polyline(f, TINTA, 4.0, true)
+
+
+## Dos sables cruzados
+func _pinta_abordar() -> void:
+	_boton.draw_circle(Vector2.ZERO, RADIO_ATRACA, Color(CORAL, 0.97))
+	_boton.draw_arc(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 64, TINTA, 5.5, true)
+	for s: float in [1.0, -1.0]:
+		var hoja := PackedVector2Array()
+		for i in 9:
+			var u := i / 8.0
+			hoja.append(Vector2(s * (-19.0 + 40.0 * u), 6.0 - 46.0 * u + 11.0 * sin(PI * u)))
+		_boton.draw_polyline(hoja, TINTA, 8.0, true)
+		_boton.draw_polyline(hoja, CREMA, 4.0, true)
+		_boton.draw_line(Vector2(s * -28.0, -1.0), Vector2(s * -12.0, 13.0), TINTA, 6.0, true)
+		_boton.draw_line(Vector2(s * -20.0, 6.0), Vector2(s * -27.0, 14.0), TINTA, 7.0, true)
+	_boton.draw_string(_letra, Vector2(-_ancho("Abordar", 25) * 0.5, 41.0), "Abordar", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, TINTA)
 
 
 ## Un ancla y lo que hace
 func _pinta_boton() -> void:
+	if abordable:
+		_pinta_abordar()
+		return
 	_boton.draw_circle(Vector2.ZERO, RADIO_ATRACA, Color(LIMA, 0.97))
 	_boton.draw_arc(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 64, TINTA, 5.5, true)
 	var c := Vector2(0.0, -14.0)

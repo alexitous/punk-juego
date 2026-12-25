@@ -33,6 +33,11 @@ func empieza() -> void:
 	_t = 0.0
 
 
+## Se esta nublando, llueve o escampa
+func cae() -> bool:
+	return _t < DURA
+
+
 ## Cada cuadro. ojo: la camara. deja: si ahora puede empezar uno. va: a donde va el barco, que la lluvia viene de cara
 func sigue(ojo: Transform3D, va: Vector2, dt: float, deja: bool) -> void:
 	_reloj += dt
