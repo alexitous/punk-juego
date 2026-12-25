@@ -705,7 +705,7 @@ func _calienta_al_dueno() -> void:
 		var suyo: Dictionary = Islas.ficha(duelo.isla)["dueno"]
 		if suyo.has("fruta"):
 			_calienta(suyo["fruta"], Frutas.tecnicas(suyo["fruta"]))
-		elif not suyo["es"] in _tibias:
+		if not suyo["es"] in _tibias:
 			_tibias[suyo["es"]] = true
 			load(Duelo.CLASES[suyo["es"]]).muestra(_caja_tibia())
 

@@ -23,7 +23,7 @@ func _corre() -> void:
 	if OS.get_environment("ISLA") != "":
 		isla = OS.get_environment("ISLA")
 	else:
-		Islas.prueba[isla] = DE_MENTIRA
+		Islas.prueba[isla] = _de_mentira()
 	Partida.archivo = "user://prueba_duelo.json"
 	Partida.borra()
 	v.donde = isla
@@ -31,16 +31,35 @@ func _corre() -> void:
 	duelo = juego.duelo
 	juego.empieza_carrera()
 	j.progreso.guarda = true
-	j.progreso.talentos.pon_nivel(7)
+	j.progreso.talentos.pon_nivel(_nivel())
 	juego.pon_auto()
 	juego.listo = true
 	juego._empezado = true
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["basico", _basico], ["avisos", _avisos], ["deja", _se_va], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]:
+	for par: Array in _partes():
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
 	Partida.borra()
+
+
+# lo que cambia de un dueno a otro (prueba_encuadernadora)
+func _partes() -> Array:
+	return [["basico", _basico], ["avisos", _avisos], ["deja", _se_va], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+
+
+func _de_mentira() -> Dictionary:
+	return DE_MENTIRA
+
+
+## El que lleva quien juega
+func _nivel() -> int:
+	return 7
+
+
+## Como se queda al caer
+func _bien_caida() -> bool:
+	return VerbenaCuerpo.de(duelo.dueno).postura == VerbenaCuerpo.SENTADO
 
 
 ## A esos metros del centro de la pista, mirandola
@@ -78,11 +97,11 @@ func _basico() -> void:
 	var dijo := [""]
 	d.canta.connect(func(que: String, _c: Color, _s: float) -> void: dijo[0] = que)
 	await _espera(200)
-	_comprueba("espera quieta (%.2f m) y llama a quien pasa: %s" % [d.global_position.distance_to(duelo.global_position), dijo[0]], d.global_position.distance_to(duelo.global_position) < 0.3 and dijo[0] in Pregonera.LLAMADAS and duelo.fase == Duelo.Fase.ESPERA)
+	_comprueba("espera quieta (%.2f m) y llama a quien pasa: %s" % [d.global_position.distance_to(duelo.global_position), dijo[0]], d.global_position.distance_to(duelo.global_position) < 0.3 and dijo[0] in duelo.dueno.LLAMADAS and duelo.fase == Duelo.Fase.ESPERA)
 	var hacia := Vector3(sin(d.rumbo), 0.0, cos(d.rumbo))
 	_comprueba("mirando a quien juega (%.2f)" % hacia.dot((j.global_position - d.global_position).normalized()), hacia.dot((j.global_position - d.global_position).normalized()) > 0.9)
 	var puntos := d.poderio()
-	_comprueba("puntuacion %d, vida %.0f" % [puntos, d.vida_maxima], puntos > 30 and puntos < 160 and d.vida_maxima > 150.0)
+	_comprueba("puntuacion %d, vida %.0f" % [puntos, d.vida_maxima], puntos > 30 and puntos < 160 + 12 * maxi(0, _nivel() - 7) and d.vida_maxima > 150.0)
 	_a(8.0)
 	await _espera(3)
 	_comprueba("al entrar en la pista empieza, los demas se apartan y sale su barra", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()) and juego.barra_dueno.abierta)
@@ -234,7 +253,7 @@ func _la_tumba() -> void:
 		var gana: int = pr.talentos.puntos() - antes[0] - (pr.talentos.nivel - antes[1])
 		_comprueba("%s vez que la tumba: %d punto de regalo, +%.0f de experiencia, %s" % [["primera", "segunda"][vez], gana, pr.total - antes[2], pr.duenos], gana == 1 - vez and duelo.fase == Duelo.Fase.HECHO and pr.duenos == ([isla] as Array[String]))
 		await _espera(60)
-		_comprueba("se queda sentada y dice algo: %s" % juego.barra_dueno._que, duelo.dueno.visible and VerbenaCuerpo.de(duelo.dueno).postura == VerbenaCuerpo.SENTADO)
+		_comprueba("se queda sentada y dice algo: %s" % juego.barra_dueno._que, duelo.dueno.visible and _bien_caida())
 		_comprueba("y su corona se va del mapa", not juego.minimapa._corona.visible)
 		await _espera(420)
 		_comprueba("los demas vuelven y ella no", _demas().all(func(b: Bot) -> bool: return b.en_pie()) and not duelo.dueno.en_pie() and not duelo.dueno._modelo.visible)
@@ -245,7 +264,7 @@ func _la_tumba() -> void:
 	_comprueba("la partida lo guarda: %s, %d de regalo" % [pr.duenos, pr.talentos.regalo], pr.duenos == ([isla] as Array[String]) and pr.talentos.regalo == 1 + pr.cofres.size())
 	pr.de_datos({"nivel": 5, "duenos": ["albada", "albada", 3, "atlantida", null]})
 	_comprueba("y no se traga una lista mal escrita: %s" % [pr.duenos], pr.duenos == (["albada"] as Array[String]))
-	pr.talentos.pon_nivel(7)
+	pr.talentos.pon_nivel(_nivel())
 
 
 func _lo_tumba() -> void:

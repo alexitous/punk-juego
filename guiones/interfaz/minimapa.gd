@@ -191,7 +191,7 @@ func _process(_dt: float) -> void:
 	_senala(_ancla, muelle)
 	_senala(_papel, tablon)
 	_senala(_llama, faro)
-	_senala(_corona, dueno.global_position if is_instance_valid(dueno) and dueno.en_pie() else Vector3.INF)
+	_senala(_corona, dueno.global_position if is_instance_valid(dueno) and dueno.en_pie() and not dueno.sin_senas else Vector3.INF)
 	_pon_puntos()
 
 
@@ -210,7 +210,7 @@ func _pon_puntos() -> void:
 	var late := 1.0 + 0.45 * maxf(0.0, sin(Time.get_ticks_msec() * 0.012))
 	for q in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := q as Luchador
-		if e == jugador or (_corona.visible and e == dueno) or not e.en_pie() or (e.oculto and e.bando != jugador.bando and not oye):
+		if e == jugador or (_corona.visible and e == dueno) or not e.en_pie() or e.sin_senas or (e.oculto and e.bando != jugador.bando and not oye):
 			continue
 		if n == _puntos.size():
 			var nuevo := Node2D.new()

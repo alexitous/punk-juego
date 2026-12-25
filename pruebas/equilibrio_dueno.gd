@@ -2,7 +2,7 @@ extends "res://pruebas/equilibrio.gd"
 ## Lo que cuesta ganarle al dueno de una isla segun el nivel con que se llega. Quien juega lo lleva la cabeza de un rival con sus frutas y sus talentos, se cura
 ## como el jugador y no se aparta de lo que ella canta: una persona que lea los avisos sale mejor parada, y una que se quede quieta, peor.
 ## godot --headless --path . --fixed-fps 60 -s pruebas/equilibrio_dueno.gd -- --escenario equilibrio <carpeta> <duelos por nivel> <parte> <de cuantas>
-## NIVELES=5,6,7  PESA=1.3 (multiplica lo que pegan todas)  VIDA=150  PESAN=sable:0.6,carga:1  prueban otros numeros. QUIEN=cabo: el que manda a una tropa, con TROPA=3 marines
+## NIVELES=5,6,7  PESA=1.3 (multiplica lo que pegan todas)  VIDA=150  PESAN=sable:0.6,carga:1  prueban otros numeros. QUIEN=cabo: el que manda a una tropa, con TROPA=3 marines; QUIEN=encuadernadora: la de Cuartilla
 
 const CON := [4, 5, 6, 7, 8, 10]
 const DEMASIADO := 180.0       ## segundos
@@ -59,9 +59,11 @@ func _contra_ella(nivel: int, k: int) -> void:
 	_prepara(b, t, fruta, Vector3(0, 0, 6))
 	b.regenera = 14.0
 	b.aguante = 0.6
-	var con_tropa := OS.get_environment("QUIEN") == "cabo"
-	var d: Dueno = Cabo.new() if con_tropa else Pregonera.new()
-	d.nivel = 11 if con_tropa else 7
+	var quien := OS.get_environment("QUIEN") if OS.get_environment("QUIEN") != "" else "pregonera"
+	var con_tropa := quien == "cabo"
+	var d: Dueno = load(Duelo.CLASES[quien]).new()
+	d.nivel = {"pregonera": 7, "cabo": 11, "encuadernadora": 14}[quien]
+	d.humano = b
 	if OS.get_environment("PESA") != "":
 		for id: String in d.pesa:
 			d.pesa[id] *= float(OS.get_environment("PESA"))

@@ -7,6 +7,7 @@ signal canta(dice: String, tinte: Color, dura: float)      ## lo que grita, para
 signal se_calla                ## lo han cortado a media frase
 signal molestado               ## le han dado antes de empezar
 signal cambia_de_fase(cual: int)
+signal aconseja(que: String)   ## lo que se lee bajo su barra unos segundos
 
 const VIDA_DUENO := 440.0      ## antes de lo que da el nivel. Con la de rival y medio que pone mundo.json no duraba ni quince segundos (equilibrio_dueno)
 const CORPULENCIA := 2.2       ## para su puntuacion: pega mas o menos como quien juega, y aguanta el cuadruple
@@ -26,6 +27,7 @@ var espera := true:            ## aun no ha empezado la pelea: esta en su sitio,
 	set(v):
 		espera = v
 		pelea = not v
+var figura: Tecnica            ## la que anuncia, si en vez de decirla la dibuja en el bocadillo (Encuadernadora)
 var cantados := {}             ## id de habilidad -> veces que la ha cantado (pruebas)
 
 
@@ -57,6 +59,11 @@ func _nueva_cabeza() -> Cabeza:
 
 func _sortea(_tenia: String) -> String:
 	return primera
+
+
+## Con los colores de su ropa: a el no lo tine la fruta
+func _equipa(id: String) -> void:
+	repertorio.come(id)
 
 
 func rotulo() -> String:
@@ -160,3 +167,8 @@ func a_su_sitio(donde: Vector3) -> void:
 	espera = true
 	vida = vida_maxima
 	_estrena(primera)
+
+
+## Lo que puede sacar y no es de su fruta, para compilar los sombreadores durante la carga
+static func muestra(_padre: Node3D) -> void:
+	pass

@@ -52,7 +52,7 @@ func hasta_subir() -> float:
 
 ## Le ha quitado esa vida a un rival. Los munecos de entrenamiento y los senuelos no ensenan nada
 func por_dano(e: Luchador, quita: float, rama := &"") -> void:
-	if not e is Bot or quita <= 0.0:
+	if not e is Bot or e.de_papel or quita <= 0.0:
 		return
 	var parte := Experiencia.POR_DANO * quita / e.vida_maxima + (0.0 if e.en_pie() else 1.0 - Experiencia.POR_DANO)
 	_usa(Estadisticas.FUERZA, PEGAR * quita / e.vida_maxima)
