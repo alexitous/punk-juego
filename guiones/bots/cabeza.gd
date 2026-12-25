@@ -13,6 +13,10 @@ const PERDONA := 5.0                  ## tras un encierro, segundos en que no vu
 const REVANCHA := 0.6                 ## probabilidad de revolverse contra quien le acaba de dar
 const PREFIERE_BOTS := 2.5            ## metros de ventaja que le da al jugador: que tambien peleen entre ellos
 const HERIDO := 0.55                  ## parte de la vida por debajo de la cual piensa en curarse o escapar
+const SE_LE_PASA := 12.0              ## segundos sin que le den a el ni a los suyos hasta que quien se defendia vuelve a lo suyo...
+const LO_DEJA := 30.0                 ## ...y metros a los que deja de perseguir
+const PASEA := 0.50                   ## parte del joystick con que anda quien esta en paz: al paso
+const YA_ESTA := 0.45                 ## metros a los que da por bueno el sitio al que iba
 
 var quien: Jugador
 var humano: Jugador                   ## a quien le da ventaja y con quien vuelve si se queda sin pelea; null, con nadie
@@ -23,6 +27,16 @@ var cede := PREFIERE_BOTS             ## metros de ventaja que le da al jugador 
 var respiro := RESPIRO
 var usadas := {}                      ## id de habilidad -> veces que la ha lanzado
 
+var paz := false                      ## va a lo suyo: solo pelea contra quien le haya dado a el o a los suyos (Cuadrilla)
+var contra: Luchador:                 ## contra quien, mientras le dura el enfado
+	get:
+		return contra if is_instance_valid(contra) else null
+var va_a := Vector3.INF               ## en paz, donde quiere estar
+var mira_a := Vector3.INF             ## y hacia donde mira una vez alli
+
+var _enfado := 0.0
+var _por := Vector3.INF               ## la esquina por la que pasa
+var _busca_por := 0.0
 var _elige_en := 0.0
 var _pausa := 0.5
 var _idea: Tecnica                    ## la que quiere usar en cuanto este a tiro
@@ -125,10 +139,74 @@ func _empunna(t: Tecnica) -> void:
 		quien.repertorio.modo = quien.repertorio.modo_de(t)
 
 
+# ---------------------------------------------------------------- en paz
+
+## Le han dado, a el o a uno de los suyos: ahora va contra ese, hasta que se le pase
+func enfada(con: Luchador) -> void:
+	if not paz or con == null or con.bando == quien.bando or not quien.en_pie():
+		return
+	_enfado = SE_LE_PASA
+	if contra == con:
+		return
+	contra = con
+	quien.apunta = NAN
+	presa = con
+	_idea = null
+	_elige_en = randf_range(CAMBIA.x, CAMBIA.y)
+	_pausa = randf_range(0.35, 0.9)      # lo que tarda en echar mano a lo suyo
+	_de_humor(true)
+
+
+func _se_calma(dt: float) -> void:
+	if contra == null and presa == null:
+		return
+	_enfado -= dt
+	var c := contra
+	if _enfado <= 0.0 or c == null or not c.en_pie() or quien.global_position.distance_to(c.global_position) > LO_DEJA:
+		perdona()
+
+
+## Se le ha pasado
+func perdona() -> void:
+	contra = null
+	presa = null
+	_enfado = 0.0
+	olvida()
+	quien.apunta = NAN
+	_busca_por = 0.0
+	_de_humor(false)
+
+
+## Acaba de enfadarse, o se le ha pasado
+func _de_humor(_enfadado: bool) -> void:
+	pass
+
+
+## Va al paso hasta donde le toca y alli se queda, mirando a los suyos
+func _pasea(dt: float) -> void:
+	var d := va_a - quien.global_position if va_a.is_finite() else Vector3.ZERO
+	d.y = 0.0
+	if d.length() < YA_ESTA:
+		_pon(Vector2.ZERO)
+		var m := mira_a - quien.global_position if mira_a.is_finite() else Vector3.ZERO
+		quien.apunta = atan2(m.x, m.z) if Vector2(m.x, m.z).length() > 0.2 else NAN
+		return
+	quien.apunta = NAN
+	_busca_por -= dt
+	if _busca_por <= 0.0 or not _por.is_finite() or quien.global_position.distance_to(_por) < 0.5:
+		_busca_por = randf_range(0.35, 0.55)
+		_por = Escenario.actual.camino(quien.global_position, va_a) if Escenario.actual else va_a
+	var h := _por - quien.global_position
+	_mira(atan2(-h.x, -h.z))
+	_pon(Vector2(0.0, -PASEA))
+
+
 # ---------------------------------------------------------------- a quien y por donde
 
 func _piensa(dt: float) -> void:
 	_recuerda(dt)
+	if paz:
+		_se_calma(dt)
 	if not quien.puede_actuar():
 		_suelta_boton()
 		if _usa != null and not _usa.activa:
@@ -136,12 +214,17 @@ func _piensa(dt: float) -> void:
 		_pon(Vector2.ZERO)
 		return
 	_elige_en -= dt
-	if _elige_en <= 0.0 or not _vale(presa):
+	if paz and contra == null:
+		presa = null
+	elif _elige_en <= 0.0 or not _vale(presa):
 		_elige_presa()
 	if presa == null:   # nadie a la vista: pasea hacia el jugador si se ha quedado lejos
 		_suelta_boton()
 		_usa = null
-		_vuelve_a_la_zona()
+		if paz:
+			_pasea(dt)
+		else:
+			_vuelve_a_la_zona()
 		return
 	var d := presa.global_position - quien.global_position
 	d.y = 0.0
@@ -171,7 +254,8 @@ func _a_punto(lejos: float) -> bool:
 
 
 func _vale(e: Luchador) -> bool:
-	return e != null and e.is_inside_tree() and e.en_pie() and not e.oculto and not e.sin_senas and not e.de_charla and e.bando != quien.bando
+	return e != null and e.is_inside_tree() and e.en_pie() and not e.oculto and not e.sin_senas and not e.de_charla and e.bando != quien.bando \
+			and (not paz or contra != null and e.bando == contra.bando)
 
 
 ## El mas a mano, mejor si esta herido y si no lo tienen ya rodeado
