@@ -109,6 +109,11 @@ func _datos() -> void:
 			var q := (b.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
 			caja = q if caja.size == Vector3.ZERO else caja.merge(q)
 	_comprueba("Mar.bote(): %.1f m de punta a punta a lo largo de Z (7,2 de casco, mas el farol de proa y el timon), a flote y sin logica" % caja.size.z, caja.size.z > 8.0 and caja.size.z < 9.2 and caja.size.x < 3.5 and caja.position.y < 0.0 and caja.end.y > 3.0 and b.get_script() == null)
+	var se_ve := func(que: String) -> bool: return (b.find_child(que, true, false) as Node3D).visible
+	var sin: bool = not se_ve.call("quilla") and not se_ve.call("enrollado")
+	Barco.pon_quilla(true)
+	_comprueba("con la quilla de Quilla Vieja, el que ya estaba amarrado cambia: forro y baupres", sin and se_ve.call("quilla") and se_ve.call("enrollado") and not se_ve.call("petifoque"))
+	Barco.pon_quilla(false)
 	b.queue_free()
 
 
@@ -336,6 +341,68 @@ func _cruza() -> void:
 			else:
 				en_el_paso = Vector2(minf(en_el_paso.x, (sale - entra) / 60.0), maxf(en_el_paso.y, (sale - entra) / 60.0))
 		_comprueba("de %s a %s se cruza solo 16 de 16 veces, en %.0f a %.0f s %s" % [ida[0], ida[1], en_el_paso.x, en_el_paso.y, mal if mal else ""], mal.is_empty())
+		await _desembarca()
+	_con_llaves = []
+
+
+## A mano: con el pulgar, por los mismos puntos; y a lo bruto, empujando siempre hacia el otro mar. Se pasa, y si se tropieza con un remolino solo se pierde un rato
+func _cruza_a_mano() -> void:
+	_con_llaves = LLAVES
+	for ida: Array in [["albada", 1], ["candil", 0]]:
+		await _embarca(ida[0])
+		_suelta_en(Bisagra.puerta(1 - ida[1]), 0.0)
+		await _espera(2)
+		var c := Bisagra.camino(mar.sitio + mar.origen, ida[1])
+		var i := [1]
+		var meta := func() -> Vector2:
+			while i[0] < c.size() - 1 and c[i[0]].distance_to(mar.sitio + mar.origen) < 24.0:
+				i[0] += 1
+			return c[i[0]]
+		_pisa = 0
+		var tarda := await _pilota(meta, func() -> bool: return mar.zona == ida[1] and absf(Bisagra.uv(mar.sitio + mar.origen).x) > Bisagra.RIO, 120.0)
+		_comprueba("a mano, desde %s se cruza en %.0f s desde la puerta" % [ida[0], tarda], mar.zona == ida[1] and _pisa == 0 and not mar.solo)
+		await _desembarca()
+		# a lo bruto
+		var veces := []
+		for k in 9:
+			await _embarca(ida[0])
+			mar.set_physics_process(false)
+			var s := -1.0 if ida[1] == 1 else 1.0
+			_suelta_en(Bisagra.mundo(Vector2(s * 150.0, s * (150.0 - 32.0 * k))), 0.0)
+			var n := 0
+			while n < 60 * 60 and mar.zona != ida[1]:
+				mar._navega(atan2(Bisagra.E.x, Bisagra.E.y) + (0.0 if ida[1] == 1 else PI), Mar.TOPE, true, 1.0 / 60.0)
+				mar._mira_el_paso()
+				n += 1
+			veces.append(roundi(n / 60.0) if mar.zona == ida[1] else -1)
+			await _desembarca()
+		_comprueba("empujando siempre de frente desde 9 sitios se acaba pasando, en segundos: %s" % [veces], veces.count(-1) <= 2)
+	_con_llaves = []
+
+
+## Sin las tres llaves, el agua no deja: ni de frente, ni un minuto empujando; y no se queda nadie pegado a la raya
+func _cerrada() -> void:
+	for sabe: Array in [[], ["luna_nacar", "quilla_vieja"], ["fuerte_cerrojo", "luna_nacar"]]:
+		_con_llaves = sabe
+		await _embarca("albada")
+		_comprueba("con %s la cadena %s" % [sabe, "esta echada" if mar.paso.cadena else "no esta"], mar.paso.cadena == not sabe.has("fuerte_cerrojo") and not mar.paso.abierta)
+		mar.set_physics_process(false)
+		var llega := -INF
+		var sacude := 0.0
+		var pegado := 0
+		for k in 8:
+			_suelta_en(Bisagra.mundo(Vector2(-150.0, -210.0 + 60.0 * k)), PI * 0.5)
+			for n in 60 * 40:
+				mar._navega(atan2(Bisagra.E.x, Bisagra.E.y), Mar.TOPE, true, 1.0 / 60.0)
+				mar._mira_el_paso()
+				llega = maxf(llega, Bisagra.uv(mar.sitio + mar.origen).x)
+				sacude = maxf(sacude, mar.barco.zarandeo)
+			var antes := mar.sitio
+			for n in 60 * 12:      # y dando media vuelta se sale
+				mar._navega(atan2(-Bisagra.E.x, -Bisagra.E.y), Mar.TOPE, true, 1.0 / 60.0)
+			pegado += int(antes.distance_to(mar.sitio) < 80.0)
+		_comprueba("no se pasa: lo mas lejos, a %.0f m de la raya; lo zarandea (%.2f)" % [-llega, sacude], llega < -5.0 and mar.zona == 0 and sacude > 0.6)
+		_comprueba("y se sale de alli sin mas", pegado == 0)
 		await _desembarca()
 	_con_llaves = []
 

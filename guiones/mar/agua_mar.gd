@@ -21,7 +21,7 @@ var _hermanos: Array[ShaderMaterial] = []
 func _init(cual := 0) -> void:
 	zona = cual
 	mesh = _corro()
-	material_override = de(zona)
+	material_override = de(cual)
 	_hermanos.append(material_override)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -30,25 +30,44 @@ func _init(cual := 0) -> void:
 
 ## Otro material con el mismo mar: para la orilla o la estela. Se mueve a la vez
 func hermano() -> ShaderMaterial:
-	var h := de(zona)
+	var h := de(int(zona))
 	_hermanos.append(h)
 	return h
+
+
+## Uno de ellos ya no hace falta
+func olvida(h: ShaderMaterial) -> void:
+	_hermanos.erase(h)
+
+
+## Les dice algo a todos
+func pon(que: String, cuanto: Variant) -> void:
+	for h in _hermanos:
+		h.set_shader_parameter(que, cuanto)
 
 
 static func aire(cual: int) -> Color:
 	return TallerMar.color(CIELOS[cual][2])
 
 
+static func vector(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
+
+
+## El Mar de Nacar y el de Cobre se ven el uno desde el otro: su agua lleva los colores de los dos, primero los de Nacar, y cambia en la raya (AguaMar.pon("raya", ...))
 static func de(cual: int) -> ShaderMaterial:
-	var z: Dictionary = CartaDatos.ZONAS[cual]
-	var a: Array = z["agua"]
 	var r := ShaderMaterial.new()
 	r.shader = load("res://sombreadores/mar_agua.gdshader")
 	r.set_shader_parameter("ondas", load("res://mar/ondas.png"))
-	for q: Array in [["hondo", a[5]], ["medio", a[4]], ["bajo", a[2]], ["clara", z["clara"]], ["veta", z["veta"]], ["brillo", z["brillo"]], ["aire", CIELOS[cual][2]]]:
-		var c := TallerMar.color(q[1])
-		r.set_shader_parameter(q[0], Vector3(c.r, c.g, c.b))
-	r.set_shader_parameter("fuerza", z["fuerza"])
+	for par: Array in ([[0, ""], [1, "_b"]] if cual < 2 else [[cual, ""]]):
+		var suyo: Dictionary = CartaDatos.ZONAS[par[0]]
+		var a: Array = suyo["agua"]
+		for q: Array in [["hondo", a[5]], ["medio", a[4]], ["bajo", a[2]], ["clara", suyo["clara"]], ["veta", suyo["veta"]]]:
+			r.set_shader_parameter(q[0] + par[1], vector(TallerMar.color(q[1])))
+		r.set_shader_parameter("fuerza" + par[1], suyo["fuerza"])
+	var z: Dictionary = CartaDatos.ZONAS[cual]
+	r.set_shader_parameter("brillo", vector(TallerMar.color(z["brillo"])))
+	r.set_shader_parameter("aire", vector(aire(cual)))
 	r.set_shader_parameter("corriente", float(z["corriente"]))
 	r.set_shader_parameter("olas", OLAS[cual])
 	return r

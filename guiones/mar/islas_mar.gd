@@ -19,12 +19,17 @@ const ISLOTE := [[0xfef0ca, 0xe2c8a0], [0xb8de96, 0xc6aa90], [0xe2aa80, 0xa0665a
 
 var zona := 0
 var agua: AguaMar
+var paso: Bisagra
 var estorbos: Array[Dictionary] = []      ## {id, c, r, forma, gorda, borde}: islas; y {c, r}: islotes. En metros del mundo, menos borde, que va desde c
 var limite := PackedVector2Array()        ## hasta donde se navega
 var _mat := ShaderMaterial.new()
 var _mat_orilla: ShaderMaterial
-var _cola: Array[String] = []
+var _obra: Array[Callable] = []           ## lo que falta por montar, en pasos cortos (_process)
+var _costas := 0                          ## cuantos de ellos, los primeros, son de saber por donde no se pasa
+var _faltan := 0                          ## islas sin hacer
+var _alturas := {}                        ## isla ya hecha -> lo que levanta del agua
 var _caminos: AStarGrid2D
+var _camina: Array[Callable] = []         ## lo que falta del mapa de caminos
 var _menudos := {}                        ## los de casillas menudas ya hechos, por su centro
 var _visto := Vector2.INF                 ## donde se miro por ultima vez que orillas hay a mano
 var _al_lado: Array[Dictionary] = []
@@ -32,37 +37,67 @@ var _junto_al_borde := true
 static var _contornos := {}
 
 
-func _init(cual: int, el_agua: AguaMar, bisagra: Bisagra = null) -> void:
+## a_trozos: no hace nada mas que apuntar lo que hay que hacer; se va montando mientras se navega
+func _init(cual: int, el_agua: AguaMar, bisagra: Bisagra = null, a_trozos := false) -> void:
 	zona = cual
 	agua = el_agua
+	paso = bisagra
 	_mat = material(zona)
 	_mat_orilla = agua.hermano()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	limite = _mayor(Geometry2D.offset_polygon(poligono(CartaDatos.ZONAS[zona]["poligono"]), -SOMERA))
 	if bisagra != null:      # y su mitad del canal
 		limite = _mayor(Geometry2D.merge_polygons(limite, bisagra.canal(zona)))
+	for id in suyas():
+		_obra.append(_costa.bind(id))
+	_obra.append(_sueltos)
+	_costas = _obra.size()
+	_faltan = _costas - 1
+	if not a_trozos:
+		acaba_las_costas()
+
+
+func suyas() -> Array[String]:
+	var r: Array[String] = []
 	for id: String in CartaDatos.ISLAS:
-		var f: Dictionary = CartaDatos.ISLAS[id]
-		if f["zona"] != zona:
-			continue
-		var formas: Array[PackedVector2Array] = []
-		var gordas: Array[PackedVector2Array] = []
-		var bordes: Array[PackedVector2Array] = []
-		var r := 0.0
-		for a: PackedVector2Array in contornos(id):
-			for g in Geometry2D.offset_polygon(a, HOLGURA, Geometry2D.JOIN_ROUND):
-				if Geometry2D.is_polygon_clockwise(g) == Geometry2D.is_polygon_clockwise(a):
-					bordes.append(g)
-			var q := Transform2D(0.0, sitio(id)) * a
-			formas.append(q)
-			for g in Geometry2D.offset_polygon(q, HOLGURA, Geometry2D.JOIN_ROUND):
-				if not Geometry2D.is_polygon_clockwise(g) == Geometry2D.is_polygon_clockwise(q):
-					continue
-				gordas.append(g)
-			for p in a:
-				r = maxf(r, p.length())
-		estorbos.append({"id": id, "c": sitio(id), "r": r + HOLGURA, "forma": formas, "gorda": gordas, "borde": bordes})
-		_cola.append(id)
+		if CartaDatos.ISLAS[id]["zona"] == zona:
+			r.append(id)
+	return r
+
+
+## Sin ellas no se puede navegar: si hace falta ya, se hacen de una vez
+func acaba_las_costas() -> void:
+	while _costas > 0:
+		_paso_de_obra()
+
+
+func _paso_de_obra() -> void:
+	_costas -= 1
+	(_obra.pop_front() as Callable).call()
+
+
+func _costa(id: String) -> void:
+	var formas: Array[PackedVector2Array] = []
+	var gordas: Array[PackedVector2Array] = []
+	var bordes: Array[PackedVector2Array] = []
+	var r := 0.0
+	for a: PackedVector2Array in contornos(id):
+		for g in Geometry2D.offset_polygon(a, HOLGURA, Geometry2D.JOIN_ROUND):
+			if Geometry2D.is_polygon_clockwise(g) == Geometry2D.is_polygon_clockwise(a):
+				bordes.append(g)
+		var q := Transform2D(0.0, sitio(id)) * a
+		formas.append(q)
+		for g in Geometry2D.offset_polygon(q, HOLGURA, Geometry2D.JOIN_ROUND):
+			if not Geometry2D.is_polygon_clockwise(g) == Geometry2D.is_polygon_clockwise(q):
+				continue
+			gordas.append(g)
+		for p in a:
+			r = maxf(r, p.length())
+	estorbos.append({"id": id, "c": sitio(id), "r": r + HOLGURA, "forma": formas, "gorda": gordas, "borde": bordes})
+
+
+## Los islotes y los veleros de otros
+func _sueltos() -> void:
 	var s := CartaDatos.ISLOTES
 	for i in range(0, s.size(), 4):
 		var p := Vector2(s[i], s[i + 1])
@@ -269,8 +304,7 @@ func ruta(a: Vector2, b: Vector2) -> Array:
 		var corto := _estira(_paso(m, a, b), JUSTO)
 		if corto.size() > 1:
 			return [corto, _todos(corto.size(), 1)]
-	if _caminos == null:
-		_traza()
+	_acaba_los_caminos()
 	var ida := _a_mar_abierto(a, b)
 	var vuelta := _a_mar_abierto(b, a)
 	vuelta.reverse()
@@ -402,6 +436,7 @@ func _paso(m: AStarGrid2D, a: Vector2, b: Vector2) -> PackedVector2Array:
 	return r
 
 
+## El mapa de caminos, en pasos cortos
 func _traza() -> void:
 	var q := Rect2(limite[0], Vector2.ZERO)
 	for p in limite:
@@ -414,8 +449,34 @@ func _traza() -> void:
 	_caminos.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_caminos.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_caminos.update()
+	_camina.clear()
+	for y in range(0, _caminos.region.size.y, 24):
+		_camina.append(_traza_filas.bind(y, mini(y + 24, _caminos.region.size.y)))
+	for i in range(0, estorbos.size(), 9):
+		_camina.append(_traza_orillas.bind(i, mini(i + 9, estorbos.size())))
+
+
+## Lo que quede, ahora mismo: hace falta para trazar un rumbo
+func _acaba_los_caminos() -> void:
+	if _caminos == null:
+		acaba_las_costas()
+		_traza()
+	while not _camina.is_empty():
+		(_camina.pop_front() as Callable).call()
+
+
+func _camina_un_poco() -> void:
+	if _caminos == null:
+		_traza()
+	elif not _camina.is_empty():
+		(_camina.pop_front() as Callable).call()
+	if not _camina.is_empty():
+		_obra.append(_camina_un_poco)
+
+
+func _traza_filas(de_y: int, a_y: int) -> void:
 	var s := _caminos.region.size
-	for y in s.y:      # fuera de su mar: por filas, donde corta el borde
+	for y in range(de_y, a_y):      # fuera de su mar: por filas, donde corta el borde
 		var z := _caminos.offset.y + y * CELDA
 		var xs: Array[float] = []
 		for i in limite.size():
@@ -430,7 +491,11 @@ func _traza() -> void:
 			if i % 2 == 0 and x > desde:
 				_caminos.fill_solid_region(Rect2i(desde, y, mini(x, s.x) - desde, 1))
 			desde = maxi(0, x)
-	for e in estorbos:
+
+
+func _traza_orillas(de_i: int, a_i: int) -> void:
+	var s := _caminos.region.size
+	for e: Dictionary in estorbos.slice(de_i, a_i):
 		var r := float(e["r"]) - HOLGURA + APARTE * 1.15
 		var c: Vector2 = e["c"]
 		var gordas: Array[PackedVector2Array] = []
@@ -476,38 +541,73 @@ static func _libre_de(m: AStarGrid2D, p: Vector2) -> Vector2i:
 
 # ---------------------------------------------------------------- lo que se ve
 
-## Las hace de una en una, la mas cercana primero: a quien zarpa le da igual que la ultima tarde medio segundo
-func prepara(cerca: Vector2) -> void:
-	_cola.sort_custom(func(a: String, b: String) -> bool: return sitio(a).distance_squared_to(cerca) < sitio(b).distance_squared_to(cerca))
-	_islotes()
-	_borde()
-	_embarcaderos()
-	for i in 2:
-		_siguiente()
+const ISLAS_YA := 2            ## las que estan hechas antes de levantar el telon
+const TRABAJA := 2500          ## microsegundos por cuadro que se dedican a lo demas
+
+## Apunta todo lo que hay que montar, la isla mas cercana primero. De entrada, lo que se ve al zarpar; lo demas, unos milisegundos por cuadro: a quien navega le da igual que
+## la ultima isla tarde un par de segundos, y no se nota ningun tiron
+func prepara(cerca: Vector2, a_trozos := false) -> void:
+	var ids := suyas()
+	ids.sort_custom(func(a: String, b: String) -> bool: return sitio(a).distance_squared_to(cerca) < sitio(b).distance_squared_to(cerca))
+	var macizo := TallerMar.new()
+	var orillas := TallerMar.new()
+	if a_trozos:      # aun no se sabe cuantos estorbos hay: se apuntan cuando se sepa
+		_obra.append(func() -> void:
+			var pasos := _pasos_de_islotes(macizo, orillas)
+			pasos.append_array(_obra)
+			_obra = pasos)
+	else:
+		_obra.append_array(_pasos_de_islotes(macizo, orillas))
+	for k in 3:
+		_obra.append(_borde.bind(k))
+	var tablas := TallerMar.new()
+	for id in ids:
+		if Mar.hecha(id):
+			_obra.append(_embarcadero.bind(id, tablas))
+	_obra.append(func() -> void:
+		if tablas.triangulos() > 0:
+			_cuelga(self, tablas.malla(_mat)))
+	for id in ids:
+		var t := TallerMar.new()
+		_obra.append_array(pasos_de(id, t))
+		_obra.append(_pon_isla.bind(id, t))
+	_obra.append(_camina_un_poco)      # lo ultimo, para tenerlo ya al elegir rumbo
+	if not a_trozos:
+		while not _obra.is_empty() and _alturas.size() < ISLAS_YA:
+			_paso_de_obra()
+	set_process(true)
 
 
 func _process(_dt: float) -> void:
-	if _cola.is_empty():
-		if _caminos == null:      # lo ultimo, para tenerlo ya al elegir rumbo
-			_traza()
+	var hasta := Time.get_ticks_usec() + TRABAJA
+	while not _obra.is_empty() and Time.get_ticks_usec() < hasta:
+		_paso_de_obra()
+	if _obra.is_empty():
 		set_process(false)
-		return
-	_siguiente()
+
+
+## Las del otro mar salen del horizonte segun se acerca el paso, primero las cercanas, y al alejarse se hunden en el: nunca aparecen de golpe. hasta: metros a los que se ven
+func asoma(p: Vector2, hasta: float) -> void:
+	for id: String in _alturas:
+		var n: Node3D = get_node(NodePath(id))
+		var d := p.distance_to(sitio(id))
+		n.visible = d < hasta
+		n.position.y = -float(_alturas[id]) * smoothstep(hasta * 0.62, hasta, d) if hasta < INF else 0.0
 
 
 func pendientes() -> int:
-	return _cola.size()
+	return _faltan
 
 
-func _siguiente() -> void:
-	if _cola.is_empty():
-		return
-	var id: String = _cola.pop_front()
+func _pon_isla(id: String, t: TallerMar) -> void:
+	_faltan -= 1
 	var c := sitio(id)
 	var nodo := Node3D.new()
 	nodo.name = id
 	nodo.position = Vector3(c.x, 0.0, c.y)
-	_cuelga(nodo, isla(id).malla(_mat))
+	var m := t.malla(_mat)
+	_alturas[id] = m.get_aabb().end.y
+	_cuelga(nodo, m)
 	add_child(nodo)
 
 
@@ -538,8 +638,40 @@ static func _abre(f: PackedVector2Array, d: float) -> PackedVector2Array:
 
 
 static func isla(id: String) -> TallerMar:
-	var f: Dictionary = CartaDatos.ISLAS[id]
 	var t := TallerMar.new()
+	for p in pasos_de(id, t):
+		p.call()
+	return t
+
+
+## Lo que hay que hacer para tener esa isla en `t`, en orden y en trozos de pocos milisegundos
+static func pasos_de(id: String, t: TallerMar) -> Array[Callable]:
+	var f: Dictionary = CartaDatos.ISLAS[id]
+	var suelos: Array[PackedVector2Array] = []
+	var r: Array[Callable] = [_tierra.bind(t, id, suelos)]
+	var y := alto_de(id)
+	var azar := RandomNumberGenerator.new()
+	if id == Islas.PRIMERA:
+		azar.seed = 12
+		for k in 4:
+			r.append(_albada.bind(t, y, azar, k))
+		return r
+	azar.seed = f["semilla"]
+	var puestos: Array[Vector2] = []
+	for a: Array in f["adornos"]:
+		r.append(_adorna.bind(t, id, suelos, y, a, azar, puestos))
+	var en: Array = f["en"]
+	var k: float = f["mide"] * EMBLEMA * 0.01
+	var formas: Array = CartaDatos.EMBLEMAS[f["emblema"]]
+	for i in range(0, formas.size(), 7):
+		r.append(func() -> void:
+			t.m = Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(en[0], y - 1.3, en[1] * 0.6))
+			t.emblema(formas.slice(i, i + 7)))
+	return r
+
+
+static func _tierra(t: TallerMar, id: String, suelos: Array[PackedVector2Array]) -> void:
+	var f: Dictionary = CartaDatos.ISLAS[id]
 	var b: Array = CartaDatos.BIOMAS[f["bioma"]]
 	var tierra := TallerMar.color(b[0])
 	var otra := TallerMar.color(b[1])
@@ -547,7 +679,6 @@ static func isla(id: String) -> TallerMar:
 	var corte := TallerMar.color(b[3])
 	var playa: float = f["playa"]
 	var alto := alto_de(id) - 0.9
-	var suelos: Array[PackedVector2Array] = []
 	for a: PackedVector2Array in contornos(id):
 		if playa > 0.0:
 			t.pared(_abre(a, 5.0), -1.3, a, 0.75, arena, 0.3)
@@ -561,22 +692,28 @@ static func isla(id: String) -> TallerMar:
 			if q.size() > 2:
 				t.pared(q, alto, q, alto + 0.9, otra, 0.4)
 				t.suelo(q, alto + 0.9, otra)
-	if id == Islas.PRIMERA:
-		_albada(t, alto + 0.9)
-		return t
-	_adorna(t, id, f, suelos, alto + 0.9)
-	var en: Array = f["en"]
-	var k: float = f["mide"] * EMBLEMA * 0.01
-	t.m = Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(en[0], alto - 0.4, en[1] * 0.6))
-	t.emblema(CartaDatos.EMBLEMAS[f["emblema"]])
-	return t
 
 
 ## El emblema de Albada es un mapa visto desde arriba, asi que su silueta se hace aqui: el monte y el cuartel al norte, la villa, el puerto al oeste y los molinos y los arboles gigantes al sur
-static func _albada(t: TallerMar, y: float) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 12
+static func _albada(t: TallerMar, y: float, r: RandomNumberGenerator, parte: int) -> void:
 	var pon := func(x: float, z: float, gira := 0.0) -> void: t.m = Transform3D(Basis(Vector3.UP, gira), Vector3(x, y - 0.4, z))
+	if parte == 0:
+		_monte_y_cuartel(t, pon)
+	elif parte < 3:
+		for fila: int in ([0, 1, 2] if parte == 1 else [3, 4]):
+			for i in 8:
+				var x := -50.0 + 15.5 * i + r.randf_range(-2.5, 2.5)
+				var z := -40.0 + 17.0 * fila + r.randf_range(-2.0, 2.0)
+				if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3 or _estorba(Islas.PRIMERA, Vector2(x, z), 7.0):
+					continue
+				pon.call(x, z, (PI * 0.5 if (i + fila) % 2 else 0.0) + r.randf_range(-0.1, 0.1))
+				adorno(t, "casa", r.randf_range(12.0, 17.5), Color.TRANSPARENT, r)
+	else:
+		_molinos_y_arboles(t, pon, r, y)
+	t.m = Transform3D.IDENTITY
+
+
+static func _monte_y_cuartel(t: TallerMar, pon: Callable) -> void:
 	pon.call(-8.0, -88.0)
 	t.torno(PackedFloat32Array([0.0, 0.0, 46.0, 14.0, 1.0, 36.0, 28.0, 0.0, 22.0, 38.0, 2.0, 9.0, 41.0, 3.0, 0.0]), 0.62, TallerMar.color(0xa4dc76), 0.0, 14)
 	pon.call(38.0, -86.0)
@@ -591,14 +728,9 @@ static func _albada(t: TallerMar, y: float) -> void:
 	t.torno(PackedFloat32Array([26.0, 10.0, 7.0, 38.0, 10.0, 0.0]), 1.0, pizarra, 0.8, 8)
 	for s: float in [1.0, -1.0]:
 		t.bola(Vector3(10.0, 20.0, 4.0 * s), Vector3(2.4, 2.4, 0.3), TallerMar.color(0xfff9ea))
-	for fila in 5:
-		for i in 8:
-			var x := -50.0 + 15.5 * i + r.randf_range(-2.5, 2.5)
-			var z := -40.0 + 17.0 * fila + r.randf_range(-2.0, 2.0)
-			if absf(x) < 13.0 and absf(z) < 11.0 or x < -40.0 and fila < 3 or _estorba(Islas.PRIMERA, Vector2(x, z), 7.0):
-				continue
-			pon.call(x, z, (PI * 0.5 if (i + fila) % 2 else 0.0) + r.randf_range(-0.1, 0.1))
-			adorno(t, "casa", r.randf_range(12.0, 17.5), Color.TRANSPARENT, r)
+
+
+static func _molinos_y_arboles(t: TallerMar, pon: Callable, r: RandomNumberGenerator, _y: float) -> void:
 	pon.call(-79.0, -44.0, PI * 0.5)      # la goleta del puerto, en la arena: al muelle se llega libre
 	velero(t, 27.0, TallerMar.color(0xfff4e8))
 	for p: Array in [[-44.0, 76.0], [52.0, 74.0], [6.0, 62.0]]:
@@ -616,7 +748,6 @@ static func _albada(t: TallerMar, y: float) -> void:
 	for i in 6:
 		pon.call(-34.0 + 13.0 * i, 80.0 + 3.0 * (i % 2))
 		t.caja(Vector3(0.0, 0.7, 0.0), Vector3(11.0, 0.5, 8.0), TallerMar.color([0xfcdc82, 0x8ed080, 0xfac496, 0xace2c2, 0xaaba68, 0xfcdc82][i]), 0.6)
-	t.m = Transform3D.IDENTITY
 
 
 static func _losa(t: TallerMar, q: PackedVector2Array, y0: float, y1: float, corte: Color, tierra: Color, suelos: Array[PackedVector2Array]) -> void:
@@ -639,28 +770,25 @@ static func _estorba(id: String, p: Vector2, r: float) -> bool:
 	return Geometry2D.get_closest_point_to_segment(p, m - va * 34.0, m + va * 60.0).distance_to(p) < r + 9.0
 
 
-## Arboles, casas y rocas repartidos por la isla, sin pisar el emblema
-static func _adorna(t: TallerMar, id: String, f: Dictionary, suelos: Array[PackedVector2Array], y: float) -> void:
+## Un grupo de arboles, casas o rocas repartido por la isla, sin pisar el emblema ni lo ya puesto
+static func _adorna(t: TallerMar, id: String, suelos: Array[PackedVector2Array], y: float, a: Array, r: RandomNumberGenerator, puestos: Array[Vector2]) -> void:
 	if suelos.is_empty():
 		return
-	var r := RandomNumberGenerator.new()
-	r.seed = f["semilla"]
+	var f: Dictionary = CartaDatos.ISLAS[id]
 	var en: Array = f["en"]
 	var centro := Vector2(en[0], en[1] * 0.6)
 	var hueco: float = f["mide"] * EMBLEMA * 0.42
-	var puestos := PackedVector2Array()
-	for a: Array in f["adornos"]:
-		var h: float = a[2] * 0.46
-		for i: int in a[1]:
-			for intento in 14:
-				var s: PackedVector2Array = suelos[r.randi() % suelos.size()]
-				var p := s[r.randi() % s.size()].lerp(s[r.randi() % s.size()], r.randf_range(0.12, 0.88))
-				if not Geometry2D.is_point_in_polygon(p, s) or p.distance_to(centro) < hueco or _estorba(id, p, h * 0.4) or Array(puestos).any(func(o: Vector2) -> bool: return o.distance_to(p) < h * 0.75):
-					continue
-				puestos.append(p)
-				t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, y - 0.6, p.y))
-				adorno(t, a[0], h * r.randf_range(0.85, 1.15), TallerMar.color(a[3]) if a.size() > 3 else Color.TRANSPARENT, r)
-				break
+	var h: float = a[2] * 0.46
+	for i: int in a[1]:
+		for intento in 14:
+			var s: PackedVector2Array = suelos[r.randi() % suelos.size()]
+			var p := s[r.randi() % s.size()].lerp(s[r.randi() % s.size()], r.randf_range(0.12, 0.88))
+			if not Geometry2D.is_point_in_polygon(p, s) or p.distance_to(centro) < hueco or _estorba(id, p, h * 0.4) or puestos.any(func(o: Vector2) -> bool: return o.distance_to(p) < h * 0.75):
+				continue
+			puestos.append(p)
+			t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, y - 0.6, p.y))
+			adorno(t, a[0], h * r.randf_range(0.85, 1.15), TallerMar.color(a[3]) if a.size() > 3 else Color.TRANSPARENT, r)
+			break
 	t.m = Transform3D.IDENTITY
 
 
@@ -721,47 +849,48 @@ static func velero(t: TallerMar, l: float, vela: Color) -> void:
 
 
 ## Una tarima con su farol donde se puede desembarcar, para que se vea a donde hay que ir
-func _embarcaderos() -> void:
-	var t := TallerMar.new()
-	for id: String in CartaDatos.ISLAS:
-		if CartaDatos.ISLAS[id]["zona"] != zona or not Mar.hecha(id):
-			continue
-		var a := atraque(id, Mar._ficha(id), Vector2.ZERO)
-		var va: Vector2 = a[1]
-		var p: Vector2 = a[0] - va * 3.2 + va.orthogonal() * 2.6      # al costado del barco
-		var largo := 14.0
-		for i in 40:      # hasta pisar tierra firme
-			if en_tierra(p - va * (largo - 7.0)):
-				break
-			largo += 2.0
-		t.m = Transform3D(Basis(Vector3.UP, atan2(va.x, va.y)), Vector3(p.x, 0.0, p.y))      # +Z, mar adentro
-		var tabla := TallerMar.color(0xd4a478)
-		for i in ceili(largo / 1.6):
-			t.caja(Vector3(0.0, 1.05, 2.4 - i * 1.6), Vector3(2.3, 0.16, 1.54), tabla if i % 2 else tabla.darkened(0.06), 0.8)
-			if i % 3 == 0:
-				for x: float in [-1.05, 1.05]:
-					t.caja(Vector3(x, 0.4, 2.2 - i * 1.6), Vector3(0.22, 2.8 if i == 0 else 2.0, 0.22), TallerMar.color(0x966c5a), 0.7)
-		t.caja(Vector3(1.05, 2.9, 2.2), Vector3(0.14, 2.6, 0.14), TallerMar.color(0x966c5a), 0.5)
-		t.caja(Vector3(0.75, 4.1, 2.2), Vector3(0.75, 0.12, 0.12), TallerMar.color(0x966c5a), 0.5)
-		t.torno(PackedFloat32Array([3.30, 0.45, 0.0, 3.32, 0.45, 0.20, 3.80, 0.45, 0.22, 3.84, 0.45, 0.28, 4.06, 0.45, 0.04]), 1.0, TallerMar.color(0xffe896), 0.8, 8)
-		# el gallardete, que se vea de lejos
-		t.caja(Vector3(-1.05, 4.6, 2.2), Vector3(0.12, 7.0, 0.12), TallerMar.color(0x966c5a), 0.5)
-		for s: float in [1.0, -1.0]:
-			var q := [Vector3(-1.05, 8.0, 2.2), Vector3(-1.05, 6.5, 2.2), Vector3(-1.05, 6.8, 5.6), Vector3(-1.05, 7.7, 5.6)]
-			if s > 0.0:
-				t.cara(q[0], q[1], q[2], q[3], TallerMar.color(0xee827a), 0.7)
-			else:
-				t.cara(q[1], q[0], q[3], q[2], TallerMar.color(0xee827a), 0.7)
-	if t.triangulos() > 0:
-		_cuelga(self, t.malla(_mat))
+func _embarcadero(id: String, t: TallerMar) -> void:
+	var a := atraque(id, Mar._ficha(id), Vector2.ZERO)
+	var va: Vector2 = a[1]
+	var p: Vector2 = a[0] - va * 3.2 + va.orthogonal() * 2.6      # al costado del barco
+	var largo := 14.0
+	for i in 40:      # hasta pisar tierra firme
+		if en_tierra(p - va * (largo - 7.0)):
+			break
+		largo += 2.0
+	t.m = Transform3D(Basis(Vector3.UP, atan2(va.x, va.y)), Vector3(p.x, 0.0, p.y))      # +Z, mar adentro
+	var tabla := TallerMar.color(0xd4a478)
+	for i in ceili(largo / 1.6):
+		t.caja(Vector3(0.0, 1.05, 2.4 - i * 1.6), Vector3(2.3, 0.16, 1.54), tabla if i % 2 else tabla.darkened(0.06), 0.8)
+		if i % 3 == 0:
+			for x: float in [-1.05, 1.05]:
+				t.caja(Vector3(x, 0.4, 2.2 - i * 1.6), Vector3(0.22, 2.8 if i == 0 else 2.0, 0.22), TallerMar.color(0x966c5a), 0.7)
+	t.caja(Vector3(1.05, 2.9, 2.2), Vector3(0.14, 2.6, 0.14), TallerMar.color(0x966c5a), 0.5)
+	t.caja(Vector3(0.75, 4.1, 2.2), Vector3(0.75, 0.12, 0.12), TallerMar.color(0x966c5a), 0.5)
+	t.torno(PackedFloat32Array([3.30, 0.45, 0.0, 3.32, 0.45, 0.20, 3.80, 0.45, 0.22, 3.84, 0.45, 0.28, 4.06, 0.45, 0.04]), 1.0, TallerMar.color(0xffe896), 0.8, 8)
+	# el gallardete, que se vea de lejos
+	t.caja(Vector3(-1.05, 4.6, 2.2), Vector3(0.12, 7.0, 0.12), TallerMar.color(0x966c5a), 0.5)
+	for s: float in [1.0, -1.0]:
+		var q := [Vector3(-1.05, 8.0, 2.2), Vector3(-1.05, 6.5, 2.2), Vector3(-1.05, 6.8, 5.6), Vector3(-1.05, 7.7, 5.6)]
+		if s > 0.0:
+			t.cara(q[0], q[1], q[2], q[3], TallerMar.color(0xee827a), 0.7)
+		else:
+			t.cara(q[1], q[0], q[3], q[2], TallerMar.color(0xee827a), 0.7)
 
 
 ## Los islotes, todos en una malla, y con ellos la orilla de las islas y los veleros de otros
-func _islotes() -> void:
-	var t := TallerMar.new()
-	var o := TallerMar.new()
+func _pasos_de_islotes(t: TallerMar, o: TallerMar) -> Array[Callable]:
+	var r: Array[Callable] = []
+	for i in range(0, estorbos.size(), 3):
+		r.append(_islotes.bind(t, o, i, mini(i + 3, estorbos.size())))
+	r.append(func() -> void: _cuelga(self, t.malla(_mat)))
+	r.append(func() -> void: _cuelga(self, o.malla(_mat_orilla)))
+	return r
+
+
+func _islotes(t: TallerMar, o: TallerMar, de_i: int, a_i: int) -> void:
 	var r := RandomNumberGenerator.new()
-	for e in estorbos:
+	for e: Dictionary in estorbos.slice(de_i, a_i):
 		if e["id"] != "":
 			for f: PackedVector2Array in e["forma"]:
 				_orla(o, f, ORILLA)
@@ -787,12 +916,10 @@ func _islotes() -> void:
 			var p := c + Vector2.from_angle(r.randf() * TAU) * ancho * r.randf_range(0.05, 0.45)
 			t.m = Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, alto - 0.2, p.y))
 			adorno(t, que[0], ancho * 2.0 * que[2] * r.randf_range(0.85, 1.15), [Color.TRANSPARENT, Color.TRANSPARENT, TallerMar.color(0xd69676), TallerMar.color(0xe26852), TallerMar.color(0x605488), Color.TRANSPARENT][tipo], r)
-	_cuelga(self, t.malla(_mat))
-	_cuelga(self, o.malla(_mat_orilla))
 
 
 ## Donde se acaba su mar: el agua se aclara hasta La Somera, que no se navega
-func _borde() -> void:
+func _borde(k: int) -> void:
 	var p := poligono(CartaDatos.ZONAS[zona]["poligono"])
 	if Geometry2D.is_polygon_clockwise(p):      # que de la vuelta como las islas, y hacia fuera sea hacia fuera
 		p.reverse()
@@ -802,11 +929,12 @@ func _borde() -> void:
 	var c := Vector2.ZERO
 	for q in p:
 		c += q / p.size()
-	for k in 3:
-		for i in p.size():
-			var j := (i + 1) % p.size()
-			var v := func(n: int, w: float) -> Vector3:
-				var q := p[n] + (p[n] - c).normalized() * w
-				return Vector3(q.x, 0.0, q.y)
-			o.tira(v.call(i, anchos[k]), v.call(j, anchos[k]), v.call(j, anchos[k + 1]), v.call(i, anchos[k + 1]), Color(tonos[k], 1, 0), Color(tonos[k + 1], 1, 0))
+	for i in p.size():
+		var j := (i + 1) % p.size()
+		if paso != null and Bisagra.es_lomo(p[i]) and Bisagra.es_lomo(p[j]):
+			continue      # la frontera con el otro mar la pone Bisagra
+		var v := func(n: int, w: float) -> Vector3:
+			var q := p[n] + (p[n] - c).normalized() * w
+			return Vector3(q.x, 0.0, q.y)
+		o.tira(v.call(i, anchos[k]), v.call(j, anchos[k]), v.call(j, anchos[k + 1]), v.call(i, anchos[k + 1]), Color(tonos[k], 1, 0), Color(tonos[k + 1], 1, 0))
 	_cuelga(self, o.malla(_mat_orilla))

@@ -11,6 +11,7 @@ uniform vec3 nube = vec3(1.0, 1.0, 1.0);
 uniform vec3 nube_sombra = vec3(0.80, 0.90, 0.98);
 uniform vec3 brillo = vec3(1.0, 0.96, 0.90);
 uniform float deriva = 0.0;                                  // lo que han corrido las nubes
+uniform float bruma = 0.0;                                   // dentro del banco de La Bisagra, 1: solo se adivina lo de arriba
 varying vec3 hacia;
 
 void vertex() {
@@ -26,5 +27,5 @@ void fragment() {
 	c = mix(c, brillo, 0.55 * smoothstep(0.90, 1.0, r) + 0.45 * smoothstep(0.9965, 0.9972, r));
 	float n = texture(fondo, vec2(atan(e.x, -e.z) / TAU * 2.0 + deriva, 0.92 - y * 1.05)).r;
 	c = mix(c, mix(nube_sombra, nube, smoothstep(0.58, 0.64, n)), smoothstep(0.50, 0.545, n) * smoothstep(0.015, 0.07, y) * 0.95);
-	ALBEDO = c;
+	ALBEDO = mix(c, aire, bruma * (1.0 - 0.45 * smoothstep(0.25, 0.95, y)));
 }
