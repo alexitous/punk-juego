@@ -14,7 +14,7 @@ const MOTES := ["Malasombra", "Patacorta", "Media Suela", "Cuatro Dedos", "Sinmi
 const APODOS := [["el Zurdo", "la Zurda"], ["el Seco", "la Seca"], ["el Mudo", "la Muda"], ["el Fino", "la Fina"], ["el Largo", "la Larga"], ["el Tuerto", "la Tuerta"], ["el Rubio", "la Rubia"],
 	["el Formal", "la Formal"], ["el Tranquilo", "la Tranquila"], ["el Sordo", "la Sorda"]]
 
-var suyo := {}                 ## como va: `ropa`, `tinte` y lo que `lleva` puesto (Uniforme.pirata_al_azar)
+var suyo := {}                 ## como va: `ropa`, `tinte`, lo que `lleva` puesto y su `arma` (Uniforme.pirata_al_azar)
 var nivel := 1
 
 var _r := RandomNumberGenerator.new()
@@ -58,8 +58,7 @@ func _panuelo() -> Color:
 
 
 func _sortea(_tenia: String) -> String:
-	var de_aqui: String = Islas.ficha(Escenario.actual.datos.id).get("arma", "") if Escenario.actual != null and Escenario.actual.datos != null else ""
-	return de_aqui if de_aqui != "" else "fusil" if _r.randf() < 0.4 else "sable"
+	return suyo["arma"]
 
 
 ## Los de una isla son de su nivel; donde no lo hay, algo por debajo de quien juega. Uno de renombre sabe pelear, como los mandos (Escalafon)

@@ -8,7 +8,7 @@ const CADA := 0.2                    ## segundos entre un repaso y el siguiente
 const DESPIERTA := 46.0              ## metros a los que un pirata que va a lo suyo empieza a moverse...
 const SE_VE := 58.0                  ## ...y a los que se le dibuja
 const AL_LADO := 13.0                ## metros del muelle, y de quien juega, a los que nadie se pone de entrada
-const LA_PRIMERA := Vector2(15.0, 27.0)      ## y a los que esta la cuadrilla mas a mano
+const LA_PRIMERA: Array[Vector2] = [Vector2(15.0, 27.0), Vector2(27.0, 42.0), Vector2(42.0, 60.0)]      ## y a los que esta la cuadrilla mas a mano: si no cabe, algo mas lejos
 const SEPARADAS := 30.0              ## metros entre dos cuadrillas con los que ya no se busca mejor sitio
 const HUECO := 1.7                   ## libres alrededor de donde se para una
 const METROS := 700.0                ## metros cuadrados de isla por paisano...
@@ -109,7 +109,7 @@ func pon_piratas(cuantos: int) -> void:
 		cuadrillas.append(c)
 		var suyos: Array[Pirata] = []
 		for i in n:
-			var b := Pirata.new(_r.randi(), Uniforme.pirata_al_azar(_r), van == cual)
+			var b := Pirata.new(_r.randi(), _aspecto(f.get("arma", "")), van == cual)
 			while _nombres.has(b.nombre):
 				b.otro_nombre()
 			_nombres[b.nombre] = true
@@ -121,6 +121,16 @@ func pon_piratas(cuantos: int) -> void:
 			juego.pon_pirata(b)
 
 
+## Uno al azar. En las islas en que todos llevan la misma arma, uno que pueda con ella: al grande, el fusil no le cabe
+func _aspecto(arma: String) -> Dictionary:
+	var d := Uniforme.pirata_al_azar(_r)
+	for k in 20:
+		if arma == "" or d["arma"] == arma:
+			break
+		d = Uniforme.pirata_al_azar(_r)
+	return d
+
+
 func _de_cuantos(juntos: int) -> int:
 	return mini(juntos, [1, 2, 2, 3, 3, 4][_r.randi() % 6] if juntos < 5 else _r.randi_range(2, juntos))
 
@@ -129,9 +139,10 @@ func _lugar() -> Vector3:
 	var otros: Array = cuadrillas.map(func(c: Cuadrilla) -> Vector3: return c.sitio)
 	var aqui: Vector3 = juego.jugador.global_position
 	if otros.is_empty():
-		var p := sitio(aqui, LA_PRIMERA, HUECO)
-		if p.is_finite():
-			return p
+		for tramo in LA_PRIMERA:
+			var p := sitio(aqui, tramo, HUECO)
+			if p.is_finite():
+				return p
 	var mejor := Vector3.INF
 	var nota := -INF
 	for k in 14:

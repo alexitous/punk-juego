@@ -59,6 +59,10 @@ func _la_mayor() -> Cuadrilla:
 	return c
 
 
+func _con_fusil(b: Pirata) -> bool:
+	return b.arma == Marine.Arma.FUSIL
+
+
 func _de_pie() -> int:
 	return juego.bots.filter(func(b: Bot) -> bool: return b.en_pie()).size()
 
@@ -126,8 +130,10 @@ func _paz() -> void:
 	_comprueba("cada uno con su nombre: %s" % ", ".join(nombres.keys().slice(0, 4)), nombres.size() == hay)
 	_comprueba("todos en un sitio libre, a mas de 12 m del muelle", juego.bots.all(func(b: Bot) -> bool: return juego.escenario.libre(b.global_position, 0.3) and b.global_position.distance_to(j.global_position) > 12.0))
 	_comprueba("con el arma guardada", juego.bots.all(func(b: Bot) -> bool: return b.arsenal.arma == Arsenal.NADA))
+	var de_aqui: String = Islas.ficha(isla).get("arma", "")
+	_comprueba("cada uno con la suya (%d con fusil)%s" % [juego.bots.filter(func(b: Pirata) -> bool: return _con_fusil(b)).size(), ", todos con " + de_aqui if de_aqui != "" else ""], juego.bots.all(func(b: Pirata) -> bool: return _con_fusil(b) == (b.suyo["arma"] == "fusil") and (de_aqui == "" or b.suyo["arma"] == de_aqui) and not (_con_fusil(b) and b.ropa.begins_with("pirata_2"))))
 	var hasta_el := q.cuadrillas[0].sitio.distance_to(j.global_position)
-	_comprueba("la primera cuadrilla, a mano (%.0f m)" % hasta_el, hasta_el < 45.0)
+	_comprueba("la primera cuadrilla, a mano (%.0f m)" % hasta_el, hasta_el < 62.0)
 	var c := _la_mayor()
 	_pon_en(c.sitio + Vector3(2.6, 0.0, 0.0), c.sitio)
 	var vida := j.vida
