@@ -31,6 +31,10 @@ const HECHAS := {
 	"cuartilla": {"nombre": "Cuartilla", "muelle": Vector3(0.0, 0.0, 91.0), "mira": 0.0, "marines": 3, "nivel": Vector2i(12, 14), "pista": Vector3(0.0, 0.0, 25.0), "cofre": Vector3(-60.4, 0.0, 1.6), "cofre_mira": 0.0,
 		"dueno": {"es": "encuadernadora", "quien": "La encuadernadora", "fruta": "pliego", "nivel": 14},
 		"gente": [{"quien": "cartero", "donde": Vector3(2.9, 0.0, 65.2), "mira": -0.39}]},
+	"quilla_vieja": {"nombre": "Quilla Vieja", "muelle": Vector3(-2.6, 0.0, 17.4), "mira": 0.0, "marines": 3, "nivel": Vector2i(13, 15), "tropa": "contrabandista", "pista": Vector3(-20.0, 0.0, -32.0),
+		"quilla": Vector3(43.0, 0.0, 49.4), "quilla_mira": Vector3(52.0, 0.0, 50.6), "cofre": Vector3(-87.2, 0.0, 15.9), "cofre_mira": -2.34,
+		"dueno": {"es": "cabo", "quien": "El encargado de la grada", "nivel": 15, "ropa": "contrabandista", "llama": ["¡Eh! ¡Fuera de mi grada!", "¡Aquí se trabaja o se cobra!", "¡Ese casco no se toca!", "¡Ojo, que hay brea caliente!"]},
+		"gente": [{"quien": "maestra", "donde": Vector3(44.6, 0.0, 25.2), "mira": -1.57}]},
 }
 
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha
