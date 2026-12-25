@@ -159,6 +159,8 @@ func _carga() -> void:
 	_comprueba("el suelo tiene sus texturas y la arena mojada", mat.get_shader_parameter("suelo_b") != null and mat.get_shader_parameter("mojada") == 1.0)
 
 
+const PASEO := 170          ## segundos que se le dan para llegar a un sitio: la espiral de Luna Nacar son 550 m andando
+
 ## Del muelle a cada sitio con nombre, siguiendo los caminos y andando de verdad
 func _lugares() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -170,7 +172,7 @@ func _lugares() -> void:
 		var pasos := 0
 		var anda := 0.0
 		var ultimo := j.global_position
-		while j.global_position.distance_to(fin) > 1.2 and pasos < 60 * 75:
+		while j.global_position.distance_to(fin) > 1.2 and pasos < 60 * PASEO:
 			var v := (e.camino(j.global_position, fin) - j.global_position).rotated(Vector3.UP, -j.camara.guinada)
 			j.entrada.vector = Vector2(v.x, v.z).normalized()
 			await get_tree().physics_frame
