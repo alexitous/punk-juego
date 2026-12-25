@@ -1,14 +1,14 @@
 extends "res://pruebas/base_prueba.gd"
-## El vestuario de los que no son el protagonista: marine, contrabandista, pregonera y encuadernadora. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera y encuadernadora. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
 ## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos limita las fotos (vuelta: los ocho lados); DE=contrabandista, a quien se retrata
 
-const QUIENES := ["marine", "contrabandista", "pregonera", "encuadernadora"]
+const QUIENES := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora"]
 const DUENAS := ["pregonera", "encuadernadora"]      ## pelean con su fruta: ni fusil ni sable
-const TRIANGULOS := {"marine": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500}
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
