@@ -20,6 +20,7 @@ var isla := ""
 var dueno: Dueno
 var fase := Fase.NADIE
 var _t := 0.0
+var _dicho := false            ## a la isla, si ya no manda nadie en ella
 
 
 ## Le deja sitio en esa isla, si tiene dueno. El sale con los demas enemigos (principal.puebla)
@@ -71,6 +72,10 @@ func _exit_tree() -> void:
 
 func _physics_process(dt: float) -> void:
 	_t -= dt
+	if not _dicho and juego.jugador.progreso != null:
+		_dicho = true
+		if juego.jugador.progreso.duenos.has(isla):
+			_avisa_a_la_isla(true)
 	juego.camara.duelo = 1.0 if fase == Fase.PELEA else 0.0
 	if fase == Fase.HECHO:
 		if _t <= 0.0 and _t + dt > 0.0:
@@ -137,6 +142,14 @@ func _gana() -> void:
 	var j: Jugador = juego.jugador
 	if j.progreso != null:
 		j.progreso.tumba_dueno(isla, dueno.corto)
+	_avisa_a_la_isla(false)
+
+
+## Una isla puede cambiar cuando ya no manda nadie en ella: Modorra se despierta. Lo hace su vivo.gd, si tiene `libre(ya)`; `ya`, sin que se vea el cambio
+func _avisa_a_la_isla(ya: bool) -> void:
+	var vivo: Node = juego.get_node_or_null("Vivo")
+	if vivo != null and vivo.has_method("libre"):
+		vivo.call("libre", ya)
 
 
 ## Lo leen las pruebas
