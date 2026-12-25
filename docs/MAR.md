@@ -52,6 +52,8 @@ Se cruza con las tres llaves que piden sus datos (`Bisagra.se_puede`); en la web
 - **La bruma tapa el cambio.** Entre 32 y 7 m de la raya sube hasta comerse el fondo: ahí cambian el cielo, el aire y las olas (`_entre`, `_pon_el_aire`).
 - **La cadena** está mientras falte la llave de Fuerte Cerrojo. **La quilla** la pone `Barco.pon_quilla(si)`, y cambia también los botes ya amarrados.
 
+- **Va justa de dibujos:** 59 de los 60 permitidos con el rótulo del otro mar puesto (73.000 triángulos; con la cadena echada, 57 y 77.000). Lo que se añada a los mandos, que se esconda aquí, como hace el renglón del rumbo. Se mide con `MAR=cuesta`.
+
 El paso de Tizón (`CartaDatos.PASOS[1]`) no está hecho: el tercer mar sigue siendo solo para verlo. Cuando se haga, dos de sus islas, Tropezón y Cuenco Negro, caen fuera del polígono del mar en `mundo.json` (a 3,8 y 1 km de donde se navega) y el barco no llega: hay que ensancharlo. `IslasMar.alcanza(id)` lo dice.
 
 ## El chubasco
