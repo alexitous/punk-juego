@@ -1,6 +1,6 @@
 extends Node3D
 ## Lo que se mueve en Quilla Vieja: la grua, que barre despacio del acopio de madera al barco con una cuaderna colgada; el humo de los calderos de brea, de la fragua y de la caja de vapor; y las
-## velas rotas del cementerio de mastiles. No choca nada. Es un solo dibujo: una malla (viva.glb) con un hueso por cosa, que hace islas/quilla_vieja/mueve.py del generador y se pinta con el
+## velas rotas del cementerio de mastiles. Cuando cae el encargado se vuelve a trabajar: la grua va mas deprisa y sube una bandera en la popa. No choca nada. Es un solo dibujo: una malla (viva.glb) con un hueso por cosa, que hace islas/quilla_vieja/mueve.py del generador y se pinta con el
 ## sombreador de la isla.
 
 const D := preload("res://islas/quilla_vieja/vivo_datos.gd")
@@ -9,9 +9,14 @@ const TARDA := 19.0                           ## segundos de uno a otro
 const PARA := 5.0                             ## los que se queda en cada uno
 const SUBE := 7.0                             ## segundos que vive una bocanada
 const VIENTO := Vector3(2.3, 5.4, 1.2)        ## por donde se va el humo, en metros
+const PRISA := 1.9                            ## veces mas deprisa que va la grua cuando ya no manda nadie
+const IZA := 3.6                              ## segundos que tarda la bandera en subir
 
 var giro := 0.0
 var _reloj := 0.0
+var _faena := 0.0                             ## el reloj de la grua
+var _libre := false
+var _izada := 0.0                             ## de 0, sin bandera, a 1, arriba del todo
 var _huesos: Skeleton3D
 var _grua := 0                                ## el hueso de la grua; detras van la carga, los humos y las velas
 
@@ -23,7 +28,7 @@ func _ready() -> void:
 	var malla: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
 	malla.material_override = _pintura()
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	malla.custom_aabb = AABB(Vector3(-95.0, 0.0, -50.0), Vector3(165.0, 20.0, 110.0))      # se mueva lo que se mueva, no sale de aqui
+	malla.custom_aabb = AABB(Vector3(-95.0, 0.0, -50.0), Vector3(165.0, 22.0, 110.0))      # se mueva lo que se mueva, no sale de aqui
 	_huesos = n.find_children("*", "Skeleton3D", true, false)[0]
 	_grua = _huesos.find_bone("grua")
 	_coloca()
@@ -46,7 +51,17 @@ func _pintura() -> ShaderMaterial:
 
 func _process(dt: float) -> void:
 	_reloj += dt
+	_faena += dt * lerpf(1.0, PRISA, _izada)
+	if _libre and _izada < 1.0:
+		_izada = minf(1.0, _izada + dt / IZA)
 	_coloca()
+
+
+## Ya no manda nadie en la isla (Duelo). `ya`: desde antes de llegar, sin que se vea subir
+func libre(ya: bool) -> void:
+	_libre = true
+	if ya:
+		_izada = 1.0
 
 
 ## Donde esta la pluma: va, se para, vuelve y se para
@@ -57,8 +72,8 @@ func rumbo(t: float) -> float:
 
 
 func _coloca() -> void:
-	giro = rumbo(_reloj)
-	var antes := rumbo(_reloj - 0.7)      # la carga llega un poco tarde y se mece
+	giro = rumbo(_faena)
+	var antes := rumbo(_faena - 0.7)      # la carga llega un poco tarde y se mece
 	var b := Basis(Vector3.UP, giro)
 	_huesos.set_bone_pose_rotation(_grua, b.get_rotation_quaternion())
 	_huesos.set_bone_pose_position(_grua + 1, D.GRUA + b * Vector3(D.PUNTA.x, D.PUNTA.y - 0.75, 0.0))
@@ -83,3 +98,10 @@ func _coloca() -> void:
 			_huesos.set_bone_pose_position(h + k, Vector3(v.x, v.y - v.w * f * (1.0 - 0.06 * racha * f), v.z) + fuera * (v.w * 0.24 * racha * sin(f * 2.2) + 0.30 * s * f))
 			_huesos.set_bone_pose_rotation(h + k, Quaternion(Vector3.UP, 0.13 * f * sin(_reloj * 1.7 + i - f * 2.2)))
 		h += D.FILAS + 1
+	h += 1      # detras del asta, la bandera: colgada mientras sube y al viento cuando llega
+	var llega := smoothstep(0.55, 1.0, _izada)
+	for k in D.NUDOS + 1:
+		var f := float(k) / D.NUDOS
+		var p := Vector3(0.10 + D.PANO * f * lerpf(0.34, 0.97, llega), 0.6 + 3.1 * smoothstep(0.0, 0.9, _izada) - f * lerpf(1.3, 0.22, llega) + 0.10 * sin(_reloj * 4.1 - f * 5.0) * f, 0.42 * sin(_reloj * 3.3 - f * 5.2) * f * llega)
+		_huesos.set_bone_pose_position(h + k, D.ASTA + p)
+		_huesos.set_bone_pose_scale(h + k, Vector3.ONE * maxf(0.001, smoothstep(0.0, 0.12, _izada)))

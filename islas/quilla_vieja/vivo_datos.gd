@@ -11,3 +11,7 @@ const BOCANADAS := 5
 const VELAS: Array[Vector4] = [Vector4(-44.85, 8.92, 20.58, 4.68), Vector4(-54.84, 10.06, 34.98, 5.28), Vector4(-68.28, 9.64, 29.85, 5.05), Vector4(-58.59, 8.06, 49.36, 4.24), Vector4(-84.44, 7.19, -0.12, 3.79)]
 const VERGAS: Array[float] = [-0.692, -1.387, -0.451, -0.206, -0.729]
 const FILAS := 4
+## el pie del asta, el ancho de la bandera y sus nudos
+const ASTA := Vector3(4.00, 13.80, -14.50)
+const PANO := 3.80
+const NUDOS := 6
