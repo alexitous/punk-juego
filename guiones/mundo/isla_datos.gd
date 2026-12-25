@@ -44,6 +44,7 @@ var encima := ""
 var ancho_piezas := 0
 var filas_piezas := 0
 var piezas := ""
+var casas: Array = []              ## las que se caen enteras (Derrumbes)
 
 
 static func hay(cual: String) -> bool:
@@ -105,6 +106,7 @@ func _rompible(c: Dictionary) -> void:
 	ancho_piezas = c["ANCHO"]
 	filas_piezas = c["FILAS"]
 	piezas = c["PIEZAS"]
+	casas = c.get("CASAS", [])
 
 
 ## El primero, por el que se empieza a cargar

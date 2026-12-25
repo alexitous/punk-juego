@@ -101,7 +101,7 @@ func _golpes() -> void:
 	for z in casa._celdas.y:
 		for x in casa._celdas.x:
 			difieren += int(casa._ruta.is_point_solid(Vector2i(x, z)) != (casa._anda0[z * casa._celdas.x + x] == 0)) + int(casa._dentro[z * casa._celdas.x + x] != casa._dentro0[z * casa._celdas.x + x])
-	var faltan := casa._formas.filter(func(f: CollisionShape3D) -> bool: return f.disabled).size()
+	var faltan: int = casa._formas.filter(func(f: CollisionShape3D) -> bool: return f.disabled).size() - (des.derrumbes.guardados() if des.derrumbes else 0)
 	_comprueba("y al recomponerlos todo queda como al principio (%d celdas distintas, %d choques sin volver)" % [difieren, faltan], difieren == 0 and faltan == 0 and des._heridos.is_empty())
 	await _espera(2)
 

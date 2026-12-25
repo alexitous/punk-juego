@@ -170,7 +170,8 @@ func _ready() -> void:
 			_fijos[n.get_instance_id()] = true
 
 
-## En la web, ?isla=cascabel&sitio=plaza empieza a la entrada de su plaza; sitio=cofre, junto al cofre; sitio=12,-30, ahi mismo. Para probar sin ir andando
+## En la web, ?isla=cascabel&sitio=plaza empieza a la entrada de su plaza; sitio=cofre, junto al cofre; sitio=casa, delante de la casa que se cae (y con una fruta
+## fuerte, si no se tiene ninguna); sitio=12,-30, ahi mismo. Para probar sin ir andando
 func _al_sitio(cual: String) -> void:
 	if cual == "" or escenario == null:
 		return
@@ -186,6 +187,11 @@ func _al_sitio(cual: String) -> void:
 	elif cual == "faro" and f.has("faro"):
 		mira = f.get("linterna", f["faro"])
 		p = f["faro"]
+	elif cual == "casa" and escenario.destrozos.derrumbes != null:
+		p = escenario.destrozos.derrumbes.delante()
+		mira = escenario.destrozos.derrumbes.casas[0].centro()
+		if not jugador.repertorio.tiene_fruta() and _pedido("fruta") == "":
+			jugador.come(Frutas.TODAS.reduce(func(a: String, b: String) -> String: return b if int(Frutas.PODER[b]) > int(Frutas.PODER[a]) else a))
 	elif cual in Llave.QUE and f.has(cual):
 		p = f[cual]
 		mira = p + (p - Vector3(f.get("pista", Vector3.ZERO))).normalized()
@@ -793,6 +799,8 @@ func _estado() -> Dictionary:
 	e["llave"] = llave.estado()
 	e["gente"] = gente.estado()
 	e["sonido"] = Sonido.uno.estado()
+	if escenario != null and escenario.destrozos != null and escenario.destrozos.derrumbes != null:
+		e["casa"] = escenario.destrozos.derrumbes.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

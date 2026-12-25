@@ -14,6 +14,7 @@ done <<'FIN'
 nivel=100&velocidad=10|10
 abordaje=1|10
 bots=2&marines=1&frutas=idolo,azar|3
+sitio=casa&puntos=900|10
 marines=3|3
 piratas=0|0
 isla=socaire|3
@@ -47,6 +48,10 @@ isla=candil&nivel=27&sitio=cofre|5
 isla=ovillo|12
 isla=ovillo&nivel=31&sitio=cofre|12
 isla=ovillo&nivel=31&sitio=plaza|12
+isla=yunque|12
+isla=yunque&nivel=36&sitio=cofre|12
+isla=yunque&nivel=36&sitio=plaza|12
+isla=yunque&nivel=36&sitio=forro|12
 FIN
 # y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente
 for i in $(sed -nE 's/^\t"([a-z_]+)": \{"nombre".*/\1/p' guiones/mundo/islas.gd); do

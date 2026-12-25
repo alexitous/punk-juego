@@ -40,5 +40,27 @@ Por dónde entrar, sin tocar las habilidades una a una:
 - Con dibujo: `ROMPE=fotos COSAS=barril,puesto pruebas/corre.sh romper <carpeta>` (cada cosa, en cinco momentos) y `QUE=menhir,palma PUNTOS=900 pruebas/corre.sh escena <carpeta> 960x540` (la habilidad entera, vista por quien juega).
 - En la web, `?puntos=900` da al jugador esa puntuación de poder: para ver lo que rompe un almirante o un dios sin tener los talentos.
 
-## Parte 2: edificios que se derrumban
-Unos pocos, elegidos. Cada uno necesita su versión en ruinas. Al caer cambian las sombras, el paso y lo que se ve detrás: la tabla de `villa_vistas.gd` hay que calcularla también sin él. Es lo que más puede bajar los fps: medir en el móvil antes de hacer más.
+## Parte 2: casas que se caen enteras
+Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, tiembla 0,85 s, cae en segundo y medio y deja una ruina por la que se pasa de la plaza al callejón. Vuelve a los 90 s si nadie la mira ni hay nadie dentro; a los 150, a la vista. Para verla: `?sitio=casa&puntos=900`.
+
+**Cómo está hecho**
+- **Es un objeto más de `villa_rompible.gd`,** de tipo 8, con dos fichas por pieza: dónde está y dónde acaba. La parte en piezas `/root/punk-escenario/derrumbe.py`: paños de pared con su grueso, ventanas, tejado en doce cascos, forjados, vigas, tabiques, muebles y cascotes. De pie no cambia ni el dibujo ni la luz.
+- **Lo que no se ve con la casa en pie** (cantos, forros, muebles, cascotes, y el suelo y las medianeras que tapaba) va en un trozo aparte, encogido bajo el suelo, que no se dibuja hasta que cae. De pie no cuesta ni un dibujo más.
+- **La caída** es una fórmula cerrada en `villa_piezas.gdshaderinc` (`casa_cae`): tiembla inclinándose, sale primero la planta baja y lo de arriba baja casi a plomo, cada pieza a su sitio del montón. **Las mismas cuentas están en `pose`, en `derrumbe.py`:** si se cambia una, se cambia la otra.
+- **La luz:** no se hornea dos veces el mapa. Cada pieza lleva el sol y la oclusión del sitio donde acaba, y el suelo y las medianeras, los suyos. La sombra de la casa cae casi toda en su propio solar y en las dos medianeras, que se tapan con paredes nuevas: con otra casa hay que mirarlo.
+- **`Derrumbes`** (`derrumbes.gd`) lleva lo demás: lo encajado, el aviso, los choques de la casa y los de la ruina, los caminos, a quién pilla debajo, el polvo y la vuelta. `Destrozos` le pasa los golpes. Por debajo de 3 de fuerza, nada. Lo de un mismo atacante en 12 pasos es un solo golpe, y de todo lo que dé en 80 (una ráfaga, ocho tentáculos, un rayo) cuenta como mucho 1,5 veces lo más fuerte: así la tiran tres ataques buenos con 900 puntos y unos ocho con una fruta mediana a nivel 10. `PARTES=jugando FRUTA=todas pruebas/seco.sh derrumbe` lo dice fruta a fruta.
+
+- **La gente:** los paisanos a menos de 14 m echan a correr en cuanto tiembla (`Vecino.se_asusta`) y los piratas que van a lo suyo se vuelven a mirar. Que se caiga no es pegarles: solo se enfadan si les da, y con quien la ha tirado. Nadie acaba en los escombros ni dentro de la casa cuando vuelve: a los que pelean los saca `Escenario`; a los paisanos y a los piratas que duermen de lejos, `_aparta`. Una cuadrilla que se había parado pegada a ella se va a otra parte.
+
+**Hacer otra** (las órdenes, en `/root/punk-escenario`)
+1. **Elegirla.** Sin girar, de dos aguas, en esquina o exenta, que al caer se gane un paso y sin nadie con nombre a menos de 1,2 m. `python candidatas.py florista=16,-8,25,-2 …` dice cuántos triángulos se verían de más sin cada una; la del sureste de la plaza se descartó por eso (un 5,7 % más en la peor vista).
+2. **Su ficha en `CAEN`,** en el módulo del barrio (`barrios/villa.py`, la florista es el ejemplo): qué paredes dan a la calle, los muñones, qué hay dentro (`dentro`), qué tapaba (`detras`), la forma del montón (`monton`), el paso (`paso`), dónde acaba cada trozo de tejado (`tejado`), los choques de la ruina (`ruinas`) y los huecos entre casas que hay que tapar para no abrir el pueblo por donde no se anda (`tapones`).
+3. **Mirarla sin abrir el juego:** `python objetos.py villa` y `python derrumbe.py villa florista t=0.8,1.4,9 en:6.2,-3.4,83,2.9,-1`. Son segundos: aquí se arregla casi todo.
+4. `python junta.py conserva=<los otros cuatro barrios>`: así solo cambia la malla del suyo. Unos 20 minutos la primera vez; si después solo se tocan las piezas, con `reusa` son 25 segundos. Con `rapido` salen menos triángulos en la peor vista de los que son: vale para probar, no para medir. Se mide con `python peor_vista.py <copia del juego> <x>,<z> 42 <x0,z0,x1,z1>`, antes y después.
+5. Importar y `pruebas/seco.sh derrumbe`. Con dibujo, `PARTES=fotos pruebas/corre.sh derrumbe <carpeta> 780x1688`: la caída cuadro a cuadro, la ruina desde cuatro sitios y lo que cuesta cada foto. Y con la web exportada, `node pruebas/casa.mjs - <carpeta>`: la tira a golpes en un navegador y mira que no se compile nada mientras cae.
+
+**Lo que costó esta**
+- 4.575 triángulos más en la malla de Albada (de 83.477 a 88.052) y 142 KB más de descarga: 129 el juego y 13 los sonidos.
+- De pie, ni un dibujo más; mientras cae, dos: lo que estaba escondido y su polvo.
+- La peor vista a menos de 42 m, con el móvil de pie: de 58.107 triángulos y 37 dibujos a 55.958 y 36, porque al volver a repartir la malla en trozos salió algo mejor. Tumbado: de 71.121 y 48 a 70.592 y 51 en pie, y 74.102 y 52 caída (un 4,2 % más).
+- Unas tres horas, con la máquina llena. `derrumbe.py`, `Derrumbes` y las pruebas ya están hechos y valen para la siguiente: a esa le tocan su ficha y mirarla.

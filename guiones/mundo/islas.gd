@@ -43,6 +43,10 @@ const HECHAS := {
 		"gente": [{"quien": "farolera", "donde": Vector3(-25.3, 0.0, 7.9), "mira": -1.0}]},
 	"ovillo": {"nombre": "Ovillo", "muelle": Vector3(-13.0, 0.0, 71.4), "mira": 0.0, "piratas": 12, "juntos": 4, "nivel": Vector2i(28, 31), "pista": Vector3(-9.0, 0.0, 9.5), "cofre": Vector3(-61.6, 0.0, -39.6), "cofre_mira": 0.785,
 		"gente": [{"quien": "sastra", "donde": Vector3(-3.5, 0.0, 16.0), "mira": -0.10}, {"quien": "pastora", "donde": Vector3(-31.0, 0.0, 45.0), "mira": 0.8}]},
+	"yunque": {"nombre": "Yunque", "muelle": Vector3(0.0, 0.0, 112.6), "mira": 0.0, "bote": Vector3(0.0, 0.0, 117.6), "proa": PI * 0.5, "piratas": 12, "juntos": 4, "nivel": Vector2i(33, 36), "pista": Vector3(0.0, 0.0, -22.0),
+		"forro": Vector3(45.6, 0.0, -25.4), "forro_mira": Vector3(53.6, 0.0, -21.4), "forro_proa": -2.283, "cofre": Vector3(-15.2, 0.0, -81.9), "cofre_mira": 0.35,
+		"gente": [{"quien": "herrera", "donde": Vector3(-12.6, 0.0, -27.0), "mira": PI * 0.5}, {"quien": "aprendiza", "donde": Vector3(-13.6, 0.0, 41.6), "mira": 0.5},
+			{"quien": "quincallera", "donde": Vector3(12.0, 0.0, -29.8), "mira": -1.2}, {"quien": "carbonero", "donde": Vector3(-29.4, 0.0, 9.4), "mira": 1.1}]},
 }
 
 ## Las cubiertas de los barcos que andan por el mar y a los que se puede abordar (Trafico, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta

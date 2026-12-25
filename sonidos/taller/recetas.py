@@ -82,6 +82,26 @@ R("crater", "grande", -15.5, 3, lambda i: satura(capas(
 R("explosion", "grande", -14.5, 3, lambda i: satura(capas(
     (orig(de("cannon_02", "explosionCrunch_000", "cannon_01")(i), 0.85, 1.2, baja=0.7), 1.0), (pum(1.1, 150, 34, 1.0), 1.1), (barre(ruido(1.1, 1), 3200, 160, 1.0) * cae(1.1, 0.95, 0.004), 0.8)), 2.0))
 
+# ---------------------------------------------------------------- una casa que se cae (Derrumbes): sin grabaciones
+def _piedra(k, u):
+    f = az(170, 620)
+    return (modos(0.11, [(f, 1, .06), (f * 1.83, .6, .045), (f * 3.4, .35, .03)]) + banda(ruido(0.11), f * 2, f * 10) * cae(0.11, .045) * .7) * az(.2, 1)
+
+
+def _tablazo(k, u):
+    return madera(0.16, az(120, 330), 0.10) * az(.35, 1)
+
+
+R("cruje", "rompe", -20, 2, lambda i: capas(      # la viga que se queja, cada vez mas seguido, y el yeso que cae
+    (granos(0.75, 30, lambda k, u: madera(0.08, [210, 160][i] * az(.7, 1.9), 0.05) * az(.25, 1) * (.35 + .65 * u), lambda u: u ** .6), 1.0),
+    (tiembla(barre(ruido(0.8, 1), [230, 180][i], [120, 95][i], 0.35) * cuerpo(0.8, 0.22, 0.35), [21, 17][i], 0.85), 0.9),
+    (granos(0.8, 110, lambda k, u: banda(ruido(0.007), 2200, 7000) * cae(0.007, 0.006) * az(.1, .8)), 0.22, 0.12)), calidad=16, suena=16000)
+R("derrumbe", "grande", -14, 1, lambda i: satura(capas(      # cruje y cede; a los 0,4 s da en el suelo la planta baja y a los 0,98 la de arriba (Derrumbes.PILLA y LLEGA); y lo que rueda
+    (pum(1.0, 125, 34, 0.8), 1.3, 0.38), (pum(1.4, 98, 27, 1.25), 2.1, 0.96),
+    (barre(ruido(2.6, 1), 1900, 150, 1.1) * curva(2.6, [(0, .3), (.02, .5), (.13, .4), (.155, .9), (.30, .45), (.36, .5), (.38, 1), (.60, .45), (.82, .14), (1, 0)]), 1.0),
+    (granos(1.1, 26, _tablazo, lambda u: u ** .8), 0.75), (granos(2.4, 180, _piedra, lambda u: (.15 + .85 * u) if u > .3 else u * .8), 0.85, 0.06),
+    (granos(1.5, 34, lambda k, u: cristal(0.18, az(1700, 3600), 0.10, 4) * az(.1, .7)), 0.16, 0.45)), 1.7), calidad=20)
+
 # ================================================================ las armas y el Temple
 R("sable", "armas", -25, 3, lambda i: capas((soplido(0.30, [2900, 3300, 2600][i], 0.4, 0.55), 1.0), (orig(de("sword.3", "sword.6", "sword.4")(i), 0.8, 0.35), 0.35)))
 R("sable_da", "armas", -21, 3, lambda i: capas(

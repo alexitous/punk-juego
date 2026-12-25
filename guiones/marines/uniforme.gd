@@ -50,6 +50,7 @@ const COMPLEMENTOS := {
 	"gafas": ["Head", "cara", 0.0], "pipa": ["Head", "boca", 0.0020], "agujas": ["Head", "mono", 0.0020],
 	"tubo": ["spine_03", "espalda", 0.0034], "sombrero_espalda": ["spine_03", "espalda", 0.0034], "cartera": ["spine_03", "cadera", 0.0034], "cesta": ["hand_r", "mano", 0.0030],
 	"tricornio": ["Head", "cabeza", 0.0034, "piratas"], "panuelo": ["Head", "cabeza", 0.0030, "piratas"], "parche": ["Head", "cara", 0.0016, "piratas"],
+	"loro": ["clavicle_l", "hombro", 0.0022, "piratas"],
 }
 const EN_ELLA := Vector3(0.0, 0.010, -0.024)
 const EN_PIRATA := Transform3D(Vector3(0.984, 0, 0), Vector3(0, 0.984, 0), Vector3(0, 0, 0.976), Vector3(0, 0.0458, -0.0157))      ## lo de los vecinos, en la cabeza de un pirata
@@ -57,7 +58,7 @@ const LLEVA := {"vecino_1": ["gorra"], "vecino_2": ["gorra"], "vecino_3": ["gorr
 ## Con lo que se distingue a cada vecino de los otros que visten igual (`complementa`)
 const CADA_UNO := {
 	"barquero": ["pipa"], "pescador": ["sombrero", "cesta"], "mariscador": ["gorro", "cesta"], "cartero": ["cartera"], "desertor": ["gorro"], "tendero": ["gafas"],
-	"posadera": ["cesta"], "maestra": ["agujas", "tubo"], "globera": ["sombrero_espalda"], "farolera": ["gafas"], "farera": ["agujas"], "pastora": ["agujas", "cesta"], "aprendiza": ["gafas"], "apostador": ["pipa"], "picador": ["gorro"], "cocinera": ["agujas"], "guardesa": ["cartera"], "mulero": ["sombrero"], "arqueologa": ["gafas", "sombrero_espalda"],
+	"posadera": ["cesta"], "maestra": ["agujas", "tubo"], "globera": ["sombrero_espalda"], "farolera": ["gafas"], "farera": ["agujas"], "pastora": ["agujas", "cesta"], "aprendiza": ["gafas"], "apostador": ["pipa"], "picador": ["gorro"], "cocinera": ["agujas"], "guardesa": ["cartera"], "mulero": ["sombrero"], "quincallera": ["gafas", "cesta"], "carbonero": ["gorro", "pipa"], "arqueologa": ["gafas", "sombrero_espalda"],
 }
 
 
@@ -156,14 +157,15 @@ static var _pandilla: Array[Dictionary] = []
 ##     for c: String in d.lleva: Uniforme.cuelga(_modelo, c, d.ropa, d.tinte)
 ## Los que salen seguidos del mismo dado son una pandilla, y cada uno se elige para que no se parezca a los siete de antes. Cada dado nuevo empieza pandilla,
 ## asi que la misma semilla da siempre los mismos: para cada isla, su RandomNumberGenerator.
-static func pirata_al_azar(r: RandomNumberGenerator) -> Dictionary:
+## `con`: "sable" o "fusil", si en esa isla llevan todos lo mismo; "", se sortea.
+static func pirata_al_azar(r: RandomNumberGenerator, con := "") -> Dictionary:
 	if r.get_instance_id() != _dado:
 		_dado = r.get_instance_id()
 		_pandilla.clear()
 	var mejor := {}
 	var menos := INF
 	for k in 40:
-		var p := _un_pirata(r)
+		var p := _un_pirata(r, con)
 		var parecido := 0.0
 		for i in _pandilla.size():      # los ultimos cuatro, que se ven juntos, cuentan mas
 			parecido += pow(se_parecen(p, _pandilla[i]), 2.0) * (3.0 if i >= _pandilla.size() - 4 else 1.0)
@@ -176,17 +178,22 @@ static func pirata_al_azar(r: RandomNumberGenerator) -> Dictionary:
 	return mejor
 
 
-static func _un_pirata(r: RandomNumberGenerator) -> Dictionary:
+static func _un_pirata(r: RandomNumberGenerator, con: String) -> Dictionary:
+	var ropa := PIRATAS[r.randi_range(0, PIRATAS.size() - 1)]
+	while con == "fusil" and ropa.begins_with("pirata_2"):
+		ropa = PIRATAS[r.randi_range(0, PIRATAS.size() - 1)]
+	var arma := con if con != "" else ("fusil" if r.randf() < CON_FUSIL and not ropa.begins_with("pirata_2") else "sable")
 	var lleva: Array[String] = []
 	var x := r.randf()
 	if x < 0.82:
 		lleva.append("tricornio" if x < 0.32 else ("panuelo" if x < 0.68 else "gorro"))
 	if r.randf() < 0.25:
 		lleva.append("parche")
-	if r.randf() < 0.14:
+	if r.randf() < 0.12 and ropa != "pirata_3b":      # ella ya muerde una paja
 		lleva.append("pipa")
-	var ropa := PIRATAS[r.randi_range(0, PIRATAS.size() - 1)]
-	return {"ropa": ropa, "tinte": TRAPOS[r.randi_range(0, TRAPOS.size() - 1)], "lleva": lleva, "arma": "fusil" if r.randf() < CON_FUSIL and not ropa.begins_with("pirata_2") else "sable"}
+	if r.randf() < 0.2 and arma == "sable" and not ropa.begins_with("pirata_3"):      # al apuntar le daria en la cara, y ella tiene ahi la melena
+		lleva.append("loro")
+	return {"ropa": ropa, "tinte": TRAPOS[r.randi_range(0, TRAPOS.size() - 1)], "lleva": lleva, "arma": arma}
 
 
 ## De 0 (nada) a 9 (el mismo)
