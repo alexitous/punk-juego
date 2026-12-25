@@ -20,12 +20,17 @@ var nivel := 1
 var _r := RandomNumberGenerator.new()
 
 
-func _init(semilla := -1, de_renombre := false) -> void:
+## `como`: el aspecto que le ha tocado; {}, uno cualquiera
+func _init(semilla := -1, como := {}, de_renombre := false) -> void:
 	super()
 	_r.seed = semilla if semilla >= 0 else randi()
 	mando = de_renombre
 	premia = PREMIA
-	suyo = Uniforme.pirata_al_azar(_r)
+	suyo = como if not como.is_empty() else Uniforme.pirata_al_azar(_r)
+	nombre = _se_llama()
+
+
+func otro_nombre() -> void:
 	nombre = _se_llama()
 
 
@@ -53,18 +58,19 @@ func _panuelo() -> Color:
 
 
 func _sortea(_tenia: String) -> String:
-	return "fusil" if _r.randf() < 0.4 else "sable"
+	var de_aqui: String = Islas.ficha(Escenario.actual.datos.id).get("arma", "") if Escenario.actual != null and Escenario.actual.datos != null else ""
+	return de_aqui if de_aqui != "" else "fusil" if _r.randf() < 0.4 else "sable"
 
 
-## Los de una isla son de su nivel; donde no lo hay, algo por debajo de quien juega. Uno de renombre, por encima
+## Los de una isla son de su nivel; donde no lo hay, algo por debajo de quien juega. Uno de renombre sabe pelear, como los mandos (Escalafon)
 func se_prepara() -> void:
 	var ficha := Islas.ficha(Escenario.actual.datos.id) if Escenario.actual != null else {}
 	var de_aqui: Vector2i = ficha.get("nivel", Vector2i.ZERO)
 	if de_aqui != Vector2i.ZERO:
-		nivel = de_aqui.y + 1 if mando else _r.randi_range(de_aqui.x, de_aqui.y)
+		nivel = de_aqui.y if mando else _r.randi_range(de_aqui.x, de_aqui.y)
 	else:
 		var tuyo := humano.talentos.nivel if humano != null and humano.talentos != null else 1
-		nivel = maxi(1, tuyo if mando else roundi(tuyo * _r.randf_range(SUYO.x, SUYO.y)))
+		nivel = maxi(1, roundi(tuyo * (Escalafon.MANDO if mando else _r.randf_range(SUYO.x, SUYO.y))))
 	Escalafon.pon(self, nivel)
 
 

@@ -36,7 +36,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 const TINTE := {"sastra": Color(0.38, 0.30, 0.66), "herrera": Color(0.50, 0.59, 0.72), "crupier": Color(0.10, 0.46, 0.30), "minero": Color(0.16, 0.50, 0.42), "alcaide": Color(0.52, 0.11, 0.18), "capitana": Color(0.95, 0.52, 0.10), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.88, 0.60, 0.18),
 	"vecina_1": Color(0.93, 0.42, 0.56), "vecina_2": Color(0.86, 0.36, 0.22), "vecina_3": Color(0.92, 0.70, 0.20), "vecino_1": Color(0.25, 0.42, 0.66), "vecino_2": Color(0.55, 0.62, 0.30), "vecino_3": Color(0.27, 0.45, 0.50)}
 ## Lo que en la web no va en la descarga del juego sino en el paquete GENTE (Paquetes): todo lo que no sale en Albada
-const APARTE: Array[String] = ["contrabandista", "pregonera", "encuadernadora", "cabo", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera", "capitana", "minero", "vecina", "vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2"]
+const APARTE: Array[String] = ["contrabandista", "pregonera", "encuadernadora", "cabo", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera", "capitana", "minero"]
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 ## Lo que se cuelga -> [hueso, sitio, grosor del contorno]. Van en complementos.glb, cada uno con su nombre y modelado ya puesto (el cuerpo en reposo, en metros), asi que
@@ -55,6 +55,11 @@ const CADA_UNO := {
 	"barquero": ["pipa"], "pescador": ["sombrero", "cesta"], "mariscador": ["gorro", "cesta"], "cartero": ["cartera"], "desertor": ["gorro"], "tendero": ["gafas"],
 	"posadera": ["cesta"], "maestra": ["agujas", "tubo"], "globera": ["sombrero_espalda"], "farolera": ["gafas"], "farera": ["agujas"], "pastora": ["agujas", "cesta"], "aprendiza": ["gafas"], "apostador": ["pipa"], "picador": ["gorro"], "cocinera": ["agujas"], "guardesa": ["cartera"], "mulero": ["sombrero"], "arqueologa": ["gafas", "sombrero_espalda"],
 }
+
+
+## Ese cuerpo es de mujer
+static func es_ella(de: String) -> bool:
+	return ROPA[de][0] in ["vecina.glb", "pirata_3.glb"]
 
 
 ## El modelo del personaje con la malla de otro en lugar de las suyas

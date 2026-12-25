@@ -29,16 +29,16 @@ static func prepara(m: Marine) -> void:
 		m.mando = ficha.has("cabo") and not _hay_mando(m) and randf() < TOCA
 		if m.mando:
 			m.nombre = ficha["cabo"]
-		_pon(m, de_aqui.y if m.mando else randi_range(de_aqui.x, de_aqui.y))
+		pon(m, de_aqui.y if m.mando else randi_range(de_aqui.x, de_aqui.y))
 		return
 	if suyo <= 1 and m.talentos == null:
 		return
 	m.mando = suyo >= DESDE and not _hay_mando(m) and randf() < TOCA
-	_pon(m, roundi(suyo * (MANDO if m.mando else RASO)))
+	pon(m, roundi(suyo * (MANDO if m.mando else RASO)))
 
 
 ## De ese nivel, raso o mando
-static func _pon(m: Marine, nivel: int) -> void:
+static func pon(m: Marine, nivel: int) -> void:
 	m.corpulencia = 1.0 if m.mando else Marine.CORPULENCIA
 	m.vida_base = VIDA_MANDO if m.mando else Marine.RASO
 	if nivel <= 1 and m.talentos == null and not m.mando:

@@ -8,15 +8,16 @@ extends RefCounted
 const CAMINO := [
 	["migas", "cofres", "busca el cofre", false],
 	["faro_tuerto", "faros", "enciende el faro", false],
-	["cascabel", "duenos", "la feria", false],
+	["cascabel", "cofres", "el cofre de la feria", false],
+	["modorra", "cofres", "un pueblo que duerme", false],
 	["luna_nacar", "llaves", "la carta de mareas", true],
-	["cuartilla", "duenos", "el mapa del otro mar", false],
+	["cuartilla", "mapas", "el mapa del otro mar", false],
 	["quilla_vieja", "llaves", "una quilla para el barco", true],
 	["fuerte_cerrojo", "llaves", "baja la cadena", true],
 	["candil", "pisadas", "cruza La Bisagra", true],
-	["ovillo", "duenos", "la sastra", false],
-	["cubilete", "duenos", "el crupier", false],
-	["yunque", "duenos", "la herrera", false],
+	["ovillo", "cofres", "el cofre de los hilos", false],
+	["cubilete", "cofres", "el cofre del tapete", false],
+	["yunque", "pisadas", "pregunta por la herrera", false],
 	["luna_cobre", "llaves", "corta el cobre", true],
 	["yunque", "llaves", "forra el casco", true],
 	["fuerte_aldaba", "llaves", "llama a la puerta", true],
@@ -41,14 +42,6 @@ static func siguiente(p: Progreso) -> Dictionary:
 		if not paso[3] and p.talentos.nivel > suyo.y + SOBRA:
 			continue
 		if Encargos.aqui() == isla:
-			return {"isla": isla, "dice": _aqui(isla, paso[2], p), "pide": 0, "aqui": true, "pronto": false}
+			return {"isla": isla, "dice": str(paso[2]).left(1).to_upper() + str(paso[2]).substr(1), "pide": 0, "aqui": true, "pronto": false}
 		return {"isla": isla, "dice": "%s: %s" % [nombre, paso[2]], "pide": suyo.x if p.talentos.nivel < suyo.x else 0, "aqui": false, "pronto": false}
 	return {}
-
-
-## Ya en la isla, lo que toca hacer en ella: primero, quien manda
-static func _aqui(isla: String, que: String, p: Progreso) -> String:
-	var f := Islas.ficha(isla)
-	if f.has("dueno") and not p.duenos.has(isla):
-		return "Tumba " + Progreso.a_quien(f["dueno"]["quien"])
-	return que.left(1).to_upper() + que.substr(1)

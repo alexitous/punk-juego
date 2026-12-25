@@ -24,6 +24,7 @@ var tablon := Tablon.new()          ## los encargos de las bases
 var barra_dueno := BarraDueno.new()
 var faro := Faro.new()
 var gente := Gente.new()             ## los vecinos de la isla y lo que cuentan
+var poblacion := Poblacion.new()     ## la gente normal que anda por la isla, y los piratas
 var llave := Llave.new()             ## lo que hace falta para cruzar a otro mar, si se consigue en esta isla
 var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
 var encargos_renglones := RenglonesEncargos.new()
@@ -90,6 +91,8 @@ func _ready() -> void:
 	capa.add_child(llave)
 	gente.juego = self
 	capa.add_child(gente)
+	poblacion.juego = self
+	add_child(poblacion)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	Sonido.pon(self, capa)
@@ -305,16 +308,17 @@ func _salen_los_bots() -> void:
 	Bot.mesa = mesa
 	listo = true
 	get_tree().create_timer(5.0, true, false, true).timeout.connect(paquetes.pide_la_gente)
-	if not viaje.esperan:
-		puebla()
+	puebla()
 
 
-## Los enemigos que tocan en esta isla. De entrada, a la vista; `cerca`, por donde quepan alrededor de quien juega.
-## En la web, ?bots=2&marines=0 pone esos; con solo ?bots, ningun marine
+## Los piratas que tocan en esta isla, cada cuadrilla por su lado y a lo suyo (Poblacion). Se llama una vez por visita: el que cae no vuelve.
+## Para probar, ?bots=2&marines=1 pone en su lugar esos, que atacan y vuelven como siempre: de entrada, a la vista; `cerca`, por donde quepan alrededor de quien juega
 func puebla(cerca := false) -> void:
 	var rivales := clampi(int(_pedido("bots")), 0, 6) if _pedido("bots") != "" else RIVALES
-	var marines := clampi(int(_pedido("marines")), 0, 6) if _pedido("marines") != "" else (int(Islas.ficha(viaje.donde)["marines"]) if _pedido("bots") == "" else 0)
+	var marines := clampi(int(_pedido("marines")), 0, 6)
 	var cuantos := rivales + marines
+	if _pedido("bots") == "" and _pedido("marines") == "" and escenario != null:
+		poblacion.pon_piratas(clampi(int(_pedido("piratas")), 0, 30) if _pedido("piratas") != "" else Islas.piratas(escenario.datos.id))
 	for i in cuantos:
 		var b: Bot = _marine("", _salida(i, cuantos)) if i < marines else _bot("", _salida(i, cuantos))
 		if cerca:
@@ -402,6 +406,20 @@ func _marine(arma := "", donde := Vector3.ZERO) -> Marine:
 	m.reset_physics_interpolation()
 	bots.append(m)
 	return m
+
+
+## Ya elegido y en su cuadrilla (Poblacion): donde ella le ha dicho
+func pon_pirata(m: Pirata) -> void:
+	m.humano = jugador
+	m.marcador = marcador
+	var d := m.cabeza.mira_a - m.cabeza.va_a
+	m.position = m.cabeza.va_a
+	m.rumbo = atan2(d.x, d.z)
+	m.rotation.y = m.rumbo
+	add_child(m)
+	m.reset_physics_interpolation()
+	m.desenvaina(false)
+	bots.append(m)
 
 
 ## En el navegador el movil puede estar en vertical: cambia la medida de referencia para que el joystick no encoja.
@@ -496,6 +514,8 @@ func pon_isla(id: String) -> void:
 	llave.pon_isla(id)
 	gente.juego = self
 	gente.pon_isla(id)
+	poblacion.juego = self
+	poblacion.pon_isla(id)
 	minimapa.tablon = ficha.get("tablon", Vector3.INF)
 	escenario.destrozos.roto.connect(_han_roto)
 	duelo = Duelo.pon(self, id)
@@ -521,6 +541,7 @@ func _han_roto(o: int) -> void:
 ## Se lleva la isla y todo lo que hay encima (rivales, efectos, lo que haya plantado una fruta) menos a quien juega. Acaba cuando ya no queda nada
 func quita_isla() -> void:
 	gente.quita_isla()
+	poblacion.quita_isla()
 	for n: Variant in _de_la_isla:
 		if is_instance_valid(n):
 			_conserva_sombreadores(n)
@@ -531,14 +552,16 @@ func quita_isla() -> void:
 	await despeja()
 
 
-## Se lleva a los rivales y lo que haya por ahi suelto, y deja la isla
-func despeja() -> void:
+## Se lleva lo que haya por ahi suelto y, si no se le dice otra cosa, tambien a los rivales. Deja la isla
+func despeja(y_a_ellos := true) -> void:
 	seleccion.elige(null)
 	marcador.olvida()
-	bots.clear()
-	enemigos.clear()
+	if y_a_ellos:
+		bots.clear()
+		enemigos.clear()
+		poblacion.se_van()
 	for n in get_children():
-		if not _fijos.has(n.get_instance_id()) and not n in _de_la_isla:
+		if not _fijos.has(n.get_instance_id()) and not n in _de_la_isla and not (n is Bot and bots.has(n)):
 			n.queue_free()
 	for i in 2:
 		await get_tree().process_frame
@@ -757,6 +780,7 @@ func _estado() -> Dictionary:
 	e["carrera"] = talentos_pantalla.estado()
 	e["viaje"] = viaje.estado()
 	e["derrotas"] = derrota.veces
+	e["poblacion"] = poblacion.estado()
 	e["encargos"] = jugador.progreso.encargos.a_datos() if jugador.progreso != null else {}
 	e["tablon"] = tablon.estado()
 	if duelo != null:

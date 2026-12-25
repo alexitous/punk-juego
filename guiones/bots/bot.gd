@@ -216,6 +216,11 @@ func duerme(si: bool) -> void:
 	_arbol.active = not si
 
 
+## Ya no queda nada de el en el suelo
+func deshecho() -> bool:
+	return _caido_t > SE_VA + 0.6
+
+
 ## Lo llaman: si esta fuera, vuelve ya
 func acude() -> void:
 	if not en_pie() and _caido_t >= SE_VA:

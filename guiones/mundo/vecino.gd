@@ -20,6 +20,10 @@ var quien := ""                ## su clave en Charlas.QUIENES
 var mira := 0.0                ## hacia donde esta cuando no hay nadie
 var hablando := false
 var ronda: Array = []          ## vacia, no se mueve
+var ve := VE
+var gira := GIRA
+var teme := TEME
+var jaleo := Vector3.INF       ## donde es la pelea que lo asusta (Gente)
 var asustado := false:         ## hay pelea al lado: se agacha hasta que se vayan
 	set(v):
 		if v != asustado:
@@ -52,15 +56,33 @@ static func pon(juego: Node3D, ficha: Dictionary) -> Vecino:
 	return v
 
 
+## Como es: nombre, ropa, tinte
+func datos() -> Dictionary:
+	return Charlas.QUIENES[quien]
+
+
+func nombre() -> String:
+	return datos()["nombre"]
+
+
+## Con la voz de quien habla (SonidoDirector.VOCES)
+func voz() -> String:
+	return quien
+
+
+func _se_cuelga(d: Dictionary) -> void:
+	Uniforme.complementa(_modelo, quien, d["ropa"], d.get("tinte", Color.WHITE))
+
+
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var d: Dictionary = Charlas.QUIENES[quien]
+	var d := datos()
 	var piel := Uniforme.pintura(d["ropa"])
 	if d.has("tinte"):
 		piel.set_shader_parameter("color_zona", d["tinte"])
 	_modelo = Uniforme.viste(piel, d["ropa"])
 	add_child(_modelo)
-	Uniforme.complementa(_modelo, quien, d["ropa"], d.get("tinte", Color.WHITE))
+	_se_cuelga(d)
 	_repro = _modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	_repro.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	if d.get("farol", false):
@@ -126,8 +148,8 @@ func atiende(a: Vector3, dt: float) -> void:
 		if _acaba <= 0.0:
 			_vuelve()
 	var pasea := _pasea(lejos, dt)
-	var hacia := atan2(d.x, d.z) if hablando or lejos < VE and _pose == "idle" and not pasea else mira
-	rotation.y = rotate_toward(rotation.y, hacia, GIRA * dt * clampf(absf(angle_difference(rotation.y, hacia)) * 2.0, 0.25, 1.0))
+	var hacia := atan2(d.x, d.z) if hablando or lejos < ve and _pose == "idle" and not pasea else mira
+	rotation.y = rotate_toward(rotation.y, hacia, gira * dt * clampf(absf(angle_difference(rotation.y, hacia)) * 2.0, 0.25, 1.0))
 	if _farol != null:
 		_t += dt
 		_farol.global_transform = Transform3D(Basis.from_euler(Vector3(0.10 * sin(_t * 3.1), rotation.y, 0.13 * sin(_t * 4.3))), (_farol.get_parent() as Node3D).global_position + Vector3.DOWN * 0.02)

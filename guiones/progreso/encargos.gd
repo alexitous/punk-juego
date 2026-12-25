@@ -11,12 +11,13 @@ signal cumple(e: Dictionary)
 
 const PAPELES := 3
 const SEGUNDOS := 45.0         ## los del encargo contra el reloj
-const MANDO_DESDE := 8         ## nivel desde el que se piden mandos. Salen a partir del 6 (Escalafon.DESDE)
+const MANDO_DESDE := 8         ## nivel desde el que se piden piratas de renombre (Poblacion.RENOMBRE_DESDE)
 const PRIMERO := {"tipo": "llega", "isla": "socaire", "rama": "", "n": 1, "va": 0, "cogido": true, "parte": 0.35}
 const PAGA := {"llega": 0.35, "tumba": 0.30, "seguidos": 0.35, "manera": 0.30, "deprisa": 0.35, "rompe": 0.20, "mando": 0.35, "cofre": 0.25, "dueno": 0.45, "faro": 0.30}
 const RAMAS := {"cuerpo": ["A puñetazos", "a golpes, sin armas ni fruta"], "fruta": ["Con la fruta", "con la fruta"], "espadas": ["A espada", "con la espada"], "fuego": ["A tiros", "con el fusil"]}
 const ARMAS := {"espadas": "sable", "fuego": "fusil"}      ## el talento que pone cada arma en la mano
 const DE_MAS := 4.0            ## niveles por debajo del suyo en los que una isla aun le paga entero
+const SUFICIENTES := 6         ## piratas que tiene que haber en una isla para mandar a tumbarlos alli
 const SE_ATREVE := 2           ## y los que puede llevarle de ventaja una isla para mandarlo a ella
 
 var hechos := 0
@@ -63,7 +64,7 @@ func _duenos() -> Array:
 
 ## Las islas donde hay a quien tumbar
 static func _con_enemigos() -> Array:
-	return Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and int(Islas.ficha(id)["marines"]) > 0)
+	return Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.piratas(id) >= SUFICIENTES)
 
 
 ## Si puede llegar a esa isla: es del primer mar, o ya tiene todo lo que pide algun paso al suyo
@@ -73,7 +74,7 @@ func _alcanza(isla: String) -> bool:
 	return mar == 0 or CartaDatos.PASOS.any(func(p: Dictionary) -> bool: return int(p["entre"][1]) == mar and p["llaves"].all(func(id: String) -> bool: return llaves.has(id)))
 
 
-## Una isla muy por debajo de su nivel paga menos: alli los marines no suben con el
+## Una isla muy por debajo de su nivel paga menos: alli los piratas no suben con el
 func _merece(isla: String) -> float:
 	var suyo: Vector2i = Islas.ficha(isla)["nivel"] if isla != "" else Vector2i.ZERO
 	return 1.0 if suyo == Vector2i.ZERO else clampf((suyo.y + DE_MAS) / _nivel(), 0.08, 1.0)
@@ -121,19 +122,19 @@ func _nuevo(hueco: int) -> Dictionary:
 		islas = sueltas
 	var isla: String = islas[r.randi() % islas.size()]
 	var e := {"tipo": tipo, "isla": isla, "rama": "", "n": 1, "va": 0, "cogido": false, "parte": PAGA[tipo]}
-	var pocos: bool = int(Islas.ficha(isla)["marines"]) < 3
+	var hay := Islas.piratas(isla)      # los que caen no vuelven: que alcance con una visita
 	match tipo:
 		"tumba":
-			e["n"] = (6 if pocos else 8) + r.randi() % 5
+			e["n"] = clampi(roundi(hay * r.randf_range(0.5, 0.8)), 3, hay)
 		"seguidos":
-			e["n"] = (5 if pocos else 6) + r.randi() % 4
+			e["n"] = clampi(roundi(hay * r.randf_range(0.35, 0.6)), 3, hay)
 		"manera":
 			e["isla"] = ""
 			var suyas := RAMAS.keys().filter(_lleva)
 			e["rama"] = suyas[r.randi() % suyas.size()]
-			e["n"] = 5 + r.randi() % 4
+			e["n"] = 4 + r.randi() % 3
 		"deprisa":
-			e["n"] = 3 if pocos else 4
+			e["n"] = clampi(int(Islas.ficha(isla).get("juntos", 3)), 2, 4)
 		"rompe":
 			e["n"] = 12 + r.randi() % 9
 		"mando":
@@ -312,17 +313,17 @@ static func texto(e: Dictionary) -> String:
 		"llega":
 			return "Acércate al muelle, embarca y pon rumbo a %s." % _donde(e)
 		"tumba":
-			return "Tumba a %d %s en %s." % [e["n"], Islas.tropa(e["isla"]), _donde(e)]
+			return "Tumba a %d piratas en %s." % [e["n"], _donde(e)]
 		"seguidos":
-			return "Tumba a %d %s en %s sin que te tumben a ti." % [e["n"], Islas.tropa(e["isla"]), _donde(e)]
+			return "Tumba a %d piratas en %s sin que te tumben a ti." % [e["n"], _donde(e)]
 		"manera":
 			return "Tumba a %d enemigos %s. Vale en cualquier isla." % [e["n"], RAMAS[e["rama"]][1]]
 		"deprisa":
-			return "Tumba a %d %s en %d segundos en %s." % [e["n"], Islas.tropa(e["isla"]), roundi(SEGUNDOS), _donde(e)]
+			return "Tumba a %d piratas en %d segundos en %s." % [e["n"], roundi(SEGUNDOS), _donde(e)]
 		"rompe":
 			return "Rompe %d cosas en %s: cajas, barriles, vallas…" % [e["n"], _donde(e)]
 		"mando":
-			return "Tumba a un mando de la Marina. Llevan el pañuelo dorado."
+			return "Tumba a un pirata de renombre. Van de dorado, y en cada isla hay uno como mucho."
 		"dueno":
 			var suyo: String = Islas.ficha(e["isla"]).get("dueno", {}).get("quien", "Quien manda")
 			return "Tumba %s, en %s." % [Progreso.a_quien(suyo), _donde(e)]
@@ -337,7 +338,7 @@ static func corto(e: Dictionary) -> String:
 		"llega":
 			return titulo(e)
 		"tumba":
-			return "%s en %s" % [Islas.tropa(e["isla"]).capitalize(), _donde(e)]
+			return "Piratas en %s" % _donde(e)
 		"seguidos":
 			return "Seguidos en %s" % _donde(e)
 		"manera", "mando":
@@ -357,7 +358,7 @@ func por_islas() -> Dictionary:
 	for p in cogidos():
 		if p["isla"] == "":
 			continue
-		var que: String = {"llega": "Te esperan", "cofre": "El cofre", "dueno": "Quien manda", "faro": "Encenderlo", "tumba": Islas.tropa(p["isla"]).capitalize(), "seguidos": "Seguidos", "rompe": "Rotos", "deprisa": "En %d s" % roundi(SEGUNDOS)}.get(p["tipo"], "")
+		var que: String = {"llega": "Te esperan", "cofre": "El cofre", "dueno": "Quien manda", "faro": "Encenderlo", "tumba": "Piratas", "seguidos": "Seguidos", "rompe": "Rotos", "deprisa": "En %d s" % roundi(SEGUNDOS)}.get(p["tipo"], "")
 		d.get_or_add(p["isla"], []).append(que if p["n"] == 1 else "%s %d/%d" % [que, p["va"], p["n"]])
 	return d
 
