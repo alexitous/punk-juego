@@ -1,6 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## El barco que a veces sale al paso: cuando puede, como persigue y como se le escapa uno, y la pelea en su cubierta, ganada, perdida y dejada, con la vuelta al mar en el mismo sitio y con el
-## mismo rumbo. Nada de eso lo sabe la partida. PARTES=cuando,sale,popa,cansado,boton,gana,pierde,deja,cierra,acumula,cuesta,fotos
+## mismo rumbo. Nada de eso lo sabe la partida. PARTES=cuando,sale,popa,cansado,boton,gana,pierde,deja,cierra,acumula,cuesta,fotos;
+## y para ajustar los numeros, maniobras (cuando se le escapa uno), rutas (en que viajes le da tiempo a salir), dura (la pelea con Auto) y bichos
 
 const DE := "albada"
 const A := "luna_nacar"        ## lejos, y con mar abierto por medio
@@ -30,8 +31,8 @@ func _corre() -> void:
 	juego._empezado = true
 	await _espera(10)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["cuando", _cuando], ["sale", _sale], ["popa", _por_la_popa], ["cansado", _se_cansa], ["maniobras", _maniobras], ["bichos", _bichos], ["boton", _con_el_boton], ["gana", _gana], ["pierde", _pierde], ["deja", _lo_deja], ["cierra", _se_cierra], ["acumula", _nada_se_acumula], ["cuesta", _cuesta], ["fotos", _fotos]]:
-		if partes.is_empty() and not par[0] in ["maniobras", "bichos"] or par[0] in partes:
+	for par: Array in [["cuando", _cuando], ["sale", _sale], ["popa", _por_la_popa], ["cansado", _se_cansa], ["maniobras", _maniobras], ["bichos", _bichos], ["rutas", _rutas], ["dura", _dura], ["boton", _con_el_boton], ["gana", _gana], ["pierde", _pierde], ["deja", _lo_deja], ["cierra", _se_cierra], ["acumula", _nada_se_acumula], ["cuesta", _cuesta], ["fotos", _fotos]]:
+		if partes.is_empty() and not par[0] in ["maniobras", "bichos", "rutas", "dura"] or par[0] in partes:
 			print("--- ", par[0])
 			Encuentro.fuerza = 0.0
 			await par[1].call()
@@ -375,7 +376,7 @@ func _gana() -> void:
 	_comprueba("se abre el cofre: +%.0f de experiencia (un nivel pide %.0f), y ningun punto de talento" % [j.progreso.total - xp - por_pelear, Experiencia.pide(j.progreso.talentos.nivel)], j.progreso.total - xp - por_pelear > 20.0 and j.progreso.talentos.regalo == puntos and not j.progreso.cofres.has("patrullera"))
 	_comprueba("los de tumbar marines cuentan (%d), los de contrabandistas no (%d) y el cabo es un mando (%d)" % [e.papeles[0]["va"], e.papeles[1]["va"], e.papeles[2]["va"]], e.papeles[0]["va"] == 7 and e.papeles[1]["va"] == 0 and e.papeles[2]["va"] == 1)
 	await _segundos(func() -> bool: return false, 2.0)
-	_comprueba("la bandera ha bajado", b._bandera._alto < 2.0)
+	_comprueba("la bandera ha bajado", b._bandera.position.y < Bandera.ABAJO + 0.05)
 	_comprueba("y no sale nadie mas", b.estado()["en_pie"] == 0)
 	b.acaba.emit(true)
 	await _al_mar()
@@ -487,11 +488,197 @@ func _dibuja() -> Vector2i:
 	return r
 
 
+## El tope del mar son 90.000 triangulos y 60 dibujos, y ella no puede pasar de 4.000 y dos. En su cubierta, 25.000 contando solo lo que es suyo
 func _cuesta() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	await _zarpa(A, 1.0)
+	await _asoma()
+	var m := v.mar
+	await _segundos(func() -> bool: return en.sitio.distance_to(m.sitio) < 60.0, 60.0)
+	m.set_physics_process(false)
+	var peor := Vector2i.ZERO
+	var suyo := Vector2i.ZERO
+	for k in 8:
+		m.camara.guinada = TAU * k / 8.0
+		await _espera(3)
+		var con := await _dibuja()
+		en.barco.visible = false
+		var sin_ella := await _dibuja()
+		en.barco.visible = true
+		peor = Vector2i(maxi(peor.x, con.x), maxi(peor.y, con.y))
+		suyo = Vector2i(maxi(suyo.x, con.x - sin_ella.x), maxi(suyo.y, con.y - sin_ella.y))
+	_comprueba("la patrullera, %d triangulos y %d dibujos" % [suyo.x, suyo.y], suyo.x <= 4000 and suyo.y <= 2 and suyo.x > 500)
+	_comprueba("y con ella encima, el mar se queda en %d triangulos y %d dibujos en lo peor" % [peor.x, peor.y], peor.x <= 90000 and peor.y <= 60)
+	m.set_physics_process(true)
+	en.alcanza()
+	await _en_cubierta()
+	for q in v.abordaje.gente:
+		q.pelea = false
+	peor = Vector2i.ZERO
+	var solo_ella := Vector2i.ZERO
+	for k in 8:
+		juego.camara.guinada = TAU * k / 8.0
+		await _espera(3)
+		var con := await _dibuja()
+		juego.escenario.visible = false
+		var sin_ella := await _dibuja()
+		juego.escenario.visible = true
+		peor = Vector2i(maxi(peor.x, con.x), maxi(peor.y, con.y))
+		solo_ella = Vector2i(maxi(solo_ella.x, con.x - sin_ella.x), maxi(solo_ella.y, con.y - sin_ella.y))
+	_comprueba("su cubierta, %d triangulos y %d dibujos; con todos, %d y %d" % [solo_ella.x, solo_ella.y, peor.x, peor.y], solo_ella.x <= 25000)
+	v.abordaje.acaba.emit(false)
+	await _al_mar()
+	await _a_tierra()
 
 
+## Un viaje entero, retratado como lo ve quien juega
 func _fotos() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	await _zarpa(A, 1.0)
+	await _segundos(func() -> bool: return v.mar.islas.pendientes() == 0, 10.0)
+	await _asoma()
+	var m := v.mar
+	await _segundos(func() -> bool: return false, 1.2)
+	await _foto("1_asoma")
+	m.camara.guinada = m.rumbo + PI + 2.4
+	await _espera(8)
+	await _foto("1b_de_espaldas")
+	m.camara.guinada = m.rumbo + PI
+	for d: float in [300.0, 140.0, 60.0]:
+		await _segundos(func() -> bool: return en.sitio.distance_to(m.sitio) < d, 40.0)
+		await _foto("2_viene_%03d" % d)
+	await _segundos(func() -> bool: return m.mandos.abordable, 20.0)
+	await _espera(4)
+	await _foto("3_abordar")
+	await _segundos(func() -> bool: return en.fase == Encuentro.Fase.CHOCA, 20.0)
+	await _segundos(func() -> bool: return false, 0.7)
+	await _foto("4_al_abordaje")
+	if not await _en_cubierta():
+		return
+	var b := v.abordaje
+	j.mortal = false
+	await _espera(2)
+	await _foto("5_cubierta")
+	for s: float in [1.5, 3.0]:
+		await _segundos(func() -> bool: return false, s)
+		j.vida = j.vida_maxima
+		await _foto("6_pelea_%d" % roundi(s * 10.0))
+	await _limpia_la_cubierta(5)
+	await _segundos(func() -> bool: return b.jefe != null and b.jefe._nace >= 1.0, 5.0)
+	for q in b.gente:
+		q.pelea = false
+	j.global_position = juego.escenario.sitio_libre(Vector3(-0.4, 0.0, -9.0), j.radio + 0.1)
+	j.rumbo = PI
+	juego.camara.guinada = 0.0
+	juego.camara.coloca()
+	await _espera(12)
+	await _foto("7_quien_manda")
+	await _limpia_la_cubierta()
+	await _segundos(func() -> bool: return b._bandera._u > 0.45, 5.0)
+	await _foto("8_baja_la_bandera")
+	await _segundos(func() -> bool: return b.cofre.abierto, 5.0)
+	await _segundos(func() -> bool: return false, 0.8)
+	await _foto("9_ganada")
+	j.global_position = juego.escenario.sitio_libre(Vector3(-2.6, 0.0, 9.0), j.radio + 0.1)
+	j.rumbo = -PI * 0.5
+	juego.camara.guinada = PI * 0.5 - 0.35
+	juego.camara.coloca()
+	await _segundos(func() -> bool: return false, 2.5)
+	await _foto("10_la_plancha")
+	for g: Array in [["proa", Vector3(0.0, 0.0, -4.0), PI], ["popa", Vector3(0.6, 0.0, 3.0), 0.0], ["babor", Vector3(-3.0, 0.0, -1.0), -PI * 0.5]]:
+		j.global_position = juego.escenario.sitio_libre(g[1], j.radio + 0.1)
+		juego.camara.guinada = g[2]
+		juego.camara.coloca()
+		await _espera(5)
+		await _foto("11_" + g[0])
+	b.acaba.emit(true)
+	await _al_mar()
+	await _espera(10)
+	await _foto("12_de_vuelta")
+	await _segundos(func() -> bool: return en.sitio.distance_to(m.sitio) > 45.0, 20.0)
+	var d := en.sitio - m.sitio
+	m.camara.guinada = atan2(-d.x, -d.y)
+	await _espera(8)
+	await _foto("13_vencida")
+	await _a_tierra()
+	juego.derrota.pon(j)
+
+
+## Lo que dura la pelea con Auto y como se acaba, a varios niveles. NIVELES=4,10; FRUTA=<id>
+func _dura() -> void:
+	var niveles := OS.get_environment("NIVELES") if OS.get_environment("NIVELES") != "" else "4,8,14,24"
+	for n: String in niveles.split(","):
+		j.progreso.talentos.pon_nivel(int(n))
+		if OS.get_environment("FRUTA") != "":
+			j.come(OS.get_environment("FRUTA"))
+		if not await _hasta_la_cubierta():
+			print("      nivel %s: no se llega" % n)
+			continue
+		var b := v.abordaje
+		var veces: int = juego.derrota.veces
+		j.piloto.pulsa()
+		var s := await _segundos(func() -> bool: return v.abordaje == null or b.fase == Abordaje.Fase.GANADA or juego.derrota.veces > veces, 240.0)
+		var gana: bool = v.abordaje != null and b.fase == Abordaje.Fase.GANADA
+		j.piloto.suelta()
+		print("      nivel %s (marines de %s): %s a los %.0f s, con %.0f de %.0f de vida; quedaban %d" % [n, Islas.ficha("patrullera")["nivel"], "gana" if gana else "pierde", s, j.vida, j.vida_maxima, b.quedan() if is_instance_valid(b) else -1])
+		if v.abordaje != null and not v.ocupado:
+			b.acaba.emit(gana)
+		await _al_mar()
+		await _a_tierra()
+
+
+## Con las rutas de verdad, a que parte de los viajes les da tiempo a que salga: con TOCA, uno de cada tres
+func _rutas() -> void:
+	var son := 0
+	var cabe := 0.0
+	for a: String in Islas.HECHAS:
+		if not Islas.hecha(a):
+			continue
+		await _zarpa_desde(a)
+		var m := v.mar
+		for b: String in Islas.HECHAS:
+			if b == a or not Islas.hecha(b) or CartaDatos.ISLAS[b]["zona"] != m.zona:
+				continue
+			m.sitio = _parte
+			m.rumbo = 0.0
+			m.pon_rumbo(b)
+			var falta := m._falta()
+			var puede := 0.0      # segundos del viaje en los que podria salir
+			var primero := INF
+			var p := m._ruta[0]
+			var s := 0.0
+			for q in m._ruta.slice(1):
+				var largo := p.distance_to(q)
+				var va := 0.0
+				while va < largo:
+					var aqui := p.lerp(q, va / largo)
+					if falta - s - va > Encuentro.QUEDA and m.islas.cercana(aqui)[1] >= Encuentro.DE_TIERRA and not Bisagra.cerca(aqui, Encuentro.DEL_PASO):
+						primero = minf(primero, (s + va) / Mar.TOPE)
+						puede = (s + va) / Mar.TOPE
+					va += 16.0
+				s += largo
+				p = q
+			# sale en cuanto puede pasado un rato al azar: cabe si ese rato no pasa del ultimo momento en que se puede
+			var parte := clampf((puede - Encuentro.CUANDO.x) / (Encuentro.CUANDO.y - Encuentro.CUANDO.x), 0.0, 1.0) if primero < INF else 0.0
+			son += 1
+			cabe += parte
+			print("      %-15s %-15s %5.0f m, %3.0f s; puede entre %3.0f y %3.0f s: %.2f" % [a, b, falta, falta / Mar.TOPE, primero if primero < INF else 0.0, puede, parte])
+		await _a_tierra()
+	print("      en %d rutas, a %.2f les da tiempo: sale en %.2f de los viajes" % [son, cabe / son, cabe / son * Encuentro.TOCA])
+
+
+var _parte := Vector2.ZERO
+
+
+func _zarpa_desde(a: String) -> void:
+	Encuentro.fuerza = 0.0
+	v.donde = a
+	juego.jugador.progreso.isla = a
+	v.rumbo = ""
+	v.embarca()
+	await _hasta(func() -> bool: return v.mar != null and not v.ocupado, 3000)
+	v.mar.carta.cierra()
+	v.mar.set_physics_process(false)
+	_parte = v.mar.sitio

@@ -61,6 +61,7 @@ func zarpa(mat: ShaderMaterial) -> void:
 	if fuerza == 0.0 or fuerza < 0.0 and not _se_lo_encuentra():
 		return
 	fase = Fase.ESPERA
+	cual = Islas.CUBIERTAS.keys().pick_random()
 	_cuando = fuerza if fuerza > 0.0 else randf_range(CUANDO.x, CUANDO.y)
 	barco = BarcoAjeno.new(cual, mat)
 	barco.visible = false
@@ -165,7 +166,7 @@ func _asoma() -> void:
 		barco.arria(false)
 		_ponlo(0.0)
 		barco.reset_physics_interpolation()
-		mar.mandos.anuncia("¡Vela a %s!" % ("estribor" if a > 0.0 else "babor"), "Una patrullera viene a cortarte el paso", 3.6)
+		mar.mandos.anuncia("¡Vela a %s!" % ("estribor" if a > 0.0 else "babor"), Islas.CUBIERTAS[cual]["asoma"], 3.6)
 		Sonido.toca("campana_barco", Vector3.INF, 1.0)
 		return
 
@@ -208,7 +209,7 @@ func _lo_deja(motivo: String) -> void:
 	por_que = motivo
 	_cambia(Fase.SE_VA)
 	mar.mandos.se_aborda(false)
-	mar.mandos.anuncia("«Hoy no.»", {"popa": "Le has ganado la popa: se da la vuelta", "cansado": "La patrullera se cansa y se da la vuelta", "tierra": "La patrullera no se arrima a tierra"}[motivo], 3.4)
+	mar.mandos.anuncia("«Hoy no.»", {"popa": "Le has ganado la popa: se da la vuelta", "cansado": "%s se cansa y se da la vuelta", "tierra": "%s no se arrima a tierra"}[motivo].replace("%s", Islas.CUBIERTAS[cual]["nombre"]), 3.4)
 
 
 ## Lejos de quien juega

@@ -8,6 +8,7 @@ signal acaba(gana: bool)       ## quien juega ha vuelto a la plancha
 
 enum Fase { ENTRA, PELEA, GANADA }
 
+const TINTA := Color(0.06, 0.05, 0.06)
 const SALE_QUIEN_MANDA := 2    ## los que tienen que caer para que salga
 const PLANCHA := 3.4           ## metros a ella a los que sale el boton
 const SE_APARTA := 7.0         ## y los que hay que alejarse, recien llegado, para que salga
@@ -15,6 +16,7 @@ const A_SALVO := 1.6           ## segundos sin que nada lo hiera, al llegar
 const BAJA := 1.9              ## segundos que tarda la bandera
 const BOTIN := 0.30            ## parte de un nivel que hay en el cofre: lo que paga un encargo (Encargos.PAGA)
 const PASAN := 2               ## niveles que pueden sacarle a quien juega, como mucho
+const MECE := 0.012            ## radianes que se balancea la vista: se esta en un barco
 
 var juego: Node3D              ## principal.gd
 var cual := ""                 ## Islas.CUBIERTAS
@@ -32,6 +34,7 @@ var _llama: MeshInstance3D     ## la llamada que flota sobre la plancha al ganar
 var _bandera: Bandera
 var _apartado := false
 var _t := 0.0
+var _cuenta := Node2D.new()    ## una gorra por cada uno de los que van a bordo: se apagan segun caen
 
 
 ## De que nivel es la gente que se va a encontrar: la de la isla a la que va, sin pasar de PASAN mas que el suyo. Sin rumbo, o si es la primera, como el
@@ -56,9 +59,12 @@ func _ready() -> void:
 		_embarca(juego._marine("", juego.escenario.sitio_libre(f["puestos"][i], 0.42)))
 	cofre = Cofre.pon(juego, cual, f["botin"], f["botin_mira"], juego.jugador)
 	cofre.botin = _cobra
-	_bandera = Bandera.new()
+	_bandera = Bandera.new(cual, int(f["zona"]))
 	_bandera.position = f["bandera"]
 	juego.add_child(_bandera)      # con el cofre, se va cuando se quita la cubierta
+	_cuenta.draw.connect(_pinta_la_cuenta)
+	add_child(_cuenta)
+	resized.connect(_cuenta.queue_redraw)
 
 
 func _embarca(m: Marine) -> void:
@@ -98,6 +104,7 @@ func _physics_process(dt: float) -> void:
 		caidos += 1
 		m.vuelve = m != jefe and _por_salir > 0      # el que cae es el hueco por el que sale otro
 		_por_salir -= int(m.vuelve)
+		_cuenta.queue_redraw()
 	if jefe == null and caidos >= SALE_QUIEN_MANDA:
 		_sale_quien_manda()
 	if quedan() <= 0:
@@ -135,6 +142,7 @@ func _cobra() -> void:
 
 
 func _process(_dt: float) -> void:
+	juego.camara.mece = MECE * (sin(_t * 0.85) + 0.35 * sin(_t * 1.9))
 	var j: Jugador = juego.jugador
 	var d := j.global_position - muelle()
 	var lejos := Vector2(d.x, d.z).length()
@@ -143,6 +151,30 @@ func _process(_dt: float) -> void:
 	if is_instance_valid(_llama):
 		_llama.position = muelle() + Vector3.UP * (2.2 + 0.10 * sin(_t * 2.6))
 		_llama.rotation.y = _t * 1.4
+
+
+func _exit_tree() -> void:
+	juego.camara.mece = 0.0
+
+
+## Los rasos y, al final y con galon dorado, quien los manda
+func _pinta_la_cuenta() -> void:
+	var son := int(Islas.ficha(cual)["en_total"]) + 1
+	var cae_quien_manda := jefe != null and jefe.muertes > 0
+	var rasos := caidos - int(cae_quien_manda)
+	var alta := size.y > size.x
+	_cuenta.position = Vector2(size.x * 0.5, 336.0 if alta else 40.0)
+	for i in son:
+		var suya := i == son - 1
+		var cae := cae_quien_manda if suya else i < rasos
+		var c := Vector2((i - (son - 1) * 0.5) * 42.0, 0.0)
+		var a := 0.30 if cae else 1.0
+		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 14.5, Color(TINTA, a))
+		_cuenta.draw_rect(Rect2(c + Vector2(-16.0, -3.0), Vector2(32.0, 14.0)), Color(TINTA, a))
+		if cae:
+			continue
+		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 11.5, Color(0.99, 0.98, 0.95))
+		_cuenta.draw_rect(Rect2(c + Vector2(-13.0, 0.0), Vector2(26.0, 8.0)), Escalafon.ORO if suya else Color(0.30, 0.46, 0.80))
 
 
 func _notification(que: int) -> void:

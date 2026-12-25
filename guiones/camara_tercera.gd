@@ -58,6 +58,7 @@ var lanzado := 0.0          ## de 0 a 1, cuanto corre de mas de lo que corre cua
 var suelta := false         ## con el boton Auto: puede llegar despues que el personaje, y entre carrera y carrera no vuelve a cerrarse
 var _lanzado := 0.0
 var duelo := 0.0            ## 1 en la pelea con un dueno (Duelo)
+var mece := 0.0             ## radianes que se inclina hacia un lado: en la cubierta de un barco (Abordaje)
 var _duelo := 0.0
 var _rastro := PackedVector2Array()      ## por donde ha ido pasando quien corre mas que cualquiera, lo ultimo al final
 var _atras := 0.0                        ## y metros que le saca a la camara por ahi
@@ -157,7 +158,7 @@ func _actualiza(dt: float) -> void:
 	_sobra = 0.0
 	if Escenario.actual:
 		pos = _sin_paredes(foco, pos, dt)
-	lente.global_transform = Transform3D(Basis.looking_at(mira), pos)
+	lente.global_transform = Transform3D(Basis.looking_at(mira) * Basis(Vector3.BACK, mece), pos)
 	lente.fov = (CAMPO_ALTO if pantalla.x < pantalla.y else CAMPO) + _extra * 5.0 + _lanzado * LANZADO_ABRE
 	_recorta()
 	_reloj += dt

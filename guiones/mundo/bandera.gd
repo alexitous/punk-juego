@@ -1,34 +1,44 @@
 class_name Bandera
-extends Node3D
-## La bandera de un barco: ondea en lo alto de su driza y, si lo toman, baja. Una malla de tela que se dobla a mano, sin sombreador propio. El origen, en cubierta
+extends MeshInstance3D
+## La bandera de un barco en lo alto de su asta: ondea y, si lo toman, baja. La mueve el sombreador de todo lo del mar (mar_pieza: UV2.y, lo que sube y baja cada vertice, a destiempo segun el
+## alfa), asi que la tela se hace tumbada y se pone de pie girandola. Un dibujo, y nada que compilar
 
-const LARGO := 2.6
+const LARGO := 2.7
 const ANCHO := 1.5
 const TRAMOS := 9
-const ALTO := 7.4              ## de su centro
-const ABAJO := 1.5
+const ONDEA := 0.26            ## metros, en la punta
+const ALTO := 7.55             ## de su centro
+const ABAJO := 4.0
+const COLORES := {"patrullera": [Color(0.34, 0.50, 0.84), Color(0.99, 0.985, 0.96), Color(0.34, 0.50, 0.84)]}      ## de cada barco (Islas.CUBIERTAS), de arriba abajo
 
-static var _tela: ArrayMesh
-
-var _panos: Array[MeshInstance3D] = []
-var _alto := ALTO
 var _dura := 0.0
 var _u := 0.0
-var _reloj := randf() * 5.0
 
 
-func _ready() -> void:
+func _init(cual: String, zona: int) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var mat := Armeria.pintura()
-	for i in TRAMOS:      # tiras de tela, una detras de otra: cada una gira un poco mas que la anterior
-		var m := MeshInstance3D.new()
-		var q := BoxMesh.new()
-		q.size = Vector3(LARGO / TRAMOS * 1.08, ANCHO, 0.02)
-		m.mesh = q
-		m.material_override = mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
-		_panos.append(m)
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh = _tela(COLORES[cual], IslasMar.material(zona))
+	rotation.x = PI * 0.5
+	extra_cull_margin = 1.0
+
+
+static func _tela(franjas: Array, mat: Material) -> ArrayMesh:
+	var t := TallerMar.new()
+	for i in TRAMOS:
+		for k in franjas.size():
+			var x0 := LARGO * i / TRAMOS
+			var x1 := LARGO * (i + 1) / TRAMOS
+			var z0 := ANCHO * (float(k) / franjas.size() - 0.5)
+			var z1 := ANCHO * (float(k + 1) / franjas.size() - 0.5)
+			var lados := int(k == franjas.size() - 1) + 2 * int(i == TRAMOS - 1) + 4 * int(k == 0)
+			t.cara(Vector3(x0, 0.0, z1), Vector3(x1, 0.0, z1), Vector3(x1, 0.0, z0), Vector3(x0, 0.0, z0), franjas[k], 0.5, lados)
+			t.cara(Vector3(x1, 0.0, z1), Vector3(x0, 0.0, z1), Vector3(x0, 0.0, z0), Vector3(x1, 0.0, z0), franjas[k], 0.5, lados & 5 | (8 if lados & 2 else 0))
+	for q in t._v.size():
+		var u := t._v[q].x / LARGO
+		t._l[q].y = ONDEA * u
+		t._c[q].a = fposmod(1.6 * (1.0 - u), 1.0)
+	return t.malla(mat)
 
 
 func baja(segundos: float) -> void:
@@ -36,15 +46,7 @@ func baja(segundos: float) -> void:
 
 
 func _process(dt: float) -> void:
-	_reloj += dt
 	if _dura > 0.0 and _u < 1.0:
 		_u = minf(1.0, _u + dt / _dura)
-		_alto = lerpf(ALTO, ABAJO, _u * _u * (3.0 - 2.0 * _u))
-	var viento := 1.0 - 0.8 * _u
-	var p := Vector3(0.0, _alto, 0.0)
-	for i in TRAMOS:
-		var a := (0.55 * sin(_reloj * 5.2 - i * 0.75) * (0.25 + 0.75 * i / TRAMOS)) * viento + 1.1 * (1.0 - viento) * sin(i * 1.4)
-		var va := Vector3(cos(a), -0.10 * i * (1.0 - viento) - 0.03 * i, sin(a)).normalized()
-		_panos[i].position = p + va * (LARGO / TRAMOS * 0.5)
-		_panos[i].rotation = Vector3(0.0, -a, 0.0)
-		p += va * (LARGO / TRAMOS)
+	position.y = lerpf(ALTO, ABAJO, _u * _u * (3.0 - 2.0 * _u))
+	scale.x = lerpf(1.0, 0.45, smoothstep(0.75, 1.0, _u))
