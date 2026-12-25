@@ -23,11 +23,20 @@ func _fase(de: Array) -> Variant:
 
 
 func _piensa(dt: float) -> void:
-	respiro = _fase(RESPIROS)
+	respiro = _fase(_respiros())
 	_aviso -= dt
 	if _cantada != null and (not quien.puede_actuar() or _idea != _cantada):
 		_se_calla()
 	super(dt)
+
+
+func _respiros() -> Array[Vector2]:
+	return RESPIROS
+
+
+## Lo que hace sin decir nada: los tajos de quien lleva sable, que son los de cualquiera
+func _sin_cantar(_t_: Tecnica) -> bool:
+	return false
 
 
 ## Deja lo que iba a hacer y descansa ese rato: va a decir otra cosa, y un ataque sin aviso seria trampa
@@ -54,6 +63,8 @@ func _a_punto(lejos: float) -> bool:
 	if _cantada != null:
 		return _aviso <= 0.0
 	if super(lejos):
+		if _sin_cantar(_idea):
+			return true
 		_cantada = _idea
 		_aviso = _fase(AVISA)
 		_plazo = _aviso + 1.0      # que no cambie de idea mientras lo dice
@@ -76,4 +87,4 @@ func _anda(lejos: float) -> void:
 
 func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
 	var cual := quien.repertorio.fruta.find(t)
-	return 0.0 if cual < 0 else super(t, p, lejos) * (CORRIENTE if cual == 0 else 1.0)
+	return 0.0 if cual < 0 and not _sin_cantar(t) else super(t, p, lejos) * (CORRIENTE if cual == 0 else 1.0)

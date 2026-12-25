@@ -5,6 +5,7 @@ class_name Islas
 ## bote y proa: donde espera el bote y hacia donde apunta; si no se dicen, junto al muelle y a lo largo (Amarre).
 ## tablon: donde esta el de los encargos, si es una base, y tablon_ante, donde se pone uno para leerlo (Tablon). cofre: donde esta, si tiene (Cofre). marines: cuantos hay a la vez; nivel: entre cuales. Vector2i.ZERO, los que le toquen a quien juega (Escalafon)
 
+## gente: los vecinos con quien se habla (Gente): quien (Charlas.QUIENES), donde y mira; pose, si no esta de pie sin mas.
 ## cabo: como se llama el mando que viene entre su tropa, si lo hay.
 ## tropa: quienes son sus enemigos de a pie (TROPAS); sin ella, marines. arma: la que llevan todos ("sable" o "fusil"); sin ella, se sortea. dueno: quien manda en ella, si alguien: es (Duelo.CLASES), quien, fruta y nivel; y pista,
 ## el centro del sitio donde pelea, que ha de tener trece metros libres alrededor. faro: donde se pone uno para encenderlo; linterna: la luz, con su altura (Faro).
@@ -12,15 +13,23 @@ class_name Islas
 const PRIMERA := "albada"
 const TROPAS := {"marine": "marines", "contrabandista": "contrabandistas"}
 const HECHAS := {
-	"albada": {"nombre": "Albada", "muelle": Vector3(-64.6, 0.0, -7.4), "mira": -PI * 0.5, "bote": Vector3(-71.7, 0.0, -7.6), "marines": 3, "nivel": Vector2i.ZERO},
-	"socaire": {"nombre": "Socaire", "muelle": Vector3(7.0, 0.0, -23.4), "mira": 0.0, "marines": 0, "nivel": Vector2i(1, 3), "tablon": Vector3(10.6, 0.0, -49.6), "tablon_ante": Vector3(8.4, 0.0, -47.0)},
-	"migas": {"nombre": "Las Migas", "muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI, "marines": 2, "nivel": Vector2i(2, 3), "cofre": Vector3(24.2, 0.0, 59.2)},
+	"albada": {"nombre": "Albada", "muelle": Vector3(-64.6, 0.0, -7.4), "mira": -PI * 0.5, "bote": Vector3(-71.7, 0.0, -7.6), "marines": 3, "nivel": Vector2i.ZERO,
+		"gente": [{"quien": "barquero", "donde": Vector3(-59.3, 0.0, -2.1), "mira": 1.96}]},
+	"socaire": {"nombre": "Socaire", "muelle": Vector3(7.0, 0.0, -23.4), "mira": 0.0, "marines": 0, "nivel": Vector2i(1, 3), "tablon": Vector3(10.6, 0.0, -49.6), "tablon_ante": Vector3(8.4, 0.0, -47.0),
+		"gente": [{"quien": "pescador", "donde": Vector3(-0.5, 0.0, -23.4), "mira": -0.79}, {"quien": "posadera", "donde": Vector3(-1.8, 0.0, -56.2), "mira": 0.1}]},
+	"migas": {"nombre": "Las Migas", "muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI, "marines": 2, "nivel": Vector2i(2, 3), "cofre": Vector3(24.2, 0.0, 59.2),
+		"gente": [{"quien": "mariscador", "donde": Vector3(-70.0, 0.0, -70.1), "mira": -1.57}]},
 	"cascabel": {"nombre": "Cascabel", "muelle": Vector3(7.5, 0.0, 36.5), "mira": 0.16, "bote": Vector3(7.5, 0.0, 40.4), "proa": PI * 0.5, "marines": 3, "nivel": Vector2i(5, 7),
-		"tropa": "contrabandista", "pista": Vector3(39.0, 0.0, -21.0), "dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "cofre": Vector3(-38.3, 0.0, 35.9), "cofre_mira": -0.39},
-	"faro_tuerto": {"nombre": "Faro Tuerto", "muelle": Vector3(4.0, 0.0, 55.6), "mira": 0.0, "marines": 2, "arma": "fusil", "nivel": Vector2i(4, 5), "cofre": Vector3(11.5, 0.0, -28.1), "cofre_mira": -PI * 0.5, "faro": Vector3(3.3, 0.0, -7.9), "linterna": Vector3(5.5, 27.7, -16.7)},
+		"tropa": "contrabandista", "pista": Vector3(39.0, 0.0, -21.0), "dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "cofre": Vector3(-38.3, 0.0, 35.9), "cofre_mira": -0.39,
+		"gente": [{"quien": "globera", "donde": Vector3(2.2, 0.0, 31.2), "mira": -1.96}]},
+	"faro_tuerto": {"nombre": "Faro Tuerto", "muelle": Vector3(4.0, 0.0, 55.6), "mira": 0.0, "marines": 2, "arma": "fusil", "nivel": Vector2i(4, 5), "cofre": Vector3(11.5, 0.0, -28.1), "cofre_mira": -PI * 0.5, "faro": Vector3(3.3, 0.0, -7.9), "linterna": Vector3(5.5, 27.7, -16.7),
+		"gente": [{"quien": "farera", "donde": Vector3(4.0, 0.0, 46.6), "mira": -1.96}]},
 	"luna_nacar": {"nombre": "Luna Nácar", "muelle": Vector3(4.0, 0.0, 126.6), "mira": 0.0, "bote": Vector3(8.0, 0.0, 124.6), "proa": 0.0, "marines": 3, "nivel": Vector2i(9, 11), "pista": Vector3(0.0, 0.0, -9.5), "carta": Vector3(0.0, 0.0, 1.9),
 		"cofre": Vector3(30.3, 0.0, -63.8), "cofre_mira": -0.44,
 		"dueno": {"es": "cabo", "quien": "El cabo de la excavación", "nivel": 11}},
+	"cuartilla": {"nombre": "Cuartilla", "muelle": Vector3(0.0, 0.0, 91.0), "mira": 0.0, "marines": 3, "nivel": Vector2i(12, 14), "pista": Vector3(0.0, 0.0, 25.0), "cofre": Vector3(-60.4, 0.0, 1.6), "cofre_mira": 0.0,
+		"dueno": {"es": "encuadernadora", "quien": "La encuadernadora", "fruta": "pliego", "nivel": 14},
+		"gente": [{"quien": "cartero", "donde": Vector3(2.9, 0.0, 65.2), "mira": -0.39}]},
 }
 
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha

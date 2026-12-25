@@ -12,7 +12,7 @@ const ABRE := 0.24
 const QUEDA := 0.75            ## segundos que el carton sigue en el suelo
 const ENCOGE := 0.22
 
-var quien: Jugador
+var quien: Luchador
 var fase := Fase.CAE
 var _t := 0.0
 var _reloj := 0.0
@@ -26,13 +26,31 @@ var _mira := Vector2.ZERO
 
 static func pon(j: Jugador) -> PliegoCaja:
 	var c := PliegoCaja.new()
-	c.quien = j
-	c._monta()
-	c.position = j.global_position
-	c.rotation.y = j.rumbo
-	j.get_parent().add_child(c)
-	c._coloca()
+	c.sobre(j)
 	return c
+
+
+## Le cae encima a ese, que tiene que estar ya en la escena
+func sobre(a: Luchador) -> void:
+	quien = a
+	_monta()
+	position = a.global_position
+	rotation.y = _rumbo()
+	a.get_parent().add_child(self)
+	_coloca()
+
+
+func _rumbo() -> float:
+	return (quien as Jugador).rumbo
+
+
+func _rapidez() -> float:
+	return (quien as Jugador).rapidez
+
+
+## Un respingo
+func bota() -> void:
+	_bota = 1.0
 
 
 func _monta() -> void:
@@ -94,7 +112,7 @@ func _process(dt: float) -> void:
 	if fase == Fase.CAE and _t >= PLIEGA + CAE:
 		fase = Fase.PUESTA
 		_t = 0.0
-		_bota = 1.0
+		bota()
 	if fase == Fase.PUESTA:
 		_pasea(dt)
 	elif fase == Fase.ABRE and _t > ABRE + QUEDA + ENCOGE or fase == Fase.APLASTADA and _t > 0.14 + QUEDA + ENCOGE:
@@ -128,14 +146,14 @@ func _pasea(dt: float) -> void:
 		return
 	var p := quien.get_global_transform_interpolated().origin
 	global_position = p
-	rotation.y = lerp_angle(rotation.y, quien.rumbo, 1.0 - exp(-10.0 * dt))
-	var va := clampf(quien.rapidez / 1.8, 0.0, 1.0)
+	rotation.y = lerp_angle(rotation.y, _rumbo(), 1.0 - exp(-10.0 * dt))
+	var va := clampf(_rapidez() / 1.8, 0.0, 1.0)
 	_anda += dt * 13.0 * va
 	_bota = maxf(0.0, _bota - dt * 4.0)
-	var bota := sin(_bota * PI * 3.0) * _bota * 0.16
+	var salto := sin(_bota * PI * 3.0) * _bota * 0.16
 	_carton.position.y = absf(sin(_anda)) * 0.13 * va
 	_carton.rotation = Vector3(0.0, 0.0, sin(_anda) * 0.13 * va + sin(_reloj * 2.3) * 0.012)
-	_carton.scale = Vector3(1.0 + bota * 0.6, 1.0 - bota, 1.0 + bota * 0.6)
+	_carton.scale = Vector3(1.0 + salto * 0.6, 1.0 - salto, 1.0 + salto * 0.6)
 	var parpadea := fmod(_reloj, 1.9) > 1.80
 	_mira = _mira.lerp(Vector2(signf(sin(_reloj * 1.7)) * 0.075, 0.0) if va < 0.3 else Vector2.ZERO, 1.0 - exp(-12.0 * dt))
 	for i in 2:

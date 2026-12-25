@@ -20,6 +20,7 @@ var que := CARGA
 var radio := 1.0
 var fuerza := 1.0
 var tarda := 0.0               ## segundos que espera antes de salir
+var a_quien := Callable()      ## (rival, a_cubierto): lo que le hace a cada uno cuando le llega el frente, si no es un Mandato (TecnicaDeRodillas)
 
 var _t := 0.0
 var _mira := 0.0
@@ -140,10 +141,25 @@ func _abre_onda() -> void:
 		return
 	if sobra > 0.05 or not is_instance_valid(quien) or quien.dotes == null:
 		return
+	if a_quien.is_valid():
+		_pasa_el_frente(r)
+		return
 	for e in _dentro(r):
 		if not e in _dados:
 			_dados.append(e)
 			quien.dotes.voluntad.manda(e, fuerza)
+
+
+## Una sola vez a cada uno, segun este cuando le pasa por encima: quien se ha puesto a cubierto ya no la recibe, aunque salga despues
+func _pasa_el_frente(r: float) -> void:
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var e := n as Luchador
+		if e == quien or e.bando == quien.bando or not e.en_pie() or e in _dados:
+			continue
+		if Vector2(e.global_position.x - global_position.x, e.global_position.z - global_position.z).length() < r:
+			_dados.append(e)
+			if not e.intocable and absf(e.global_position.y - global_position.y) <= 3.0:
+				a_quien.call(e, Barrera.tapado(quien, global_position + Vector3.UP * 1.1, e.pecho()))
 
 
 ## Los rivales a los que alcanza desde su centro, sin paredes ni barreras por medio

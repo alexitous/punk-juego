@@ -16,6 +16,10 @@ const PLAN := {
 	# marines
 	"sable": {"hasta": 1.7, "como": SERIE, "ritmo": 0.42, "peso": 1.5, "mueve": "persigue"},
 	"carga": {"desde": 2.6, "hasta": 5.2, "peso": 1.5, "mueve": "quieto"},
+	"afondo": {"desde": 2.4, "hasta": 8.0, "peso": 2.2, "mueve": "quieto"},      # las de la comandante
+	"lunas": {"desde": 3.5, "hasta": 12.0, "peso": 1.4, "mueve": "quieto"},
+	"ronda": {"hasta": 13.0, "peso": 2.0, "mueve": "quieto"},      # la del sereno
+	"derodillas": {"hasta": 12.0, "peso": 2.0, "mueve": "quieto"},
 	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
 	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},
 	# las que dan los talentos

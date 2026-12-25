@@ -9,6 +9,7 @@ const ROJA := Color(0.88, 0.33, 0.26)
 const LENTA := Color(0.96, 0.93, 0.85)      ## la vida que acaba de perder
 const GRUESO := 16.0
 const SALTA := 0.16            ## segundos que tarda el bocadillo en abrirse
+const DIBUJO := 29.0           ## radio del dibujo de los que no cantan con palabras
 const LEE := 5.0               ## los que se queda el consejo
 
 var dueno: Dueno
@@ -25,6 +26,7 @@ var _ficha := StyleBoxFlat.new()
 var _asoma := 0.0
 var _vista := 1.0
 var _que := ""
+var _figura: Tecnica           ## si no lo dice con palabras, lo que dibuja
 var _tinte := Color.WHITE
 var _edad := 99.0
 var _dura := 0.0
@@ -75,10 +77,14 @@ func escucha(d: Dueno) -> void:
 	dueno = d
 	d.canta.connect(_canta)
 	d.se_calla.connect(calla)
-	d.cambia_de_fase.connect(func(cual: int) -> void:
-		_consejo = d.consejo(cual)
-		_consejo_t = LEE if _consejo != "" else 0.0
-		_dice.queue_redraw())
+	d.aconseja.connect(_aconseja)
+	d.cambia_de_fase.connect(func(cual: int) -> void: _aconseja(d.consejo(cual)))
+
+
+func _aconseja(que: String) -> void:
+	_consejo = que
+	_consejo_t = LEE if que != "" else 0.0
+	_dice.queue_redraw()
 
 
 func abre() -> void:
@@ -105,10 +111,11 @@ func _suelta() -> void:
 
 func _canta(que: String, tinte: Color, dura: float) -> void:
 	_que = que
+	_figura = dueno.figura if tinte != Dueno.NEUTRO else null
 	_tinte = tinte
 	_dura = dura
 	_edad = 0.0
-	_talla = Vector2(_letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, _cuerpo()).x + 52.0, _cuerpo() + 32.0)
+	_talla = Vector2(_letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, _cuerpo()).x + 52.0, _cuerpo() + 32.0) if _figura == null else Vector2(DIBUJO * 2.0 + 48.0, DIBUJO * 2.0 + 26.0)
 	_globo.queue_redraw()
 
 
@@ -186,7 +193,7 @@ func _pinta_vida(l: Node2D, color: Color) -> void:
 
 
 func _pinta_marcas() -> void:
-	for f: float in Dueno.FASES:
+	for f: float in (dueno.fases() if is_instance_valid(dueno) else Dueno.FASES):
 		_marcas.draw_rect(Rect2(ancho() * f - 1.5, 0.0, 3.0, GRUESO), Color(TINTA, 0.7))
 
 
@@ -212,7 +219,8 @@ func _pinta_globo() -> void:
 	_globo.draw_polyline(borde, canto, 8.0)
 	_globo.draw_style_box(_ficha, r)
 	_globo.draw_colored_polygon(punta, _tinte)
-	_escribe(_globo, Vector2(0.0, _cuerpo() * 0.36), _que, _cuerpo(), canto, 0 if charla else 7)
+	if _figura == null or not _figura.icono(_globo, Vector2.ZERO, DIBUJO, canto):
+		_escribe(_globo, Vector2(0.0, _cuerpo() * 0.36), _que, _cuerpo(), canto, 0 if charla else 7)
 
 
 func _escribe(l: Node2D, p: Vector2, que: String, talla: int, color: Color, borde: int) -> void:

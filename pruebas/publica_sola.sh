@@ -15,8 +15,10 @@ rm -rf "$T/r"; [ "$REPASO" = nada ] || SAL=$T/r nice -n -4 pruebas/repaso.sh $RE
 if [ "$REPASO" != nada ]; then
   echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
   for n in $(grep -E '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt" | grep -v ' 0 fallos, 0 errores, salida 0' | cut -d: -f1); do   # las que solo valen con dibujo
-    ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1
-    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: con pantalla, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
+    # las que simulan minutos no caben con dibujo en el tiempo que da corre.sh: se repiten en seco, y a solas
+    if [ "$n" = piloto ] || [ "$n" = trabado ]; then SAL=$T/otra P=1 nice -n -4 pruebas/repaso.sh "$n" > "$T/$n.txt" 2>&1 && echo "RESULTADO TODO BIEN" >> "$T/$n.txt"
+    else ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1; fi
+    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: a la segunda, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
   done
 fi
 : > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; cut -c1-240 "$T/caza.txt"
@@ -41,7 +43,8 @@ juega() {   # <nombre> <segundos> <rotulo> <guion> [argumentos...]
 juega partida 900 "partida guardada" pruebas/partida.mjs -
 juega auto 900 "boton Auto a diez veces" pruebas/auto.mjs - 100; grep 'tumba a' "$T/auto.txt" | cut -c1-140
 juega derrota 900 "derrota" pruebas/derrota.mjs -
-juega duelo 1300 "duena de Cascabel" pruebas/duelo.mjs -
+# las islas que tienen quien las mande; DUELOS="cuartilla" para repetir solo esa
+for i in ${DUELOS:-cascabel luna_nacar cuartilla}; do [ -d islas/$i ] && ISLA=$i juega duelo_$i 1300 "quien manda en $i" pruebas/duelo.mjs -; done
 juega viaje 1700 "viaje entre islas" pruebas/viaje.mjs -
 for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %

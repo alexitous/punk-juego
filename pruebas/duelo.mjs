@@ -33,7 +33,7 @@ await p.addInitScript(() => {
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 const est = () => p.evaluate('window.punk && { d: window.punk.duelo, auto: window.punk.auto, isla: window.punk.viaje?.isla, vida: window.punk.vida }'), foto = n => p.screenshot({ path: `${dir}/${n}.png` })
 async function hasta(que, ms) { const fin = Date.now() + ms; while (Date.now() < fin) { const v = await est(); if (v && que(v)) return v; await espera(300) } return null }
-await p.goto(`${url}?escala=0.5&isla=${isla}&nivel=7&sitio=dueno&inmortal=1`, { waitUntil: 'commit', timeout: 90000 })
+await p.goto(`${url}?escala=0.5&isla=${isla}&nivel=${process.env.NIVEL || 14}&sitio=dueno&inmortal=1`, { waitUntil: 'commit', timeout: 90000 })
 let v = await hasta(v => v.d?.fase === 'ESPERA' && v.auto, 400000); mira(`en ${v?.isla}, la duena espera en su pista con ${v?.d?.vida} de vida`, v?.isla === isla && v.d.vida > 100)
 if (v) {
   await espera(4000); await foto('1_espera'); await p.evaluate('window.que.length = 0')

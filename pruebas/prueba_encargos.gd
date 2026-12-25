@@ -11,7 +11,7 @@ func _corre() -> void:
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
 	juego.enemigos.clear()
-	Partida.archivo = "user://prueba_encargos.json"
+	Partida.archivo = "user://prueba_encargos_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego.viaje.donde = Islas.PRIMERA
 	juego.pon_isla(Islas.PRIMERA)

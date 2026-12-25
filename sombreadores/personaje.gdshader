@@ -11,12 +11,14 @@ uniform float suave = 0.03;
 uniform float metal = 0.0;
 uniform float destello = 0.0;   // 0..1: fogonazo al recibir un golpe
 uniform vec3 hacia_luz = vec3(-0.42, 0.58, 0.70);
+uniform float papel = 0.0;      // 1: sin color, como un dibujo a tinta sobre un recorte (Recorte)
 uniform float bronce = 0.0;     // 0..1: la piel se le hace de bronce de campana, batido a martillo (rama Armadura de Temple)
 uniform vec3 tono_bronce : source_color = vec3(0.74, 0.50, 0.21);
 
 void fragment() {
 	vec4 pinta = texture(textura, UV);
-	vec3 base = pinta.rgb * mix(vec3(1.0), color_zona, clamp(1.34 * (1.0 - pinta.a), 0.0, 1.0)) * tinte;
+	vec3 base = pinta.rgb * mix(vec3(1.0), color_zona, clamp(1.34 * (1.0 - pinta.a), 0.0, 1.0));
+	base = mix(base, vec3(0.30 + 0.85 * dot(base, vec3(0.30, 0.55, 0.15))), papel) * tinte;
 	vec3 n = normalize(NORMAL);
 	float brilla = metal;
 	if (bronce > 0.004) {

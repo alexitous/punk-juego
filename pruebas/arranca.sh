@@ -27,5 +27,8 @@ isla=luna_nacar|0
 isla=luna_nacar&sitio=cofre|4
 isla=luna_nacar&nivel=10&sitio=dueno|4
 isla=luna_nacar&nivel=10&sitio=carta|4
+isla=cuartilla|0
+isla=cuartilla&sitio=cofre|3
+isla=cuartilla&sitio=dueno|3
 FIN
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }

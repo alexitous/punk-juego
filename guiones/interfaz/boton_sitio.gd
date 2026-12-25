@@ -10,6 +10,7 @@ const MARGEN := 10.0           ## lo que se perdona al dedo
 const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
 const NADIE := -1
+const GRUPO := &"botones_de_sitio"      ## todos salen en el mismo hueco de la pantalla
 
 var toca := false
 var dice := ""
@@ -28,6 +29,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
+	add_to_group(GRUPO)
 	_lienzo.draw.connect(_pinta)
 	add_child(_lienzo)
 	visible = false

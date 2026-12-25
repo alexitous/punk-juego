@@ -323,7 +323,7 @@ func _posturas() -> void:
 # ---------------------------------------------------------------- partida
 
 func _partidas() -> void:
-	Partida.archivo = "user://prueba_talentos.json"
+	Partida.archivo = "user://prueba_talentos_%d.json" % OS.get_process_id()
 	Partida.borra()
 	var p := Progreso.new(j)
 	p.talentos.nivel = 30

@@ -104,7 +104,7 @@ func _coloca(cam: Camera3D, dt: float) -> void:
 	var puestos := [0, 0]
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e == jugador or not e.en_pie() or (e.oculto and e.bando != jugador.bando):
+		if e == jugador or not e.en_pie() or e.de_papel or e.sin_senas or (e.oculto and e.bando != jugador.bando):
 			continue
 		if e is Bot and not _se_ve(cam, e.pecho()):
 			_avisa_fuera(cam, e as Bot, puestos)

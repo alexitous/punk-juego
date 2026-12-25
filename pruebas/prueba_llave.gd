@@ -21,7 +21,7 @@ func _corre() -> void:
 		isla = OS.get_environment("ISLA")
 	else:
 		Islas.prueba[isla] = DE_PEGA
-	Partida.archivo = "user://prueba_llave.json"
+	Partida.archivo = "user://prueba_llave_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego._ayuda.visible = false
 	v.donde = isla
@@ -36,6 +36,8 @@ func _corre() -> void:
 	juego._empezado = true
 	juego.puebla(true)
 	await _espera(6)
+	if OS.get_environment("ISLA") == "":
+		await _las_que_se_ven()
 	var paso := "bisagra"
 	var donde: Vector3 = Islas.ficha(isla)["carta"]
 	j.intocable = true
@@ -123,6 +125,64 @@ func _corre() -> void:
 	v.mar.llega.emit("albada")
 	await _hasta(func() -> bool: return v.mar == null and not v.ocupado)
 	Partida.borra()
+
+
+## La quilla y la cadena: con un plano de lo que pasa, y sin nadie que las guarde. En el muelle de Albada
+func _las_que_se_ven() -> void:
+	var pr := j.progreso
+	var duelo: Duelo = juego.duelo
+	juego.duelo = null
+	j.intocable = true
+	var muelle: Vector3 = Islas.ficha(isla)["muelle"]
+	var al_mar := Islas.al_mar(isla)
+	var tierra := muelle - al_mar * 6.0
+	var vivo := Mirilla.new()
+	vivo.name = "Vivo"
+	juego.add_child(vivo)
+	for que: String in ["quilla", "cadena"]:
+		Islas.prueba[isla] = {que: tierra, que + "_mira": muelle + al_mar.rotated(Vector3.UP, 1.1) * 7.0}
+		l.pon_isla(isla)
+		pr.llaves.clear()
+		vivo.dicho.clear()
+		_pon_en(tierra)
+		await _espera(6)
+		_comprueba("%s: sale el boton «%s»" % [que, l._boton.dice], l._boton.visible)
+		await _foto("0_%s_boton" % que)
+		dicho.clear()
+		_toca(0, l._boton.centro(), true)
+		await _espera(3)
+		_toca(0, l._boton.centro(), false)
+		await _espera(4)
+		_comprueba("%s: se mira lo que pasa, sin mandos" % que, v.ocupado and get_viewport().get_camera_3d() == l._plano.ojo and not juego.botonera.visible and pr.llaves.is_empty())
+		for k in 5:
+			await _espera(50)
+			await _foto("0_%s_%d" % [que, k])
+		var bien := await _hasta(func() -> bool: return not v.ocupado, 300)
+		await _espera(3)
+		_comprueba("%s: vuelve todo y es suya: %s" % [que, dicho], bien and get_viewport().get_camera_3d() == juego.camara.lente and juego.botonera.visible and pr.llaves.size() == 1 and dicho.size() == 1 and not l._boton.visible)
+		_comprueba("%s: a lo que se mueve en la isla se le ha dicho %s" % [que, vivo.dicho], vivo.dicho == ([false, true] if que == "cadena" else []))
+		await _hasta(func() -> bool: return v.carta != null and v.carta.abierta, 300)
+		v.carta.cierra()
+		await _espera(6)
+		vivo.dicho.clear()
+		l.pon_isla(isla)      # otra visita
+		await _espera(4)
+		_comprueba("%s: al volver ya esta hecho y no hay boton" % que, not l._boton.visible and vivo.dicho == ([true] if que == "cadena" else []))
+		l.consigue()
+		_comprueba("%s: ni se repite" % que, not v.ocupado and pr.llaves.size() == 1)
+	_comprueba("no queda nada por ahi", juego.get_children().all(func(n: Node) -> bool: return not n is Plano and not n is PoneQuilla))
+	vivo.free()
+	pr.llaves.clear()
+	juego.duelo = duelo
+	Islas.prueba[isla] = DE_PEGA
+	l.pon_isla(isla)
+	await _espera(4)
+
+
+class Mirilla extends Node:
+	var dicho := []
+	func baja(si: bool) -> void:
+		dicho.append(si)
 
 
 func _pon_en(p: Vector3) -> void:
