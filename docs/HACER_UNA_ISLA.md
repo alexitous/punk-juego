@@ -87,6 +87,7 @@ def monta(): ...                                                           # col
    - Para verla sin ir andando: `?isla=<id>&sitio=dueno`, `cofre`, `faro`, `carta`, `quilla`, `cadena` o `12,-30`. En seco, lo mismo con `PIDE="isla=<id>&sitio=cofre"`.
 2. `isla.sh` deja en `islas/<id>/` los `.gd`, el `.glb`, los `.png` y sus `.import`, copiados de los de Albada. Godot les pone el `uid` al importar: guárdalos en git después.
 3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`. En `datos.gd` va además `LUGARES`, para cuando el juego quiera saber dónde está cada cosa (`IslaDatos` todavía no lo lee).
+4. `python sonidos/taller/suelos.py` apunta qué se pisa en cada sitio y dónde está el mar, para los pasos y la orilla (`docs/SONIDO.md`).
 
 ## Límites
 - 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete (Socaire, unos 2,7: la malla importada, 1,5; el suelo, 0,6; el mapa, 0,4).

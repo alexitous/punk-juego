@@ -47,6 +47,7 @@ func _ready() -> void:
 
 ## Hace el dano y suelta los efectos. Llamar una vez, ya colocada
 func estalla() -> void:
+	Sonido.explota(global_position, radio)
 	_dana()
 	if Destrozos.actual:
 		Destrozos.actual.estalla(global_position, radio, de)

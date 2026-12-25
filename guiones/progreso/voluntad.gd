@@ -175,6 +175,7 @@ func cada() -> float:
 
 func _ha_esquivado(de: Luchador, clavado: bool) -> void:
 	esquivados += 1
+	Sonido.toca("esquiva", quien.pecho())
 	_seguidas += 1
 	d.dice("¡JUSTO A TIEMPO!" if clavado else "Esquiva", VERDIN)
 	Efectos.aro(quien.get_parent(), quien.global_position, 1.5 if clavado else 1.0, VERDIN, 0.35, 0.18)
@@ -192,6 +193,7 @@ func _ha_esquivado(de: Luchador, clavado: bool) -> void:
 		_seguidas = 0
 		_instante_cd = T["instante_cada"]
 		Instante.abre(quien)
+		Sonido.toca("instante", quien.pecho())
 		d.dice("¡EL INSTANTE!", VERDIN)
 
 

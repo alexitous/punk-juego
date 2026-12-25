@@ -24,6 +24,7 @@ static func pon(de_: Luchador, donde: Vector3, tras := 0.0) -> Barreno:
 
 
 func _marca() -> void:
+	Sonido.toca("mecha", global_position)
 	_aro = Obus.Aro.new()
 	_aro.alcanza(RADIO)
 	_aro.position.y = 0.02

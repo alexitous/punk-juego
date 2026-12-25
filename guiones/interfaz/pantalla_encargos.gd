@@ -142,6 +142,7 @@ func que_hay(p: Vector2) -> int:
 
 
 func _toca(que: int) -> void:
+	Sonido.toca("toque")
 	if que == CIERRA or que == FUERA:
 		cierra()
 		return
