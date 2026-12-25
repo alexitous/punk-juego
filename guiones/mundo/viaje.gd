@@ -87,7 +87,7 @@ func _process(dt: float) -> void:
 					juego.paquetes.pide(isla)
 		return
 	var lejos := _lejos()
-	if esperan and lejos > SE_ALEJA:
+	if esperan and lejos > SE_ALEJA and juego.listo:      # a media carga no: al acabarla salen otra vez, y serian el doble
 		esperan = false
 		juego.puebla(true)
 	_boton.toca = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto

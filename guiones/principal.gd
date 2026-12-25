@@ -249,7 +249,12 @@ func _entrena() -> bool:
 
 ## Valor de ?que=... en la direccion de la pagina, o ""
 func _pedido(que: String) -> String:
-	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true)) if OS.has_feature("web") else ""
+	if not OS.has_feature("web"):      # en las pruebas, PIDE="isla=cascabel&nivel=7"
+		for par in OS.get_environment("PIDE").split("&", false):
+			if par.get_slice("=", 0) == que:
+				return par.get_slice("=", 1)
+		return ""
+	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % que, true))
 
 
 ## Antes se preparan las frutas de la partida, de una en una, para que ni un rival que vuelve con otra ni el jugador al cambiar den tirones en plena pelea
@@ -471,9 +476,8 @@ func pon_isla(id: String) -> void:
 		n.name = "Vivo"
 		add_child(n)
 	_de_la_isla = get_children().slice(antes)
-	if duelo != null:      # lo que hace su dueno, listo antes de que lo haga. Despues de apuntar lo que es de la isla: el hueco donde se prepara se va solo
-		var suya: String = ficha["dueno"]["fruta"]
-		_calienta(suya, Frutas.tecnicas(suya))
+	if camara.is_inside_tree():      # al arrancar aun no lo esta: entonces lo hace `_precalienta`. Y despues de apuntar lo que es de la isla: el hueco se va solo
+		_calienta_al_dueno()
 
 
 ## Lo que rompe quien juega cuenta para sus encargos. Los bichos no se rompen: huyen
@@ -538,6 +542,7 @@ func _enemigo(tipo: Enemigo.Tipo, donde: Vector3) -> void:
 ## Dibuja una vez, muy pequeno, todo lo que saldra despues: asi los sombreadores se compilan durante la carga y no en pleno combate
 func _precalienta() -> void:
 	_calienta_fruta()
+	_calienta_al_dueno()
 	var caja := _caja_tibia()
 	var pieza := MeshInstance3D.new()
 	pieza.mesh = BoxMesh.new()
@@ -684,6 +689,13 @@ func _guarda(m: Material) -> void:
 ## Los efectos de una fruta se preparan al comerla, no todos en la carga
 func _calienta_fruta() -> void:
 	_calienta(jugador.repertorio.id_fruta, jugador.repertorio.fruta)
+
+
+## Lo que hace el dueno de esta isla, listo antes de que lo haga
+func _calienta_al_dueno() -> void:
+	if duelo != null:
+		var suya: String = Islas.ficha(duelo.isla)["dueno"]["fruta"]
+		_calienta(suya, Frutas.tecnicas(suya))
 
 
 func _calienta(id: String, tecnicas: Array[Tecnica]) -> void:
