@@ -121,7 +121,7 @@ const TODAS := {
 	"demoledora": {"pulsa": "derribo_motor", "cae": "derribo_bola", "hueco": 0.4},
 	"martillo": {"cada": ["derribo_martillo", 0.3, 0.14]},
 	"parapeto": {"pulsa": "derribo_cazo", "sale": "derribo_motor"},
-	"fachada": {"sale": "cruje", "cae": "derrumbe", "hueco": 0.6},      # como una casa del pueblo
+	"fachada": {"pulsa": "derribo_motor", "sale": "cruje", "cae": "derrumbe", "hueco": 0.6},      # arranca la obra, y cae como una casa del pueblo
 	# --- Caracol: baba, concha hueca y una tuba sin prisa. La carrera sale con el petardo de Verbena
 	"babazo": {"sale": "caracol_escupe"},
 	"reptar": {"pulsa": "caracol_escupe", "cada": ["caracol_repta", 0.42, 0.12]},
