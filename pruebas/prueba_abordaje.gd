@@ -534,8 +534,7 @@ func _nada_se_acumula() -> void:
 		cuentas.append([Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	var a: Array = cuentas[1]
 	var b: Array = cuentas[-1]
-	var son := Abordaje.son(cual)
-	_comprueba("cuatro abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + 2 * son * 4 + 8 and b[3] < a[3] + 1.0)
+	_comprueba("cuatro abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + 8 and b[3] < a[3] + 1.0)
 
 
 # ---------------------------------------------------------------- con pantalla
