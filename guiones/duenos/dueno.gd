@@ -20,6 +20,8 @@ var nombre := ""
 var corto := ""                ## como se le nombra en el borde de la pantalla
 var nivel := 1
 var fase := 0
+var a_solas := true             ## al empezar, los demas enemigos se apartan. Si no, se quedan a sus ordenes
+var pista := Vector3.INF       ## el centro de donde pelea
 var espera := true:            ## aun no ha empezado la pelea: esta en su sitio, mirando a quien se acerca
 	set(v):
 		espera = v
@@ -39,9 +41,14 @@ func _ready() -> void:
 	super()
 	var t := Talentos.new()
 	t.pon_nivel(nivel)
-	t.sigue_plan(RamaFruta.TALENTOS.keys())
+	_aprende(t)
 	pon_talentos(t)
 	vida = vida_maxima
+
+
+## En que gasta sus puntos
+func _aprende(t: Talentos) -> void:
+	t.sigue_plan(RamaFruta.TALENTOS.keys())
 
 
 func _nueva_cabeza() -> Cabeza:

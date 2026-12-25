@@ -67,6 +67,17 @@ func olvida() -> void:
 	_idea = null
 
 
+## Se lo mandan: lo siguiente que hace es eso y a ese, aunque acabara de hacerlo
+func manda(t: Tecnica, a: Luchador) -> void:
+	presa = a
+	_elige_en = CAMBIA.y
+	_idea = t
+	_plan = Tacticas.de(t.id).merged({"desde": 0.0}, true)      # no se aparta para coger carrerilla
+	_plazo = PLAZO + 1.0
+	_pausa = 0.0
+	t.recarga = 0.0
+
+
 ## Empieza de cero, con otra fruta o recien llegado: descansa un poco antes de lanzar nada
 func estrena() -> void:
 	_pausa = randf_range(0.5, 1.0)

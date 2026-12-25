@@ -22,6 +22,7 @@ var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
 var tablon := Tablon.new()          ## los encargos de las bases
 var barra_dueno := BarraDueno.new()
 var faro := Faro.new()
+var llave := Llave.new()             ## lo que hace falta para cruzar a otro mar, si se consigue en esta isla
 var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
 var encargos_renglones := RenglonesEncargos.new()
 var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
@@ -82,6 +83,8 @@ func _ready() -> void:
 	capa.add_child(tablon)
 	faro.juego = self
 	capa.add_child(faro)
+	llave.juego = self
+	capa.add_child(llave)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
@@ -172,6 +175,9 @@ func _al_sitio(cual: String) -> void:
 	elif cual == "faro" and f.has("faro"):
 		mira = f.get("linterna", f["faro"])
 		p = f["faro"]
+	elif cual in Llave.QUE and f.has(cual):
+		p = f[cual]
+		mira = p + (p - Vector3(f.get("pista", Vector3.ZERO))).normalized()
 	elif cual.split_floats(",").size() == 2:
 		p = Vector3(cual.split_floats(",")[0], 0.0, cual.split_floats(",")[1])
 	if p.is_finite():
@@ -465,6 +471,8 @@ func pon_isla(id: String) -> void:
 	tablon.pon_isla(id)
 	faro.juego = self
 	faro.pon_isla(id)
+	llave.juego = self
+	llave.pon_isla(id)
 	minimapa.tablon = ficha.get("tablon", Vector3.INF)
 	escenario.destrozos.roto.connect(_han_roto)
 	duelo = Duelo.pon(self, id)
@@ -694,8 +702,12 @@ func _calienta_fruta() -> void:
 ## Lo que hace el dueno de esta isla, listo antes de que lo haga
 func _calienta_al_dueno() -> void:
 	if duelo != null:
-		var suya: String = Islas.ficha(duelo.isla)["dueno"]["fruta"]
-		_calienta(suya, Frutas.tecnicas(suya))
+		var suyo: Dictionary = Islas.ficha(duelo.isla)["dueno"]
+		if suyo.has("fruta"):
+			_calienta(suyo["fruta"], Frutas.tecnicas(suyo["fruta"]))
+		elif not suyo["es"] in _tibias:
+			_tibias[suyo["es"]] = true
+			load(Duelo.CLASES[suyo["es"]]).muestra(_caja_tibia())
 
 
 func _calienta(id: String, tecnicas: Array[Tecnica]) -> void:
@@ -725,6 +737,7 @@ func _estado() -> Dictionary:
 	if duelo != null:
 		e["duelo"] = duelo.estado()
 	e["faro"] = faro.estado()
+	e["llave"] = llave.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

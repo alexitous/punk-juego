@@ -26,6 +26,7 @@ var para := true               ## el juego se detiene mientras esta abierta. En 
 var abierta := false
 var encargos := {}             ## isla -> renglones de lo que se lleva entre manos en ella (Encargos.por_islas)
 var esconden := {}             ## isla -> lo que se sabe de ella con un faro encendido (Progreso.esconden)
+var llaves: Array[String] = [] ## las islas donde ya ha conseguido lo suyo para cruzar (Progreso.llaves)
 var nivel := 1
 var aqui := ""                 ## la isla en la que se esta, o de la que se ha salido
 var destino := ""
@@ -45,7 +46,8 @@ var _fijo := Node2D.new()      ## botones y leyenda
 var _ficha := Node2D.new()
 var _zoom := 1.0
 var _centro := Vector2.ZERO    ## que punto de la hoja cae en medio de la pantalla
-var _elegida := ""
+var _elegida := ""            ## una isla o un paso
+var _pasos := {}               ## paso -> su rotulo
 var _dedos := {}               ## dedo -> donde esta
 var _empezo := Vector2.ZERO
 var _movio := false
@@ -106,6 +108,13 @@ func abre(isla: String, el_nivel: int) -> void:
 	get_viewport().disable_3d = true      # lo tapa todo: que no se dibuje lo de debajo
 
 
+## Con la ficha de esa isla o de ese paso abierta y a la vista
+func ensena(id: String) -> void:
+	_zoom = maxf(_zoom, 1.0)
+	_centro = _punto(id)
+	_escoge(id)
+
+
 func cierra() -> void:
 	if not abierta:
 		return
@@ -156,7 +165,25 @@ func a_hoja(p: Vector2) -> Vector2:
 
 ## Donde se ve esa isla ahora mismo. Tambien para las pruebas
 func sitio(id: String) -> Vector2:
-	return a_pantalla(IslasMar.sitio(id) * CartaDibujo.ESCALA)
+	return a_pantalla(_punto(id))
+
+
+func _punto(id: String) -> Vector2:
+	var p := paso(id)
+	return (IslasMar.sitio(id) if p.is_empty() else Vector2(p["punto"][0], p["punto"][1])) * CartaDibujo.ESCALA
+
+
+## Los datos de ese paso de un mar a otro; {} si no lo es
+static func paso(id: String) -> Dictionary:
+	for p: Dictionary in CartaDatos.PASOS:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+## Lo que falta para cruzarlo
+func faltan(id: String) -> int:
+	return paso(id)["llaves"].filter(func(isla: String) -> bool: return not llaves.has(isla)).size()
 
 
 ## 0 a tu alcance, 1 dificil, 2 una locura, 3 base segura
@@ -195,7 +222,7 @@ func caja_rumbo() -> Rect2:
 
 ## "" si se le puede poner rumbo; si no, por que no
 func pega(id: String) -> String:
-	if id == "":
+	if id == "" or not CartaDatos.ISLAS.has(id):
 		return "nada"
 	if CartaDatos.ISLAS[id]["zona"] != _mia():
 		return "Está en otro mar"
@@ -284,7 +311,7 @@ func _que_hay(p: Vector2) -> int:
 	if caja_yo().grow(4.0).has_point(p):
 		return YO
 	if _elegida != "":
-		if caja_rumbo().has_point(p):
+		if caja_rumbo().has_point(p) and paso(_elegida).is_empty():
 			return RUMBO
 		if caja_ficha().has_point(p):
 			return FICHA
@@ -320,6 +347,11 @@ func _isla_en(p: Vector2) -> String:
 		if q < TOCA * 0.62 and q < d:
 			d = q
 			mejor = id
+	for p_: Dictionary in CartaDatos.PASOS:
+		var q := p.distance_to(sitio(p_["id"]))
+		if q < TOCA * 0.55 and q < d:
+			d = q
+			mejor = p_["id"]
 	return mejor
 
 
@@ -363,6 +395,11 @@ func _recoloca() -> void:
 		r.position = sitio(id) + Vector2(0.0, f["talla"][1] * 0.5 * CartaDibujo.ESCALA * CartaDatos.AUMENTO * _zoom + 18.0 * talla)
 		r.scale = Vector2.ONE * talla
 		r.visible = (_zoom > 0.66 or f["clave"] > 1 and _zoom > 0.44 or id == _elegida) and Rect2(-120.0, -60.0, size.x + 240.0, size.y + 90.0).has_point(r.position)
+	for id: String in _pasos:
+		var r: Node2D = _pasos[id]
+		r.position = sitio(id) + Vector2(7.5 * _zoom + 8.0, 1.0)      # a su derecha: debajo cae el nivel de la isla de al lado
+		r.scale = Vector2.ONE * talla
+		r.visible = _zoom > 0.66 or id == _elegida
 	for i in _mares.size():
 		var z: Dictionary = CartaDatos.ZONAS[i]
 		_mares[i].position = a_pantalla(Vector2(z["centro"][0], _arriba(i)) * CartaDibujo.ESCALA) + Vector2(0.0, -52.0)
@@ -393,6 +430,11 @@ func _haz_rotulos() -> void:
 		n.draw.connect(_pinta_rotulo.bind(n, id))
 		_nombres.add_child(n)
 		_rotulos[id] = n
+	for p: Dictionary in CartaDatos.PASOS:
+		var n := Node2D.new()
+		n.draw.connect(_pinta_paso.bind(n, p))
+		_nombres.add_child(n)
+		_pasos[p["id"]] = n
 	for i in CartaDatos.ZONAS.size():
 		var n := Node2D.new()
 		n.draw.connect(_pinta_mar.bind(n, i))
@@ -464,6 +506,11 @@ func _pinta_rotulo(l: Node2D, id: String) -> void:
 		l.draw_arc(c + Vector2(0.0, 1.5), 6.5, 0.25, PI - 0.25, 10, TINTA, 2.6, true)
 
 
+func _pinta_paso(l: Node2D, p: Dictionary) -> void:
+	l.draw_string_outline(_letra, Vector2(0.0, 6.0), p["nombre"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 9, Color(1.0, 1.0, 0.97, 0.9))
+	_pon(l, Vector2(0.0, 6.0), p["nombre"], 22, Color(0.45, 0.20, 0.10))
+
+
 func _pinta_mar(l: Node2D, i: int) -> void:
 	var z: Dictionary = CartaDatos.ZONAS[i]
 	for par: Array in [[z["nombre"], 34, 0.0], ["%s · niveles %d–%d" % [z["rotulo"], z["nivel"][0], z["nivel"][1]], 22, 30.0]]:
@@ -477,7 +524,7 @@ func _pinta_camino() -> void:
 	if _elegida == "":
 		return
 	var a := _yo()
-	var b := IslasMar.sitio(_elegida) * CartaDibujo.ESCALA
+	var b := _punto(_elegida)
 	if a.distance_to(b) > 4.0:
 		_camino.draw_dashed_line(a, b, TINTA, 4.4 / _zoom, 15.0 / _zoom)
 		_camino.draw_dashed_line(a, b, LIMA, 2.6 / _zoom, 15.0 / _zoom)
@@ -486,9 +533,11 @@ func _pinta_camino() -> void:
 func _pinta_aro() -> void:
 	if _elegida == "":
 		return
-	var f: Dictionary = CartaDatos.ISLAS[_elegida]
-	var r: float = maxf(f["talla"][0], f["talla"][1]) * 0.5 * CartaDibujo.ESCALA * CartaDatos.AUMENTO + 7.0
-	var c := IslasMar.sitio(_elegida) * CartaDibujo.ESCALA
+	var r := 14.0
+	if CartaDatos.ISLAS.has(_elegida):
+		var f: Dictionary = CartaDatos.ISLAS[_elegida]
+		r = maxf(f["talla"][0], f["talla"][1]) * 0.5 * CartaDibujo.ESCALA * CartaDatos.AUMENTO + 7.0
+	var c := _punto(_elegida)
 	_aro.draw_arc(c, r, 0.0, TAU, 48, TINTA, 4.6, true)
 	_aro.draw_arc(c, r, 0.0, TAU, 48, LIMA, 2.6, true)
 
@@ -539,6 +588,9 @@ func _pinta_fijo() -> void:
 func _pinta_ficha() -> void:
 	if not abierta or _elegida == "":
 		return
+	if not paso(_elegida).is_empty():
+		_pinta_ficha_del_paso(paso(_elegida))
+		return
 	var f: Dictionary = CartaDatos.ISLAS[_elegida]
 	var q := caja_ficha()
 	_pastilla(_ficha, q, PAPEL, RETOS[reto(_elegida)][0], 22)
@@ -579,6 +631,36 @@ func _pinta_ficha() -> void:
 	_pastilla(_ficha, b, LIMA if no == "" else HUECO, TINTA, 22)
 	var texto := "Poner rumbo" if no == "" else no
 	_pon(_ficha, Vector2(b.get_center().x - _ancho(texto, 30) * 0.5, b.get_center().y + 11.0), texto, 30, TINTA if no == "" else APAGADO)
+
+
+## Que es y lo que hace falta para cruzarlo, con una marca en lo que ya se tiene
+func _pinta_ficha_del_paso(p: Dictionary) -> void:
+	var q := caja_ficha()
+	var quedan := faltan(p["id"])
+	var color: Color = LIMA if quedan == 0 else ORO
+	_pastilla(_ficha, q, PAPEL, color, 22)
+	var x := q.position.x + 22.0
+	var ancho := q.size.x - 44.0
+	var y := q.position.y + 46.0
+	_pon(_ficha, Vector2(x, y), p["nombre"], 36, CREMA)
+	var n := "Ya puedes cruzar" if quedan == 0 else ("Te falta una cosa" if quedan == 1 else "Te faltan %d cosas" % quedan)
+	var w := _ancho(n, 24) + 28.0
+	var pildora := Rect2(q.end.x - 20.0 - w, q.position.y + 16.0, w, 38.0) if _alta() else Rect2(x, y + 16.0, w, 38.0)
+	_pastilla(_ficha, pildora, color, TINTA, 19, 3)
+	_pon(_ficha, pildora.position + Vector2(14.0, 28.0), n, 24, TINTA)
+	if not _alta():
+		y += 52.0
+	_pon(_ficha, Vector2(x, y + 38.0), "Del %s al %s" % [CartaDatos.ZONAS[p["entre"][0]]["nombre"], CartaDatos.ZONAS[p["entre"][1]]["nombre"]], 24, LIMA)
+	y = _lineas(_ficha, p["que_es"], Vector2(x, y + 76.0), ancho, Color(CREMA, 0.85), 3 if _alta() else 7) + 16.0
+	for i in (p["piden"] as Array).size():
+		var tiene := llaves.has(p["llaves"][i])
+		var c := Vector2(x + 13.0, y - 1.0)
+		_ficha.draw_circle(c, 13.0, LIMA if tiene else HUECO)
+		_ficha.draw_arc(c, 13.0, 0.0, TAU, 28, TINTA, 3.0, true)
+		if tiene:
+			_ficha.draw_polyline(PackedVector2Array([c + Vector2(-6.0, 0.5), c + Vector2(-1.5, 5.5), c + Vector2(7.0, -5.0)]), TINTA, 4.0, true)
+		_pon(_ficha, Vector2(x + 38.0, y + 8.0), p["piden"][i], 24, CREMA if not tiene else Color(CREMA, 0.6))
+		y += 40.0
 
 
 ## Texto de 22 partido en lineas. Devuelve donde iria la siguiente

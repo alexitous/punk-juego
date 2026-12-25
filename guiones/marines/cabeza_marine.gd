@@ -10,6 +10,9 @@ const ENCIMA := 2.6                    ## metros a los que ya piensa en el culat
 const RESUELLO := Vector2(1.1, 2.5)    ## segundos entre un ataque y el siguiente: mas que un rival con fruta, que ellos vienen de tres en tres
 const RONDA := {"desde": 2.0, "hasta": 4.5}     ## metros a los que da vueltas el del sable mientras recobra el aliento
 
+var jefe: Dueno:                       ## el cabo que los manda en una pelea (Cabo). Con el en pie, nadie dispara hasta que lo dice
+	get:
+		return jefe if is_instance_valid(jefe) and jefe.en_pie() and not jefe.espera else null
 var _marine: Marine
 
 
@@ -47,6 +50,8 @@ func _ten_una_idea(lejos: float) -> void:
 ## Con el fusil no va a buscar el cuerpo a cuerpo; pero si se le echan encima, primero el culatazo
 func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
 	if _con_fusil() and (t is TecnicaCulatazo) != (lejos < ENCIMA and _culatazo_listo()):
+		return 0.0
+	if t is TecnicaFusil and jefe != null:
 		return 0.0
 	return super(t, p, lejos)
 
