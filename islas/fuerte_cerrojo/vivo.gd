@@ -10,7 +10,7 @@ const CENTRO := Vector3(0.0, 0.0, 8.0)                    ## el del fuerte, que 
 const HACIA := Vector3(0.587785, 0.0, 0.809017)           ## por donde sale la cadena: la punta del sureste
 const RUEDA := 19.6            ## metros del centro al eje del cabrestante...
 const AL_LADO := 1.05          ## ...y lo que se aparta de ese eje la cadena al salir del tambor, que es tambien el radio al que se enrolla
-const ALTO := 1.10             ## a que altura sale
+const ALTO := 0.86             ## a que altura sale
 const PASO := 1.56             ## lo que avanza cada eslabon
 const CABALLETE := 122.3       ## metros del centro a la ultima roldana...
 const ROLDANA := 4.9           ## ...y su altura
@@ -27,7 +27,7 @@ const COLUMNAS := 7
 var bajada := false
 
 var _hecha := false            ## ya se ha puesto una vez
-var _t := 1.0                  ## 0, la cadena echada; 1, en el fondo
+var _t := 0.0                  ## 0, la cadena echada, que es como esta si nadie dice nada; 1, en el fondo
 var _reloj := 0.0
 var _huesos: Skeleton3D
 var _rueda := -1
