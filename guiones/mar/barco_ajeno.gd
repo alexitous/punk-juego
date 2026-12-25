@@ -24,6 +24,7 @@ var va_a := Vector2.ZERO
 var hacia := ""                ## ...y la isla que tiene delante: de ahi es su gente
 var hueco := 0                 ## cual de los de su mar es
 var bajas: Array[int] = []     ## de su tripulacion, el puesto de los que ya han caido: esos no vuelven
+var semilla := randi()         ## y de aqui salen los que son
 var visto := false             ## ya se ha dicho que anda por ahi
 var hundido := 0.0             ## de 0 a 1
 

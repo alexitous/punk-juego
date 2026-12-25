@@ -58,10 +58,10 @@ const mete = texto => p.evaluate(async t => {
   return false
 }, texto)
 
-let e = await abre('', false); await p.screenshot({ path: `${dir}/1_nueva.png` })
+let e = await abre('&marines=3', false); await p.screenshot({ path: `${dir}/1_nueva.png` })
 mira(`partida nueva, en el pueblo: nivel ${e.nivel}, ${e.xp} de experiencia y ${e.puntos} puntos`, e.nivel === 1 && e.total === 0 && e.puntos === 0 && e.guarda)
 mira('y aun no hay nada guardado', await disco() === null)
-// peleando de verdad: los marines vienen solos
+// peleando de verdad: con ?marines=3 vienen solos
 await p.waitForFunction('window.punk.bots.length >= 3', null, { timeout: 240000 })
 await T('touchStart', [1, w * .2, h * .75]); await T('touchMove', [1, w * .2, h * .75 - 25]); await espera(600); await T('touchEnd')
 const fin = Date.now() + 1000 * (process.env.PELEA || 240); let n = 0

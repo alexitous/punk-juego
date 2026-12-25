@@ -30,9 +30,10 @@ func _escucha() -> void:
 			oidos.pop_back())
 
 
-## Bajo tierra no le llega ningun golpe: que el que lo cambia de fase lo pille fuera
+## Bajo tierra, o deslizandose con el alfil, no le llega ningun golpe: que el que lo cambia de fase lo pille fuera
 func _sin_guardia() -> void:
 	(duelo.dueno as Alcaide)._recoge()
+	duelo.dueno.intocable = false
 
 
 ## Sin nada a medias, en el centro, con sus torres en su esquina y quien juega en ese sitio

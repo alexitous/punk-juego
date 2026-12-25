@@ -251,11 +251,6 @@ static func icono(l: CanvasItem, e: Dictionary, c: Vector2, r: float) -> void:
 			for k in 10:
 				p.append(c + Vector2.from_angle(-PI * 0.5 + TAU * k / 10.0) * r * (1.05 if k % 2 == 0 else 0.45))
 			l.draw_colored_polygon(p, Color(0.98, 0.80, 0.30))
-		"dueno":      # una corona
-			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.85, 0.75) * r, c + Vector2(-1.0, -0.55) * r, c + Vector2(-0.45, -0.05) * r, c + Vector2(0.0, -0.95) * r, c + Vector2(0.45, -0.05) * r,
-				c + Vector2(1.0, -0.55) * r, c + Vector2(0.85, 0.75) * r]), Color(0.98, 0.80, 0.30))
-			for x: float in [-0.45, 0.0, 0.45]:
-				l.draw_circle(c + Vector2(x, 0.45) * r, 0.13 * r, Color(0.80, 0.26, 0.22))
 		"faro":      # la torre y sus dos haces
 			for lado: float in [-1.0, 1.0]:
 				l.draw_colored_polygon(PackedVector2Array([c + Vector2(0.12 * lado, -0.55) * r, c + Vector2(1.05 * lado, -1.0) * r, c + Vector2(1.05 * lado, -0.15) * r]), Color(1.0, 0.86, 0.36))

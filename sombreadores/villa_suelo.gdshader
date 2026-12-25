@@ -10,6 +10,7 @@ uniform vec4 zona = vec4(-36.0, -64.0, 64.0, 128.0);
 uniform vec3 sombra = vec3(0.82, 0.83, 0.95);
 uniform vec3 hueco = vec3(0.68, 0.69, 0.86);
 uniform vec3 solea = vec3(1.0);                     // el color del sol: blanco en Nácar
+uniform vec3 tinte = vec3(1.0);                     // de la primera textura: la hierba de Modorra es salvia
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
 uniform vec3 aire_bosque = vec3(0.90, 0.98, 0.88);
 uniform float mojada = 0.0;                              // 1 en las islas: de 0.62 a 1, la b dice lo mojada que esta la arena de la orilla
@@ -22,7 +23,7 @@ void vertex() {
 
 void fragment() {
 	vec3 l = texture(luz, (mundo - zona.xy) / zona.zw).rgb;
-	vec3 c = mix(texture(suelo_a, mundo / metros.x).rgb, texture(suelo_b, mundo / metros.y).rgb, smoothstep(0.42, 0.58, l.b));
+	vec3 c = mix(texture(suelo_a, mundo / metros.x).rgb * tinte, texture(suelo_b, mundo / metros.y).rgb, smoothstep(0.42, 0.58, l.b));
 	c *= mix(vec3(1.0), vec3(0.80, 0.78, 0.80), mojada * smoothstep(0.74, 0.90, l.b));
 	c *= mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	sol = smoothstep(0.40, 0.60, l.r);

@@ -1,5 +1,5 @@
 extends "res://pruebas/prueba_viaje.gd"
-## Que a quien juega se le pueda tumbar: cae, no puede hacer nada, y despierta en el muelle con la vida entera, sin enemigos y sin nada raro, este haciendo lo que
+## Que a quien juega se le pueda tumbar: cae, no puede hacer nada, y despierta en el muelle con la vida entera, con los enemigos que quedaban y sin nada raro, este haciendo lo que
 ## este haciendo. PARTES=basico,muelle,frutas,seguidas. TODAS=1: cae en medio de cada habilidad de cada fruta, y no solo de una
 
 var d: Derrota
@@ -77,7 +77,8 @@ func _basico() -> void:
 	_toca(4, juego.auto_boton.centro(), false)
 	await _espera(3)
 	_comprueba("en el muelle, a %.1f m, con toda la vida (%.0f de %.0f) y el tiempo a su ritmo (%.1f)" % [v._lejos(), j.vida, j.vida_maxima, Engine.time_scale], v._lejos() < 1.5 and j.vida == j.vida_maxima and Engine.time_scale == 1.0)
-	_comprueba("sin nada raro %s, sin enemigos (%d) y sin restos %s" % [_raro(), juego.bots.size(), _restos()], _raro().is_empty() and juego.bots.is_empty() and _restos().is_empty())
+	_comprueba("sin nada raro %s, con el que habia (%d) y sin restos %s" % [_raro(), juego.bots.size(), _restos()], _raro().is_empty() and juego.bots == [m] and _restos().is_empty())
+	m.pelea = false
 	_comprueba("no pierde experiencia ni nivel; el de no caer, a cero (%d)" % en.papeles[0]["va"], j.progreso.total >= xp and j.progreso.talentos.nivel >= nivel and en.papeles[0]["va"] == 0)      # >=: Auto aun puede darle a alguien antes de caer
 	await _foto("3_despierta")
 	var vida := j.vida
@@ -86,11 +87,10 @@ func _basico() -> void:
 	await _espera(roundi(60.0 * Derrota.SALVO) + 20)
 	j.recibe(20.0, Vector3.FORWARD, 1.0)
 	_comprueba("al despertar nada lo hiere (%.0f de %.0f), y al rato si (%.0f)" % [al_despertar, vida, j.vida], al_despertar == vida and j.vida < vida)
-	var antes: int = juego.bots.size()
 	j.global_position = juego.escenario.sitio_libre(Vector3(-40, 0, -6), 0.5)
 	j.reset_physics_interpolation()
-	await _espera(6)
-	_comprueba("al alejarse del muelle vuelven los enemigos, los de siempre (%d y %d)" % [antes, juego.bots.size()], antes == 0 and juego.bots.size() == int(Islas.ficha("albada")["marines"]))
+	await _espera(60)
+	_comprueba("y al alejarse del muelle no sale nadie mas (%d)" % juego.bots.size(), juego.bots.size() == 1)
 
 
 ## Lo tumban con la pantalla de talentos cerrada, el mapa abierto, y dos golpes en el mismo paso

@@ -52,9 +52,8 @@ func _ready() -> void:
 
 ## Lleva siempre las dos armas y se ve una: asi cambiar no cuesta nada
 func _carga_modelo() -> void:
-	if Escenario.actual != null and Escenario.actual.datos != null:
-		var f := Islas.ficha(Escenario.actual.datos.id)
-		ropa = f.get("tropa", "marine") if not manda else f["viste_manda"]
+	if manda:
+		ropa = Islas.ficha(Escenario.actual.datos.id)["viste_manda"]
 	_piel = Uniforme.pintura(ropa)
 	_piel.set_shader_parameter("color_zona", _panuelo())
 	_modelo = Uniforme.viste(_piel, ropa)
@@ -124,6 +123,11 @@ func ficha() -> FichaPoder:
 	var suya := Autoria.FUEGO if arma == Arma.FUSIL else Autoria.ESPADAS
 	f.ramas[suya] = maxf(MANEJA, f.ramas.get(suya, 0.0))
 	return f
+
+
+## Con lo suyo en la mano, o guardado
+func desenvaina(si: bool) -> void:
+	arsenal.empunna((Arsenal.FUSIL if arma == Arma.FUSIL else Arsenal.SABLE) if si else Arsenal.NADA)
 
 
 func color() -> Color:

@@ -73,7 +73,6 @@ func _zarpa(a := A, fuerza := "0") -> bool:
 func _a_tierra() -> void:
 	v.mar.llega.emit(DE)
 	await _hasta(func() -> bool: return v.mar == null and not v.ocupado, 3000)
-	v.esperan = false
 
 
 ## Los que saldrian, otra vez al azar
@@ -365,9 +364,9 @@ func _gana() -> void:
 	var b := v.abordaje
 	var son := b.gente.size()
 	var e := j.progreso.encargos
-	var suya: String = Islas.ficha(cual).get("tropa", "marine")
+	var piratas: bool = Islas.ficha(cual).get("tropa") == "pirata"
 	e.papeles[0] = {"tipo": "tumba", "isla": "albada", "rama": "", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
-	e.papeles[1] = {"tipo": "tumba", "isla": "cascabel", "rama": "", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
+	e.papeles[1] = {"tipo": "manera", "isla": "", "rama": "cuerpo", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
 	e.papeles[2] = {"tipo": "mando", "isla": "", "rama": "", "n": 2, "va": 0, "cogido": true, "parte": 0.3}
 	_comprueba("el boton de volver no sale nada mas llegar", not b._boton.visible)
 	j.mortal = false
@@ -375,7 +374,10 @@ func _gana() -> void:
 	var pelean := b.gente.filter(func(q: Marine) -> bool: return q.pelea).size()
 	_comprueba("de los %d pelean %d; los demas aguardan en su puesto" % [son, pelean], pelean == int(Islas.ficha(cual)["a_la_vez"]))
 	var manda: Marine = b.gente[-1]
-	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and manda.ropa == Islas.ficha(cual)["viste_manda"] and manda.cargo() == Islas.ficha(cual)["manda"] and juego.duelo == null and manda.vida_maxima > b.gente[0].vida_maxima)
+	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and juego.duelo == null and manda.vida_maxima > b.gente[0].vida_maxima and (manda is Pirata and manda.cargo() == manda.nombre if piratas else manda.ropa == Islas.ficha(cual)["viste_manda"] and manda.cargo() == Islas.ficha(cual)["manda"]))
+	var van := b.gente.map(func(q: Marine) -> String: return "%s (%s)" % [q.nombre, q.ropa] if q is Pirata else q.ropa)
+	_comprueba("la tripulacion es la suya: %s" % [van], b.gente.all(func(q: Marine) -> bool: return (q is Pirata) == piratas) and b.gente.slice(0, -1).all(func(q: Marine) -> bool: return not q.mando))
+	_comprueba("y nadie mas a bordo: ni vecinos ni gente paseando", juego.gente.vecinos.is_empty() and juego.poblacion.paisanos.is_empty() and juego.poblacion.quedan() == 0)
 	manda.recibe(1.0, Vector3.FORWARD, 0.0)
 	await _espera(2)
 	_comprueba("a quien se le pega, pelea", manda.pelea)
@@ -392,9 +394,8 @@ func _gana() -> void:
 	await _hasta(func() -> bool: return b.cofre.abierto, 600)
 	await _espera(3)
 	_comprueba("se abre el cofre: +%.0f de experiencia (un nivel pide %.0f), y ningun punto de talento" % [j.progreso.total - xp - por_pelear, Experiencia.pide(j.progreso.talentos.nivel)], j.progreso.total - xp - por_pelear > 20.0 and j.progreso.talentos.regalo == puntos)
-	var marines: int = e.papeles[0]["va"]
-	var contra: int = e.papeles[1]["va"]
-	_comprueba("cuentan para sus encargos: marines %d, contrabandistas %d y mandos %d" % [marines, contra, e.papeles[2]["va"]], (marines == son and contra == 0 if suya == "marine" else marines == 0 and contra == son) and e.papeles[2]["va"] == 1)
+	_comprueba("cuentan para los encargos que valen en cualquier sitio (%d, y %d de renombre), y no para los de una isla (%d)" % [e.papeles[1]["va"], e.papeles[2]["va"], e.papeles[0]["va"]], e.papeles[1]["va"] == son and e.papeles[2]["va"] == 1 and e.papeles[0]["va"] == 0)
+	print("      por pelear, +%.0f de experiencia; con el cofre, %.2f niveles" % [por_pelear, (j.progreso.total - xp) / Experiencia.pide(j.progreso.talentos.nivel)])
 	await _segundos(func() -> bool: return false, 2.0)
 	_comprueba("la bandera ha bajado", b._bandera.position.y < Bandera.ABAJO + 0.05)
 	juego.derrota.pon(j)
@@ -469,6 +470,7 @@ func _lo_deja() -> void:
 		return
 	var b := v.abordaje
 	var son := b.gente.size()
+	var eran := b.gente.map(func(q: Marine) -> String: return q.nombre + q.ropa)
 	await _limpia_la_cubierta(son - 2)
 	for q in b.gente:
 		q.set_physics_process(false)
@@ -486,7 +488,8 @@ func _lo_deja() -> void:
 	_comprueba("se le puede abordar otra vez", await _lo_aborda())
 	if v.abordaje == null:
 		return
-	_comprueba("y a bordo quedan los %d que estaban en pie" % v.abordaje.gente.size(), v.abordaje.gente.size() == son - 2 and v.abordaje.quedan() == son - 2 and v.abordaje.gente.all(func(q: Marine) -> bool: return q.en_pie()))
+	var son_ahora := v.abordaje.gente.map(func(q: Marine) -> String: return q.nombre + q.ropa)
+	_comprueba("y a bordo quedan los %d que estaban en pie, y son los mismos: %s" % [v.abordaje.gente.size(), son_ahora], v.abordaje.gente.size() == son - 2 and v.abordaje.quedan() == son - 2 and v.abordaje.gente.all(func(q: Marine) -> bool: return q.en_pie()) and son_ahora == eran.slice(2))
 	v.abordaje.acaba.emit(false)
 	await _al_mar()
 	await _a_tierra()

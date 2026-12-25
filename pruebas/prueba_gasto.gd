@@ -10,6 +10,7 @@ func _tics() -> float:
 
 
 func _corre() -> void:
+	_con_marines()
 	var quita := OS.get_environment("QUITA").split(",", false)
 	var j: Jugador = juego.jugador
 	for m: Enemigo in juego.enemigos:

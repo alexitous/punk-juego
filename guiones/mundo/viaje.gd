@@ -6,7 +6,6 @@ extends Control
 signal desembarca(isla: String)
 
 const CERCA := 4.5             ## metros al muelle a los que sale el boton
-const SE_ALEJA := 9.0          ## y los que hay que alejarse de el, recien llegado, para que aparezcan los enemigos
 const FUNDE := 0.35            ## segundos que tarda el telon
 const ESPERA := 600            ## cuadros que se le dan como mucho a la isla para acabar de cargar
 const CREMA := Color(0.96, 0.95, 0.91)
@@ -21,7 +20,6 @@ var mar: Mar                   ## solo mientras se navega
 var abordaje: Abordaje         ## solo mientras se pelea en la cubierta de otro barco. Entonces `mar` es null: lo guarda el
 var carta: Carta               ## la que se mira en tierra; en el mar cada viaje trae la suya
 var ocupado := false           ## con el telon echado o moviendose: nadie toca nada
-var esperan := false           ## los enemigos salen cuando se aleje del muelle
 var prisa := 1.0               ## en la web, ?barco=5: en el mar el tiempo pasa esas veces mas deprisa
 
 var _boton := BotonSitio.new()
@@ -91,9 +89,6 @@ func _process(dt: float) -> void:
 			_pide_lo_del_camino()
 		return
 	var lejos := _lejos()
-	if esperan and lejos > SE_ALEJA and juego.listo:      # a media carga no: al acabarla salen otra vez, y serian el doble
-		esperan = false
-		juego.puebla(true)
 	_boton.toca = juego.listo and lejos < CERCA and juego.jugador.en_pie() and not juego.jugador.preso and not juego.minimapa.abierto
 	_boton.dice = "Embarcar" if rumbo == "" or rumbo == donde else "Zarpar a " + str(CartaDatos.ISLAS[rumbo]["nombre"])
 
@@ -198,6 +193,7 @@ func _llega(isla: String) -> void:
 	juego.pon_isla(isla)
 	donde = isla
 	pisa_tierra()
+	juego.puebla(true)      # con el telon echado: al abrirse ya estan todos a lo suyo
 	_mandos(true)
 	for i in ESPERA:      # en la web los barrios entran de uno en uno
 		if juego.escenario.entera():
@@ -236,6 +232,7 @@ func _al_abordaje(cual: String) -> void:
 	abordaje.juego = juego
 	abordaje.cual = cual
 	abordaje.bajas = suyo.bajas
+	abordaje.semilla = suyo.semilla
 	abordaje.mar = guardado
 	abordaje.acaba.connect(_vuelve_al_mar)
 	add_child(abordaje)
@@ -295,10 +292,9 @@ func _trae(isla: String) -> bool:
 	return esta[1]
 
 
-## Deja a quien juega en el muelle, de cara a la isla. Los enemigos, cuando se aleje
+## Deja a quien juega en el muelle, de cara a la isla
 func pisa_tierra() -> void:
 	juego.jugador.desembarca(juego.escenario.sitio_libre(muelle(), juego.jugador.radio + 0.1), Islas.ficha(donde)["mira"] + PI)
-	esperan = true
 	if juego.jugador.progreso != null:
 		juego.jugador.progreso.llega_a(donde)
 
@@ -308,7 +304,7 @@ func suelta_los_dedos() -> void:
 		n.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 
 
-## Lo han tumbado (Derrota): se despierta en el muelle, sin enemigos a la vista. En la cubierta de un barco, en el suyo
+## Lo han tumbado (Derrota): se despierta en el muelle. En la isla siguen los que seguian en pie, otra vez a lo suyo. En la cubierta de un barco, se despierta en el suyo
 func despierta(dura: float) -> void:
 	if abordaje != null:
 		_debajo.text = "Te despiertas en tu barco"
@@ -320,7 +316,8 @@ func despierta(dura: float) -> void:
 	await _echa("Te han tumbado", true)
 	await juego._preparado()
 	juego.jugador.se_embarca()      # suelta lo que tuviera entre manos y recupera la vida
-	await juego.despeja()
+	await juego.despeja(false)
+	juego.poblacion.calma()
 	pisa_tierra()
 	await get_tree().create_timer(dura, true, false, true).timeout
 	await _abre()

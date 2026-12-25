@@ -11,6 +11,7 @@ var j: Jugador
 
 
 func _corre() -> void:
+	_con_marines()
 	var isla := OS.get_environment("ISLA") if OS.get_environment("ISLA") != "" else Islas.PRIMERA
 	var nivel := int(OS.get_environment("NIVEL")) if OS.get_environment("NIVEL") != "" else 1
 	var minutos := float(OS.get_environment("MINUTOS")) if OS.get_environment("MINUTOS") != "" else 6.0

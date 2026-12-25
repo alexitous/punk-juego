@@ -29,8 +29,8 @@ func _init() -> void:
 	nombre = "El capitán de la Aldaba"
 	corto = "El capitán"
 	primera = "gambito"
-	salud = 345.0
-	pesa = {"peon": 1.0, "alfil": 0.9, "caballo": 0.9, "enroque": 1.3, "torre": 0.9, "jaque": 0.8}
+	salud = 420.0
+	pesa = {"peon": 1.2, "alfil": 1.1, "caballo": 1.0, "enroque": 1.3, "torre": 1.0, "jaque": 0.45}      # equilibrio_dueno, 16 duelos: quien no lee nada le gana cuatro de cada cinco a nivel 49, en 39 s. El jaque, a mas, quitaba tres cuartos de la vida de un golpe
 
 
 func _ready() -> void:

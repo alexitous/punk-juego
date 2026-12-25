@@ -18,6 +18,9 @@ const ORO := Color(0.90, 0.62, 0.12)      ## el panuelo de un mando
 
 ## Le pone a ese marine el nivel y lo aprendido con que vuelve. Se llama con el arma ya en la mano
 static func prepara(m: Marine) -> void:
+	if m is Pirata:      # los piratas ya vienen con lo suyo
+		(m as Pirata).se_prepara()
+		return
 	var suyo := m.humano.talentos.nivel if m.humano != null and m.humano.talentos != null else 1
 	var ficha := Islas.ficha(Escenario.actual.datos.id) if Escenario.actual != null else {}
 	var de_aqui: Vector2i = ficha.get("nivel", Vector2i.ZERO)
@@ -26,16 +29,16 @@ static func prepara(m: Marine) -> void:
 		m.mando = m.manda or ficha.has("cabo") and not _hay_mando(m) and randf() < TOCA
 		if m.mando:
 			m.nombre = ficha["manda" if m.manda else "cabo"]
-		_pon(m, de_aqui.y if m.mando else randi_range(de_aqui.x, de_aqui.y), ficha.get("aguanta", 1.0))
+		pon(m, de_aqui.y if m.mando else randi_range(de_aqui.x, de_aqui.y), ficha.get("aguanta", 1.0))
 		return
 	if suyo <= 1 and m.talentos == null:
 		return
 	m.mando = suyo >= DESDE and not _hay_mando(m) and randf() < TOCA
-	_pon(m, roundi(suyo * (MANDO if m.mando else RASO)))
+	pon(m, roundi(suyo * (MANDO if m.mando else RASO)))
 
 
-## De ese nivel, raso o mando. aguanta: por cuanto se multiplica su vida, donde haya pocos y no vengan mas (Islas.CUBIERTAS)
-static func _pon(m: Marine, nivel: int, aguanta := 1.0) -> void:
+## De ese nivel, raso o mando. aguanta: por cuanto se multiplica su vida (Islas.CUBIERTAS)
+static func pon(m: Marine, nivel: int, aguanta := 1.0) -> void:
 	m.corpulencia = 1.0 if m.mando else Marine.CORPULENCIA
 	m.vida_base = (VIDA_MANDO if m.mando else Marine.RASO) * aguanta
 	if nivel <= 1 and m.talentos == null and not m.mando:

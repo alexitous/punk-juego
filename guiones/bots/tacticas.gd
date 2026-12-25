@@ -24,6 +24,9 @@ const PLAN := {
 	"envite": {"hasta": 60.0, "mueve": "quieto", "hace": "defiende"},      # el del crupier: echa el dado y ya
 	"topetazo": {"desde": 3.0, "hasta": 12.0, "peso": 2.0, "mueve": "quieto"},      # el del capitan de la mina
 	"enroque": {"hasta": 14.0, "peso": 2.0, "mueve": "quieto"},      # el del capitan de la Aldaba
+	"arria": {"hasta": 18.0, "peso": 2.0, "mueve": "persigue"},      # las de la capitana de los cables
+	"tensa": {"hasta": 12.0, "peso": 1.6, "mueve": "quieto"},
+	"garfio": {"desde": 3.0, "hasta": 9.5, "peso": 2.2, "mueve": "quieto"},
 	"derodillas": {"hasta": 12.0, "peso": 2.0, "mueve": "quieto"},
 	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
 	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},

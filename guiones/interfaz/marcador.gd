@@ -5,6 +5,8 @@ extends Control
 var jugador: Luchador
 var minimapa: Minimapa    ## los avisos del borde le dejan sitio
 
+const SE_LEE := 8.0   ## metros a los que sale la barra de quien va a lo suyo: con ella se ve que se le puede dar, y lo fuerte que es
+
 var fuera := 0        ## rivales que no caben en la pantalla y se avisan en el borde
 
 var _textos: Array[Dictionary] = []   ## cada uno con su letrero, que se mueve y se apaga sin repintarse
@@ -105,6 +107,8 @@ func _coloca(cam: Camera3D, dt: float) -> void:
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
 		if e == jugador or not e.en_pie() or e.de_papel or e.sin_senas or (e.oculto and e.bando != jugador.bando):
+			continue
+		if e is Bot and (e as Bot).tranquilo() and jugador.seleccion.elegido != e and (e.global_position.distance_to(jugador.global_position) > SE_LEE or not _se_ve(cam, e.pecho())):
 			continue
 		if e is Bot and not _se_ve(cam, e.pecho()):
 			_avisa_fuera(cam, e as Bot, puestos)

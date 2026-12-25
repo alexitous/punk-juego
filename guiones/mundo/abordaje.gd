@@ -25,6 +25,7 @@ var mar: Mar                   ## dormido
 var fase := Fase.ENTRA
 var gente: Array[Marine] = []  ## los que habia en pie al subir
 var bajas: Array[int] = []     ## el puesto de los que han caido, ahora o en otro abordaje al mismo barco (BarcoAjeno.bajas)
+var semilla := 0               ## de aqui salen, si son piratas, los que van: si se vuelve a abordar, son los mismos (BarcoAjeno.semilla)
 var cofre: Cofre
 
 var _puesto := {}              ## cada uno -> el suyo (Islas.CUBIERTAS: `puestos`)
@@ -56,10 +57,12 @@ func _ready() -> void:
 	var f := Islas.ficha(cual)
 	var puestos: Array = f["puestos"]
 	var habia := juego.get_children()
+	var dado := RandomNumberGenerator.new()
+	dado.seed = semilla
 	for i in puestos.size():
-		if not i in bajas:
-			var manda := i == puestos.size() - 1
-			_embarca(juego._marine("sable" if manda else "", juego.escenario.sitio_libre(puestos[i], 0.42), manda), i)
+		var m := _uno(dado, juego.escenario.sitio_libre(puestos[i], 0.42), i == puestos.size() - 1, i in bajas)
+		if m != null:
+			_embarca(m, i)
 	for q in juego.get_children():      # el humo con que aparece un bot: estos ya estaban a bordo
 		if (q is CPUParticles3D or q is MeshInstance3D) and not q in habia:
 			q.free()
@@ -73,10 +76,26 @@ func _ready() -> void:
 	resized.connect(_cuenta.queue_redraw)
 
 
+## El de ese puesto. Los piratas, al azar como los de tierra, y quien manda, uno de renombre. El que cayo en otro abordaje solo gasta sus tiradas: los demas siguen siendo los que eran
+func _uno(dado: RandomNumberGenerator, donde: Vector3, manda: bool, cayo: bool) -> Marine:
+	if Islas.ficha(cual).get("tropa") != "pirata":
+		return null if cayo else juego._marine("sable" if manda else "", donde, manda)
+	var m := Pirata.new(dado.randi(), Uniforme.pirata_al_azar(dado), manda)
+	if cayo:
+		m.free()
+		return null
+	m.cabeza.va_a = donde
+	m.cabeza.mira_a = muelle()
+	juego.pon_pirata(m)
+	m.desenvaina(true)
+	return m
+
+
 func _embarca(m: Marine, puesto: int) -> void:
 	m.pelea = false
 	m.vuelve = false
 	m._nace = 1.0
+	m.premia = Pirata.PREMIA      # tampoco estos vuelven
 	m.rumbo = atan2(muelle().x - m.global_position.x, muelle().z - m.global_position.z)
 	m.rotation.y = m.rumbo
 	gente.append(m)
