@@ -6,7 +6,7 @@ class_name Islas
 ## tablon: donde esta el de los encargos, si es una base, y tablon_ante, donde se pone uno para leerlo (Tablon). cofre: donde esta, si tiene (Cofre). marines: cuantos hay a la vez; nivel: entre cuales. Vector2i.ZERO, los que le toquen a quien juega (Escalafon)
 
 ## tropa: quienes son sus enemigos de a pie (TROPAS); sin ella, marines. arma: la que llevan todos ("sable" o "fusil"); sin ella, se sortea. dueno: quien manda en ella, si alguien: es (Duelo.CLASES), quien, fruta y nivel; y pista,
-## el centro del sitio donde pelea, que ha de tener trece metros libres alrededor.
+## el centro del sitio donde pelea, que ha de tener trece metros libres alrededor. faro: donde se pone uno para encenderlo; linterna: la luz, con su altura (Faro).
 
 const PRIMERA := "albada"
 const TROPAS := {"marine": "marines", "contrabandista": "contrabandistas"}

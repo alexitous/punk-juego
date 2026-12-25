@@ -21,6 +21,7 @@ var viaje := Viaje.new()            ## el muelle, el barco y las demas islas
 var derrota := Derrota.new()        ## lo que pasa cuando lo tumban
 var tablon := Tablon.new()          ## los encargos de las bases
 var barra_dueno := BarraDueno.new()
+var faro := Faro.new()
 var duelo: Duelo                    ## la pelea con el dueno de esta isla, si tiene
 var encargos_renglones := RenglonesEncargos.new()
 var paquetes := Paquetes.new()      ## y las que en la web se bajan aparte
@@ -79,6 +80,8 @@ func _ready() -> void:
 	tablon.juego = self
 	tablon.pantalla.sueltan = [entrada, botonera, minimapa, auto_boton]
 	capa.add_child(tablon)
+	faro.juego = self
+	capa.add_child(faro)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
 	jugador.entrada = entrada
@@ -166,6 +169,9 @@ func _al_sitio(cual: String) -> void:
 	elif cual == "cofre" and f.has("cofre"):
 		mira = f["cofre"]
 		p = mira + Vector3(sin(f.get("cofre_mira", 0.0)), 0.0, cos(f.get("cofre_mira", 0.0))) * 5.0
+	elif cual == "faro" and f.has("faro"):
+		mira = f.get("linterna", f["faro"])
+		p = f["faro"]
 	elif cual.split_floats(",").size() == 2:
 		p = Vector3(cual.split_floats(",")[0], 0.0, cual.split_floats(",")[1])
 	if p.is_finite():
@@ -452,6 +458,8 @@ func pon_isla(id: String) -> void:
 		Amarre.pon(self, id, escenario.datos.nivel_del_mar)
 	tablon.juego = self
 	tablon.pon_isla(id)
+	faro.juego = self
+	faro.pon_isla(id)
 	minimapa.tablon = ficha.get("tablon", Vector3.INF)
 	escenario.destrozos.roto.connect(_han_roto)
 	duelo = Duelo.pon(self, id)
@@ -704,6 +712,7 @@ func _estado() -> Dictionary:
 	e["tablon"] = tablon.estado()
 	if duelo != null:
 		e["duelo"] = duelo.estado()
+	e["faro"] = faro.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

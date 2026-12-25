@@ -53,10 +53,15 @@ func _carga_modelo() -> void:
 	if Escenario.actual != null and Escenario.actual.datos != null:
 		ropa = Islas.ficha(Escenario.actual.datos.id).get("tropa", "marine")
 	_piel = Uniforme.pintura(ropa)
-	_piel.set_shader_parameter("color_zona", ROJO)
+	_piel.set_shader_parameter("color_zona", _panuelo())
 	_modelo = Uniforme.viste(_piel, ropa)
 	_pinturas = [_piel]
 	arsenal.cuelga(_modelo)
+
+
+## El color del panuelo: dorado el de un mando
+func _panuelo() -> Color:
+	return Escalafon.ORO if mando else Uniforme.TINTE.get(ropa, ROJO)
 
 
 ## Las tomas del personaje y, por encima, las de sus armas
@@ -94,7 +99,7 @@ func _equipa(id: String) -> void:
 	repertorio.modo = Repertorio.Modo.FISICO
 	arsenal.empunna(Arsenal.FUSIL if arma == Arma.FUSIL else Arsenal.SABLE)
 	Escalafon.prepara(self)
-	_piel.set_shader_parameter("color_zona", Escalafon.ORO if mando else ROJO)
+	_piel.set_shader_parameter("color_zona", _panuelo())
 	cambia_poderio()
 
 

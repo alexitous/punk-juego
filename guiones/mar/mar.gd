@@ -498,4 +498,5 @@ func abre_carta() -> void:
 	carta.rumbo = rumbo
 	var p := jugador.progreso
 	carta.encargos = p.encargos.por_islas() if p != null else {}
+	carta.esconden = p.esconden() if p != null else {}
 	carta.abre(desde, p.talentos.nivel if p != null else 1)
