@@ -64,6 +64,10 @@ class Casa:
 	var sola := false             ## la ha partido edificios.py
 	var es := -1                  ## y su numero en la tabla de vistas
 	var cierra := false           ## detras no se pisa: su ruina sigue cerrando el paso
+	var limite := false           ## una tapia apoyada en el borde de la isla: cae ella, y lo que choca se queda como estaba
+	var cuelga: Array[Casa] = []  ## es una guirnalda, y estos son sus apoyos: en cuanto cae uno, cae. No choca con nada (`choque`, -1)...
+	var cuelgan: Array[Casa] = [] ## ...y las que cuelgan de esta
+	var cajon := AABB()           ## lo que ocupa en el suelo, para saber si entra en la camara
 	var ficha := {}               ## lo demas que dice su ficha (Montones)
 	var fase := Fase.EN_PIE
 	var cuando := 0.0             ## en el reloj de Destrozos: empezo a temblar. INF, espera su turno
@@ -124,7 +128,7 @@ func _ready() -> void:
 		var c := Casa.new()
 		c.o = int(f["objeto"])
 		c.choques = d._choques[c.o]
-		c.choque = c.choques[0]
+		c.choque = c.choques[0] if not c.choques.is_empty() else -1
 		c.muros = PackedInt32Array(f["muros"])
 		c.alto = f["alto"]
 		c.trozos = PackedInt32Array(f["trozos"])
@@ -143,8 +147,13 @@ func _ready() -> void:
 		for i in c.muros:
 			_ruinas[i] = c
 			d.casa.quita_choque(i)
+		c.cajon = AABB(Vector3(c.sitio.position.x, 0.0, c.sitio.position.y), Vector3(c.sitio.size.x, 2.0, c.sitio.size.y))
 		_en_pie(c)
 		_enciende(c, false)
+	for c in casas:
+		for o: int in c.ficha.get("cuelga", []):
+			c.cuelga.append(_por_objeto[o])
+			(_por_objeto[o] as Casa).cuelgan.append(c)
 	if not _por_es.is_empty():
 		montones = Montones.new()
 		add_child(montones)
@@ -156,6 +165,7 @@ func _lee_sola(c: Casa, f: Dictionary) -> void:
 	c.es = int(f["es"])
 	c.ficha = f
 	c.cierra = int(f["cierra"]) == 1
+	c.limite = f.has("limite")
 	c.medio = Vector2(f["medio"][0], f["medio"][1])
 	c.ca = cos(f["giro"])
 	c.sa = sin(f["giro"])
@@ -189,7 +199,7 @@ func es_ruina(i: int) -> bool:
 func hueco_en(p: Vector3) -> int:
 	var q := Vector2(p.x, p.z)
 	for c in _movidas:
-		if c.sola and c.sitio.has_point(q) and c.caida() and c.falta(q) <= 0.0:
+		if c.sola and c.choque >= 0 and c.sitio.has_point(q) and c.caida() and c.falta(q) <= 0.0:
 			return c.es
 	return -1
 
@@ -243,7 +253,7 @@ func pasa(o: int, a: Vector2, b: Vector2) -> float:
 func en_ruina(p: Vector3, margen := 0.3) -> bool:
 	var q := Vector2(p.x, p.z)
 	for c in _movidas:
-		if c.caida() and c.sitio.grow(margen).has_point(q) and c.falta(q) <= margen:
+		if c.caida() and c.choque >= 0 and c.sitio.grow(margen).has_point(q) and c.falta(q) <= margen:
 			return true
 	return false
 
@@ -333,7 +343,7 @@ func tira(c: Casa, hacia: Vector3, de := 0) -> void:
 	d._estado[c.o] = Destrozos.ROTO
 	d.rotos.append(c.o)
 	_movidas.append(c)
-	if _empezadas < A_LA_VEZ and _cola.is_empty():
+	if c.choque < 0 or _empezadas < A_LA_VEZ and _cola.is_empty():
 		_empieza(c)
 	else:
 		_cola.append(c)
@@ -348,15 +358,21 @@ func _juntas() -> int:
 
 func _empieza(c: Casa) -> void:
 	var juntas := _juntas()
-	_empezadas += 1
-	_ultimas.append(d._reloj)
-	c.cuando = d._reloj + (randf() * 0.22 if juntas > 0 and c.sola else 0.0)      # diez a la vez no caen al mismo compas
+	if c.choque >= 0:
+		_empezadas += 1
+		_ultimas.append(d._reloj)
+	c.cuando = d._reloj + (randf() * 0.22 if juntas > 0 and c.sola and c.choque >= 0 else 0.0)      # diez a la vez no caen al mismo compas
 	d._cuando[c.o] = c.cuando
 	d._escribe(c.o * 2, Color(c.cuando, c.hacia.x, 0.0, c.hacia.z))
 	d._escribe(c.o * 2 + 1, Color(c.centro().x, c.centro().z, SOLA if c.sola else TIPO, 0.0))
 	d._mueve_hasta = maxf(d._mueve_hasta, c.cuando + _fin(c) + 0.3)
 	for t in c.trozos:
 		d._aparta(t)
+	for k in c.cuelgan:      # lo que cuelga de ella, a la vez
+		if k.fase == Fase.EN_PIE:
+			tira(k, c.hacia, c.de)
+	if c.choque < 0:
+		return
 	_pinta_marca(c, true)
 	_alarma(c)
 	if juntas < 3:
@@ -371,11 +387,15 @@ func _fin(c: Casa) -> float:
 
 func _cede(c: Casa) -> void:
 	c.fase = Fase.CAE
+	if c.choque < 0:      # una guirnalda: ni choca, ni tapa, ni levanta polvo
+		return
 	_cedidas += 1
 	_enciende(c, true)
 	_pinta_marca(c, false)
 	var casa := d.casa
-	if c.cierra:
+	if c.limite:
+		pass
+	elif c.cierra:
 		for i in c.choques:
 			casa.rebaja(i, BAJO)
 	else:
@@ -556,9 +576,14 @@ func _physics_process(_dt: float) -> void:
 		var hace := d._reloj - c.cuando
 		match c.fase:
 			Fase.TIEMBLA:
-				if hace >= TIEMBLA and _cedidas < A_LA_VEZ:
+				if hace >= TIEMBLA and (_cedidas < A_LA_VEZ or c.choque < 0):
 					_cede(c)
 			Fase.CAE:
+				if c.choque < 0:
+					if hace >= _fin(c):
+						c.fase = Fase.RUINA
+						_se_va(c, true)
+					continue
 				if hace > TIEMBLA + PILLA.x and hace < TIEMBLA + PILLA.y:
 					_pilla(c)
 				if hace > TIEMBLA + PILLA.x and (not c.sola or (paso + c.o) % 4 == 0):
@@ -576,7 +601,7 @@ func _physics_process(_dt: float) -> void:
 					_muda(c)
 					cayo.emit(c)
 			Fase.RUINA:
-				if hace > VUELVE and levantadas == 0 and not _en_lo_abierto() and not _hay_alguien(c):
+				if hace > VUELVE and levantadas == 0 and c.cuelga.all(func(q: Casa) -> bool: return q.fase == Fase.EN_PIE) and not _en_lo_abierto() and not _hay_alguien(c):
 					if not _se_ve(c):
 						levantadas += 1
 						levanta(c)
@@ -674,7 +699,7 @@ func levanta(c: Casa) -> void:
 		for t in c.trozos:
 			d._devuelve(t)
 	_se_va(c, false)
-	if c.sola and estaba != Fase.TIEMBLA:
+	if c.sola and c.choque >= 0 and estaba != Fase.TIEMBLA:
 		d.casa.falta(c.es, false)
 	_enciende(c, false)
 	_pinta_marca(c, false)
@@ -686,6 +711,8 @@ func _choques(c: Casa, en_pie: bool) -> void:
 	if en_pie:
 		casa._vuelos.append_array(c.toldos)
 		c.toldos.clear()
+	if c.limite or c.choque < 0:
+		return
 	if c.cierra:
 		for i in c.choques if en_pie else PackedInt32Array():
 			casa.rebaja(i)
@@ -746,9 +773,9 @@ func al_cargar(t: int) -> void:
 
 # ---------------------------------------------------------------- lo que se ve
 
-## De las que faltan, estas son las que se verian desde la camara: de ellas se dibujan los escombros. Devuelve sus triangulos. Lo llama Escenario
-func pinta(cuales: PackedInt32Array, ojo: Vector3) -> int:
-	return 0 if montones == null else montones.pinta(Array(cuales).map(func(e: int) -> Casa: return _por_es[e]), Vector2(ojo.x, ojo.z))
+## De las que faltan, estas son las que se verian desde la camara: de ellas se dibujan los escombros, sin pasar de esos triangulos si se puede. Devuelve los que cuestan. Lo llama Escenario
+func pinta(cuales: PackedInt32Array, ojo: Vector3, caben: int) -> int:
+	return 0 if montones == null else montones.pinta(Array(cuales).map(func(e: int) -> Casa: return _por_es[e]), Vector2(ojo.x, ojo.z), d.casa, caben)
 
 
 func _sacude(c: Casa, fuerza: float, dura: float) -> void:

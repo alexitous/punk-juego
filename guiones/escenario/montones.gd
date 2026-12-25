@@ -4,48 +4,70 @@ extends MultiMeshInstance3D
 ## dibujo para la isla entera, y ninguno si no falta nada. Solo van los de las que se verian desde la camara (Escenario._mira), los mas cercanos primero.
 ## Cuando salen y cuando se van lo dice el sombreador (monton.gdshader) con lo mismo que mueve las piezas: que le ha pasado a su objeto.
 
-const CABEN := 260            ## a la vez
+const CABEN := 130            ## a la vez, de los buenos...
+const CERCA := 42.0           ## ...que son los de las casas a menos de estos metros. De mas lejos, o si ya no cabe mas en lo que se dibuja, un bulto por casa
+const CABEN_LEJOS := 330
 const NUMEROS := 20           ## por monton: doce de sitio, cuatro de color y cuatro mas
 const SOBRA := 1.12           ## lo que se pisan unos a otros
 
 static var _malla: ArrayMesh
+static var _malla_lejos: ArrayMesh
 
 var _pintura := ShaderMaterial.new()
+var _lejos := MultiMeshInstance3D.new()
+var _bulto := {}              ## casa -> los numeros del que se ve de lejos
 var _suyos := {}              ## casa -> los numeros de todos los suyos, seguidos
 
 
 func _init() -> void:
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.use_custom_data = true
-	multimesh.mesh = malla()
-	multimesh.instance_count = CABEN
-	multimesh.visible_instance_count = 0
-	custom_aabb = AABB(Vector3(-500.0, -5.0, -500.0), Vector3(1000.0, 20.0, 1000.0))
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pintura.shader = load("res://sombreadores/monton.gdshader")
-	material_override = _pintura
-	visible = false
+	_haz(self, malla(), CABEN)
+	_haz(_lejos, malla_de_lejos(), CABEN_LEJOS)
+	add_child(_lejos)
+
+
+func _haz(m: MultiMeshInstance3D, que: ArrayMesh, caben: int) -> void:
+	m.multimesh = MultiMesh.new()
+	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	m.multimesh.use_colors = true
+	m.multimesh.use_custom_data = true
+	m.multimesh.mesh = que
+	m.multimesh.instance_count = caben
+	m.multimesh.visible_instance_count = 0
+	m.custom_aabb = AABB(Vector3(-500.0, -5.0, -500.0), Vector3(1000.0, 20.0, 1000.0))
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	m.material_override = _pintura
+	m.visible = false
 
 
 ## La pintura es solo suya: hay que soltarla antes que el nodo, o el motor protesta
 func _exit_tree() -> void:
 	material_override = null
+	_lejos.material_override = null
 
 
 static func malla() -> ArrayMesh:
-	if _malla != null:
-		return _malla
+	if _malla == null:
+		_malla = _monta(Monton.V, Monton.VERTICES, Monton.I, Monton.INDICES)
+	return _malla
+
+
+static func malla_de_lejos() -> ArrayMesh:
+	if _malla_lejos == null:
+		_malla_lejos = _monta(Monton.V_LEJOS, Monton.VERTICES_LEJOS, Monton.I_LEJOS, Monton.INDICES_LEJOS)
+	return _malla_lejos
+
+
+static func _monta(que: String, vertices: int, orden: String, indices: int) -> ArrayMesh:
 	var n := Monton.CAMPOS
-	var v := Destrozos._crudo(Monton.V, Monton.VERTICES * n * 4).to_float32_array()
+	var v := Destrozos._crudo(que, vertices * n * 4).to_float32_array()
 	var sitio := PackedVector3Array()
 	var normal := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uno := PackedFloat32Array()
 	var dos := PackedFloat32Array()
-	for i in Monton.VERTICES:
+	for i in vertices:
 		var k := i * n
 		sitio.append(Vector3(v[k], v[k + 1], v[k + 2]))
 		normal.append(Vector3(v[k + 3], v[k + 4], v[k + 5]))
@@ -59,10 +81,10 @@ static func malla() -> ArrayMesh:
 	a[Mesh.ARRAY_TEX_UV] = uv
 	a[Mesh.ARRAY_CUSTOM0] = uno
 	a[Mesh.ARRAY_CUSTOM1] = dos
-	a[Mesh.ARRAY_INDEX] = Destrozos._crudo(Monton.I, Monton.INDICES * 4).to_int32_array()
-	_malla = ArrayMesh.new()
-	_malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-	return _malla
+	a[Mesh.ARRAY_INDEX] = Destrozos._crudo(orden, indices * 4).to_int32_array()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	return m
 
 
 ## Su material, con lo pintado y la luz de la isla. Lo demas se lo pone Destrozos.prepara
@@ -74,35 +96,49 @@ func pintura(casa: Escenario) -> ShaderMaterial:
 
 ## Los de esa casa, ya repartidos: que no haya que hacerlo al mirar
 func prepara(c: Derrumbes.Casa) -> void:
-	if not _suyos.has(c):
-		_suyos[c] = reparte(c)
+	if _suyos.has(c):
+		return
+	_suyos[c] = reparte(c)
+	var col: Array = c.ficha["col"]
+	var b := Basis(Vector3.UP, atan2(c.sa, c.ca)) * Basis.from_scale(Vector3(c.medio.x * 2.0 / Monton.LADO, 1.45 if c.cierra else clampf(0.35 + minf(c.medio.x, c.medio.y) * 0.22, 0.4, 1.3), c.medio.y * 2.0 / Monton.LADO))
+	var p := c.centro()
+	_bulto[c] = PackedFloat32Array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, 0.0, b.x.z, b.y.z, b.z.z, p.z, col[0], col[1], col[2], int(c.ficha["capa"]) + 16 * (c.o % 128), col[3], col[4], col[5], c.o / 128])
 
 
-## Estos son los que se ven. Si no caben todos, los de mas cerca. Devuelve los triangulos que cuestan
-func pinta(cuales: Array, ojo: Vector2) -> int:
-	var n := 0
-	for c: Derrumbes.Casa in cuales:
+## Estos son los que se verian; de ellos se dibujan los que entran en la camara, sin pasar de esos triangulos si se puede: los de cerca, enteros. Devuelve los que cuestan
+func pinta(cuales: Array, ojo: Vector2, casa: Escenario, caben: int) -> int:
+	var orden := PackedInt64Array()
+	for k in cuales.size():
+		var c: Derrumbes.Casa = cuales[k]
+		if c.choque >= 0 and casa.entra(c.cajon):
+			orden.append(roundi(c.falta(ojo) * 100.0) << 16 | k)
+	orden.sort()
+	var cerca := PackedFloat32Array()
+	var lejos := PackedFloat32Array()
+	var gasto := orden.size() * Monton.INDICES_LEJOS / 3
+	for k in orden:
+		var c: Derrumbes.Casa = cuales[k & 0xffff]
 		prepara(c)
-		n += _suyos[c].size() / NUMEROS
-	if n > CABEN:
-		var orden := PackedInt64Array()
-		for k in cuales.size():
-			orden.append(roundi((cuales[k] as Derrumbes.Casa).falta(ojo) * 100.0) << 16 | k)
-		orden.sort()
-		cuales = Array(orden).map(func(k: int) -> Derrumbes.Casa: return cuales[k & 0xffff])
-		n = CABEN
-	visible = n > 0
-	multimesh.visible_instance_count = n
-	if n == 0:
-		return 0
-	var l := PackedFloat32Array()
-	for c: Derrumbes.Casa in cuales:
-		l.append_array(_suyos[c])
-		if l.size() >= CABEN * NUMEROS:
-			break
-	l.resize(CABEN * NUMEROS)
-	multimesh.buffer = l
-	return n * Monton.INDICES / 3
+		var suyos: PackedFloat32Array = _suyos[c]
+		var mas := (suyos.size() / NUMEROS * Monton.INDICES - Monton.INDICES_LEJOS) / 3
+		if (k >> 16) < CERCA * 100.0 and cerca.size() + suyos.size() <= CABEN * NUMEROS and gasto + mas <= caben:
+			cerca.append_array(suyos)
+			gasto += mas
+		else:
+			lejos.append_array(_bulto[c])
+	_pon(self, cerca, CABEN)
+	_pon(_lejos, lejos, CABEN_LEJOS)
+	visible = not orden.is_empty()
+	return gasto
+
+
+static func _pon(m: MultiMeshInstance3D, l: PackedFloat32Array, caben: int) -> void:
+	var n := mini(l.size() / NUMEROS, caben)
+	m.visible = n > 0
+	m.multimesh.visible_instance_count = n
+	if n > 0:
+		l.resize(caben * NUMEROS)
+		m.multimesh.buffer = l
 
 
 ## Los de una casa. Lo mismo que `reparte_montones` en edificios.py, salvo el azar
@@ -140,6 +176,9 @@ static func muestra() -> Montones:
 	var m := Montones.new()
 	m._pintura.set_shader_parameter("capas", load(IslaDatos.COMUN + "capas.png"))
 	m.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+	m._lejos.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
 	m.multimesh.visible_instance_count = 1
+	m._lejos.multimesh.visible_instance_count = 1
 	m.visible = true
+	m._lejos.visible = true
 	return m

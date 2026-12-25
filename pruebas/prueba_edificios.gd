@@ -2,8 +2,12 @@ extends "res://pruebas/base_prueba.gd"
 ## Todo lo que se parte solo (edificios.py, en el generador del pueblo): se cae, deja escombros por los que se pasa, no bloquea nada, no abre la isla por donde no se anda, no
 ## se dibuja mas que un dia cualquiera y vuelve como estaba. PARTES=uno,diez,todos,vista,vuelve,encerrado elige partes. Con pantalla, `fotos`.
 
-const TODAS := ["uno", "diez", "todos", "vista", "vuelve", "encerrado"]
+const TODAS := ["uno", "diez", "todos", "borde", "sitios", "vista", "vuelve", "encerrado", "cuelga", "golpes", "gente"]
+const PASO := 0.09            ## metros entre fila y fila de las que recorren la isla de lado a lado para ver por donde se cabe...
+const MENOS := 0.23           ## ...con este radio: si asi no se pasa de una fila a la siguiente, con los 32 cm de quien juega no se pasa de ninguna manera
 
+var isla := Islas.PRIMERA    ## ISLA=<id>, otra
+var plaza := Vector3.ZERO    ## de donde sale el andar: la plaza de Albada; en otra isla, su muelle
 var casa: Escenario
 var des: Destrozos
 var der: Derrumbes
@@ -14,7 +18,10 @@ var _vuelos0 := 0
 
 func _corre() -> void:
 	juego.poblacion.semilla = 5
-	juego.pon_villa()
+	if Islas.hecha(OS.get_environment("ISLA")):
+		isla = OS.get_environment("ISLA")
+		plaza = Islas.ficha(isla)["muelle"]
+	juego.pon_isla(isla)
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
 	juego.enemigos.clear()
@@ -63,7 +70,7 @@ func _alcanza() -> Dictionary:
 	var paso := 0.25
 	var mapa: Rect2 = casa.datos.suelo.grow(4.0)
 	var visto := {}
-	var de := casa.sitio_libre(Vector3.ZERO, 0.35)
+	var de := casa.sitio_libre(plaza, 0.35)
 	var cola: Array[Vector2i] = [Vector2i(roundi(de.x / paso), roundi(de.z / paso))]
 	visto[cola[0]] = true
 	while not cola.is_empty():
@@ -117,7 +124,7 @@ func _alto(i: int) -> float:
 func _diez() -> void:
 	var l := solas.duplicate()
 	l.sort_custom(func(a: Derrumbes.Casa, b: Derrumbes.Casa) -> bool: return a.centro().length() < b.centro().length())
-	juego.jugador.global_position = casa.sitio_libre(Vector3.ZERO, 0.4)
+	juego.jugador.global_position = casa.sitio_libre(plaza, 0.4)
 	await _espera(10)
 	der.set_physics_process(false)
 	des.set_physics_process(false)
@@ -163,8 +170,8 @@ func _cuenta() -> int:
 
 func _todos() -> void:
 	_antes = _alcanza()
-	var muelle: Vector3 = Islas.ficha(Islas.PRIMERA)["muelle"]
-	var camino := casa._ruta.get_point_path(casa._celda_libre(Vector3.ZERO), casa._celda_libre(muelle)).size()
+	var muelle: Vector3 = Islas.ficha(isla)["muelle"]
+	var camino := casa._ruta.get_point_path(casa._celda_libre(plaza), casa._celda_libre(muelle)).size()
 	for c: Derrumbes.Casa in der.casas:
 		der.tira(c, Vector3.RIGHT, juego.jugador.get_instance_id())
 	var k: int = await _hasta_que(func() -> bool: return der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.RUINA), 2500)
@@ -172,7 +179,7 @@ func _todos() -> void:
 	var quedan := des._por_mirar.size()
 	k = await _hasta_que(func() -> bool: return des._por_mirar.is_empty(), 2500)
 	_comprueba("y se miran todas las celdas que se abren (quedaban %d; %d pasos mas)" % [quedan, k], k >= 0)
-	var sin := casa._ruta.get_point_path(casa._celda_libre(Vector3.ZERO), casa._celda_libre(muelle)).size()
+	var sin := casa._ruta.get_point_path(casa._celda_libre(plaza), casa._celda_libre(muelle)).size()
 	_comprueba("de la plaza al muelle se sigue llegando (%d celdas; antes, %d)" % [sin, camino], sin > 0)
 	var despues := _alcanza()
 	var nuevas := despues.keys().filter(func(q: Vector2i) -> bool: return not _antes.has(q))
@@ -198,60 +205,77 @@ func _todos() -> void:
 	_comprueba("quien juega no se ha quedado dentro de nada", casa.libre(juego.jugador.global_position, juego.jugador.radio * 0.8))
 
 
-## Con la isla entera por el suelo, no se dibuja mas que en la peor vista con todo en pie
+## Dibujos y triangulos de lo que entra en la camara ahora mismo
+func _en_camara() -> Vector2i:
+	var d := Vector2i.ZERO
+	for q in casa._trozos.size():
+		if casa._visto[q] == 1 and casa.entra(casa._bultos[q]):
+			d += Vector2i(1, casa._talla[q])
+	for m: MultiMeshInstance3D in [der.montones, der.montones._lejos]:
+		if m.visible:
+			d += Vector2i(1, m.multimesh.visible_instance_count * (Monton.INDICES if m == der.montones else Monton.INDICES_LEJOS) / 3)
+	return d
+
+
+## Con la isla entera por el suelo, en lo que abarca la camara no se dibuja mas que en la peor vista con todo en pie, se mire a donde se mire
 func _vista() -> void:
-	if solas.any(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.EN_PIE):
-		for c: Derrumbes.Casa in der.casas:
-			der.tira(c, Vector3.RIGHT, 0)
-		await _hasta_que(func() -> bool: return der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.RUINA), 2500)
-	var peor := Vector2i.ZERO
-	var donde := Vector3.ZERO
-	var tarda: Array[int] = []
-	var partes := []
-	var n := 0
-	var suelo := casa.datos.suelo
-	for i in 10:
-		for j in 12:
-			var p := Vector3(suelo.position.x + suelo.size.x * (i + 0.5) / 10.0, 0.0, suelo.position.y + suelo.size.y * (j + 0.5) / 12.0)
-			if not casa.libre(p, 0.4) or casa._celda_libre(p) == null or casa._ruta.is_point_solid(casa._celda(p)):
-				continue
-			juego.jugador.global_position = p
-			juego.jugador.velocity = Vector3.ZERO
-			await _espera(4)
-			var cam := get_viewport().get_camera_3d()
-			casa._desde = PackedInt32Array([-2])
-			var t := Time.get_ticks_usec()
-			casa._mira(cam.global_position)
-			tarda.append(Time.get_ticks_usec() - t)
-			# por partes: lo que se ve por los huecos, y los escombros
-			var m := PackedInt64Array()
-			m.resize(casa._palabras)
-			for b in der.casas.size():
-				m[(casa._trozos.size() + b) >> 6] |= 1 << ((casa._trozos.size() + b) & 63)
-			t = Time.get_ticks_usec()
-			var h := casa._por_los_huecos(m)
-			var t2 := Time.get_ticks_usec()
-			der.pinta(h, cam.global_position)
-			partes.append([t2 - t, Time.get_ticks_usec() - t2])
-			var d := Vector2i.ZERO
-			for q in casa._trozos.size():
-				if casa._visto[q] == 1:
-					d += Vector2i(1, casa._talla[q])
-			if der.montones.visible:
-				d += Vector2i(1, der.montones.multimesh.visible_instance_count * Monton.INDICES / 3)
-			n += 1
-			if d.y > peor.y:
-				peor = d
-				donde = p
-	tarda.sort()
-	var medio := func(k: int) -> int:
-		var l := partes.map(func(q: Array) -> int: return q[k])
-		l.sort()
-		return l[l.size() / 2]
-	print("     %d sitios; lo peor, %d triangulos y %d dibujos en (%.0f, %.0f); mirar que se ve con todo caido: %d us de mediana y %d lo peor (los huecos, %d; los escombros, %d)" % [n, peor.y, peor.x, donde.x, donde.z, tarda[tarda.size() / 2], tarda[-1], medio.call(0), medio.call(1)])
-	_comprueba("todo por el suelo: ni mas dibujos ni mas triangulos que la peor vista en pie (%d y %d)" % [int(casa.datos.cupo[0][0]), int(casa.datos.cupo[0][1])], peor.x <= int(casa.datos.cupo[0][0]) and peor.y <= int(casa.datos.cupo[0][1]))
+	var peores := []
+	for caida: bool in [false, true]:
+		if caida:
+			await _todo_abajo()
+		var peor := Vector2i.ZERO
+		var mas := Vector2i.ZERO
+		var donde := Vector3.ZERO
+		var tarda: Array[int] = []
+		var pasa := 0
+		var sobran: Array[int] = []
+		var gira: Array[int] = []
+		var n := 0
+		var suelo: Rect2 = casa.datos.suelo
+		for i in 10:
+			for j in 12:
+				var p := Vector3(suelo.position.x + suelo.size.x * (i + 0.5) / 10.0, 0.0, suelo.position.y + suelo.size.y * (j + 0.5) / 12.0)
+				if not casa.libre(p, 0.4) or casa._ruta.is_point_solid(casa._celda(p)):
+					continue
+				for k in 4:
+					_mirando(p, p + Vector3(sin(TAU * k / 4.0 + i), 0.0, cos(TAU * k / 4.0 + i)))
+					await _espera(3)
+					var cam := get_viewport().get_camera_3d()
+					casa._desde = PackedInt32Array([-2])
+					var de_frente := -cam.global_basis.z
+					casa._encuadra(cam, atan2(de_frente.x, -de_frente.z))
+					var t := Time.get_ticks_usec()
+					casa._mira(cam.global_position)
+					tarda.append(Time.get_ticks_usec() - t)
+					t = Time.get_ticks_usec()
+					casa._mira(cam.global_position, true)
+					gira.append(Time.get_ticks_usec() - t)
+					sobran.append(casa._no_caben)
+					var d := _en_camara()
+					n += 1
+					pasa += int(caida and (d.x > casa._cupo.x or d.y > casa._cupo.y))
+					mas = mas.max(d)
+					if d.y > peor.y:
+						peor = d
+						donde = p
+		tarda.sort()
+		gira.sort()
+		sobran.sort()
+		peores.append(mas)
+		if caida:
+			print("     al girar sin moverse, %d us de mediana y %d lo peor; trozos que no caben: %d de mediana, %d uno de cada diez y %d lo peor" % [gira[gira.size() / 2], gira[-1], sobran[sobran.size() / 2], sobran[sobran.size() * 9 / 10], sobran[-1]])
+		print("     %s: %d miradas; lo peor, %d triangulos y %d dibujos en (%.0f, %.0f), con sitio para %s; mirar que se ve, %d us de mediana y %d lo peor" % ["todo caido" if caida else "en pie", n, peor.y, peor.x, donde.x, donde.z, casa._cupo, tarda[tarda.size() / 2], tarda[-1]])
+		if caida:
+			_comprueba("todo por el suelo: ninguna mirada se pasa de lo que cabe (%d se pasan), ni de la peor en pie (%s y %s)" % [pasa, mas, peores[0]], pasa == 0)
 	des.limpia()
 	await _espera(5)
+
+
+func _todo_abajo() -> void:
+	for c: Derrumbes.Casa in der.casas:
+		if c.fase == Derrumbes.Fase.EN_PIE:
+			der.tira(c, Vector3.RIGHT, 0)
+	await _hasta_que(func() -> bool: return der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.RUINA) and des._por_mirar.is_empty(), 5000)
 
 
 ## A los 150 s, a la vista o no, todo vuelve
@@ -259,7 +283,7 @@ func _vuelve() -> void:
 	for c: Derrumbes.Casa in der.casas:
 		der.tira(c, Vector3.RIGHT, 0)
 	await _hasta_que(func() -> bool: return der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.RUINA), 2500)
-	juego.jugador.global_position = casa.sitio_libre(Vector3.ZERO, 0.4)
+	juego.jugador.global_position = casa.sitio_libre(plaza, 0.4)
 	des._reloj += Derrumbes.HARTA + 2.0
 	var k: int = await _hasta_que(func() -> bool: return der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.EN_PIE), 3000)
 	_comprueba("vuelven todas, de una en una (%d pasos)" % k, k > 0)
@@ -317,6 +341,446 @@ func _encerrado() -> void:
 	_comprueba("nadie se queda encerrado cuando vuelven las casas (%d de %d sitios)" % [libres, sitios.size()], libres == sitios.size())
 	des.limpia()
 	await _espera(5)
+
+
+# ---------------------------------------------------------------- el borde
+
+## La isla en filas, con las formas que paran DE VERDAD ahora mismo: de cada fila, los tramos por los que cabe alguien de `MENOS` de radio, y a cuales se llega desde la plaza
+func _filas() -> Dictionary:
+	var mapa: Rect2 = casa.datos.suelo.grow(4.0)
+	var n := int(mapa.size.y / PASO)
+	var tapa: Array[PackedVector2Array] = []
+	tapa.resize(n)
+	for k in n:
+		tapa[k] = PackedVector2Array()
+	for f: CollisionShape3D in casa._formas:
+		if f.disabled:
+			continue
+		var g := f.global_transform
+		var caja := f.shape as BoxShape3D
+		var rueda := f.shape as CylinderShape3D
+		var alto: float = g.origin.y + (caja.size.y if caja else rueda.height) * 0.5
+		if alto < 0.35:
+			continue
+		var c := Vector2(g.origin.x, g.origin.z)
+		var m := Vector2(caja.size.x, caja.size.z) * 0.5 if caja else Vector2.ZERO
+		var r := MENOS + (0.0 if caja else rueda.radius)
+		var u := Vector2(g.basis.x.x, g.basis.x.z)
+		var v := Vector2(g.basis.z.x, g.basis.z.z)
+		var e := absf(u.y) * m.x + absf(v.y) * m.y + r
+		for k in range(maxi(0, ceili((c.y - e - mapa.position.y) / PASO)), mini(n - 1, floori((c.y + e - mapa.position.y) / PASO)) + 1):
+			var z := mapa.position.y + k * PASO - c.y
+			var a := INF
+			var b := -INF
+			for q: Vector2 in [m, Vector2(m.x, -m.y), Vector2(-m.x, m.y), -m] if caja else [Vector2.ZERO]:      # las esquinas, redondas
+				var o := u * q.x + v * q.y
+				var h := r * r - (z - o.y) * (z - o.y)
+				if h >= 0.0:
+					a = minf(a, o.x - sqrt(h))
+					b = maxf(b, o.x + sqrt(h))
+			for w: Vector2 in [Vector2(m.x + r, m.y), Vector2(m.x, m.y + r)] if caja else []:      # y los lados
+				var x0 := -INF
+				var x1 := INF
+				for lado: Array in [[u, w.x], [v, w.y]]:
+					var d: Vector2 = lado[0]
+					if absf(d.x) < 0.000001:
+						if absf(d.y * z) > lado[1]:
+							x0 = INF
+					else:
+						x0 = maxf(x0, (-float(lado[1]) * signf(d.x) - d.y * z) / d.x)
+						x1 = minf(x1, (float(lado[1]) * signf(d.x) - d.y * z) / d.x)
+				if x0 <= x1:
+					a = minf(a, x0)
+					b = maxf(b, x1)
+			if a <= b:
+				tapa[k].append(Vector2(c.x + a, c.x + b))
+	var filas: Array[PackedVector2Array] = []
+	for k in n:
+		tapa[k].sort()
+		var l := PackedVector2Array()
+		var x := mapa.position.x
+		for q in tapa[k]:
+			if q.x > x:
+				l.append(Vector2(x, q.x))
+			x = maxf(x, q.y)
+		if x < mapa.end.x:
+			l.append(Vector2(x, mapa.end.x))
+		filas.append(l)
+	var llega: Array[PackedByteArray] = []
+	for k in n:
+		var l := PackedByteArray()
+		l.resize(filas[k].size())
+		llega.append(l)
+	var de := casa.sitio_libre(plaza, 0.4)
+	var r0 := {"filas": filas, "llega": llega, "z": mapa.position.y, "sale": Vector2.INF, "m2": 0.0}
+	var cola: Array[Vector2i] = []
+	var k0 := roundi((de.z - mapa.position.y) / PASO)
+	for i in filas[k0].size():
+		if filas[k0][i].x <= de.x and filas[k0][i].y >= de.x:
+			cola.append(Vector2i(k0, i))
+			llega[k0][i] = 1
+	while not cola.is_empty():
+		var c: Vector2i = cola.pop_back()
+		var s := filas[c.x][c.y]
+		r0["m2"] += (s.y - s.x) * PASO
+		if s.x <= mapa.position.x or s.y >= mapa.end.x or c.x == 0 or c.x == n - 1:
+			r0["sale"] = Vector2(s.x, mapa.position.y + c.x * PASO)
+			continue
+		for k: int in [c.x - 1, c.x + 1]:
+			for i in filas[k].size():
+				var o := filas[k][i]
+				if o.x > s.y:
+					break
+				if o.y >= s.x and llega[k][i] == 0:
+					llega[k][i] = 1
+					cola.append(Vector2i(k, i))
+	return r0
+
+
+## Que hay ahi: 1, se llega andando; 0, se cabe pero no se llega; -1, no se cabe
+func _que_hay(r: Dictionary, p: Vector2) -> int:
+	var k := roundi((p.y - float(r["z"])) / PASO)
+	if k < 0 or k >= r["filas"].size():
+		return 0
+	for i: int in r["filas"][k].size():
+		var s: Vector2 = r["filas"][k][i]
+		if s.x <= p.x and s.y >= p.x:
+			return r["llega"][k][i]
+	return -1
+
+
+## De la isla no se sale andando: ni en pie ni con todo por el suelo. Con las cuentas, y empujando de verdad con quien juega contra todo lo que tiene fuera al otro lado
+func _borde() -> void:
+	var j: Jugador = juego.jugador
+	des.limpia()
+	await _espera(4)
+	for caida: bool in [false, true]:
+		var como := "con todo por el suelo" if caida else "en pie"
+		if caida:
+			await _todo_abajo()
+		await _espera(2)
+		var t := Time.get_ticks_msec()
+		var r := _filas()
+		_comprueba("%s: por donde cabe quien juega se anda por %.0f m2, y no se sale %s (%d ms)" % [como, r["m2"], "" if r["sale"] == Vector2.INF else "PERO POR %s SI" % r["sale"], Time.get_ticks_msec() - t], r["sale"] == Vector2.INF and r["m2"] > 10000.0)
+		var empujones := 0
+		var pasan := []
+		var formas := 0
+		for f: CollisionShape3D in casa._formas:
+			if f.disabled:
+				continue
+			var g := f.global_transform
+			var caja := f.shape as BoxShape3D
+			var m := Vector2(caja.size.x, caja.size.z) * 0.5 if caja else Vector2.ONE * (f.shape as CylinderShape3D).radius
+			var alrededor: Array[Vector2] = []
+			var dentro: Array[Vector2] = []
+			var u := Vector2(g.basis.x.x, g.basis.x.z)
+			var v := Vector2(g.basis.z.x, g.basis.z.z)
+			var c := Vector2(g.origin.x, g.origin.z)
+			var e := m + Vector2.ONE * 0.36
+			var na := maxi(1, ceili(e.x * 2.0 / 0.6))
+			var nb := maxi(1, ceili(e.y * 2.0 / 0.6))
+			for i in na + 1:
+				var a := lerpf(-e.x, e.x, float(i) / na)
+				alrededor.append(Vector2(a, -e.y))
+				alrededor.append(Vector2(a, e.y))
+			for i in nb + 1:
+				var a := lerpf(-e.y, e.y, float(i) / nb)
+				alrededor.append(Vector2(-e.x, a))
+				alrededor.append(Vector2(e.x, a))
+			var fuera := false
+			for q in alrededor:
+				var h := _que_hay(r, c + u * q.x + v * q.y)
+				if h == 1:
+					dentro.append(q)
+				fuera = fuera or h == 0
+			if not fuera or dentro.is_empty():
+				continue
+			formas += 1
+			for q in dentro:
+				var de := c + u * q.x + v * q.y
+				var p := Vector3(de.x, 0.06, de.y)
+				var normal := Vector2(signf(q.x) if absf(q.x) >= e.x - 0.001 else 0.0, signf(q.y) if absf(q.y) >= e.y - 0.001 else 0.0).normalized()
+				for giro: float in [-0.9, -0.45, 0.0, 0.45, 0.9]:      # de frente y de lado, resbalando por la pared como al andar
+					var va := -(u * normal.x + v * normal.y).rotated(giro) * 0.25
+					var x := Transform3D(Basis.IDENTITY, p)
+					for paso in 10:
+						var queda := Vector3(va.x, 0.0, va.y)
+						for vez in 3:
+							var da := KinematicCollision3D.new()
+							if not j.test_move(x, queda, da):
+								x.origin += queda
+								break
+							x.origin += da.get_travel()
+							queda = da.get_remainder().slide(da.get_normal())
+							queda.y = 0.0
+					empujones += 1
+					if _que_hay(r, Vector2(x.origin.x, x.origin.z)) == 0 and pasan.size() < 6:
+						pasan.append([p, x.origin])
+		_comprueba("%s: ni empujando %d veces contra las %d paredes que tienen fuera al otro lado %s" % [como, empujones, formas, "" if pasan.is_empty() else str(pasan)], pasan.is_empty() and empujones > 300)
+	des.limpia()
+	await _espera(4)
+
+
+# ---------------------------------------------------------------- lo que no se puede tapar
+
+## Todos los sitios de la ficha de la isla (el muelle, el bote, el cofre, el tablon y donde se lee, la gente...): con todo por el suelo ni un escombro encima, y se llega a todos los que se llegaba
+func _sitios() -> void:
+	var ficha: Dictionary = Islas.ficha(isla)
+	var sitios := {}
+	for k: String in ficha:
+		if ficha[k] is Vector3:
+			sitios[k] = ficha[k]
+	for q: Dictionary in ficha.get("gente", []):
+		sitios[str(q["quien"])] = q["donde"]
+	for n: Node3D in juego.find_children("*", "Node3D", true, false):
+		var g: Script = n.get_script()
+		if g != null and (String(g.get_global_name()).contains("Cofre") or String(g.get_global_name()).contains("Tablon")) and n.is_inside_tree():
+			sitios[String(g.get_global_name()).to_lower()] = n.global_position
+	var antes := _filas()
+	var cerca := func(r: Dictionary, p: Vector3) -> bool:      # a dos pasos hay donde ponerse
+		for k in 24:
+			for d: float in [0.0, 0.5, 1.0, 1.5]:
+				if _que_hay(r, Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / 24.0) * d) == 1:
+					return true
+		return false
+	await _todo_abajo()
+	var despues := _filas()
+	var mal := []
+	var dice := []
+	for k: String in sitios:
+		var p: Vector3 = sitios[k]
+		var q := Vector2(p.x, p.z)
+		var falta := INF
+		for c: Derrumbes.Casa in der.casas:
+			if c.choque >= 0:
+				falta = minf(falta, c.falta(q))
+		dice.append("%s a %.1f" % [k, falta])
+		if falta < 0.35 or cerca.call(antes, p) and not cerca.call(despues, p):
+			mal.append(k)
+	print("     metros de cada sitio al solar mas cercano: %s" % ", ".join(dice))
+	_comprueba("ni el muelle, ni el bote, ni nadie a quien hablar quedan debajo de unos escombros, y se sigue llegando a todos %s" % str(mal), mal.is_empty() and sitios.size() >= 3)
+	# y el boton de embarcar sale con todo por el suelo
+	juego.listo = true
+	juego.viaje.donde = isla
+	juego.jugador.global_position = casa.sitio_libre(ficha["muelle"], 0.4)
+	juego.jugador.velocity = Vector3.ZERO
+	await _espera(8)
+	var viaje: Node = juego.viaje
+	_comprueba("en el muelle sale el boton de embarcar, a %.1f m" % viaje._lejos(), viaje._boton.toca and viaje._boton.visible)
+	des.limpia()
+	await _espera(4)
+
+
+## Las guirnaldas, en cuanto cae uno de los sitios de los que cuelgan; y no vuelven hasta que no estan los dos
+func _cuelga() -> void:
+	var hilos := der.casas.filter(func(c: Derrumbes.Casa) -> bool: return c.choque < 0)
+	var mal := []
+	for k: Derrumbes.Casa in hilos:
+		if k.cuelga.is_empty() or k.cuelga.size() > 6:
+			mal.append([k.es, k.cuelga.size(), k.centro()])
+	for q in hilos.size():
+		var k: Derrumbes.Casa = hilos[q]
+		if k.fase == Derrumbes.Fase.EN_PIE:
+			der.tira(k.cuelga[q % k.cuelga.size()], Vector3.RIGHT, 0)
+	await _hasta_que(func() -> bool: return hilos.all(func(k: Derrumbes.Casa) -> bool: return k.fase == Derrumbes.Fase.RUINA), 2500)
+	for k: Derrumbes.Casa in hilos:
+		if k.fase != Derrumbes.Fase.RUINA:
+			mal.append([k.es, k.fase])
+	_comprueba("%d guirnaldas: cada una sabe de que cuelga, y cae con el primero que caiga %s" % [hilos.size(), str(mal)], mal.is_empty() and hilos.size() > 0)
+	des.limpia()
+	await _espera(4)
+	_comprueba("y vuelven con ellos", hilos.all(func(k: Derrumbes.Casa) -> bool: return k.fase == Derrumbes.Fase.EN_PIE))
+
+
+# ---------------------------------------------------------------- con ataques de verdad
+
+## Pulsa ese boton a esos metros de la pared de ese edificio, mirandolo. Devuelve cuantos caen
+func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float) -> Array:
+	var j: Jugador = juego.jugador
+	await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 1500)
+	des.limpia()
+	des._reloj += Derrumbes.OLVIDA + 1.0
+	var fuera := der.delante(c)
+	var hacia := (c.centro() - fuera).normalized()
+	var pared: Vector3 = casa.corta(fuera + Vector3.UP, c.centro() + Vector3.UP, 0.0).get("punto", c.centro())
+	for q: Tecnica in j.repertorio.todas():
+		q.recarga = 0.0
+	j.global_position = casa.sitio_libre(Vector3(pared.x, 0.05, pared.z) - hacia * lejos, 0.4)
+	j.velocity = Vector3.ZERO
+	j.empuje = Vector3.ZERO
+	j.vida = j.vida_maxima
+	j.rumbo = atan2(hacia.x, hacia.z)
+	j.rotation.y = j.rumbo
+	juego.camara.guinada = j.rumbo + PI
+	await _espera(8)
+	juego.botonera._pulsa(i)
+	for k in 420:
+		await _espera(1)
+		if k == dedo:
+			juego.botonera._suelta(i)
+		if k > 160 and j.repertorio.en_marcha() == null:
+			break
+	return der.casas.filter(func(q: Derrumbes.Casa) -> bool: return q.fase != Derrumbes.Fase.EN_PIE and q.choque >= 0)
+
+
+## De un solo toque, con los botones: a nivel 40, el primer tajo, el primer disparo, el primer golpe de Temple y la primera de la fruta tiran la casa a la que dan; a nivel 1, nada. Lo muy grande, desde el 60.
+## Y los ataques grandes, varias a la vez
+func _golpes() -> void:
+	var j: Jugador = juego.jugador
+	j.puntos_fijos = 0
+	var t := Talentos.new()
+	t.libre = true
+	for r: Script in Ramas.TODAS:
+		for id: String in r.TECNICAS:
+			t.aprende(id)
+	j.pon_talentos(t)
+	await _come("zarza")
+	var Rompen: Script = preload("res://pruebas/prueba_rompen.gd")
+	var sitio := func(aguanta: float, ancho: float) -> Derrumbes.Casa:
+		for c: Derrumbes.Casa in solas:
+			if c.aguanta == aguanta and not c.cierra and not c.limite and c.choque >= 0 and minf(c.medio.x, c.medio.y) > ancho and c.alto > 2.6 and der.delante(c) != c.centro():
+				return c
+		return null
+	var casas: Array = [[sitio.call(60.0, 1.6), 40], [sitio.call(150.0, 1.0), 60]]
+	var no := []
+	var pronto := []
+	var n := 0
+	for par: Array in casas:
+		var c: Derrumbes.Casa = par[0]
+		if c == null:
+			no.append("no hay ninguna que aguante %d" % (60 if par[1] == 40 else 150))
+			continue
+		for m: int in j.repertorio.modos():
+			j.repertorio.cambia(m)
+			var tec: Tecnica = j.repertorio.actuales()[0]
+			if Rompen.NADA.has(tec.id) or tec.id in ["vaina", "cepo", "prensa", "tenaza", "nube", "honda", "presion"]:
+				continue
+			var como: Array = Rompen.Tapias.VIEJAS.get(tec.id, Rompen.ARMAS.get(tec.id, [2, 1.3]))
+			for nivel: int in [par[1], 1]:
+				j.talentos.nivel = nivel
+				j.cambia_poderio()
+				Destrozos.forzado = 8 if nivel == 1 else 0
+				j.temple = 3
+				var caen: Array = await _ataca(c, 0, como[0], minf(como[1], 3.0))
+				if not caen.has(c) and nivel > 1:
+					caen = await _ataca(c, 0, como[0], 1.3)
+				n += 1
+				if nivel > 1 and not caen.has(c):
+					no.append([tec.id, c.aguanta])
+				elif nivel == 1 and not caen.is_empty():
+					pronto.append([tec.id, c.aguanta])
+	_comprueba("de un golpe, a nivel 40 las casas y desde el 60 lo muy grande (%d golpes, con cada arma, Temple y fruta); no: %s" % [n, str(no)], no.is_empty() and n >= 8)
+	_comprueba("a nivel 1, ninguno; si: %s" % str(pronto), pronto.is_empty())
+	# los grandes: en la calle con mas casas alrededor
+	j.talentos.nivel = 40
+	Destrozos.forzado = 0
+	var lleno: Derrumbes.Casa = casas[0][0]
+	var hay := 0
+	for c: Derrumbes.Casa in solas:
+		if c.aguanta == 60.0 and not c.cierra and c.choque >= 0 and c.alto > 2.6 and minf(c.medio.x, c.medio.y) > 1.2:
+			var k := solas.filter(func(q: Derrumbes.Casa) -> bool: return q.aguanta <= 60.0 and q.choque >= 0 and q.falta(Vector2(der.delante(c).x, der.delante(c).z)) < 9.0).size()
+			if k > hay:
+				hay = k
+				lleno = c
+	var tiran := {}
+	for id: String in ["panal", "geoda", "forja", "pendulo"]:
+		await _come(id)
+		j.repertorio.cambia(Repertorio.Modo.FRUTA)
+		j.cambia_poderio()
+		var mejor := 0
+		for i in j.repertorio.fruta.size():
+			var tec: Tecnica = j.repertorio.fruta[i]
+			if Rompen.NADA.has(tec.id) or tec.id == "despertar":
+				continue
+			var como: Array = Rompen.Tapias.VIEJAS.get(tec.id, [40, 3.0])
+			mejor = maxi(mejor, (await _ataca(lleno, i, como[0], minf(como[1], 3.0))).size())
+		tiran[id] = mejor
+	_comprueba("y el ataque mas grande de cada fruta, varias a la vez: %s" % str(tiran), tiran.values().filter(func(k: int) -> bool: return k >= 2).size() >= 2)
+	j.temple = 0
+	j.repertorio.cambia(Repertorio.Modo.FISICO)
+	j.pon_talentos(null)
+	des.limpia()
+	await _espera(4)
+
+
+# ---------------------------------------------------------------- con la gente alrededor
+
+## Una calle entera abajo con paisanos y piratas pegados a las paredes: nadie acaba dentro de nada que pare, nadie se queda andando contra los escombros, y no los culpan si no les dan
+func _gente() -> void:
+	Partida.archivo = "user://prueba_edificios_%d.json" % OS.get_process_id()
+	Partida.borra()
+	await juego.quita_isla()
+	juego.pon_isla(isla)
+	casa = juego.escenario
+	des = casa.destrozos
+	der = des.derrumbes
+	solas = der.casas.filter(func(c: Derrumbes.Casa) -> bool: return c.sola)
+	juego.empieza_carrera()
+	juego.listo = true
+	juego.puebla(true)
+	await _espera(6)
+	var j: Jugador = juego.jugador
+	var q: Poblacion = juego.poblacion
+	j.intocable = true
+	var dentro := 0
+	var contra := 0
+	var peor := ""
+	var pasos := 0
+	for sitio: Vector3 in [Vector3(-2.0, 0.0, 4.0), Vector3(-30.0, 0.0, 20.0), Vector3(20.0, 0.0, 60.0), Vector3(-20.0, 0.0, -80.0)] if isla == Islas.PRIMERA else [plaza, (plaza + Vector3(casa.datos.suelo.get_center().x, 0.0, casa.datos.suelo.get_center().y)) * 0.5]:
+		des.limpia()
+		var p0 := casa.sitio_libre(sitio, 0.5)
+		j.global_position = p0
+		j.velocity = Vector3.ZERO
+		await _espera(4)
+		var caen := solas.filter(func(c: Derrumbes.Casa) -> bool: return c.choque >= 0 and c.falta(Vector2(p0.x, p0.z)) < 24.0)
+		var quienes := []
+		quienes.append_array(q.paisanos)
+		var azar := RandomNumberGenerator.new()
+		azar.seed = 11
+		for p: Paisano in q.paisanos:      # cada uno, pegado a una pared de lo que va a caer
+			var c: Derrumbes.Casa = caen[azar.randi() % caen.size()]
+			p.ponte(casa.sitio_libre(c.en(c.medio.x + 0.4, azar.randf_range(-c.medio.y, c.medio.y), 0.0), 0.3))
+			p._se_queda()
+		for k: Cuadrilla in q.cuadrillas:
+			var c: Derrumbes.Casa = caen[azar.randi() % caen.size()]
+			k.sitio = casa.sitio_libre(c.en(0.0, c.medio.y + 1.4, 0.0), 1.0)
+			k.coloca()
+			k._t = 4.0
+			for b: Bot in k.en_pie():
+				b.global_position = casa.sitio_libre(b.cabeza.va_a, 0.36)
+				b.velocity = Vector3.ZERO
+				b.reset_physics_interpolation()
+				quienes.append(b)
+		await _espera(10)
+		for c: Derrumbes.Casa in caen:
+			der.tira(c, (c.centro() - p0).normalized(), 0)
+		var antes := {}
+		for k in 60 * 24:
+			await get_tree().physics_frame
+			pasos += 1
+			if k < 150 or k % 60 != 0:
+				continue
+			for a: Node3D in quienes:
+				if not is_instance_valid(a) or a is Bot and (not (a as Bot).en_pie() or (a as Bot)._dormido):
+					antes.erase(a)
+					continue
+				var en: Vector3 = a.global_position
+				var mal := not casa.libre(en, 0.16)
+				dentro += int(mal)
+				if mal and peor == "":
+					peor = "%s en %s" % [a.name, en]
+				var anda: bool = (a as Bot).rapidez > 0.6 if a is Bot else (a as Paisano)._atasco > 0.1
+				var veces: Array = antes.get(a, [en, 0])
+				veces = [en, int(veces[1]) + 1 if anda and en.distance_to(veces[0]) < 0.15 else 0]
+				antes[a] = veces
+				if veces[1] == 3:      # tres segundos queriendo andar y sin moverse
+					contra += 1
+					peor += " | %s contra algo en %s" % [a.name, en]
+		print("     en %s caen %d con %d alrededor" % [p0, caen.size(), quienes.size()])
+	_comprueba("nadie se queda dentro de nada (%d) ni andando contra los escombros (%d) %s" % [dentro, contra, peor], dentro == 0 and contra == 0)
+	j.intocable = false
+	des.limpia()
+	await _espera(4)
 
 
 # ---------------------------------------------------------------- fotos
