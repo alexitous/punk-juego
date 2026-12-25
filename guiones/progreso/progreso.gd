@@ -30,6 +30,7 @@ var isla := ""                 ## la ultima en la que ha desembarcado
 var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
 var duenos: Array[String] = [] ## y aquellas a cuyo dueno ha tumbado
 var faros: Array[String] = []  ## y las que tienen el faro encendido
+var oidas := {}                 ## vecino -> la ultima charla suya que ha oido entera (Charlas.numero)
 var llaves: Array[String] = [] ## y donde ha conseguido algo de lo que hace falta para cruzar a otro mar (Llave, CartaDatos.PASOS)
 var encargos: Encargos
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
@@ -199,6 +200,13 @@ func consigue(cual: String, titulo: String, dice: String) -> bool:
 	return true
 
 
+## Ha oido entera esa charla de ese vecino: no la vuelve a anunciar
+func oye(quien_es: String, cual: int) -> void:
+	if oidas.get(quien_es, 0) != cual:
+		oidas[quien_es] = cual
+		_sucio = true
+
+
 ## Isla -> lo que hay en ella, si se ha encendido algun faro: `cofre` y `dueno`, si aun quedan, y `dice`, para leerlo
 func esconden() -> Dictionary:
 	var d := {}
@@ -273,6 +281,8 @@ func a_datos() -> Dictionary:
 		d["faros"] = faros.duplicate()
 	if not llaves.is_empty():
 		d["llaves"] = llaves.duplicate()
+	if not oidas.is_empty():
+		d["oidas"] = oidas.duplicate()
 	d["encargos"] = encargos.a_datos()
 	return d
 
@@ -282,6 +292,11 @@ func de_datos(d: Dictionary) -> void:
 	_islas_de(d.get("duenos"), duenos)
 	_islas_de(d.get("faros"), faros)
 	_islas_de(d.get("llaves"), llaves)
+	oidas.clear()
+	if d.get("oidas") is Dictionary:
+		for q: Variant in d["oidas"]:
+			if q is String and Charlas.QUIENES.has(q) and (d["oidas"][q] is int or d["oidas"][q] is float):
+				oidas[q] = int(d["oidas"][q])
 	talentos.regalo = cofres.size() + duenos.size()      # antes que los talentos, que se vuelven a aprender con los puntos que haya
 	talentos.de_datos(d)
 	xp = _numero(d.get("xp", 0.0))

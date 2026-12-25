@@ -193,7 +193,7 @@ func _pinta_vida(l: Node2D, color: Color) -> void:
 
 
 func _pinta_marcas() -> void:
-	for f: float in Dueno.FASES:
+	for f: float in (dueno.fases() if is_instance_valid(dueno) else Dueno.FASES):
 		_marcas.draw_rect(Rect2(ancho() * f - 1.5, 0.0, 3.0, GRUESO), Color(TINTA, 0.7))
 
 

@@ -1,5 +1,5 @@
 class_name Cabo
-extends Dueno
+extends DuenoDeSable
 ## El que manda en una isla sin tener fruta. Pelea con el sable y da ordenes con la tropa que haya alrededor, que las cumple. Cada orden se oye un momento antes de
 ## que nadie se mueva y tiene su color, como los ataques de los demas duenos: los fusiles tiran a la vez (y nunca sin orden), los sables cargan, llegan refuerzos o revientan los
 ## barrenos que tiene enterrados. Aturdido a media orden, no la da. Sus tajos no se cantan: son los de cualquiera. Cuando cae, los suyos se van.
@@ -16,8 +16,9 @@ const CORTADA := 2.5           ## segundos que tarda en dar otra si le han corta
 const CUANTOS: Array[int] = [3, 4, 6]             ## barrenos de una vez
 const RISTRA := 0.12           ## segundos entre dos de ellos
 const HASTA := 9.5             ## metros al centro de su pista hasta los que hay barrenos enterrados
-const LLAMADAS := ["¡Alto! ¡Zona de obras!", "¡Aquí no pasa nadie!", "¡Esa luna ya tiene dueño!", "¡Largo de mi zanja!"]
+const LLAMADAS := ["¡Alto! ¿Quién va?", "¡Aquí no pasa nadie!", "¡Esto ya tiene dueño!", "¡Media vuelta!"]
 
+var llamadas: Array = LLAMADAS ## las suyas, si la ficha de la isla trae otras (`llama`)
 var orden := ""                ## la que esta dando
 var cortadas := 0              ## las que no ha llegado a dar (pruebas)
 var solo_esta := ""            ## pruebas: no da otra
@@ -32,68 +33,24 @@ func _init() -> void:
 	super()
 	nombre = "El cabo"
 	corto = "El cabo"
-	primera = "sable"
 	a_solas = false
 	salud = 400.0
 	pesa = {"sable": 0.9, "carga": 1.0, "barreno": 1.2}      # equilibrio_dueno: con su tropa, 35 s; quien no esquiva nada le gana ocho de cada diez veces a niveles 9 y 11
-	arsenal = Arsenal.new(self)
-
-
-func _ready() -> void:
-	add_child(arsenal.mira)
-	super()
 
 
 # ---------------------------------------------------------------- el cuerpo: el de un marine con el panuelo dorado
 
 func _carga_modelo() -> void:
-	_piel = Uniforme.pintura("marine")
-	_piel.set_shader_parameter("color_zona", Escalafon.ORO)
-	_modelo = Uniforme.viste(_piel, "marine")
-	_pinturas = [_piel]
-	arsenal.cuelga(_modelo)
-
-
-func _prepara_animacion() -> void:
-	arsenal.toma_bibliotecas(_modelo)
 	super()
-	arsenal.engancha(_arbol, true)
+	_piel.set_shader_parameter("color_zona", Escalafon.ORO)
 
 
-func _equipa(_id: String) -> void:
-	for t in repertorio.fisico:
-		t.deja()
-	var suyas: Array[Tecnica] = [TecnicaSable.new(), TecnicaCarga.new()]
-	repertorio.fisico = suyas
-	repertorio.fruta.clear()
-	repertorio.id_fruta = ""
-	repertorio.nombre_fruta = ""
-	repertorio.modo = Repertorio.Modo.FISICO
-	arsenal.empunna(Arsenal.SABLE)
-	cambia_poderio()
-
-
-## Con lo que aprende no cambia de postura: sigue con el sable en la mano
-func _pon_posturas() -> void:
-	pass
-
-
-func _aprende(t: Talentos) -> void:
-	t.sigue_plan(Escalafon._plan(RamaEspadas, false))      # sin sus tecnicas: la primera pone el sable a la altura de una fruta, y el no viene solo
-	# ni temple: al azar, unas visitas esquivaba y otras no caia a la primera, y eso no se puede aprender a leer
+func _saberes() -> Array:
+	return [[TecnicaSable.new(), TecnicaCarga.new()], []]
 
 
 func _nueva_cabeza() -> Cabeza:
 	return CabezaCabo.new(self)
-
-
-func color() -> Color:
-	return Marine.AZUL
-
-
-func _limpia() -> void:
-	super()
-	arsenal.limpia()
 
 
 # ---------------------------------------------------------------- las ordenes
@@ -215,7 +172,7 @@ func _barrenos(bajo: Vector3) -> void:
 # ---------------------------------------------------------------- lo que dice
 
 func llama() -> void:
-	dice(LLAMADAS[_turno % LLAMADAS.size()], 2.0)
+	dice(llamadas[_turno % llamadas.size()], 2.0)
 	_turno += 1
 
 

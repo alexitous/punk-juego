@@ -11,7 +11,7 @@ signal aconseja(que: String)   ## lo que se lee bajo su barra unos segundos
 
 const VIDA_DUENO := 440.0      ## antes de lo que da el nivel. Con la de rival y medio que pone mundo.json no duraba ni quince segundos (equilibrio_dueno)
 const CORPULENCIA := 2.2       ## para su puntuacion: pega mas o menos como quien juega, y aguanta el cuadruple
-const FASES := [0.5, 0.2]      ## partes de la vida en las que cambia de fase
+const FASES := [0.5, 0.2]      ## partes de la vida en las que cambia de fase, si no dice otra cosa (`fases`)
 const SE_QUEDA := 3.6          ## segundos que sigue en la pista despues de caer
 const NEUTRO := Color(1.0, 0.98, 0.93)      ## el bocadillo de lo que no es un ataque: en blanco. Con color, siempre es que viene uno
 ## Uno por habilidad de la fruta, en su orden. Se distinguen tambien sin ver bien el rojo o el verde: cambia mucho lo claros que son
@@ -29,6 +29,9 @@ var espera := true:            ## aun no ha empezado la pelea: esta en su sitio,
 		pelea = not v
 var figura: Tecnica            ## la que anuncia, si en vez de decirla la dibuja en el bocadillo (Encuadernadora)
 var cantados := {}             ## id de habilidad -> veces que la ha cantado (pruebas)
+
+var _tonto := 0.0              ## segundos que le quedan vendido (`atonta`)
+var _tierno := 1.0
 
 
 func _init() -> void:
@@ -76,6 +79,31 @@ func _physics_process(dt: float) -> void:
 		var d := humano.global_position - global_position
 		apunta = atan2(d.x, d.z)
 	super(dt)
+	if _tonto > 0.0:
+		_tonto -= dt * tempo
+		if _tonto <= 0.0:
+			_se_repone()
+
+
+## Se queda vendido ese rato: ni se mueve ni se defiende, y lo que reciba se multiplica. Es el premio por hacer bien lo suyo de cada uno
+func atonta(dura: float, tierno: float) -> void:
+	se_repone()
+	_aturdido = dura
+	_tonto = dura
+	_tierno = tierno
+	encaja *= tierno
+
+
+## Antes de tiempo, si hace falta
+func se_repone() -> void:
+	if _tonto > 0.0:
+		_se_repone()
+		_aturdido = 0.0
+
+
+func _se_repone() -> void:
+	_tonto = 0.0
+	encaja /= _tierno
 
 
 # ---------------------------------------------------------------- lo que dice
@@ -132,10 +160,14 @@ func _al_recibir(cantidad: float) -> void:
 	super(cantidad)
 	if espera:
 		molestado.emit()
-	while en_pie() and fase < FASES.size() and vida <= vida_maxima * FASES[fase]:
+	while en_pie() and fase < fases().size() and vida <= vida_maxima * float(fases()[fase]):
 		fase += 1
 		_cambia(fase)
 		cambia_de_fase.emit(fase)
+
+
+func fases() -> Array:
+	return FASES
 
 
 func _cambia(_fase: int) -> void:

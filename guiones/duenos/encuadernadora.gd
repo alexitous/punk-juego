@@ -20,7 +20,6 @@ var trile: Trile:              ## el que hay en marcha, si lo hay
 var triles := 0
 var pilladas := 0
 
-var _tonta := 0.0              ## segundos que le quedan aturdida
 var _turno := 0
 var _hoja: MultiMeshInstance3D
 var _hoja_t := 0.0
@@ -33,7 +32,7 @@ func _init() -> void:
 	corto = nombre
 	primera = "pliego"
 	salud = 400.0
-	pesa = {"avion": 3.6, "abanico": 6.2, "grulla": 5.4, "tigre": 3.3}
+	pesa = {"avion": 3.2, "abanico": 5.2, "grulla": 4.4, "tigre": 2.7}      # equilibrio_dueno, 48 duelos: quien no esquiva ni acierta el trile mas que por azar gana el 75 % a nivel 14 y el 58 % a nivel 12, en 43 s
 
 
 func _ready() -> void:
@@ -67,6 +66,12 @@ static func _nueva_hoja() -> MultiMeshInstance3D:
 func _equipa(id: String) -> void:
 	super(id)
 	repertorio.fruta[2] = TecnicaTrile.new()
+
+
+## Siempre de bruces: boca arriba, la gola se le hunde en el suelo
+func _se_desploma() -> void:
+	super()
+	_cae_hacia = 1.0
 
 
 ## Fuera, ya hechos. Cuelgan de donde ella: se van con los demas
@@ -109,17 +114,14 @@ func sale(pillada: bool) -> void:
 		en_aire(false)
 		return
 	pilladas += 1
-	_aturdido = PILLADA
-	_tonta = PILLADA
-	encaja *= TIERNA
+	atonta(PILLADA, TIERNA)
 	gesto("dano")
 	dice("¡Mi caja!", 1.6)
 	Efectos.aro(get_parent(), global_position + Vector3.UP * 0.03, 2.2, PliegoPapel.AMBAR, 0.5)
 
 
 func _se_repone() -> void:
-	_tonta = 0.0
-	encaja /= TIERNA
+	super()
 	en_aire(false)
 
 
@@ -131,18 +133,8 @@ func _recoge() -> void:
 	for r in recortes:
 		if is_instance_valid(r):
 			r.arruga()
-	if _tonta > 0.0:
-		_se_repone()
-		_aturdido = 0.0
+	se_repone()
 	_hoja.visible = false
-
-
-func _physics_process(dt: float) -> void:
-	super(dt)
-	if _tonta > 0.0:
-		_tonta -= dt * tempo
-		if _tonta <= 0.0:
-			_se_repone()
 
 
 # ---------------------------------------------------------------- lo que avisa

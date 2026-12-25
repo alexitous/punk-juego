@@ -14,6 +14,16 @@ var _cuadro := 0
 var _hacia: Tecnica
 
 
+## En el sitio de lo que se mueve en la isla: apunta cuando le dicen que ya no manda nadie
+class Testigo:
+	extends Node3D
+
+	var veces := []
+
+	func libre(ya: bool) -> void:
+		veces.append(ya)
+
+
 func _corre() -> void:
 	j = juego.jugador
 	v = juego.viaje
@@ -62,6 +72,14 @@ func _bien_caida() -> bool:
 	return VerbenaCuerpo.de(duelo.dueno).postura == VerbenaCuerpo.SENTADO
 
 
+## Un golpe que le quita esa parte de la vida. Sin la cascara que le da su fruta (Dotes), que a veces se lo tragaba entero
+func _le_da(parte: float) -> void:
+	var d := duelo.dueno
+	if d.dotes != null:
+		d.dotes._cascara = 0.0
+	d.recibe(d.vida_maxima * parte, Vector3.FORWARD, 0.0)
+
+
 ## A esos metros del centro de la pista, mirandola
 func _a(metros: float, angulo := 0.0) -> void:
 	var c := duelo.global_position
@@ -107,6 +125,9 @@ func _basico() -> void:
 	_comprueba("al entrar en la pista empieza, los demas se apartan y sale su barra", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()) and juego.barra_dueno.abierta)
 	j.intocable = true
 	await _espera(300)
+	# desde donde mira, por encima de la cabeza de quien juega, se la ve entera a cinco metros
+	var c: CamaraTercera = juego.camara
+	_comprueba("la camara sube y se aleja para que se la vea (%.2f)" % c._duelo, c._duelo > 0.95 and c.lente.global_position.distance_to(j.global_position) > 4.6)
 	_comprueba("y no vuelven mientras dura", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()))
 	_comprueba("se mueve y ataca %s" % JSON.stringify(d.usadas), not d.usadas.is_empty())
 	j.intocable = false
@@ -163,7 +184,7 @@ func _avisos() -> void:
 	await _corretea(60.0)
 	_mira_lo_oido("entera", 0, false)
 	d.vida = d.vida_maxima * 0.52
-	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+	_le_da(0.03)
 	_comprueba("con media vida cambia de fase (%d)" % d.fase, d.fase == 1 and juego.barra_dueno._consejo != "")
 	await _a_medio_cantar(d)
 	oidos.clear()
@@ -173,7 +194,7 @@ func _avisos() -> void:
 		await _corretea(30.0)
 	_mira_lo_oido("mintiendo", 1, true)
 	d.vida = d.vida_maxima * 0.21
-	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+	_le_da(0.03)
 	oidos.clear()
 	hechos.clear()
 	for k in 2:
@@ -194,7 +215,7 @@ func _a_medio_cantar(d: Pregonera) -> void:
 		await _espera(4 + 9 * vez)
 		var antes: int = d.usadas.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 		d.vida = d.vida_maxima * 0.51
-		d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+		_le_da(0.03)
 		await _espera(66)
 		var hechas: int = d.usadas.values().reduce(func(a: int, b: int) -> int: return a + b, 0) - antes
 		if d.fase != 1 or hechas != 0:
@@ -243,6 +264,13 @@ func _la_tumba() -> void:
 	var pr := j.progreso
 	pr.duenos.clear()
 	pr._regala()
+	var vivo: Node = juego.get_node_or_null("Vivo")
+	if vivo != null:
+		vivo.name = "Otro"
+	var testigo := Testigo.new()
+	testigo.name = "Vivo"
+	juego.add_child(testigo)
+	juego._de_la_isla.append(testigo)      # si no, se lo lleva el que despeja
 	for vez in 2:
 		await _otra_visita()
 		_a(6.0)
@@ -262,6 +290,13 @@ func _la_tumba() -> void:
 	pr._regala()
 	pr.de_datos(d)
 	_comprueba("la partida lo guarda: %s, %d de regalo" % [pr.duenos, pr.talentos.regalo], pr.duenos == ([isla] as Array[String]) and pr.talentos.regalo == 1 + pr.cofres.size())
+	duelo._dicho = false      # como al desembarcar otra vez
+	await _espera(3)
+	_comprueba("la isla se entera de que ya no manda nadie, y al volver ya lo sabe: %s" % [testigo.veces], testigo.veces == [false, true])
+	juego._de_la_isla.erase(testigo)
+	testigo.free()
+	if vivo != null:
+		vivo.name = "Vivo"
 	pr.de_datos({"nivel": 5, "duenos": ["albada", "albada", 3, "atlantida", null]})
 	_comprueba("y no se traga una lista mal escrita: %s" % [pr.duenos], pr.duenos == (["albada"] as Array[String]))
 	pr.talentos.pon_nivel(_nivel())
@@ -340,7 +375,7 @@ func _fotos() -> void:
 		if vistos.size() >= 5:
 			break
 	d.vida = d.vida_maxima * 0.51
-	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+	_le_da(0.03)
 	await _espera(25)
 	await _foto("5_con_trampa")
 	d.miente_siempre = 1

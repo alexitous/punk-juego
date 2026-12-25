@@ -7,17 +7,18 @@ extends Control
 const CERCA := 3.4             ## metros a los que sale el boton
 const PLANO := 4.4             ## segundos que se mira la linterna
 const LEJOS := 19.0            ## metros a los que se mira...
-const ABAJO := 5.0             ## ...lo que se queda por debajo...
-const RODEA := 0.09            ## ...y radianes por segundo que se va de lado
+const ABAJO := 3.8             ## ...lo que se queda por debajo...
+const DE_LADO := -0.30         ## ...y radianes desde los que se mira, contando desde el muelle
 
 var juego: Node3D              ## principal.gd
-var mirando := false           ## con el plano puesto
+var mirando: bool:             ## con el plano puesto
+	get:
+		return is_instance_valid(_plano) and not _plano.is_queued_for_deletion()
 
 var _boton := BotonSitio.new()
 var _isla := ""
 var _mirado := false           ## ya se sabe si estaba encendido: la partida se lee despues de poner la isla
-var _ojo: Camera3D
-var _t := 0.0
+var _plano: Plano
 
 
 func _ready() -> void:
@@ -41,9 +42,8 @@ func encendido() -> bool:
 	return _isla != "" and juego.jugador.progreso != null and juego.jugador.progreso.faros.has(_isla)
 
 
-func _process(dt: float) -> void:
+func _process(_dt: float) -> void:
 	if mirando:
-		_mira(dt)
 		return
 	var hay: bool = _isla != "" and juego.escenario != null and juego.jugador.progreso != null and not juego.viaje.ocupado and juego.viaje.mar == null
 	if hay and not _mirado:
@@ -66,53 +66,18 @@ func _da_luz() -> void:
 		vivo.call("enciende", true)
 
 
-## Mientras se mira no se toca nada ni lo hiere nadie
+## Se mira desde el lado del muelle, que es hacia donde mira la linterna apagada
 func enciende() -> void:
 	if mirando or encendido() or juego.viaje.ocupado:
 		return
-	mirando = true
-	_t = 0.0
 	_boton.toca = false
-	var viaje: Viaje = juego.viaje
-	viaje.ocupado = true
-	viaje.suelta_los_dedos()
-	juego.seleccion.elige(null)
-	juego.jugador.a_salvo = maxf(juego.jugador.a_salvo, PLANO + 1.0)
-	viaje._mandos(false)
-	juego.entrada.visible = false
-	_ojo = Camera3D.new()
-	_ojo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_ojo.fov = juego.camara.lente.fov
-	_ojo.far = juego.camara.lente.far
-	_ojo.cull_mask = juego.camara.lente.cull_mask
-	juego.add_child(_ojo)
-	_coloca()
-	_ojo.make_current()
+	var luz: Vector3 = Islas.ficha(_isla).get("linterna", Islas.ficha(_isla)["faro"] + Vector3.UP * 20.0) + Vector3.DOWN * 1.2
+	_plano = Plano.pon(juego, luz, luz + Islas.al_mar(_isla).rotated(Vector3.UP, DE_LADO) * LEJOS + Vector3.DOWN * ABAJO, PLANO)
+	_plano.acaba.connect(_ya_esta)
 	_da_luz()
 
 
-## Desde el lado del muelle, que es hacia donde mira la linterna apagada
-func _coloca() -> void:
-	var luz: Vector3 = Islas.ficha(_isla).get("linterna", Islas.ficha(_isla)["faro"] + Vector3.UP * 20.0)
-	var a := Islas.al_mar(_isla).rotated(Vector3.UP, -0.30 + RODEA * _t)
-	_ojo.look_at_from_position(luz + a * (LEJOS - 0.9 * _t) + Vector3.DOWN * ABAJO, luz + Vector3.DOWN * 1.2)
-
-
-func _mira(dt: float) -> void:
-	_t += dt
-	_coloca()
-	if _t >= PLANO:
-		_acaba()
-
-
-func _acaba() -> void:
-	mirando = false
-	juego.camara.lente.make_current()
-	_ojo.queue_free()
-	_ojo = null
-	juego.entrada.visible = true
-	juego.viaje._mandos(true)
-	juego.viaje.ocupado = false
+func _ya_esta() -> void:
 	juego.jugador.progreso.enciende_faro(_isla)
 	juego.minimapa.faro = Vector3.INF
 
