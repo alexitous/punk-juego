@@ -984,26 +984,42 @@ func _estrella() -> void:
 						mal.append([talla, a, b, va, s.round()])
 					c.cierra()
 		c.queue_free()
-	# y en la ficha de cada isla hecha cabe todo: el renglon del rumbo, lo que ensena un faro y lo que hay
+	# la ficha de cada isla y de cada paso: nada cortado, nada fuera y ningun texto encima de otro. A las hechas, con estrella, encargo y faro a la vez
 	var largas := []
+	var pisan := []
+	var alta := 0.0
+	var con_todo: Array = hechas + ["candil", "quilla_vieja", "fuerte_cerrojo"]
 	for talla: Vector2 in [Vector2(780, 1688), Vector2(1600, 720)]:
 		marco.size = talla
 		var c := Carta.new()
 		c.para = false
 		marco.add_child(c)
-		var sabe := Progreso.new(j)
-		sabe.faros.append("faro_tuerto")
-		c.esconden = sabe.esconden()
-		for b: String in hechas + ["candil"]:
-			c.sigue = {"isla": b, "dice": "%s: %s" % [CartaDatos.ISLAS[b]["nombre"], "una quilla para el barco"], "pide": 25, "aqui": false, "pronto": false}
-			c.destino = b
-			c.abre("albada" if b != "albada" else "migas", 5)
-			await _espera(2)
+		c.abre("albada", 5)
+		for id: String in CartaDatos.ISLAS.keys() + CartaDatos.PASOS.map(func(q: Dictionary) -> String: return q["id"]):
+			var todo := id in con_todo
+			c.sigue = {"isla": id, "dice": "%s: %s" % [CartaDatos.ISLAS[id]["nombre"], "una quilla para el barco"], "pide": 25, "aqui": false, "pronto": false} if todo else {}
+			c.encargos = {id: ["Seguidos 3/9"]} if todo else {}
+			c.esconden = {id: {"cofre": true, "dueno": true, "dice": "un cofre sin abrir · manda la pregonera de la feria"}} if todo else {}
+			c._escoge(id)
+			await _espera(1)
+			var f := c.caja_ficha()
+			alta = maxf(alta, f.size.y / talla.y) if talla.y > talla.x else alta
 			if c._cortadas > 0:
-				largas.append([talla.x, b, c._cortadas])
-			c.cierra()
+				largas.append([talla.x, id, c._cortadas])
+			if not CartaDatos.ISLAS.has(id):
+				continue
+			var cajas: Array[Rect2] = []
+			for trozo: Array in c._cuenta(f.size.x - 44.0)[0]:
+				if trozo[1] != "":
+					cajas.append(Rect2(trozo[0] - Vector2(0.0, trozo[2] * 0.76), Vector2(c._ancho(trozo[1], trozo[2]), trozo[2] * 0.96)))
+			var papel := Rect2(14.0, 8.0, f.size.x - 28.0, c.caja_rumbo().position.y - f.position.y - 8.0)
+			for a in cajas.size():
+				if not papel.encloses(cajas[a]) or range(a).any(func(b: int) -> bool: return cajas[b].intersects(cajas[a])):
+					pisan.append([talla.x, id, a, cajas[a]])
+		c.cierra()
 		c.queue_free()
-	_comprueba("y todo lo suyo cabe en la ficha de cada una %s" % [largas if largas else ""], largas.is_empty())
+	_comprueba("en la ficha de cada isla y de cada paso cabe todo %s; en vertical, la mas alta ocupa el %d %% de la pantalla" % [largas.slice(0, 8) if largas else "", roundi(alta * 100.0)], largas.is_empty() and alta < 0.33)
+	_comprueba("y ningun texto se sale ni pisa a otro %s" % [pisan.slice(0, 6) if pisan else ""], pisan.is_empty())
 	marco.queue_free()
 	_comprueba("la estrella, a la vista al abrir la carta en %d casos %s" % [cuantas, mal.slice(0, 6) if mal else ""], mal.is_empty())
 	# el camino entero, con una partida

@@ -15,6 +15,7 @@ const APAGADO := Color(0.58, 0.58, 0.64)
 const ORO := Color(1.0, 0.86, 0.36)
 const LIMA := Color(0.76, 0.86, 0.36)
 const CORTO := Color(1.0, 0.62, 0.40)      ## el nivel que pide lo siguiente, si va corto
+const BOTON := 98.0            ## lo que ocupa abajo de la ficha el boton de poner rumbo
 const TOCA := 72.0             ## lo menos que mide algo que se toca
 const CERCA := 4.2             ## aumento maximo y...
 const QUIETO := 14.0           ## lo que se perdona a un dedo para que siga siendo un toque
@@ -261,14 +262,19 @@ func caja_yo() -> Rect2:
 	return Rect2(size.x - 16.0 - TOCA, 28.0 + TOCA, TOCA, TOCA)
 
 
+## En vertical, tan alta como pida lo que cuenta; en apaisado, de arriba abajo de la pantalla
 func caja_ficha() -> Rect2:
-	var alto := 392.0 if _elegida != "" and _elegida == senalada() else 358.0      # con el renglon del rumbo, uno mas
-	return Rect2(14.0, size.y - 14.0 - alto, size.x - 28.0, alto) if _alta() else Rect2(size.x - 580.0, 16.0, 476.0, size.y - 32.0)
+	if not _alta():
+		return Rect2(size.x - 580.0, 16.0, 476.0, size.y - 32.0)
+	var alto := 358.0
+	if CartaDatos.ISLAS.has(_elegida):
+		alto = maxf(alto, _cuenta(size.x - 72.0)[1] + 14.0 + BOTON)
+	return Rect2(14.0, size.y - 14.0 - alto, size.x - 28.0, alto)
 
 
 func caja_rumbo() -> Rect2:
 	var f := caja_ficha()
-	return Rect2(f.position.x + 20.0, f.end.y - 98.0, f.size.x - 40.0, 80.0)
+	return Rect2(f.position.x + 20.0, f.end.y - BOTON, f.size.x - 40.0, 80.0)
 
 
 ## "" si se le puede poner rumbo; si no, por que no
@@ -669,60 +675,85 @@ func _pinta_ficha() -> void:
 	if not paso(_elegida).is_empty():
 		_pinta_ficha_del_paso(paso(_elegida))
 		return
-	var f: Dictionary = CartaDatos.ISLAS[_elegida]
 	var q := caja_ficha()
-	_pastilla(_ficha, q, PAPEL, RETOS[reto(_elegida)][0], 22)
-	var x := q.position.x + 22.0
-	var ancho := q.size.x - 44.0
-	var y := q.position.y + 46.0
-	_pon(_ficha, Vector2(x, y), f["nombre"], 36, CREMA)
+	var color: Color = RETOS[reto(_elegida)][0]
+	_pastilla(_ficha, q, PAPEL, color, 22)
 	var n := "Nivel " + _niveles(_elegida)
 	var w := _ancho(n, 24) + 28.0
-	var pildora := Rect2(q.end.x - 20.0 - w, q.position.y + 16.0, w, 38.0) if _alta() else Rect2(x, y + 16.0, w, 38.0)
-	_pastilla(_ficha, pildora, RETOS[reto(_elegida)][0], TINTA, 19, 3)
+	var pildora := Rect2(q.end.x - 20.0 - w, q.position.y + 16.0, w, 38.0) if _alta() else Rect2(q.position + Vector2(22.0, 62.0), Vector2(w, 38.0))
+	_pastilla(_ficha, pildora, color, TINTA, 19, 3)
 	_pon(_ficha, pildora.position + Vector2(14.0, 28.0), n, 24, TINTA)
 	var que: String = RETOS[reto(_elegida)][1]
-	if _alta():
-		_pon(_ficha, Vector2(pildora.position.x - _ancho(que, 22) - 14.0, y - 2.0), que, 22, RETOS[reto(_elegida)][0])
-	else:
-		_pon(_ficha, Vector2(pildora.end.x + 14.0, pildora.position.y + 27.0), que, 22, RETOS[reto(_elegida)][0])
-		y += 52.0
-	var m := metros(_elegida)
-	var minutos := m / CartaDatos.BARCO / 60.0
-	var lejos := "%s km · %s" % [String.num(m / 1000.0, 1).replace(".", ","), "menos de un minuto" if minutos < 0.8 else ("un minuto" if minutos < 1.4 else "%d minutos" % roundi(minutos))]
-	if por_donde(_elegida) != "":
-		lejos += " · por " + str(paso(por_donde(_elegida))["nombre"])
-	_pon(_ficha, Vector2(x, y + 38.0), lejos if m > 60.0 else "Estás aquí", 24, LIMA)
-	if _elegida == senalada():
-		y += 34.0
-		estrella(_ficha, Vector2(x + 11.0, y + 30.0), 11.0)
-		_pon(_ficha, Vector2(x + 30.0, y + 38.0), sigue["dice"], 24, ORO_VIVO)
-		if sigue["pide"] > 0:
-			var pide := "Pide nivel %d" % sigue["pide"]
-			var junto := 30.0 + _ancho(sigue["dice"], 24) + 18.0
-			if junto + _ancho(pide, 24) > ancho:
-				y += 30.0
-				junto = 30.0
-			_pon(_ficha, Vector2(x + junto, y + 38.0), pide, 24, CORTO)
-	if encargos.has(_elegida):
-		var piden := "Encargo: " + " · ".join(encargos[_elegida])
-		if _alta():
-			_pon(_ficha, Vector2(q.end.x - 22.0 - _ancho(piden, 22), y + 38.0), piden, 22, ORO)
+	_pon(_ficha, Vector2(pildora.position.x - _ancho(que, 22) - 14.0, q.position.y + 44.0) if _alta() else Vector2(pildora.end.x + 14.0, pildora.position.y + 27.0), que, 22, color)
+	for t: Array in _cuenta(q.size.x - 44.0)[0]:
+		if t[1] == "":
+			estrella(_ficha, q.position + t[0], 11.0)
 		else:
-			y += 30.0
-			_pon(_ficha, Vector2(x, y + 38.0), piden, 22, ORO)
-	if esconden.has(_elegida):
-		y = _lineas(_ficha, "%s: %s." % [esconden[_elegida].get("de", "A la luz del faro"), esconden[_elegida]["dice"]], Vector2(x, y + 74.0), ancho, ORO, 2) - 72.0
+			_pon(_ficha, q.position + t[0], t[1], t[2], t[3])
 	var b := caja_rumbo()
-	var caben := func(desde_y: float) -> int: return maxi(0, floori((b.position.y - 6.0 - desde_y) / 27.0) + 1)
-	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, mini(3 if _alta() else 5, caben.call(y + 76.0))) + 6.0
-	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), mini(3 if _alta() else 7, caben.call(y))) + 6.0
+	if not Mar.hecha(_elegida):
+		_pon(_ficha, Vector2(q.position.x + 22.0, b.position.y - 14.0), "Aún no se puede desembarcar", 22, Color(0.98, 0.73, 0.26))
 	var no := pega(_elegida)
-	if not Mar.hecha(_elegida) and y < b.position.y - 6.0:
-		_pon(_ficha, Vector2(x, b.position.y - 14.0), "Aún no se puede desembarcar", 22, Color(0.98, 0.73, 0.26))
 	_pastilla(_ficha, b, LIMA if no == "" else HUECO, TINTA, 22)
 	var texto := "Poner rumbo" if no == "" else no
 	_pon(_ficha, Vector2(b.get_center().x - _ancho(texto, 30) * 0.5, b.get_center().y + 11.0), texto, 30, TINTA if no == "" else APAGADO)
+
+
+## Lo que cuenta la ficha de una isla, de arriba abajo: [trozos, hasta donde llegan]. Cada trozo, [donde, desde la esquina de la ficha; que pone; talla; color].
+## El que no pone nada es la estrella del rumbo
+func _cuenta(ancho: float) -> Array:
+	_cortadas = 0
+	var f: Dictionary = CartaDatos.ISLAS[_elegida]
+	var t := [[Vector2(22.0, 46.0), f["nombre"], 36, CREMA]]
+	var y := 84.0 if _alta() else 136.0      # en apaisado, el nivel va debajo del nombre
+	var m := metros(_elegida)
+	var minutos := m / CartaDatos.BARCO / 60.0
+	var lejos := "Estás aquí"
+	if m > 60.0:
+		lejos = "%s km · %s" % [String.num(m / 1000.0, 1).replace(".", ","), "menos de un minuto" if minutos < 0.8 else ("un minuto" if minutos < 1.4 else "%d minutos" % roundi(minutos))]
+		if por_donde(_elegida) != "":
+			lejos += " · por " + str(paso(por_donde(_elegida))["nombre"])
+	t.append([Vector2(22.0, y), lejos, 24, LIMA])
+	var parrafos := []
+	if encargos.has(_elegida):
+		var piden := "Encargo: " + " · ".join(encargos[_elegida])
+		if _ancho(lejos, 24) + 24.0 + _ancho(piden, 22) <= ancho:      # a la derecha, en el mismo renglon
+			t.append([Vector2(22.0 + ancho - _ancho(piden, 22), y), piden, 22, ORO])
+		else:
+			parrafos.append([piden, ORO])
+	if _elegida == senalada():
+		y += 34.0
+		t.append([Vector2(33.0, y - 8.0), "", 0, ORO_VIVO])
+		var x := 52.0
+		for trozo in _parte(sigue["dice"], 24, ancho - 30.0):
+			y += 28.0 if x > 52.0 else 0.0
+			t.append([Vector2(52.0, y), trozo, 24, ORO_VIVO])
+			x = 52.0 + _ancho(trozo, 24) + 18.0
+		if sigue["pide"] > 0:
+			var pide := "Pide nivel %d" % sigue["pide"]
+			if x + _ancho(pide, 24) > 22.0 + ancho:
+				x = 52.0
+				y += 28.0
+			t.append([Vector2(x, y), pide, 24, CORTO])
+	if esconden.has(_elegida):
+		parrafos.append(["%s: %s." % [esconden[_elegida].get("de", "A la luz del faro"), esconden[_elegida]["dice"]], ORO])
+	parrafos.append([f["se_ve"] + ".", CREMA])
+	parrafos.append([f["hay"], Color(CREMA, 0.72)])
+	var aviso := 0.0 if Mar.hecha(_elegida) else 30.0      # encima del boton, que aun no se puede desembarcar
+	var fondo := INF if _alta() else size.y - 32.0 - BOTON - 12.0 - aviso
+	y += 38.0
+	for p: Array in parrafos:
+		var lineas := _parte(p[0], 22, ancho)
+		for i in lineas.size():
+			if y > fondo:
+				if _cortadas == 0:
+					t[-1][1] = str(t[-1][1]).rstrip(" .,;:") + "…"
+				_cortadas += lineas.size() - i
+				break
+			t.append([Vector2(22.0, y), lineas[i], 22, p[1]])
+			y += 27.0
+		y += 6.0
+	return [t, y - 33.0 + aviso]
 
 
 ## Que es y lo que hace falta para cruzarlo, con una marca en lo que ya se tiene
@@ -743,7 +774,11 @@ func _pinta_ficha_del_paso(p: Dictionary) -> void:
 	if not _alta():
 		y += 52.0
 	_pon(_ficha, Vector2(x, y + 38.0), "Del %s al %s" % [CartaDatos.ZONAS[p["entre"][0]]["nombre"], CartaDatos.ZONAS[p["entre"][1]]["nombre"]], 24, LIMA)
-	y = _lineas(_ficha, p["que_es"], Vector2(x, y + 76.0), ancho, Color(CREMA, 0.85), 3 if _alta() else 7) + 16.0
+	y += 76.0
+	for linea in _parte(p["que_es"], 22, ancho):
+		_pon(_ficha, Vector2(x, y), linea, 22, Color(CREMA, 0.85))
+		y += 27.0
+	y += 16.0
 	for i in (p["piden"] as Array).size():
 		var tiene := llaves.has(p["llaves"][i])
 		var c := Vector2(x + 13.0, y - 1.0)
@@ -753,18 +788,16 @@ func _pinta_ficha_del_paso(p: Dictionary) -> void:
 			_ficha.draw_polyline(PackedVector2Array([c + Vector2(-6.0, 0.5), c + Vector2(-1.5, 5.5), c + Vector2(7.0, -5.0)]), TINTA, 4.0, true)
 		_pon(_ficha, Vector2(x + 38.0, y + 8.0), p["piden"][i], 24, CREMA if not tiene else Color(CREMA, 0.6))
 		y += 40.0
+	_cortadas = ceili(maxf(0.0, y - 40.0 + 20.0 - q.end.y) / 40.0)
 
 
-## Texto de 22 partido en lineas. Devuelve donde iria la siguiente
-func _lineas(l: CanvasItem, que: String, p: Vector2, ancho: float, color: Color, tope: int) -> float:
+## Un texto, partido en lineas que no pasen de ese ancho
+func _parte(que: String, talla: int, ancho: float) -> Array[String]:
 	var lineas: Array[String] = [""]
 	for palabra in que.split(" "):
 		var con: String = palabra if lineas[-1] == "" else lineas[-1] + " " + palabra
-		if _ancho(con, 22) > ancho and lineas[-1] != "":
+		if _ancho(con, talla) > ancho and lineas[-1] != "":
 			lineas.append(palabra)
 		else:
 			lineas[-1] = con
-	_cortadas += maxi(0, lineas.size() - tope)
-	for i in mini(tope, lineas.size()):
-		_pon(l, p + Vector2(0.0, 27.0 * i), lineas[i] if i < tope - 1 or lineas.size() <= tope else lineas[i].rstrip(" .,;:") + "…", 22, color)
-	return p.y + 27.0 * mini(tope, lineas.size())
+	return lineas
