@@ -62,7 +62,7 @@ Islas a las que se va en barco sin recargar el juego. El mapa entero (57 islas, 
 - `guiones/duenos/`: quien manda en una isla. `duelo.gd` lleva la pelea (empieza al entrar en su pista y los demás se apartan); `dueno.gd` y `cabeza_dueno.gd` valen para cualquiera; `pregonera.gd` es la de Cascabel. Canta cada ataque antes de hacerlo, con un color por ataque. Con media vida miente con la palabra; el color nunca miente. Sin color, en blanco, es solo charla.
 - Pruebas: `viaje`, `isla` (con `ISLA=<id>`), `mar`, `derrota`, `encargos`, `duelo`, `faro`, `cofre`. `pruebas/arranca.sh` arranca como quien juega, en cada isla: por ahí salen los fallos de la carga, que las demás no ven. En un navegador, `viaje.mjs`, `derrota.mjs` y `duelo.mjs`.
 - Lo que cuesta ganarle a un dueño: `pruebas/equilibrio_dueno.gd` (en su cabecera, la orden).
-- Para probar sin ir andando: `?isla=cascabel&nivel=7&sitio=dueno` (o `cofre`, `faro`, `12,-30`). `?barco=5`, en el mar el tiempo pasa cinco veces más deprisa.
+- Para probar sin ir andando: `?isla=cascabel&nivel=7&sitio=dueno` (o `cofre`, `faro`, `12,-30`). `?sitio=casa&puntos=900`, delante de la casa que se cae y con fuerza para tirarla en tres golpes. `?barco=5`, en el mar el tiempo pasa cinco veces más deprisa.
 
 ## Rivales
 En cada partida, tres **marines rasos**, que al morir vuelven a los 3 s en otro sitio con el arma que les toque. El **rival con fruta** está hecho, pero de momento no sale ninguno (`RIVALES` en `principal.gd`); vuelve con otra fruta cada vez.

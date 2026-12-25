@@ -1112,7 +1112,8 @@ func _estrella() -> void:
 	# y lo ultimo: Candil, que cuenta como hecho en cuanto se pisa
 	for id: String in ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]:
 		p.llaves.append(id)
-	p.duenos.append_array(["cascabel", "cuartilla"])
+	p.cofres.append_array(["cascabel", "modorra"])
+	p.oidas[Progreso.MAPAS["cuartilla"][1]] = 1      # quien da el mapa
 	var r := Rumbo.siguiente(p)
 	_comprueba("con las tres llaves: %s" % r["dice"], r["isla"] == "candil" and r["pronto"] == not Islas.hecha("candil"))
 	r = {"isla": "candil", "dice": "Candil: cruza La Bisagra", "pide": 25, "aqui": false, "pronto": false}

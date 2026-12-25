@@ -22,7 +22,7 @@ Están en `sonidos/taller/`, en Python (`numpy`, `ffmpeg`). Cada uno es una rece
 1. `trae.py` baja las grabaciones, que no están en el repositorio. Solo CC0: lo comprueba en la página de cada una.
 2. `hazlo.py nombre` hace ese y vuelve a juntarlos todos en `sonidos/efectos.bin`, con sus índices y `CREDITOS.md`. Las músicas, `musica.py`.
 3. El altavoz de un móvil no da graves, y un golpe que solo es grave ahí no existe: `hazlo.py` le suma armónicos hasta que se oiga.
-4. `mide.py` abre cada uno tal como va y falla si tarda en empezar, satura, no acaba en silencio, se sale del volumen de su familia, no pesa lo que debe, se pierde en un móvil o entre todos pasan de 900 KB. La tabla, en `sonidos/medidas.txt`.
+4. `mide.py` abre cada uno tal como va y falla si tarda en empezar, satura, no acaba en silencio, se sale del volumen de su familia, no pesa lo que debe, se pierde en un móvil o entre todos pasan de 915 KB. La tabla, en `sonidos/medidas.txt`.
 5. `mide.py hojas <carpeta>` dibuja las frecuencias. Desde aquí nadie puede oírlos: hay que mirarlos.
 
 ## Quién lo mezcla

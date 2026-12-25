@@ -123,12 +123,7 @@ func pon_piratas(cuantos: int) -> void:
 
 ## Uno al azar. En las islas en que todos llevan la misma arma, uno que pueda con ella: al grande, el fusil no le cabe
 func _aspecto(arma: String) -> Dictionary:
-	var d := Uniforme.pirata_al_azar(_r)
-	for k in 20:
-		if arma == "" or d["arma"] == arma:
-			break
-		d = Uniforme.pirata_al_azar(_r)
-	return d
+	return Uniforme.pirata_al_azar(_r, arma)
 
 
 func _de_cuantos(juntos: int) -> int:

@@ -13,6 +13,7 @@ done <<'FIN'
 |10
 nivel=100&velocidad=10|10
 bots=2&marines=1&frutas=idolo,azar|3
+sitio=casa&puntos=900|10
 marines=3|3
 piratas=0|0
 isla=socaire|3
