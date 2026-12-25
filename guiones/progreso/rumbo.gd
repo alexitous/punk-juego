@@ -16,7 +16,7 @@ const CAMINO := [
 	["fuerte_cerrojo", "llaves", "baja la cadena", true],
 	["candil", "pisadas", "cruza La Bisagra", true],
 	["ovillo", "cofres", "el cofre de los hilos", false],
-	["cubilete", "cofres", "el cofre del tapete", false],
+	["cubilete", "cofres", "el cofre del trile", false],
 	["yunque", "pisadas", "pregunta por la herrera", false],
 	["luna_cobre", "llaves", "corta el cobre", true],
 	["yunque", "llaves", "forra el casco", true],

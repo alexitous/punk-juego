@@ -47,6 +47,9 @@ isla=candil&nivel=27&sitio=cofre|5
 isla=ovillo|12
 isla=ovillo&nivel=31&sitio=cofre|12
 isla=ovillo&nivel=31&sitio=plaza|12
+isla=cubilete|12
+isla=cubilete&nivel=34&sitio=cofre|12
+isla=cubilete&nivel=34&sitio=plaza|12
 isla=yunque|12
 isla=yunque&nivel=36&sitio=cofre|12
 isla=yunque&nivel=36&sitio=plaza|12
