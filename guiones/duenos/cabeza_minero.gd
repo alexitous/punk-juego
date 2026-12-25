@@ -1,9 +1,9 @@
 class_name CabezaMinero
 extends CabezaDueno
-## La cabeza del capitan de la mina: la de cualquier dueno, pero lo suyo es embestir, y lo hace en cuanto ha descansado de la ultima vez y tiene sitio para coger carrerilla.
+## La cabeza del capitan de la mina: la de cualquier dueno, pero lo suyo es embestir, y lo hace en cuanto ha descansado de la ultima vez.
 
 const GUSTA := 4.0
-const CARRERILLA := 3.0        ## metros a su presa: de mas cerca no le renta
+const CARRERILLA := 1.0        ## metros a su presa: encima de ella no
 
 
 func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:

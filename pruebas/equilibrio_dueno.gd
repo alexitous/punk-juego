@@ -101,7 +101,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 		s += 1
 		menos = minf(menos, b.vida / b.vida_maxima)
 	print("DUELO ", JSON.stringify({"nivel": nivel, "fruta": fruta, "gana": 1 if not d.en_pie() else 0, "s": snappedf(s / 60.0, 0.1), "queda": snappedf(b.vida / b.vida_maxima, 0.01), "menos": snappedf(menos, 0.01),
-		"ella": snappedf(d.vida / d.vida_maxima, 0.01), "pb": b.poderio(), "pd": d.poderio(), "usa": d.usadas, "quita": _quita, "golpes": _golpes}))
+		"ella": snappedf(d.vida / d.vida_maxima, 0.01), "pb": b.poderio(), "pd": d.poderio(), "usa": d.usadas, "vendidas": d.vendidas, "quita": _quita, "golpes": _golpes}))
 	_calla(b)
 	for i in 3:
 		await process_frame

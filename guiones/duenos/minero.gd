@@ -32,8 +32,8 @@ func _init() -> void:
 	nombre = "El capitán de la mina"
 	corto = "El capitán"
 	primera = "geoda"
-	salud = 440.0
-	pesa = {"punos": 0.9, "grieta": 0.9, "topetazo": 1.0, "prisma": 0.9, "menhir": 0.9}
+	salud = 345.0
+	pesa = {"punos": 0.95, "grieta": 0.95, "topetazo": 1.6, "prisma": 0.95, "menhir": 0.5}      # equilibrio_dueno, 24 duelos: quien no lee nada le gana tres de cada cuatro a nivel 43, en 42 s
 
 
 func _ready() -> void:
