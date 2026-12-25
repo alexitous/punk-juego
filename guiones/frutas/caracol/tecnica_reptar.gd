@@ -59,9 +59,10 @@ func _mantiene(j: Jugador, _dt: float) -> void:
 func _suelta(j: Jugador, _bien: bool) -> void:
 	j.en_aire(false)
 	j.vuelco = 0.0
-	for p: ComunPegada in [_concha, _cuernos]:
-		if is_instance_valid(p):
-			p.quita()
+	if is_instance_valid(_concha):
+		_concha.quita()
+	if is_instance_valid(_cuernos):
+		_cuernos.quita()
 	_concha = null
 	_cuernos = null
 
