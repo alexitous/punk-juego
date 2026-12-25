@@ -6,6 +6,7 @@ signal golpeado(cantidad: float, direccion: Vector3)   ## acaba de recibir un go
 
 const GRUPO := "luchadores"
 const GRAVEDAD := 18.0
+const FRENA_EMPUJE := 16.0     ## metros por segundo que pierde un empujon cada segundo
 
 var vida_maxima := 100.0
 var vida := 100.0
@@ -223,13 +224,18 @@ func distrae(_senuelo: Luchador, _de: Luchador) -> void:
 	pass
 
 
+## No hay quien se lo lleve mas alla en esa direccion (Dueno, en el borde de su pista)
+func se_planta(_hacia: Vector3) -> bool:
+	return false
+
+
 ## La barrera lo aparta: `direccion` hacia fuera
 func apartado(_barrera: Barrera, _direccion: Vector3, _de_golpe: bool) -> void:
 	pass
 
 
 func _frena_empuje(dt: float) -> void:
-	empuje = empuje.move_toward(Vector3.ZERO, 16.0 * dt)
+	empuje = empuje.move_toward(Vector3.ZERO, FRENA_EMPUJE * dt)
 	_freno_t = maxf(0.0, _freno_t - dt)
 	if _flojo_t > 0.0:
 		_flojo_t -= dt

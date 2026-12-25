@@ -77,10 +77,13 @@ func _empieza(lejos: float) -> void:
 	super(lejos)
 
 
-## Mientras lo canta no se mueve de donde esta
+## Mientras lo canta no se mueve de donde esta. Y fuera de su pista, vuelve a ella: que vaya quien juega
 func _anda(lejos: float) -> void:
+	var casa := _dueno.a_casa()
 	if _cantada != null:
 		_pon(Vector2.ZERO)
+	elif casa != Vector3.ZERO:
+		_pon_hacia(casa)
 	else:
 		super(lejos)
 

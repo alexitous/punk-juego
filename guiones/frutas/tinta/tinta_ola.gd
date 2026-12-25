@@ -198,7 +198,7 @@ func _atrapa(antes: float) -> void:
 
 
 func _arrastra(dt: float) -> void:
-	_suelta_a(func(p: Array) -> bool: return not (p[0] as Luchador).en_pie())
+	_suelta_a(func(p: Array) -> bool: return not (p[0] as Luchador).en_pie() or (p[0] as Luchador).se_planta(_dir))
 	for p: Array in _lleva:
 		var l: Luchador = p[0]
 		var x: float = p[1]

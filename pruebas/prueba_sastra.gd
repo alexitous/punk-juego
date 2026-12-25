@@ -1,6 +1,6 @@
 extends "res://pruebas/duelo_comun.gd"
 ## La pelea con la sastra mayor de Ovillo: lo comun a todos los duenos y lo suyo, el hilo largo (Hebra). No deja alejarse y se acorta; se corta pasandolo por sus
-## tijeras, y entonces se queda vendida; si no, da la puntada. PARTES=basico,avisos,hilo,deja,gana,pierde,embarca,fotos. ISLA=ovillo: en la suya; sin ella, en Albada.
+## tijeras, y entonces se queda vendida; si no, da la puntada. PARTES=basico,avisos,hilo,deja,pista,gana,pierde,embarca,fotos. ISLA=ovillo: en la suya; sin ella, en Albada.
 
 const FICHA := {"dueno": {"es": "sastra", "quien": "La sastra mayor", "fruta": "hilvan", "nivel": 31}, "pista": Vector3(0.0, 0.0, 4.0)}
 
@@ -9,7 +9,7 @@ var tec: TecnicaHebra
 
 
 func _partes() -> Array:
-	return [["basico", _basico], ["avisos", _avisos], ["hilo", _el_hilo], ["deja", _se_va], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+	return [["basico", _basico], ["avisos", _avisos], ["hilo", _el_hilo], ["deja", _se_va], ["pista", _en_su_pista], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
 
 
 func _de_mentira() -> Dictionary:
