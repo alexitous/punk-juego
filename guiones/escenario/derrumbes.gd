@@ -40,6 +40,8 @@ const OLA := 30               ## bocanadas de la ola de polvo que barre la calle
 const NUBE := 24              ## ...y de la nube que sube del monton
 const ALERO := 8              ## y las que caen del alero mientras tiembla
 const BOCANADAS := 150        ## las que caben a la vez: si caen muchas juntas, a menos por casa
+const CUELGAN := 3            ## cosas de las que colgaban o estaban pegadas que se rompen en cada paso
+const BORDES := 18            ## sitios por los que sale el polvo de cada una, buscados una sola vez
 const A_LA_VEZ := 2           ## las que empiezan a temblar, y las que ceden, en un mismo paso: un ataque puede tirar diez de golpe, y las demas van en los pasos siguientes
 const BAJO := 1.1             ## altura a la que para una ruina que cierra el paso (Casa.cierra)
 
@@ -74,6 +76,7 @@ class Casa:
 	var pillados := {}
 	var golpazos := 0             ## los que ya se han notado: el de la planta baja y el de la de arriba
 	var toldos: Array[AABB] = []
+	var bordes: Array = []        ## por donde sale su polvo: sitio y hacia donde
 
 	func centro() -> Vector3:
 		return Vector3(sitio.get_center().x, 0.0, sitio.get_center().y)
@@ -100,9 +103,11 @@ var montones: Montones            ## los escombros de las que se parten solas; n
 var _por_objeto := {}
 var _por_choque := {}
 var _por_es := {}
+var _fichas: Array[Casa] = []     ## las de ficha a mano
 var _ruinas := {}                 ## choque de una ruina -> su casa
 var _movidas: Array[Casa] = []    ## las que ahora no estan en pie
 var _cola: Array[Casa] = []       ## y, de ellas, las que aun no han empezado a temblar
+var _cuelgan: Array = []          ## lo que se va con ellas, por romper: objeto, hacia donde, quien ha sido
 var _empezadas := 0               ## en este paso
 var _cedidas := 0
 var _ultimas := PackedFloat32Array()     ## cuando han empezado a caer las ultimas: el ruido y el polvo se reparten
@@ -129,6 +134,7 @@ func _ready() -> void:
 			var r: Array = f["sitio"]
 			c.sitio = Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
 			c.medio = c.sitio.size * 0.5
+			_fichas.append(c)
 		casas.append(c)
 		_por_objeto[c.o] = c
 		for i in c.choques:
@@ -371,7 +377,7 @@ func _cede(c: Casa) -> void:
 	else:
 		for i in c.choques:
 			casa.quita_choque(i)
-		for i in c.choques:
+		for i in c.choques if not c.sola else PackedInt32Array():      # en las otras, celda a celda (Destrozos): detras puede haber un sitio al que no se llega
 			casa.pisa(i)
 		for i in c.muros:
 			casa.pon_choque(i)
@@ -386,6 +392,7 @@ func _cede(c: Casa) -> void:
 			c.toldos.append(casa._vuelos[i])
 			casa._vuelos.remove_at(i)
 	if c.sola:
+		montones.prepara(c)
 		casa.falta(c.es, true)
 	var juntas := _juntas()
 	if juntas < 4 or randf() < 0.3:
@@ -394,9 +401,18 @@ func _cede(c: Casa) -> void:
 	d.cuenta += 1
 	d.de_quien = c.de
 	d.roto.emit(c.o)
-	d.sin_polvo = true      # ya lo levanta ella
 	for q: int in d._encima.get(c.o, PackedInt32Array()):
-		d.rompe(q, c.hacia, 1.5)
+		_cuelgan.append([q, c.hacia, c.de])
+	_descuelga(CUELGAN if c.sola else _cuelgan.size())
+
+
+## Rompe unas cuantas de las que colgaban de lo que ha caido: todas en el mismo paso se notaria. Sin polvo ni ruido, que ya los pone la casa
+func _descuelga(cuantas: int) -> void:
+	d.sin_polvo = true
+	for k in mini(cuantas, _cuelgan.size()):
+		var q: Array = _cuelgan.pop_front()
+		d.de_quien = q[2]
+		d.rompe(q[0], q[1], 1.5)
 	d.sin_polvo = false
 
 
@@ -522,7 +538,10 @@ func _physics_process(_dt: float) -> void:
 	_empezadas = 0
 	_cedidas = 0
 	if _movidas.is_empty():
+		_cuelgan.clear()
 		return
+	if not _cuelgan.is_empty():
+		_descuelga(CUELGAN)
 	while not _cola.is_empty() and _empezadas < A_LA_VEZ:
 		_empieza(_cola.pop_front())
 	var paso := Engine.get_physics_frames()
@@ -584,7 +603,15 @@ func _hay_alguien(c: Casa) -> bool:
 		var p := (n as Node3D).global_position
 		if _cerca_de(c, p, 0.9) and not (n is Bot and (n as Bot)._dormido) and not (n is Paisano and cam != null and cam.global_position.distance_to(p) > Vecino.DUERME):
 			return true
-	return cam != null and _cerca_de(c, cam.global_position, 0.9) and cam.global_position.y < c.alto + 3.0
+	if cam != null and _cerca_de(c, cam.global_position, 0.9) and cam.global_position.y < c.alto + 3.0:
+		return true
+	# en un patio al que solo se llega por donde estaba
+	var suyas: PackedInt32Array = d._abiertas.get(c.o, PackedInt32Array())
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO) if suyas.size() > 40 else []:
+		var k := d.casa._celda((n as Node3D).global_position)
+		if suyas.has(k.y * d.casa._celdas.x + k.x) and not (n is Bot and (n as Bot)._dormido):
+			return true
+	return false
 
 
 func _se_ve(c: Casa) -> bool:
@@ -640,6 +667,9 @@ func levanta(c: Casa) -> void:
 ## Vuelven los de la casa y se van los de la ruina, con sus caminos
 func _choques(c: Casa, en_pie: bool) -> void:
 	var casa := d.casa
+	if en_pie:
+		casa._vuelos.append_array(c.toldos)
+		c.toldos.clear()
 	if c.cierra:
 		for i in c.choques if en_pie else PackedInt32Array():
 			casa.rebaja(i)
@@ -673,8 +703,6 @@ func _choques(c: Casa, en_pie: bool) -> void:
 			d._abiertas[o] = siguen
 	d._por_mirar = d._por_mirar.filter(func(q: Vector2i) -> bool: return q.x != c.o)
 	d._al_lado(c.sitio.grow(3.0))
-	casa._vuelos.append_array(c.toldos)
-	c.toldos.clear()
 	casa._rutas.clear()
 	_aparta(c)
 	_muda(c)
@@ -695,19 +723,16 @@ func _enciende(c: Casa, si: bool) -> void:
 
 ## Lo llama Destrozos.al_cargar, por si el barrio carga despues
 func al_cargar(t: int) -> void:
-	for c in casas:
-		if c.sola:
-			break      # las de ficha van delante
+	for c in _fichas:
 		if c.trozos.size() > 2 and c.trozos[2] == t:
 			_enciende(c, c.fase != Fase.EN_PIE)
 
 
 # ---------------------------------------------------------------- lo que se ve
 
-## De las que faltan, estas son las que se verian desde la camara: de ellas se dibujan los escombros. Lo llama Escenario
-func pinta(cuales: Array) -> void:
-	if montones != null:
-		montones.pinta(cuales.map(func(e: int) -> Casa: return _por_es[e]))
+## De las que faltan, estas son las que se verian desde la camara: de ellas se dibujan los escombros. Devuelve sus triangulos. Lo llama Escenario
+func pinta(cuales: PackedInt32Array, ojo: Vector3) -> int:
+	return 0 if montones == null else montones.pinta(Array(cuales).map(func(e: int) -> Casa: return _por_es[e]), Vector2(ojo.x, ojo.z))
 
 
 func _sacude(c: Casa, fuerza: float, dura: float) -> void:
@@ -720,8 +745,17 @@ func _sacude(c: Casa, fuerza: float, dura: float) -> void:
 				Sonido.tiembla(70 if fuerza > 0.15 else 30)
 
 
-## Un punto del borde de la casa, de los lados que dan a la calle, y hacia donde sale
+## Un punto del borde de la casa, de los lados que dan a la calle, y hacia donde sale. En las que se parten solas se buscan una vez: mirar si cabe alguien es lo mas caro de la caida
 func _del_borde(c: Casa) -> Array:
+	if not c.sola:
+		return _busca_borde(c)
+	if c.bordes.is_empty():
+		for k in BORDES:
+			c.bordes.append(_busca_borde(c))
+	return c.bordes[randi() % BORDES]
+
+
+func _busca_borde(c: Casa) -> Array:
 	for vez in 8:
 		var a := randf() * TAU
 		var v := Vector2(cos(a), sin(a))

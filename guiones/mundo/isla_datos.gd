@@ -32,6 +32,10 @@ var alturas: Array = []
 var trozos: Array = []
 var octetos := 0
 var ve := ""
+var edificios := 0                 ## los que se parten solos y se caen (Derrumbes). Detras de los trozos, la tabla lleva un bit por cada uno
+var a_traves := ""                 ## una fila por edificio, como las de `ve`: lo que se ve por su sitio cuando falta
+var llenos: Array = []             ## por trozo, de cuantos edificios es si no lleva nada mas; 0, si lleva
+var cupo: Array = []               ## por altura, dibujos y triangulos de la peor vista con todo en pie
 # rompible.gd
 var cuantos := 0
 var campos := 0
@@ -92,6 +96,10 @@ func _vistas(c: Dictionary) -> void:
 	trozos = c["TROZOS"]
 	octetos = c["OCTETOS"]
 	ve = c["VE"]
+	edificios = c.get("EDIFICIOS", 0)
+	a_traves = c.get("A_TRAVES", "")
+	llenos = c.get("LLENOS", [])
+	cupo = c.get("CUPO", [[120, 160000]])
 
 
 func _rompible(c: Dictionary) -> void:

@@ -64,3 +64,24 @@ Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, 
 - De pie, ni un dibujo más; mientras cae, dos: lo que estaba escondido y su polvo.
 - La peor vista a menos de 42 m, con el móvil de pie: de 58.107 triángulos y 37 dibujos a 55.958 y 36, porque al volver a repartir la malla en trozos salió algo mejor. Tumbado: de 71.121 y 48 a 70.592 y 51 en pie, y 74.102 y 52 caída (un 4,2 % más).
 - Unas tres horas, con la máquina llena. `derrumbe.py`, `Derrumbes` y las pruebas ya están hechos y valen para la siguiente: a esa le tocan su ficha y mirarla.
+
+## Parte 3: todo lo demás se cae solo
+Desde el 25 de diciembre cae también todo lo construido y lo que crece: casas, torres, murallas, tapias, arcos, columnas y troncos. No hay ficha a mano. Lo parte `/root/punk-escenario/edificios.py`, al final de `objetos.py`. Lo que tenga ficha en `CAEN` (parte 2) sigue mandando.
+
+**Cómo está hecho**
+- **Qué es un edificio:** cada choque macizo que tiene malla encima, con los triángulos que lo tapan. Los choques de una misma casa van juntos y los muros de más de 14 m, por tramos de 7. Un choque sin apenas malla (menos del 12 % de sus lados) es un límite invisible y no cae.
+- **Las piezas:** los triángulos que ya había, cortados en paños de unos 3 m, y el tejado en cuatro o seis; 40 por edificio como mucho. Cada pieza lleva una sola ficha: su centro, hacia dónde mira, lo que tarda en salir y a qué altura para. La caída es una fórmula (`sola_cae` en `villa_piezas.gdshaderinc`, `pose` en `edificios.py`: **si se cambia una, se cambia la otra**).
+- **Los escombros** son comunes: una malla de 171 triángulos (`montones.py` escribe `monton.gd`) repetida por el solar con los colores de cada casa. Un dibujo para toda la isla y ninguno con todo en pie (`Montones`).
+- **Lo que aguanta** (`aguante`): casas, 60; lo muy grande, 150; muros y tapias, de 25 a 40; árboles, columnas y lo pequeño, de 12 a 20.
+- **El borde:** si al faltar un edificio se saldría de la isla, cae igual, pero sus escombros cierran el paso (`cierra`; en el juego, el mismo choque a 1,1 m). Se decide contando como roto todo lo que se rompe, y `junta.py` lo comprueba otra vez con la isla entera por el suelo.
+- **Las vistas:** con todo en pie, las de siempre, bit a bit (`junta.py como=<commit>`). Detrás de los trozos, la tabla lleva un bit por edificio, y en `A_TRAVES`, lo que se ve por el hueco de cada uno. `Escenario._mira` solo la usa si falta alguno, y no pasa de `CUPO`: la peor vista con todo en pie.
+- **Muchas a la vez:** empiezan y ceden dos por paso (`A_LA_VEZ`), con una sola nube de polvo. Lo que colgaba de una casa espera a que ella vuelva.
+- **No caen:** el suelo, los límites invisibles y lo pequeño que esté a menos de 2,4 m del muelle, el tablón, el cofre y los demás sitios de la ficha de la isla (`de_la_isla` los lee de `islas.gd`). Para dejar algo más en pie: `NO_CAE = [(x, z), …]` en el módulo del barrio.
+
+**Pasar otra isla** (en `/root/punk-escenario`)
+1. `python objetos.py <barrio>`, con cada barrio. Dice cuántos edificios salen, cuántos cierran el paso y cuánto crece la malla (tope, un 20 %).
+2. `python edificios.py <barrio> plano`: los edificios desde arriba, con su número. En rojo, los que cierran; en gris, lo que no cae. **Si algo gris se ve en el juego, falta algo.**
+3. `python edificios.py <barrio> t=1.6,9 en:<x,z,giro,alto,inclinación> cae=todo 640x480`: cómo caen y qué queda, sin abrir el juego.
+4. `python junta.py como=<commit del juego con la isla de hoy>`. Si solo cambian los edificios, con `reusa` se ahorran los rayos.
+5. Importar y `pruebas/seco.sh edificios`: tira uno, diez y todos; mira que no se bloquee nada, que no se salga de la isla, que no se dibuje de más y que todo vuelva.
+
