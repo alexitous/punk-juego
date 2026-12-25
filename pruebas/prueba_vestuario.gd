@@ -1,24 +1,25 @@
 extends "res://pruebas/base_prueba.gd"
-## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora, comandante y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora, comandante, sereno y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
 ## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
 ## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=contrabandista, a quien se retrata
 
-const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
-const DUENAS := ["pregonera", "encuadernadora"]      ## pelean con su fruta: ni fusil ni sable
+const DUENAS := ["pregonera", "encuadernadora", "sereno"]      ## pelean con su fruta: ni fusil ni sable
 const SIN_FUSIL := ["comandante"]      ## solo sable
 const SUYAS := {"cruz": ["marine", "comandante"], "estocada": ["marine", "comandante"], "tajo_2": ["marine", "comandante"]}      ## posturas que solo se miden en algunos
-const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "vecina": 5000, "vecino": 5000}
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "vecina": 5000, "vecino": 5000}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
 var _cam: Camera3D
 var _todos: Array[Maniqui] = []
+var _anterior := ""          ## la ultima postura
 
 
 ## Un marine con la ropa de otro, que no pelea
@@ -84,7 +85,8 @@ func _postura(que: String) -> void:
 		m.encarado = false
 		m.postura(false)
 		m.arsenal.empunna(Arsenal.NADA if not _armado(m) else (Arsenal.FUSIL if que == "fusil" and _armado(m, que) else Arsenal.SABLE))
-	await _avanza(45)
+	await _avanza(110 if _anterior in ["tajo2", "estocada"] else 45)      # que acabe el gesto de antes
+	_anterior = que
 	match que:
 		"corre", "corre2":
 			for m in _todos:
@@ -106,13 +108,9 @@ func _postura(que: String) -> void:
 			for m in _todos:
 				m.gesto("tajo2" if que == "tajo_2" else "carga")
 			await _avanza(14 if que == "tajo_2" else 24)
-		"cruz":
+		"cruz", "invoca":
 			for m in _todos:
-				m.postura(true, 0.0, "cruz")
-			await _avanza(40)
-		"invoca":
-			for m in _todos:
-				m.en_aire(true, "invoca")
+				m.en_aire(true, que)
 			await _avanza(40)
 		"suelo", "bruces":
 			for m in _todos:
@@ -243,14 +241,14 @@ func _para(v: Node3D, toma: String, por: float) -> void:
 	r.pause()
 
 
-## Los vecinos, en las tomas que hacen y en cuatro momentos de cada una, contra un marine en la misma
+## Los vecinos, y los duenos que pelean con la fruta, en las tomas que hacen y en cuatro momentos de cada una, contra un marine en la misma
 func _tomas() -> void:
-	var quienes := ["marine", "vecina_1", "vecino_1"]
+	var quienes := ["marine", "vecina_1", "vecino_1", "sereno"]
 	var v := quienes.map(func(de: String) -> Node3D: return _suelto(de, Vector3(0, 0, -60)))
 	for toma: String in TOMAS:
-		var peor := [[0.0, 0.0, Vector3.ZERO], [0.0, 0.0, Vector3.ZERO], [0.0, 0.0, Vector3.ZERO]]
+		var peor := quienes.map(func(_de: String) -> Array: return [0.0, 0.0, Vector3.ZERO])
 		for por: float in [0.0, 0.25, 0.5, 0.75]:
-			for i in 3:
+			for i in quienes.size():
 				_para(v[i], toma, por)
 				await get_tree().process_frame
 				var esq: Skeleton3D = v[i].find_children("*", "Skeleton3D", true, false)[0]
@@ -258,7 +256,7 @@ func _tomas() -> void:
 				var e := _estira(malla, _puesta(malla, esq))
 				if e[1] > peor[i][1]:
 					peor[i] = e
-		for i in [1, 2]:
+		for i in range(1, quienes.size()):
 			var e: Array = peor[i]
 			_comprueba("%s, %s: la piel se estira %.2f veces donde peor (%.2f la de cada mil, y %.2f la de un marine) en %s" % [quienes[i], toma, e[0], e[1], peor[0][1], e[2].snapped(Vector3.ONE * 0.01)], e[1] <= maxf(peor[0][1], 1.5) * SE_ESTIRA)
 	for q: Node3D in v:
