@@ -311,6 +311,7 @@ func _cortala(s: Vector3) -> void:
 	_por = s
 	_pasa_a(Fase.CORTADA)
 	var p := s + Vector3.UP * 1.0
+	Sonido.toca("hilvan_corta", p)
 	Efectos.chispas(get_parent(), p, Vector3.UP, HilvanPiezas.FILO, 22)
 	Efectos.aro(get_parent(), s + Vector3.UP * 0.03, 1.5, HilvanPiezas.FILO, 0.4)
 	HilvanPuntadas.de(get_parent()).hilera(p, _c_a, clampi(roundi(p.distance_to(_c_a) / 0.45), 2, 7), 0.0, 0.12)

@@ -34,6 +34,15 @@ isla=cuartilla&nivel=14&sitio=dueno&dueno=0|3
 isla=modorra|0
 isla=modorra&sitio=cofre|4
 isla=modorra&nivel=10&sitio=dueno|4
+isla=quilla_vieja|0
+isla=quilla_vieja&sitio=cofre|4
+isla=quilla_vieja&nivel=15&sitio=dueno|4
+isla=quilla_vieja&nivel=15&sitio=quilla|4
+isla=quilla_vieja&nivel=15&sitio=dueno&dueno=0|3
+isla=fuerte_cerrojo|0
+isla=fuerte_cerrojo&sitio=cofre|5
+isla=fuerte_cerrojo&nivel=20&sitio=dueno|5
+isla=fuerte_cerrojo&nivel=20&sitio=cadena|5
 isla=candil|0
 isla=candil&sitio=cofre|0
 FIN

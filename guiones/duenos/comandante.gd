@@ -102,6 +102,7 @@ func _de_frente(direccion: Vector3, de: Luchador) -> bool:
 
 
 func _suena(direccion: Vector3) -> void:
+	Sonido.toca("golpe_bronce", pecho())
 	Efectos.chispas(get_parent(), pecho() + Vector3(sin(rumbo), 0.0, cos(rumbo)) * 0.35, (Vector3.UP * 0.5 - direccion).normalized(), BRONCE.lightened(0.3), 8)
 	if marcador != null and _clanc <= 0.0:
 		_clanc = 0.6

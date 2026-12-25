@@ -46,6 +46,7 @@ func _ready() -> void:
 		piel.set_shader_parameter("color_zona", d["tinte"])
 	_modelo = Uniforme.viste(piel, d["ropa"])
 	add_child(_modelo)
+	Uniforme.complementa(_modelo, quien, d["ropa"], d.get("tinte", Color.WHITE))
 	_repro = _modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	_repro.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	for n: String in ["idle", "agacha", _pose]:

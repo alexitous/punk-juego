@@ -108,6 +108,7 @@ func recibe(cantidad: float, direccion: Vector3, fuerza := 3.0) -> void:
 	cantidad *= encaja
 	if de != null and de.dotes != null:
 		cantidad = de.dotes.atraviesa(entero, cantidad)
+	Sonido.golpe(self, de, cantidad, fuerza, id)
 	golpeado.emit(cantidad, direccion)
 	if retiene:
 		retenido += cantidad

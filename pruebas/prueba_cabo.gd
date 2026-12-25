@@ -54,7 +54,7 @@ func _con_orden(cual: String) -> Cabo:
 func _al_empezar() -> void:
 	await _otra_visita()
 	var c := _cabo()
-	_comprueba("esta en su pista con los suyos (%d), con el sable y su nombre: %s" % [_demas().size(), c.nombre], _demas().size() == 3 and c.nombre == "El cabo de la excavación" and c.arsenal.arma == Arsenal.SABLE and c.arsenal.sable.visible)
+	_comprueba("esta en su pista con los suyos (%d), con el sable y su nombre: %s" % [_demas().size(), c.nombre], _demas().size() == 3 and c.nombre == Islas.ficha(isla)["dueno"]["quien"] and c.arsenal.arma == Arsenal.SABLE and c.arsenal.sable.visible)
 	_comprueba("puntuacion %d, vida %.0f; los suyos %s" % [c.poderio(), c.vida_maxima, _demas().map(func(b: Bot) -> int: return b.poderio())], c.poderio() > 60 and c.poderio() < 260 and c.vida_maxima > 250.0)
 	for b: Bot in _demas():
 		b.pelea = false
@@ -221,10 +221,16 @@ func _cae() -> void:
 	_a(6.0)
 	await _espera(120)
 	var antes: int = pr.talentos.puntos() - pr.talentos.nivel
+	var dicho := []
+	var apunta := func(renglones: Array) -> void: dicho.append(renglones[0])
+	pr.premia.connect(apunta)
 	_cabo().recibe(99999.0, Vector3.FORWARD, 0.0)
 	await _espera(5)
+	pr.premia.disconnect(apunta)
 	_comprueba("al caer se van todos (%d en pie) y da su punto: %s" % [_demas().filter(func(b: Bot) -> bool: return b.en_pie()).size(), pr.duenos],
 		_demas().all(func(b: Bot) -> bool: return not b.en_pie()) and pr.duenos == ([isla] as Array[String]) and pr.talentos.puntos() - pr.talentos.nivel == antes + 1)
+	var corto := " ".join(str(Islas.ficha(isla)["dueno"]["quien"]).split(" ").slice(0, 2))
+	_comprueba("y se dice por su nombre: %s" % [dicho], "¡Has tumbado %s!" % Progreso.a_quien(corto) in dicho)
 	await _espera(50)
 	_comprueba("dice: %s" % juego.barra_dueno._que, juego.barra_dueno._que == "¡Retirada...!")
 	await _espera(420)

@@ -17,6 +17,7 @@ El que manda en una isla. Hay cinco hechos y de todos se puede copiar: la pregon
 - Si sus golpes no son de una fruta, su id va en `Autoria.SUELTOS`; cómo los usa, en `Tacticas.PLAN`.
 - `muestra(padre)`: todo lo que pueda sacar y no sea de su fruta, para que los sombreadores se compilen durante la carga. En plena pelea no se compila nada.
 - La clase, en `Duelo.CLASES`; su ropa, en `Uniforme.ROPA` (mientras no tenga malla propia, la de otro).
+- Su voz, en `SonidoDirector.VOCES`, y lo que suene en sus habilidades propias, en `SonidoHabilidades.TODAS` (`docs/SONIDO.md`).
 - Que Auto lo sepa leer, si no es mucho pedir: el sereno lo hace con `Farol.da_en` en `Piloto.paso`.
 
 ## Las pruebas

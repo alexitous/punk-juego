@@ -33,6 +33,7 @@ var vida_base := 100.0                ## la que tiene a nivel 1 y sin talentos
 var corpulencia := 1.0                ## para su puntuacion: 1, la vida y la pegada de un jugador que empieza
 var impulso := 1.0                    ## lo que corre de mas un momento: tras esquivar, con Dejar el hueco
 var piloto: Piloto                    ## el boton Auto: pelea por quien juega mientras lo tiene pulsado; null, si no hay
+var pasos := 0.0                      ## los que lleva dados (Sonido.anda)
 var velocidad := 1.0                  ## por cuanto multiplica lo que corre, lo que acelera y lo que gira: sale de sus estadisticas, hasta 10
 var _presteza := 1.0
 var _polvo: Polvareda                 ## el que levantan los pies; solo si puede correr mas que los demas
@@ -428,6 +429,7 @@ func postura(si: bool, aleja := 2.7, toma := "guardia") -> void:
 
 ## Lanza una animacion de GESTOS, mas deprisa si se le dice
 func gesto(toma: String, ritmo := 1.0) -> void:
+	Sonido.gesto(self, toma)
 	if arsenal != null:
 		toma = arsenal.traduce(toma)
 		if toma == "":
@@ -791,6 +793,7 @@ func _al_recibir(cantidad: float) -> void:
 ## Empieza a caer, de espaldas o de bruces segun de donde venga el golpe
 func _se_desploma() -> void:
 	_caido_t = 0.0
+	Sonido.se_cae(self)
 	_cae_hacia = -1.0 if empuje.dot(global_basis.z) <= 0.0 else 1.0
 
 
@@ -826,6 +829,7 @@ func _anima(dt: float) -> void:
 		largo = lerpf(ciclo["jog"], ciclo["sprint"], minf(1.0, (rapidez - TROTA) / (CORRE - TROTA)))
 		if rapidez > CORRE:      # mas deprisa que la animacion: zancadas mas largas, y no los pies como un molinillo
 			largo *= pow(rapidez / CORRE, 0.65)
+	Sonido.anda(self, rapidez / largo, dt)
 	_arbol.set("parameters/marcha/blend_position", clampf(rapidez, CAMINA, CORRE))
 	_arbol.set("parameters/ritmo/scale", rapidez / largo * (-1.0 if _atras else 1.0))
 	_arbol.set("parameters/mezcla/blend_amount", smoothstep(0.05, 0.75, rapidez))

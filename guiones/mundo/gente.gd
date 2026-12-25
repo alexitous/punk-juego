@@ -189,6 +189,7 @@ func toca() -> void:
 
 
 func _di(que: String, dura: float) -> void:
+	Sonido.habla(con.quien, que, con.cabeza())
 	_t = 0.0
 	_sale = 0
 	_dura = dura

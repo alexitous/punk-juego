@@ -1,7 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## Lo que se consigue en una isla para cruzar a otro mar (Llave), y los pasos en la carta de navegar: mientras lo guarda alguien no se puede coger, se coge una vez, la
-## partida lo recuerda, la carta se abre por el paso y dice lo que falta; y en el mar, delante del paso, tambien. ISLA=luna_nacar, en la de verdad; sin ella, en la
-## plaza de Albada, con una carta de mentira.
+## partida lo recuerda, la carta se abre por el paso y dice lo que falta; y en el mar, delante del paso, tambien. ISLA=luna_nacar o quilla_vieja, en la de verdad y con lo
+## suyo; sin ella, en la plaza de Albada, con una carta de mentira.
 
 const DE_PEGA := {"dueno": {"es": "cabo", "quien": "El cabo de la excavación", "nivel": 11}, "pista": Vector3(0.0, 0.0, 4.0), "carta": Vector3(0.0, 0.0, -8.0), "marines": 1, "nivel": Vector2i(9, 11)}
 
@@ -39,7 +39,8 @@ func _corre() -> void:
 	if OS.get_environment("ISLA") == "":
 		await _las_que_se_ven()
 	var paso := "bisagra"
-	var donde: Vector3 = Islas.ficha(isla)["carta"]
+	var que := l._es
+	var donde: Vector3 = Islas.ficha(isla)[que]
 	j.intocable = true
 	_pon_en(donde)
 	await _espera(6)
@@ -48,12 +49,15 @@ func _corre() -> void:
 	_comprueba("ni se consigue por la fuerza", pr.llaves.is_empty())
 	juego.duelo.dueno.recibe(99999.0, Vector3.FORWARD, 0.0)
 	await _espera(6)
-	_pon_en(donde + Vector3(0.0, 0.0, 6.0))
+	for al: float in [6.0, -6.0]:      # hacia donde haya suelo
+		_pon_en(donde + Vector3(0.0, 0.0, al))
+		if j.global_position.distance_to(donde) > Llave.CERCA + 1.0:
+			break
 	await _espera(4)
 	_comprueba("de lejos tampoco", not l.guardada() and not l._boton.visible)
 	_pon_en(donde)
 	await _espera(4)
-	_comprueba("con el guardian en el suelo sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == "Leer")
+	_comprueba("con el guardian en el suelo sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == Llave.QUE[que]["boton"])
 	await _foto("1_boton")
 	dicho.clear()
 	var antes := pr.total
@@ -61,6 +65,20 @@ func _corre() -> void:
 	await _espera(3)
 	_toca(0, l._boton.centro(), false)
 	await _espera(4)
+	if Islas.ficha(isla).has(que + "_mira"):      # antes se ve como se hace
+		_comprueba("se mira lo que pasa, sin mandos", v.ocupado and get_viewport().get_camera_3d() == l._plano.ojo and pr.llaves.is_empty())
+		var fuera := []
+		for k in 6:
+			await _espera(46)
+			await _foto("1_%s_%d" % [que, k])
+			for n in juego.get_children():
+				if n is PoneQuilla:      # la proa y la popa, a la altura de la borda
+					for z: float in [-3.9, 3.9]:
+						if not l._plano.ojo.is_position_in_frustum((n as PoneQuilla)._barco.global_transform * Vector3(0.0, 0.7, z)):
+							fuera.append("%d: %.1f" % [k, z])
+		_comprueba("y se ve entero, tambien en vertical %s" % [fuera], fuera.is_empty())
+		await _hasta(func() -> bool: return not v.ocupado, 300)
+		await _espera(3)
 	_comprueba("se consigue y se dice: %s, +%.0f" % [dicho, pr.total - antes], pr.llaves == ([isla if isla != Islas.PRIMERA else "albada"] as Array[String]) and dicho.size() == 1 and pr.total > antes)
 	await _espera(40)
 	await _foto("2_dicho")
@@ -103,7 +121,7 @@ func _corre() -> void:
 	_comprueba("la partida lo recuerda: %s" % [pr.llaves], pr.llaves == ([isla] as Array[String]))
 	pr.de_datos({"nivel": 4, "llaves": [isla, isla, 7, "atlantida", null]})
 	_comprueba("y no se traga una lista mal escrita: %s" % [pr.llaves], pr.llaves == ([isla] as Array[String]))
-	_comprueba("la carta se puede volver a leer, sin otro premio", l._boton.visible and not pr.consigue(isla, "", ""))
+	_comprueba("la carta se puede volver a leer, y lo demas no se repite; sin otro premio", l._boton.visible == Llave.QUE[que].get("otra", false) and not pr.consigue(isla, "", ""))
 	# en el mar, delante del paso
 	pr.llaves.assign(["luna_nacar"])
 	v.donde = isla

@@ -92,6 +92,7 @@ func _ready() -> void:
 	capa.add_child(gente)
 	minimapa.pide_carta.connect(viaje.abre_carta)
 	_textos(capa)
+	Sonido.pon(self, capa)
 	jugador.entrada = entrada
 	jugador.marcador = marcador
 	marcador.jugador = jugador
@@ -748,6 +749,7 @@ func _estado() -> Dictionary:
 	e["faro"] = faro.estado()
 	e["llave"] = llave.estado()
 	e["gente"] = gente.estado()
+	e["sonido"] = Sonido.uno.estado()
 	if auto_boton.visible:
 		e["auto"] = [auto_boton.centro().x / auto_boton.size.x, auto_boton.centro().y / auto_boton.size.y, jugador.piloto.puesto]
 	e["fps"] = Engine.get_frames_per_second()

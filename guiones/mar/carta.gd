@@ -319,6 +319,7 @@ func _que_hay(p: Vector2) -> int:
 
 
 func _pulsa(que: int, p: Vector2) -> void:
+	Sonido.toca("rumbo" if que == RUMBO and pega(_elegida) == "" else "toque")
 	match que:
 		CIERRA:
 			cierra()
