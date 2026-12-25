@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://cxqi08e66rgg6"
+path="res://.godot/imported/fragua.glb-1b457694d4ec98909fe173f8c15912b4.scn"
 
 [deps]
 
 source_file="res://islas/yunque/fragua.glb"
+dest_files=["res://.godot/imported/fragua.glb-1b457694d4ec98909fe173f8c15912b4.scn"]
 
 [params]
 

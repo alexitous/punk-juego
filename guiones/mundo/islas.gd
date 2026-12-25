@@ -45,10 +45,10 @@ const HECHAS := {
 	"ovillo": {"nombre": "Ovillo", "muelle": Vector3(-13.0, 0.0, 71.4), "mira": 0.0, "marines": 4, "nivel": Vector2i(28, 31), "pista": Vector3(-9.0, 0.0, 9.5), "cofre": Vector3(-61.6, 0.0, -39.6), "cofre_mira": 0.785,
 		"dueno": {"es": "sastra", "quien": "La sastra mayor", "fruta": "hilvan", "nivel": 31},
 		"gente": [{"quien": "pastora", "donde": Vector3(-31.0, 0.0, 45.0), "mira": 0.8}]},
-	"yunque": {"nombre": "Yunque", "muelle": Vector3(0.0, 0.0, 110.0), "mira": 0.0, "bote": Vector3(0.0, 0.0, 117.6), "proa": PI * 0.5, "marines": 4, "nivel": Vector2i(33, 36), "cabo": "El capataz de coladas", "pista": Vector3(0.0, 0.0, -22.0),
-		"forro": Vector3(45.6, 0.0, -25.4), "forro_mira": Vector3(53.6, 0.0, -21.4), "cofre": Vector3(-14.5, 0.0, -81.6), "cofre_mira": 0.0,
-		"dueno": {"es": "sereno", "quien": "La herrera", "fruta": "siesta", "nivel": 36},
-		"gente": [{"quien": "tendero", "donde": Vector3(-13.6, 0.0, 41.6), "mira": 0.5}]},
+	"yunque": {"nombre": "Yunque", "muelle": Vector3(0.0, 0.0, 112.6), "mira": 0.0, "bote": Vector3(0.0, 0.0, 117.6), "proa": PI * 0.5, "marines": 4, "nivel": Vector2i(33, 36), "cabo": "El capataz de coladas", "pista": Vector3(0.0, 0.0, -22.0),
+		"forro": Vector3(45.6, 0.0, -25.4), "forro_mira": Vector3(53.6, 0.0, -21.4), "forro_proa": -2.283, "cofre": Vector3(-15.2, 0.0, -81.9), "cofre_mira": 0.35,
+		"dueno": {"es": "herrera", "quien": "La herrera", "fruta": "forja", "nivel": 36},
+		"gente": [{"quien": "aprendiza", "donde": Vector3(-13.6, 0.0, 41.6), "mira": 0.5}]},
 }
 
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha

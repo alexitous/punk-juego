@@ -10,7 +10,7 @@ const HOGAR_MIRA := 0.420
 const FUELLE := Vector3(7.23, 1.02, -58.79)             ## el gozne
 const FUELLE_MIRA := -0.300
 const PLIEGUES := 5
-const FUEGOS: Array[Vector4] = [Vector4(-22.00, 0.80, 75.60, 1.00), Vector4(21.00, 0.80, 79.40, 1.00), Vector4(27.20, 0.80, 41.60, 1.00), Vector4(-47.60, 0.80, -52.80, 1.00), Vector4(36.40, 0.80, -68.00, 1.00), Vector4(-8.60, 5.62, -40.00, 1.45), Vector4(8.60, 5.62, -40.00, 1.45)]      ## braseros y hacheros: donde y su tamaño
+const FUEGOS: Array[Vector4] = [Vector4(-22.00, 0.80, 75.60, 1.00), Vector4(21.00, 0.80, 79.40, 1.00), Vector4(27.20, 0.80, 41.60, 1.00), Vector4(-47.60, 0.80, -52.80, 1.00), Vector4(45.00, 0.80, -65.00, 1.00), Vector4(-8.60, 5.62, -40.00, 1.45), Vector4(8.60, 5.62, -40.00, 1.45)]      ## braseros y hacheros: donde y su tamaño
 ## de donde sale cada humo y su tamaño
 const HUMOS: Array[Vector4] = [Vector4(-25.00, 40.80, -56.00, 1.67),
 	Vector4(-11.00, 46.80, -71.00, 1.92),
