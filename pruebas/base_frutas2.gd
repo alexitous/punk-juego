@@ -55,6 +55,12 @@ func _pulsa(i: int, cuadros := 3) -> void:
 	_toca(1, juego.botonera.centro(i), false)
 
 
+## El joystick, como si hubiera un dedo puesto; con Vector2.ZERO lo suelta. Escribir en `entrada.vector` sin mas no mueve a nadie: se borra en cada cuadro
+func _joystick(v: Vector2) -> void:
+	j.entrada._dedo = 90 if v != Vector2.ZERO else -1
+	j.entrada.vector = v
+
+
 func _t(i: int) -> Tecnica:
 	return j.repertorio.fruta[i]
 

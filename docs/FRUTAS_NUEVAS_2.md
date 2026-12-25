@@ -20,8 +20,8 @@ Concha caramelo y crema, baba pistacho. **La más lenta del juego:** quien la ll
   Rebota en las paredes y, si rueda por encima de alguien, 5 de daño. Sale mareado si ha rodado mucho.
 - **Carrera** `carrera`, un toque, 9 s. Tres caracoles con dorsal salen a la vez hacia el rival, cada uno a su paso (de 1,2 a 2,6 m/s), y nunca gana el mismo.
   El que llega se le sube encima: 2 de daño y un 18 % más lento durante 3 s. Dejan su baba por el camino.
-- **Ya viene** `yaviene`, un toque, 16 s. Un caracol de 4,5 m sale del suelo detrás de él y pasa a 1,7 m/s, sin prisa y sin parar, durante 11 m.
-  A quien no se aparte lo aplasta: 8 de daño y 1,6 s planchado. También a quien lo ha llamado (4), que por algo es de nivel 1.
+- **Ya viene** `yaviene`, un toque, 16 s. Un caracol de 4,5 m sale del suelo a 3,4 m a un lado del rival y le cruza por encima a 1,7 m/s, sin prisa y sin parar, durante 11 m.
+  A quien no se aparte lo aplasta: 8 de daño y 1,6 s planchado. También a quien lo ha llamado (4), si se queda en medio. *Cambiado: iba a salir detrás de él, pero ahí está la cámara y tapaba la pantalla; de lado se le ve entero.*
 
 ## Hipo (`hipo`), nivel 1
 Limón y turquesa, burbujas gordas que revientan. **Los saltos no los controla del todo y el hipo se contagia:** el rival con hipo suelta lo que esté haciendo a cada brinco.
@@ -51,16 +51,16 @@ Sábanas a rayas azules, pinzas de madera, espuma. **Quien queda bajo la sábana
 
 ## Macedonia (`macedonia`), nivel 2
 Sandía, plátano, coco, uva y piña. **Cada lanzamiento es una fruta distinta con su efecto, y la que toca se ve antes en la mano** (y en el botón).
-- **Frutazo** `frutazo`, toques, 10 m en parábola. Salen las cinco antes de repetir. Sandía: 4 en 1,6 m. Plátano: 2, y deja la cáscara. Coco: 5, y le bota en la cabeza, 0,4 s.
+- **Frutazo** `frutazo`, toques, 10 m en parábola. Salen las cinco antes de repetir. Sandía: 4 en 1,6 m. Plátano: 2, y deja la cáscara. Coco: 5, y le bota en la cabeza, 0,7 s (con 0,4 no se notaba: cualquier golpe ya para 0,55).
   Uvas: un racimo que se abre en cinco, 1 cada una. Piña: se clava y a los 0,7 s revienta, 4 y empuja 3 m.
 - **Cáscaras** `cascaras`, un toque, 7 s. Tres cáscaras de plátano en abanico que se quedan 9 s en el suelo.
   Quien pisa una patina 3 m hacia donde iba y cae sentado: 3 de daño y 0,8 s. A él también le pasa si pisa la suya.
 - **Media sandía** `mediasandia`, mantener 4 s, 9 s. Se tapa con media sandía de 2 m y se la va comiendo por dentro: se cura 4 por segundo y anda despacio.
   Cada golpe le arranca un gajo; con el tercero revienta y salen pepitas alrededor: 1 cada una, seis por rival como mucho.
 - **Cocotero** `cocotero`, un toque, 10 s. Una palmera de 5 m brota junto al rival, se cimbrea y le suelta tres cocos en la cabeza.
-  4 de daño cada uno, y el último aturde 0,6 s. Los que fallan se quedan rodando.
+  4 de daño cada uno, y el último aturde 1 s. Los que fallan se quedan rodando.
 - **Ensaladera** `ensaladera`, apuntar, 14 s. Una ensaladera de cristal de 3 m cae boca abajo: 6 de daño, y el que pille queda dentro 1,1 s.
-  Entonces un cucharón de madera la golpea como un gong: 8 más y 0,6 s aturdido.
+  Entonces un cucharón de madera la golpea como un gong: 8 más y 0,9 s aturdido.
 
 ## Gallinero (`gallinero`), nivel 2
 Crema, cresta roja, paja. **Las gallinas se quedan sueltas y cada una va a lo suyo;** si alguien les da, se enfadan con ese, sea quien sea.
@@ -185,7 +185,7 @@ Herradura roja, gris y acero. **Pone signo a los rivales: los contrarios chocan 
 Amarillo y negro, acero, cascote. **Recoge lo que rompe del pueblo y pega con ello: cuanto más tira, más fuerte.** Lleva el cascote pegado a la espalda y a los hombros, diez trozos como mucho, y cada uno suma un 5 % de daño. Una casa los da todos.
 - **Cazo** `cazo`, toques, tres golpes. Un cazo de excavadora en el brazo: 8 de lado, 8 hacia arriba y 12 aplastando, 2,6 m.
   El tercero arranca un trozo del suelo si no lleva ninguno.
-- **Bola de derribo** `demoledora`, un toque, 8 s. Una bola de acero de 2,2 m colgada de su cadena cruza en arco 9 m por delante de él.
+- **Bola de derribo** `demoledora`, un toque, 8 s. Una bola de acero de 2,2 m colgada de una grúa entra por un lado, por encima de él, y barre 9 m hacia delante. *Cambiado: iba a cruzar de lado a lado, y con el móvil de pie eso no cabe.*
   20 de daño y sale despedido 6 m. Al volver, la mitad.
 - **Martillo** `martillo`, mantener 2,4 s, 7 s. Martillo neumático: cada 0,3 s un golpe que agrieta el suelo en 2,6 m: 4 de daño.
   Cada dos golpes saca un trozo. Anda despacio y tiembla todo.
