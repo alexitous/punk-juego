@@ -17,6 +17,7 @@ const MANEJA := 0.02                   ## y lo que sabe de su arma, de 0 a 1
 
 var arma := Arma.SABLE
 var ropa := "marine"                   ## de quien va vestido (Uniforme): la tropa de cada isla
+var nombre := ""                       ## el del mando que manda en una isla (Islas: `cabo`); los demas llevan su grado
 var mando := false                     ## no es un raso: sabe pelear (Escalafon)
 # las armas las lleva Arsenal, como las de quien juega
 var encarado: bool:                    ## el fusil en la cara
@@ -133,7 +134,7 @@ func rotulo() -> String:
 
 ## Lo que se lee encima de un mando: su grado. Los rasos no llevan nada
 func cargo() -> String:
-	return FichaPoder.grado(poderio()) if mando else ""
+	return "" if not mando else (nombre if nombre != "" else FichaPoder.grado(poderio()))
 
 
 ## Un golpe de verdad le quita la punteria; un rasguno, no
