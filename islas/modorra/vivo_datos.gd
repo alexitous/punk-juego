@@ -7,10 +7,14 @@ const PERSIANAS: Array[Array] = [[6.92, 2.27, -7.53, -2.69, 2.20, 1.25, 0, 1.00,
 ## x, y, z del rodillo, hacia donde mira y casa
 const TOLDOS: Array[Array] = [[5.55, 2.70, -7.02, -2.69, 0], [13.40, 2.70, -15.47, -1.82, 2], [4.97, 2.70, -33.26, -0.45, 4], [-13.69, 2.70, -23.45, 1.27, 7], [-11.61, 2.70, -11.91, 2.09, 8]]
 ## x, y, z y hacia donde miran, dormidas
-const PALOMAS: Array[Array] = [[1.78, 0.13, -15.11, 1.00], [2.28, 0.13, -14.88, 2.40], [3.00, 0.13, -25.20, -1.00], [-6.34, 0.13, -20.89, 0.40], [-6.75, 0.13, -21.43, 1.90], [-6.70, 0.13, -20.23, -2.20], [-1.08, 2.42, -27.54, 7.05], [0.22, 2.30, -27.63, 5.95], [0.51, 0.74, -26.70, 8.55]]
+const PALOMAS: Array[Array] = [[1.78, 0.13, -15.11, 1.00], [2.28, 0.13, -14.88, 2.40], [3.00, 0.13, -25.20, -1.00], [-6.34, 0.13, -20.89, 0.40], [-6.75, 0.13, -21.43, 1.90], [-6.70, 0.13, -20.23, -2.20], [-1.51, 2.29, -27.51, 7.05], [0.49, 2.25, -27.65, 5.95], [0.51, 0.74, -26.70, 8.55]]
 const ZETAS: Array[Vector3] = [Vector3(13.63, 9.30, -9.35), Vector3(16.61, 8.20, -28.76), Vector3(-14.81, 8.40, -31.01), Vector3(-8.17, 6.32, -4.64)]      ## las chimeneas que roncan, y cuantas zetas a la vez de cada una
 const CUANTAS := 4
 const HUMOS: Array[Vector3] = [Vector3(13.63, 9.30, -9.35), Vector3(16.61, 8.20, -28.76), Vector3(-6.43, 6.20, -37.39), Vector3(-14.81, 8.40, -31.01), Vector3(-16.92, 8.20, -12.31), Vector3(-8.17, 6.32, -4.64)]      ## y las que humean cuando despiertan
 const BOCANADAS := 3
 const CASAS := 10
+## donde cuelga la campana, hacia donde mira la fuente y cuanto sale el brazo del que tira la cuerda
+const CAMPANA := Vector3(-0.530, 3.44, -27.581)
+const CAMPANA_MIRA := 6.3530
+const BRAZO := 0.52
 const PLAZA := Vector3(0.00, 0.0, -20.00)

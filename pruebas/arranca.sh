@@ -32,8 +32,8 @@ isla=cuartilla&sitio=cofre|4
 isla=cuartilla&nivel=14&sitio=dueno|4
 isla=cuartilla&nivel=14&sitio=dueno&dueno=0|3
 isla=modorra|0
-isla=modorra&sitio=cofre|4
-isla=modorra&nivel=10&sitio=dueno|4
+isla=modorra&sitio=cofre|3
+isla=modorra&nivel=10|0
 isla=quilla_vieja|0
 isla=quilla_vieja&sitio=cofre|4
 isla=quilla_vieja&nivel=15&sitio=dueno|4
