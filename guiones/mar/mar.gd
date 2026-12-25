@@ -5,6 +5,7 @@ extends Node3D
 ## Aqui se lleva el barco: a mano, hacia donde empuja el joystick en la pantalla; con un destino elegido va solo, rodeando islas, y al soltar el joystick vuelve a su rumbo.
 
 signal llega(isla: String)          ## ha atracado ahi. Solo en islas hechas (Islas.hecha)
+signal cambia_de_mar(cual: int)     ## ha pasado la raya de La Bisagra
 
 const TOPE := CartaDatos.BARCO     ## metros por segundo
 const ACELERA := 4.2
@@ -18,6 +19,11 @@ const JUNTO := 60.0            ## metros hasta su muelle a los que ya se puede a
 const DESPACIO := 9.0          ## ...yendo a menos de esto
 const AVISA := 130.0           ## metros de la orilla de una isla sin hacer a los que se dice que no se puede
 const JUNTO_AL_PASO := 90.0      ## y de un paso a otro mar a los que se dice que falta para cruzarlo
+const EN_EL_PASO := 2          ## los puntos de la ruta que van entre las dos corrientes
+const PASANDO := 16.0          ## metros por segundo a los que cruza solo, sin contar lo que empuja el agua
+const ASOMA := 1700.0          ## metros a La Bisagra a los que empieza a preparar el otro mar...
+const SE_PIERDE := 2600.0      ## ...y a los que lo deja
+const BRUMA := Color(1.0, 0.90, 0.88)
 const SALTO := 480.0           ## las olas y el dibujo del agua se repiten a estos metros: el origen se cambia a multiplos
 const MUY_LEJOS := 4000.0
 const GUIA := 4.0              ## segundos que se respeta la camara tras girarla con el dedo
@@ -48,7 +54,16 @@ var rumbo := 0.0                    ## como Jugador.rumbo: 0 mira al sur y PI * 
 var vel := Vector2.ZERO
 var solo := false                   ## lo lleva el barco
 var zona := 0
+var paso: Bisagra                   ## el que hay entre el Mar de Nacar y el de Cobre; en el de Tizon, ninguno
+var llaves: Array[String] = []      ## lo que ya ha conseguido para cruzar (Progreso.llaves)
+var arrastre := Vector2.ZERO        ## lo que lo lleva la corriente, en metros por segundo
 
+var _otras: IslasMar                ## las del mar de al lado, mientras se anda cerca del paso
+var _mat: ShaderMaterial            ## el del barco, las gaviotas, las rocas del paso...
+var _entre := Vector2.ZERO          ## de que mar es el aire (0.4: cuatro decimas partes del camino entre el 0 y el 1) y cuanta bruma hay
+var _aire := Vector4.ZERO           ## con que se pinto: lo de _entre, lo nublado que estaba y el arco iris
+var _chubasco: Chubasco
+var _alza := 0.0                    ## lo que se levanta la vista para ver las dos corrientes, de 0 a 1
 var _cielo: MeshInstance3D
 var _gaviotas: Gaviotas
 var _delfines: Delfines
@@ -62,6 +77,7 @@ var _estrechos := PackedByteArray() ## 1 en los puntos que quedan entre orillas
 var _tramo := 0
 var _fin: Array = []                ## donde se atraca en el destino y hacia donde se sale
 var _salio := false                 ## ya se ha apartado del muelle de partida
+var _salido := false                ## acaba de cruzar y aun no se ha alejado del paso
 var _atracado := false
 var _encalla := 0.0                 ## segundos sin acercarse...
 var _mejor := INF                   ## ...a menos de esto
@@ -86,7 +102,7 @@ func zarpa(isla: String, hasta := "") -> void:
 	rumbo = atan2(a[1].x, a[1].y)
 	if not Islas.hecha(isla) and not fingidas.has(isla):      # solo pasa en las pruebas
 		sitio += a[1] * 40.0
-	islas.position = Vector3(-origen.x, 0.0, -origen.y)
+	_pon_origen()
 	islas.prepara(sitio + origen)
 	_embarca()
 	if hasta != "":
@@ -138,7 +154,7 @@ func estado() -> Dictionary:
 ## Una copia quieta de cada cosa con sombreador propio, para compilarlo en la carga
 static func muestra(padre: Node3D) -> void:
 	var caja := BoxMesh.new()
-	for m: Material in [IslasMar.material(0), AguaMar.de(0), (AguaMar.cielo(0) as MeshInstance3D).material_override]:
+	for m: Material in [IslasMar.material(0), AguaMar.de(0), (AguaMar.cielo(0) as MeshInstance3D).material_override, Bisagra.vapor()]:
 		var q := MeshInstance3D.new()
 		q.mesh = caja
 		q.material_override = m
@@ -151,7 +167,7 @@ static func muestra(padre: Node3D) -> void:
 
 ## El barco parado, con la vela recogida, para dejarlo amarrado en un muelle. Origen en la linea de flotacion y proa hacia -Z
 static func bote() -> Node3D:
-	return Barco.figura(true)
+	return Barco.figura(true, IslasMar.material(0))
 
 
 # ---------------------------------------------------------------- montarlo
@@ -159,18 +175,30 @@ static func bote() -> Node3D:
 func _monta() -> void:
 	agua = AguaMar.new(zona)
 	add_child(agua)
+	if llaves.is_empty() and jugador.progreso != null:
+		llaves.assign(jugador.progreso.llaves)
+	_mat = IslasMar.material(zona)
+	if zona < 2:
+		paso = Bisagra.new(llaves)
+		add_child(paso)
+		paso.monta(agua, _mat)
+	_entre = Vector2(zona, 0.0)
+	_aire = Vector4(zona, 0.0, 0.0, 0.0)
 	_cielo = AguaMar.cielo(zona)
 	add_child(_cielo)
-	islas = IslasMar.new(zona, agua)
+	islas = IslasMar.new(zona, agua, paso)
 	add_child(islas)
 	estela = EstelaMar.new(agua)
 	add_child(estela)
-	barco = Barco.new(zona)
+	Barco.pon_quilla(llaves.has("quilla_vieja"))
+	barco = Barco.new(_mat)
 	add_child(barco)
-	_gaviotas = Gaviotas.new(IslasMar.material(zona))
+	_gaviotas = Gaviotas.new(_mat)
 	add_child(_gaviotas)
-	_delfines = Delfines.new(IslasMar.material(zona))
+	_delfines = Delfines.new(_mat)
 	add_child(_delfines)
+	_chubasco = Chubasco.new(_mat)
+	add_child(_chubasco)
 	lente.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	lente.near = 0.5
 	lente.far = AguaMar.LEJOS * 1.1
@@ -179,6 +207,8 @@ func _monta() -> void:
 	capa.add_child(mandos)
 	mandos.pide_carta.connect(abre_carta)
 	mandos.atraca.connect(_atraca)
+	if jugador.progreso != null:
+		mandos.pon_lo_siguiente(Rumbo.siguiente(jugador.progreso))
 	carta = Carta.new()
 	carta.para = false
 	capa.add_child(carta)
@@ -234,18 +264,64 @@ static func _ficha(id: String) -> Dictionary:
 # ---------------------------------------------------------------- el rumbo
 
 func pon_rumbo(id: String) -> void:
-	if not CartaDatos.ISLAS.has(id) or CartaDatos.ISLAS[id]["zona"] != zona:
+	if not CartaDatos.ISLAS.has(id) or CartaDatos.ISLAS[id]["zona"] != zona and not _se_cruza_a(CartaDatos.ISLAS[id]["zona"]):
 		return
 	destino = id
 	_suelto = maxf(_suelto, VUELVE)
 	_traza()
 
 
+func _se_cruza_a(otra: int) -> bool:
+	return paso != null and paso.abierta and otra < 2
+
+
+## Los puntos por los que ir: hasta el destino o, si esta en el otro mar, hasta el paso, por el y luego en linea recta, que alli ya se vera
 func _traza() -> void:
 	var p := sitio + origen
+	var otra: int = CartaDatos.ISLAS[destino]["zona"]
+	_tramo = 1
+	_encalla = 0.0
+	_mejor = INF
+	if paso != null and Bisagra.cerca(p) and Bisagra.dentro(Bisagra.uv(p)) and paso.abierta:      # en mitad del paso: primero, salir de el
+		_ruta = Bisagra.camino(p, otra)
+		_estrechos = IslasMar._todos(_ruta.size(), EN_EL_PASO)
+		if otra != zona:
+			_fin = [IslasMar.sitio(destino), Vector2.DOWN]
+			_ruta.append(_fin[0])
+			_estrechos.append(0)
+		else:      # y desde donde se sale, hasta la isla
+			var ya := _ruta
+			var suyos := _estrechos
+			_fin = islas.atraque(destino, _ficha(destino), ya[-1])
+			_traza_hasta(ya[-1], _fin[0], _fin[1], hecha(destino))
+			ya.append_array(_ruta.slice(1))
+			suyos.append_array(_estrechos.slice(1))
+			_ruta = ya
+			_estrechos = suyos
+		return
+	if otra != zona:
+		if _otras != null:
+			_adelanta()
+		_traza_hasta(p, Bisagra.puerta(zona), Vector2.ZERO, false)
+		var c := Bisagra.camino(_ruta[-1], otra)
+		_ruta.append_array(c.slice(1))
+		_estrechos.append_array(IslasMar._todos(c.size() - 1, EN_EL_PASO))
+		_fin = [IslasMar.sitio(destino), Vector2.DOWN]
+		_ruta.append(_fin[0])
+		_estrechos.append(0)
+		return
 	_fin = islas.atraque(destino, _ficha(destino), p)
-	var fin: Vector2 = _fin[0]
-	var sale: Vector2 = _fin[1]
+	_traza_hasta(p, _fin[0], _fin[1], hecha(destino))
+
+
+## El mapa menudo del muelle al que se va, si esta en el otro mar: asi trazar el camino al pasar la raya no cuesta nada
+func _adelanta() -> void:
+	if destino != "" and CartaDatos.ISLAS[destino]["zona"] == 1 - zona:
+		_otras.adelanta(destino, _ficha(destino), Bisagra.puerta(1 - zona, false))
+
+
+## De un punto a otro de este mar, entrando en el ultimo desde donde dice `sale` si es un muelle
+func _traza_hasta(p: Vector2, fin: Vector2, sale: Vector2, es_muelle: bool) -> void:
 	_ruta = PackedVector2Array([p])
 	_estrechos = PackedByteArray([0])
 	# del muelle se sale de frente, y al final se entra igual
@@ -258,12 +334,7 @@ func _traza() -> void:
 				_ruta.append(a)
 				_estrechos.append(1)
 				break
-	var b := fin
-	if hecha(destino):
-		for d: float in [70.0, 50.0, 35.0, 20.0]:
-			if islas.libre(fin, fin + sale * d, IslasMar.HOLGURA + 0.2):
-				b = fin + sale * d
-				break
+	var b := islas.boca(fin, sale) if es_muelle else fin
 	if a.distance_to(fin) > 12.0 and not islas.libre(a, fin, IslasMar.JUSTO):
 		var r := islas.ruta(a, b)
 		_ruta.append_array((r[0] as PackedVector2Array).slice(1))
@@ -274,9 +345,6 @@ func _traza() -> void:
 	if b != fin or _ruta.size() == 1 or _ruta[_ruta.size() - 1] != fin:
 		_ruta.append(fin)
 		_estrechos.append(1)
-	_tramo = 1
-	_encalla = 0.0
-	_mejor = INF
 
 
 ## Metros hasta el destino, por el camino que va a seguir
@@ -316,6 +384,8 @@ func _physics_process(dt: float) -> void:
 			quiere = o.x
 			meta = o.y
 	_navega(quiere, meta, m > 0.0 or solo, dt)
+	if paso != null:
+		_mira_el_paso()
 	if sitio.length() > MUY_LEJOS:
 		_muda_origen()
 	var corre := clampf(vel.length() / TOPE, 0.0, 1.0)
@@ -329,13 +399,15 @@ func _physics_process(dt: float) -> void:
 ## [hacia donde, a cuanto] para seguir el camino trazado
 func _sigue_la_ruta(dt: float) -> Vector2:
 	var p := sitio + origen
+	if _estrechos[_tramo] == EN_EL_PASO:
+		return _sigue_el_paso(p, dt)
 	while _tramo < _ruta.size() - 1:
 		var d := p.distance_to(_ruta[_tramo])
 		var pasado := (p - _ruta[_tramo]).dot(_ruta[_tramo + 1] - _ruta[_tramo]) > 0.0
 		if d > 160.0 or d > 26.0 and not pasado:
 			break
-		if d > 5.0 and _estrechos[_tramo] + _estrechos[_tramo + 1] > 0 and not islas.libre(p, _ruta[_tramo + 1], IslasMar.HOLGURA + 0.4):
-			break      # en una cala no se ataja por encima de la arena
+		if d > 5.0 and (d > 26.0 or _estrechos[_tramo] + _estrechos[_tramo + 1] > 0) and not islas.libre(p, _ruta[_tramo + 1], IslasMar.HOLGURA + 0.4):
+			break      # ni se da por pasado un punto que aun hace falta para rodear, ni en una cala se ataja por encima de la arena
 		_tramo += 1
 	var va := _ruta[_tramo] - p
 	var falta := _falta()
@@ -362,6 +434,24 @@ func _sigue_la_ruta(dt: float) -> Vector2:
 	return Vector2(quiere, meta)
 
 
+## Lo mismo entre las dos corrientes: apunta contando con lo que lo van a llevar ellas
+func _sigue_el_paso(p: Vector2, dt: float) -> Vector2:
+	while _estrechos[_tramo] == EN_EL_PASO and _tramo < _ruta.size() - 1:
+		var d := p.distance_to(_ruta[_tramo])
+		if d > 60.0 or d > 13.0 and (p - _ruta[_tramo]).dot(_ruta[_tramo + 1] - _ruta[_tramo]) < 0.0:
+			break
+		_tramo += 1
+		_encalla = 0.0
+	var va := (_ruta[_tramo] - p).normalized()
+	var ladea := arrastre - va * arrastre.dot(va)
+	var propia := va * sqrt(maxf(PASANDO * PASANDO - ladea.length_squared(), 9.0)) - ladea
+	var quiere := atan2(propia.x, propia.y)
+	_encalla += dt
+	if _encalla > 12.0:      # lo han apartado de su camino: otra vez, desde donde este
+		_traza()
+	return Vector2(quiere, minf(TOPE, propia.length()) * clampf(1.25 - absf(wrapf(quiere - rumbo, -PI, PI)) * 0.6, 0.35, 1.0))
+
+
 ## Vira con su inercia, coge arrancada, se va un poco de lado y resbala por la orilla
 func _navega(quiere: float, meta: float, manda: bool, dt: float) -> void:
 	var falta := wrapf(quiere - rumbo, -PI, PI) if manda else 0.0
@@ -376,7 +466,11 @@ func _navega(quiere: float, meta: float, manda: bool, dt: float) -> void:
 	var lado := vel - va * largo
 	largo = move_toward(largo, meta, (ACELERA if meta > largo else FRENA * (1.0 + 0.6 * float(solo))) * dt)
 	vel = (va * largo + lado * exp(-DERRAPA * dt)).limit_length(TOPE)
-	sitio += vel * dt
+	var c := paso.corriente(sitio + origen) if paso != null else [Vector2.ZERO, 0.0, 0.0]
+	rumbo = wrapf(rumbo + float(c[2]) * dt, -PI, PI)      # un remolino le da la vuelta
+	arrastre = arrastre.lerp(c[0], 1.0 - exp(-3.2 * dt))
+	barco.zarandeo = lerpf(barco.zarandeo, c[1], 1.0 - exp(-4.0 * dt))
+	sitio += (vel + arrastre) * dt
 	var p := sitio + origen
 	var q := islas.aparta(p)
 	if q != p:      # ha tocado. Si no, ni se mira: a 20 km del cero del mundo, ir y volver ya redondea milimetros
@@ -384,6 +478,82 @@ func _navega(quiere: float, meta: float, manda: bool, dt: float) -> void:
 		sitio += q - p
 		vel -= fuera * minf(0.0, vel.dot(fuera))
 		vel *= exp(-0.5 * dt)
+
+
+## Prepara el otro mar segun se llega, y al pasar la raya cambia de uno a otro
+func _mira_el_paso() -> void:
+	var p := sitio + origen
+	if _otras == null:
+		if Bisagra.cerca(p, ASOMA):
+			_otras = IslasMar.new(1 - zona, agua, paso, true)
+			_otras.prepara(p, true)
+			_adelanta()
+			add_child(_otras)
+			_pon_origen()
+		return
+	if not Bisagra.cerca(p, SE_PIERDE):
+		agua.olvida(_otras._mat_orilla)
+		_otras.queue_free()
+		_otras = null
+		return
+	_otras.asoma(p, lerpf(7500.0, 2200.0, smoothstep(150.0, 1500.0, p.distance_to(Bisagra.P))))
+	if not Bisagra.cerca(p):
+		_salido = false
+		_entre = Vector2(zona, 0.0)
+		return
+	var u := Bisagra.uv(p).x
+	if u > 4.0 and zona == 0 or u < -4.0 and zona == 1:
+		zona = 1 - zona
+		var i := islas
+		islas = _otras
+		_otras = i
+		islas.acaba_las_costas()
+		_salio = true
+		islas.asoma(p, INF)
+		_salido = true
+		mandos.entra_en(zona)
+		cambia_de_mar.emit(zona)
+		if destino != "" and solo:
+			_traza()
+	_entre = Vector2(smoothstep(-30.0, 30.0, u), 1.0 - smoothstep(7.0, 32.0, absf(u)))
+
+
+## El aire, el cielo y las olas de un mar, del otro o de entre medias. La bruma, a 1, es la de mitad del banco, que no deja ver mas alla de los remolinos de al lado. Y encima, el chubasco
+func _pon_el_aire() -> void:
+	var gris := _chubasco.gris
+	var ya := Vector4(_entre.x, _entre.y, gris, _chubasco.arco)
+	if _aire == ya:
+		return
+	_aire = ya
+	var de_cual := _entre.x
+	var bruma := _entre.y
+	agua.zona = de_cual
+	var a := int(de_cual)
+	var b := a + int(de_cual > a)
+	var mezcla := func(de: int, hasta: int) -> Color: return TallerMar.color(de).lerp(TallerMar.color(hasta), de_cual - a)
+	var otro := func(i: int) -> Vector3: return AguaMar.vector((mezcla.call(AguaMar.CIELOS[a][i], AguaMar.CIELOS[b][i]) as Color).lerp(TallerMar.color(AguaMar.NUBLADO[i]), gris * 0.86))
+	var aire: Vector3 = otro.call(2)
+	aire = aire.lerp(AguaMar.vector(BRUMA), bruma)
+	var macizos: Array[ShaderMaterial] = [_mat, islas._mat]
+	if _otras != null:
+		macizos.append(_otras._mat)
+	var dice := {"aire": aire, "espesor": lerpf(2600.0, 1150.0, gris) * pow(48.0 / 2600.0, bruma), "claro": lerpf(60.0, 44.0, bruma)}
+	for que: String in dice:
+		agua.pon(que, dice[que])
+		for m in macizos:
+			m.set_shader_parameter(que, dice[que])
+		if paso != null:
+			paso._vapor.set_shader_parameter(que, dice[que])
+	for m in macizos:
+		m.set_shader_parameter("tope", lerpf(0.86, 1.0, bruma))
+		m.set_shader_parameter("nublado", gris)
+	agua.pon("nublado", gris)
+	agua.pon("olas", (AguaMar.OLAS[a] as Vector3).lerp(AguaMar.OLAS[b], de_cual - a))
+	var brillo := AguaMar.vector(mezcla.call(CartaDatos.ZONAS[a]["brillo"], CartaDatos.ZONAS[b]["brillo"])).lerp(aire, gris)
+	agua.pon("brillo", brillo)
+	var c: ShaderMaterial = _cielo.material_override
+	for par: Array in [["arriba", otro.call(0)], ["medio", otro.call(1)], ["aire", aire], ["nube", otro.call(3)], ["nube_sombra", otro.call(4)], ["brillo", brillo], ["bruma", bruma], ["arco", _chubasco.arco * (1.0 - bruma)]]:
+		c.set_shader_parameter(par[0], par[1])
 
 
 func _lleva_al_timonel(dt: float) -> void:
@@ -402,9 +572,9 @@ func _mira_las_islas() -> void:
 		_salio = true
 	var c := islas.cercana(p)
 	var id: String = c[0]
-	var paso := _paso_cerca(p) if not _atracado else ""
-	mandos.junto_a_un_paso(paso, jugador.progreso.llaves if jugador.progreso != null else [])
-	if id == "" or _atracado or paso != "":
+	var delante := _paso_cerca(p) if not _atracado else ""
+	mandos.junto_a_un_paso(delante, llaves, _consejo(p, delante) if delante != "" else "")
+	if id == "" or _atracado or delante != "":
 		mandos.junto_a("", false)
 		return
 	if hecha(id):
@@ -413,6 +583,18 @@ func _mira_las_islas() -> void:
 		mandos.junto_a(id if si else "", si)
 	else:
 		mandos.junto_a(id if c[1] < AVISA else "", false)
+
+
+## Lo que se dice delante de ese paso con las llaves en la mano. Yendo solo, dentro no se dice nada: que se vea
+func _consejo(p: Vector2, cual: String) -> String:
+	if cual != Bisagra.ID:
+		return "Aún no se puede cruzar"
+	if paso == null or not paso.abierta:
+		return ""
+	var u := absf(Bisagra.uv(p).x)
+	if u > Bisagra.RIO * 1.6:
+		return "Ya puedes cruzar" if not _salido else ""
+	return "" if solo or _salido else "Cambia de corriente por un hueco entre los remolinos"
 
 
 ## El paso a otro mar que tenga delante, si lo hay
@@ -436,13 +618,26 @@ func _atraca() -> void:
 	llega.emit(id)
 
 
+## Lo que va en metros del mundo, a su sitio
+func _pon_origen() -> void:
+	for n: Node3D in [islas, _otras, paso]:
+		if n != null:
+			n.position = Vector3(-origen.x, 0.0, -origen.y)
+	if paso != null:
+		var c := Bisagra.C - origen
+		var p := Bisagra.P - origen
+		agua.pon("raya", Vector4(c.x, c.y, Bisagra.R, 1.0))
+		agua.pon("a_lo_largo", Bisagra.N)
+		agua.pon("bisagra", Vector4(p.x, p.y, 1.0 if Bisagra.cerca(sitio + origen, SE_PIERDE) else 0.0, 1.0 if paso.abierta else 0.0))
+
+
 func _muda_origen() -> void:
 	var d := (sitio / SALTO).round() * SALTO
 	origen += d
 	sitio -= d
 	_foco -= Vector3(d.x, 0.0, d.y)
 	estela.corre_origen(d)
-	islas.position = Vector3(-origen.x, 0.0, -origen.y)
+	_pon_origen()
 	barco.flota(sitio, rumbo, _giro, clampf(vel.length() / TOPE, 0.0, 1.0), agua, 0.0)
 	_lleva_al_timonel(0.0)
 	barco.reset_physics_interpolation()
@@ -457,15 +652,21 @@ func _process(dt: float) -> void:
 	_mira(dt)
 	agua.sigue(lente.global_position, sitio, _t + (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second)
 	_gaviotas.sigue(barco.position, vel, dt)
-	_delfines.sigue(barco.get_global_transform_interpolated().origin, rumbo, vel.length() / TOPE, dt)
+	_delfines.sigue(barco.get_global_transform_interpolated().origin, rumbo, vel.length() / TOPE if _alza < 0.05 else 0.0, dt)      # entre remolinos, no
+	if paso != null:
+		paso.sigue(sitio + origen, _t)
+	_chubasco.sigue(lente.global_transform, vel, dt, not _atracado and (paso == null or not Bisagra.cerca(sitio + origen, ASOMA)))      # delante del paso, no: que se vea
+	_pon_el_aire()
 	_cielo.position = Vector3(lente.global_position.x, 0.0, lente.global_position.z)
 	var angulo := 0.0
 	var nombre := ""
 	if destino != "" and not _fin.is_empty():
 		nombre = CartaDatos.ISLAS[destino]["nombre"]
-		var va: Vector2 = (_fin[0] as Vector2) - sitio - origen
+		# si esta en el otro mar, la flecha lleva al paso
+		var a: Vector2 = _fin[0] if CartaDatos.ISLAS[destino]["zona"] == zona else Bisagra.P
+		var va := a - sitio - origen
 		angulo = wrapf(PI - atan2(va.x, va.y) + camara.guinada, -PI, PI)
-	mandos.pon(nombre, _falta(), angulo, vel.length(), solo, dt)
+	mandos.pon(nombre, _falta(), angulo, (vel + arrastre).length(), solo, dt)
 	if carta.abierta:
 		carta.pon_barco(sitio + origen, rumbo)
 
@@ -490,7 +691,14 @@ func _mira(dt: float) -> void:
 	var corre := clampf(vel.length() / TOPE, 0.0, 1.0)
 	_abre = lerpf(_abre, corre, 1.0 - exp(-1.4 * dt)) if dt > 0.0 else 0.0
 	var lejos := (LEJOS * (1.42 if alta else 1.0) + 2.0 * _abre) * camara.distancia / CamaraTercera.DISTANCIA
-	var giro := Basis(Vector3.UP, camara.guinada) * Basis(Vector3.RIGHT, -camara.cabeceo)
+	# entre las dos corrientes, de mas arriba: que se vean venir los remolinos y sus huecos
+	var alza := 0.0
+	if paso != null and Bisagra.cerca(sitio + origen, 700.0):
+		var q := Bisagra.uv(sitio + origen)
+		alza = (1.0 - smoothstep(170.0, 520.0, absf(q.x))) * (1.0 - smoothstep(280.0, 460.0, absf(q.y)))
+	_alza = lerpf(_alza, alza, 1.0 - exp(-1.1 * dt)) if dt > 0.0 else alza
+	lejos *= 1.0 + (0.95 if alta else 0.75) * _alza
+	var giro := Basis(Vector3.UP, camara.guinada) * Basis(Vector3.RIGHT, -lerpf(camara.cabeceo, maxf(camara.cabeceo, 0.56), _alza))
 	var pos := _foco + giro * Vector3(0.0, 0.0, lejos)
 	# con tierra detras, se sube lo justo para ver por encima
 	var sube := maxf(0.0, minf(islas.por_encima(sitio + origen, Vector2(pos.x, pos.z) + origen, meta.y), lejos * 1.5) - pos.y)
@@ -505,10 +713,12 @@ func abre_carta() -> void:
 	if barco == null or _atracado:
 		return
 	carta.destino = destino
+	carta.mar = zona
 	carta.barco = sitio + origen
 	carta.rumbo = rumbo
 	var p := jugador.progreso
 	carta.encargos = p.encargos.por_islas() if p != null else {}
 	carta.esconden = p.esconden() if p != null else {}
-	carta.llaves.assign(p.llaves if p != null else [])
+	carta.sigue = Rumbo.siguiente(p) if p != null else {}
+	carta.llaves.assign(llaves)
 	carta.abre(desde, p.talentos.nivel if p != null else 1)

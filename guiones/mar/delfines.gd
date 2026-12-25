@@ -2,8 +2,9 @@ class_name Delfines
 extends Node3D
 ## De vez en cuando, tres delfines acompannan al barco un rato, saltando a su lado. Son una malla que da vueltas como una rueda medio hundida: el agua tapa lo de abajo.
 
-const RUEDA := 3.4             ## radio del salto
-const HONDO := 2.5             ## lo que queda el eje por debajo del agua
+const RUEDA := 3.4             ## radio del salto, antes de agrandarlos
+const GRANDES := 1.6           ## mas de lo que tocaria: se miran en un movil, desde lo alto de la popa
+const HONDO := 2.42 * GRANDES  ## lo que queda el eje por debajo del agua
 const CADA := 46.0             ## segundos entre visita y visita...
 const DURA := 13.0             ## ...y lo que se quedan
 
@@ -19,6 +20,7 @@ func _init(mat: Material) -> void:
 		var q := MeshInstance3D.new()
 		q.mesh = m
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		q.scale = Vector3.ONE * GRANDES
 		add_child(q)
 		_ruedas.append(q)
 	visible = false
@@ -27,8 +29,8 @@ func _init(mat: Material) -> void:
 ## Uno solo, tumbado sobre el arco del salto y mirando hacia -Z cuando esta arriba
 static func figura(mat: Material) -> ArrayMesh:
 	var t := TallerMar.new()
-	var gris := Color(0.45, 0.60, 0.74)
-	var claro := Color(0.90, 0.95, 0.98)
+	var gris := Color(0.60, 0.79, 0.93)
+	var claro := Color(0.98, 1.0, 1.0)
 	var n := 8
 	var grueso := [0.05, 0.20, 0.30, 0.33, 0.30, 0.22, 0.13, 0.07, 0.05]
 	for i in n:
@@ -62,5 +64,5 @@ func sigue(barco: Vector3, rumbo: float, corre: float, dt: float) -> void:
 	rotation.y = rumbo + PI
 	for i in 3:
 		var q := _ruedas[i]
-		q.position = Vector3(_lado * (3.8 + 1.7 * i), -HONDO - (1.0 - entra) * 3.6, -13.0 + 3.6 * i + 2.0 * sin(_t * 0.5 + i))      # por delante de la proa: en vertical, a los lados no se ve
+		q.position = Vector3(_lado * (4.6 + 2.3 * i), -HONDO - (1.0 - entra) * 5.0, -14.0 + 4.6 * i + 2.0 * sin(_t * 0.5 + i))      # por delante de la proa: en vertical, a los lados no se ve
 		q.rotation.x = -(_t * 2.6 + i * 2.2)
