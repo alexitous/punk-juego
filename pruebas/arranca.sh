@@ -47,4 +47,10 @@ isla=ovillo&sitio=cofre|5
 isla=ovillo&nivel=31&sitio=dueno|5
 isla=ovillo&nivel=31&sitio=dueno&dueno=0|4
 FIN
+# y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente
+for i in $(sed -nE 's/^\t"([a-z_]+)": \{"nombre".*/\1/p' guiones/mundo/islas.gd); do
+  [ -z "$1" ] || [[ "isla=$i" == *$1* ]] || continue
+  L=$(XDG_DATA_HOME="$(mktemp -d)" PIDE="isla=$i" timeout 100 nice -n 5 godot --headless --path . --fixed-fps 60 -s pruebas/zarpa.gd 2>&1 < /dev/null | grep -E '^(OK|FALLO)' | head -1)
+  echo "${L:-FALLO al irse de $i: no acaba}"; [[ "$L" == OK* ]] || MAL=$((MAL + 1))
+done
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }
