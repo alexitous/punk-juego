@@ -187,6 +187,14 @@ func _sorteo() -> void:
 	_comprueba("a las %d islas hechas de Cobre no se manda a nadie sin las tres llaves (%d), y con ellas si (%d)" % [alla.size(), antes.size(), alla.filter(otra.encargos._alcanza).size()], antes.is_empty() and alla.all(otra.encargos._alcanza))
 
 
+## Ese paso del camino, dado. El mapa no se apunta: lo da quien lo tiene, al hablarle
+func _hecho(p: Progreso, paso: Array) -> void:
+	if paso[1] == "mapas":
+		p.oidas[Progreso.MAPAS[paso[0]][1]] = 1
+	else:
+		(p.get(paso[1]) as Array).append(paso[0])
+
+
 ## Lo siguiente del camino: ni antes del primer encargo, ni a donde ya no pinta nada, ni a repetir lo hecho
 func _el_rumbo() -> void:
 	var p := Progreso.new(j)
@@ -200,10 +208,11 @@ func _el_rumbo() -> void:
 	p.cofres.append("migas")
 	_comprueba("con el cofre abierto: %s" % va.call(3), va.call(3) == "Faro Tuerto: enciende el faro (nivel 4)")
 	p.cofres.clear()
-	_comprueba("a nivel 10, sin nada hecho, no lo manda a Las Migas: %s" % va.call(10), va.call(10).begins_with("Cascabel") and va.call(11) == "Luna Nácar: la carta de mareas")
-	juego.viaje.donde = "luna_nacar"
-	_comprueba("ya en la isla: %s" % va.call(11), va.call(11) == "La carta de mareas")
-	juego.viaje.donde = Islas.PRIMERA
+	_comprueba("a nivel 10, sin nada hecho, no lo manda a Las Migas: %s" % va.call(10), va.call(10).begins_with("Cascabel") and va.call(11) == "Modorra: un pueblo que duerme" and va.call(14) == "Luna Nácar: la carta de mareas")
+	var era: String = Escenario.actual.datos.id
+	Escenario.actual.datos.id = "luna_nacar"
+	_comprueba("ya en la isla, lo de alli antes que lo que se ha dejado atras: %s" % va.call(11), va.call(11) == "La carta de mareas")
+	Escenario.actual.datos.id = era
 	var vistos := []
 	for paso: Array in Rumbo.CAMINO:      # haciendo cada cosa en cuanto la manda
 		var r := Rumbo.siguiente(p)
@@ -215,10 +224,10 @@ func _el_rumbo() -> void:
 		p.talentos.nivel = maxi(p.talentos.nivel, Islas.ficha(r["isla"])["nivel"].x)
 		for q: Array in Rumbo.CAMINO:
 			if q[0] == r["isla"]:
-				(p.get(q[1]) as Array).append(q[0])
+				_hecho(p, q)
 	_comprueba("nunca manda dos veces a lo mismo: %s" % [vistos], vistos.size() > 2 and vistos.all(func(x: String) -> bool: return vistos.count(x) == 1))
 	for paso: Array in Rumbo.CAMINO:
-		(p.get(paso[1]) as Array).append(paso[0])
+		_hecho(p, paso)
 	_comprueba("con todo hecho, nada", Rumbo.siguiente(p).is_empty())
 	var otro := Progreso.new(j)
 	otro.encargos.papeles[0]["cogido"] = false
@@ -227,7 +236,7 @@ func _el_rumbo() -> void:
 		otro.talentos.nivel = (Islas.ficha(paso[0])["nivel"] as Vector2i).x if Islas.hecha(paso[0]) else 30
 		var r := Rumbo.siguiente(otro)
 		orden.append("" if r.get("isla", "") == paso[0] else "%s en vez de %s" % [r.get("isla", "nada"), paso[0]])
-		(otro.get(paso[1]) as Array).append(paso[0])
+		_hecho(otro, paso)
 	_comprueba("y el camino entero, por orden %s" % [orden.filter(func(x: String) -> bool: return x != "")], orden.all(func(x: String) -> bool: return x == ""))
 
 
