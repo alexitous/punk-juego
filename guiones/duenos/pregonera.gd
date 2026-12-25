@@ -28,7 +28,6 @@ func _init() -> void:
 
 func _carga_modelo() -> void:
 	_piel = Uniforme.pintura("pregonera")
-	_piel.set_shader_parameter("color_zona", Color(0.86, 0.15, 0.47))
 	_modelo = Uniforme.viste(_piel, "pregonera")
 	_pinturas = [_piel]
 	_bocina = Armeria._nodo(bocina(), Armeria.pintura())
