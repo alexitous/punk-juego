@@ -3,7 +3,8 @@ extends RefCounted
 ## La ropa de los que no son el protagonista: el marine raso, el contrabandista y la pregonera. Una sola malla cada uno, con el esqueleto y las
 ## animaciones del personaje. Lo que lleva el color de su bando se tine aparte (`color_zona`): en la textura es gris y con un cuarto de opacidad.
 ## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara; en la
-## pregonera, la pajarita y la cinta de la chistera; en la comandante, el forro de la capa, el fajin y el cordon. Los que no son marines ya traen puesto
+## pregonera, la pajarita y la cinta de la chistera; en la comandante, el forro de la capa, el fajin y el cordon; en el sereno, la lana (gorro, mitones, calcetines,
+## zapatillas) y el cordon del capote. Los que no son marines ya traen puesto
 ## el suyo (TINTE); quien los saque lo cambia igual que en el marine, poniendo `color_zona`: dorado (Escalafon.ORO) para un mando.
 ## Los vecinos son dos cuerpos con tres personas cada uno (1, joven; 2, de mediana edad; 3, mayor); se tinen el delantal y el chaleco. Lo que cambia la silueta de cada
 ## uno va suelto (`cuelga`): sombreros, gafas, cesta... Ellos llevan gorra si no se les cuelga otra cosa en la cabeza.
@@ -15,7 +16,7 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"encuadernadora": ["encuadernadora.glb", "encuadernadora.png"],
 	"cabo": ["cabo.glb", "cabo.png"],
 	"comandante": ["comandante.glb", "comandante.png"],
-	"sereno": ["contrabandista.glb", "contrabandista.png"],
+	"sereno": ["sereno.glb", "sereno.png"],
 	"sastra": ["encuadernadora.glb", "encuadernadora.png"],
 	"herrera": ["vecina.glb", "vecina_2.png"],
 	"crupier": ["vecino.glb", "vecino_1.png"],
@@ -26,10 +27,10 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"vecino_2": ["vecino.glb", "vecino_2.png"],
 	"vecino_3": ["vecino.glb", "vecino_3.png"],
 }
-const TINTE := {"sastra": Color(0.22, 0.30, 0.56), "herrera": Color(0.44, 0.25, 0.16), "crupier": Color(0.10, 0.46, 0.30), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62),
+const TINTE := {"sastra": Color(0.22, 0.30, 0.56), "herrera": Color(0.44, 0.25, 0.16), "crupier": Color(0.10, 0.46, 0.30), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.88, 0.60, 0.18),
 	"vecina_1": Color(0.93, 0.42, 0.56), "vecina_2": Color(0.86, 0.36, 0.22), "vecina_3": Color(0.92, 0.70, 0.20), "vecino_1": Color(0.25, 0.42, 0.66), "vecino_2": Color(0.55, 0.62, 0.30), "vecino_3": Color(0.27, 0.45, 0.50)}
 ## Lo que en la web no va en la descarga del juego sino en el paquete GENTE (Paquetes): todo lo que no sale en Albada
-const APARTE: Array[String] = ["contrabandista", "pregonera", "encuadernadora", "cabo", "comandante", "vecina", "vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2"]
+const APARTE: Array[String] = ["contrabandista", "pregonera", "encuadernadora", "cabo", "comandante", "sereno", "vecina", "vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2"]
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 ## Lo que se cuelga -> [hueso, sitio, grosor del contorno]. Van en complementos.glb, cada uno con su nombre y modelado ya puesto (el cuerpo en reposo, en metros), asi que
