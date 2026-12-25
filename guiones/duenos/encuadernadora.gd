@@ -58,6 +58,7 @@ static func _nueva_hoja() -> MultiMeshInstance3D:
 	var h := PliegoPapel.copias(PliegoFiguras.pliego(), 1, PliegoPapel.pintura({"grosor": 0.0062}))
 	h.name = "Hoja"
 	h.multimesh.visible_instance_count = 1
+	h.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
 	h.visible = false
 	return h
 

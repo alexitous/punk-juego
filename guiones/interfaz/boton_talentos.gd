@@ -164,6 +164,10 @@ func _pinta_aviso() -> void:
 		var que: String = _dice[i]
 		var talla := 46 if i == 0 else 26
 		var w := _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
+		var cabe := get_viewport_rect().size.x * 0.92      # en vertical, los nombres largos se salian por los dos lados
+		if w > cabe:
+			talla = floori(talla * cabe / w)
+			w = _letra.get_string_size(que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla).x
 		var p := Vector2(-w * 0.5, 36.0 * i)
 		_aviso.draw_string_outline(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, 12, TINTA)
 		_aviso.draw_string(_letra, p, que, HORIZONTAL_ALIGNMENT_LEFT, -1, talla, LIMA if i == 0 else CREMA)

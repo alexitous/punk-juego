@@ -16,7 +16,7 @@ func _corre() -> void:
 		isla = OS.get_environment("ISLA")
 	else:
 		Islas.prueba[isla] = DE_PEGA
-	Partida.archivo = "user://prueba_cabo.json"
+	Partida.archivo = "user://prueba_cabo_%d.json" % OS.get_process_id()
 	Partida.borra()
 	v.donde = isla
 	juego.pon_isla(isla)

@@ -16,6 +16,8 @@ const MIRA := 0.55             ## segundos quietas antes de barajar: para fijars
 const ELIGE := 4.2             ## y los que hay para romper una
 const HONDO := 1.15            ## metros que se adelanta, como mucho, la que pasa por delante
 const APARTA := Vector2(3.6, 9.5)      ## el aire que levantan al caer: hasta donde llega, y m/s que empuja
+const SUBE := 0.50             ## radianes a los que se levanta la camara de quien juega: si no, el mismo tapa la del centro...
+const ALEJA := 1.2             ## ...y metros que se retira, para que quepan
 const CABEN := 12.0            ## metros al centro de la pista hasta los que se ponen
 
 var ella: Encuadernadora
@@ -32,6 +34,7 @@ var _desde := Vector3.ZERO
 var _hasta := Vector3.ZERO
 var _lado := 1.0
 var _frente := Vector3.BACK    ## hacia quien juega
+var _mirada: Mirada
 
 
 ## Una de las cajas. No es nadie: de un golpe se rompe
@@ -74,6 +77,41 @@ class Carton extends PliegoCaja:
 		return (quien as Caja).rapidez
 
 
+## La camara de quien juega, mas alta mientras dura. Lo que mueva el dedo entretanto se respeta, y al acabar vuelve a lo suyo
+class Mirada extends Node:
+	var camara: CamaraTercera
+	var _mio := 0.0            ## el cabeceo que le ha puesto esto
+	var _suyo := 0.0           ## y el que tendria sin esto
+	var _suelta := false
+	var _t := 0.0
+
+	func _ready() -> void:
+		_mio = camara.cabeceo
+		_suyo = camara.cabeceo
+
+	func _process(dt: float) -> void:
+		_suyo = clampf(_suyo + camara.cabeceo - _mio, CamaraTercera.CABECEO_MIN, CamaraTercera.CABECEO_MAX)
+		camara.cabeceo = lerpf(camara.cabeceo, _suyo if _suelta else maxf(SUBE, _suyo), 1.0 - exp(-6.0 * dt))
+		_mio = camara.cabeceo
+		if not _suelta:
+			camara.aleja = maxf(camara.aleja, ALEJA)
+			return
+		_t += dt
+		if _t > 0.9:
+			queue_free()
+
+	func suelta() -> void:
+		if not _suelta:
+			_suelta = true
+			camara.aleja = 0.0
+
+	func _exit_tree() -> void:
+		if is_instance_valid(camara):
+			camara.cabeceo = _suyo
+			if not _suelta:
+				camara.aleja = 0.0
+
+
 static func pon(de: Encuadernadora) -> Trile:
 	var t := Trile.new()
 	t.ella = de
@@ -92,6 +130,10 @@ func _reparte() -> void:
 		var d := ante.global_position - a
 		d.y = 0.0
 		_frente = d.normalized() if d.length() > 0.1 else Vector3.BACK
+	if ante is Jugador and not (ante as Jugador).camara is CamaraBot:
+		_mirada = Mirada.new()
+		_mirada.camara = (ante as Jugador).camara
+		ante.add_child(_mirada)
 	var sitios := []
 	var cual := 0
 	for giro: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, PI * 0.5]:
@@ -261,5 +303,7 @@ func _quita_las_cajas() -> void:
 				c.carton.abre()
 			c.queue_free()
 	cajas.clear()
+	if is_instance_valid(_mirada):
+		_mirada.suelta()
 	acaba.emit()
 	queue_free()

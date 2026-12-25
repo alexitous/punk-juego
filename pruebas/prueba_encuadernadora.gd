@@ -225,6 +225,11 @@ func _fotos() -> void:
 			vistos[cual.id] = true
 			_encuadra()
 			await _foto("3_avisa_" + cual.id)
+			if vistos.size() == 1:
+				_a_su_lado(0.9)
+				await _espera(2)
+				await _foto("3_de_lado")
+				_encuadra()
 			if cual is TecnicaTrile:
 				await _fotos_del_trile()
 			else:
@@ -238,6 +243,14 @@ func _fotos() -> void:
 	_encuadra()
 	await _foto("8_caida")
 	j.intocable = false
+
+
+func _a_su_lado(angulo: float) -> void:
+	var a := ella.rumbo + angulo
+	j.camara.guinada = a
+	j.global_position = ella.global_position + Vector3(sin(a), 0.0, cos(a)).rotated(Vector3.UP, 0.55) * 1.6
+	j.reset_physics_interpolation()
+	j.camara.coloca()
 
 
 func _encuadra() -> void:

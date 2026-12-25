@@ -87,7 +87,12 @@ func _al_recibir(_cantidad: float) -> void:
 	arruga()
 
 
+## Siempre de cara a quien juega: de canto no se lo veria
 func _physics_process(dt: float) -> void:
+	var ante := humano if is_instance_valid(humano) else null
+	if en_pie() and ante != null:
+		var d := ante.global_position - global_position
+		apunta = atan2(d.x, d.z)
 	super(dt)
 	if en_pie():
 		_queda -= dt

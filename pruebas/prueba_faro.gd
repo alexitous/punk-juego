@@ -18,7 +18,7 @@ func _corre() -> void:
 		isla = OS.get_environment("ISLA")
 	else:
 		Islas.prueba[isla] = {"faro": Vector3(0.0, 0.0, 4.0), "linterna": Vector3(0.0, 18.0, -4.0)}
-	Partida.archivo = "user://prueba_faro.json"
+	Partida.archivo = "user://prueba_faro_%d.json" % OS.get_process_id()
 	Partida.borra()
 	juego._ayuda.visible = false
 	v.donde = isla

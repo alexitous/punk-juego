@@ -156,13 +156,18 @@ func tumba_dueno(cual: String, quien_es: String) -> bool:
 	if nuevo:
 		duenos.append(cual)
 		_regala()
-		premia.emit(["¡Has tumbado a %s!" % (quien_es.left(1).to_lower() + quien_es.substr(1)), "+1 punto de talento", str(CartaDatos.ISLAS[cual]["nombre"])])
+		premia.emit(["¡Has tumbado %s!" % a_quien(quien_es), "+1 punto de talento", str(CartaDatos.ISLAS[cual]["nombre"])])
 		if talentos.nivel < Talentos.NIVEL_MAXIMO:
 			suma(roundf(POR_DUENO * Experiencia.pide(talentos.nivel)))
 	encargos.tumba_dueno(cual)
 	_sucio = true
 	escribe()
 	return nuevo
+
+
+## "La pregonera" -> "a la pregonera"; "El cabo" -> "al cabo"
+static func a_quien(nombre: String) -> String:
+	return "al " + nombre.substr(3) if nombre.begins_with("El ") else "a " + nombre.left(1).to_lower() + nombre.substr(1)
 
 
 ## Enciende el faro de esa isla, una sola vez: medio nivel, y la carta ensena desde entonces lo que esconde cada una
@@ -206,7 +211,7 @@ func esconden() -> Dictionary:
 			l.append("cofre ya abierto" if cofres.has(id) else "un cofre sin abrir")
 		if f.has("dueno"):
 			var suyo: String = f["dueno"]["quien"]
-			l.append(("has tumbado a " if duenos.has(id) else "manda ") + suyo.left(1).to_lower() + suyo.substr(1))
+			l.append("has tumbado " + a_quien(suyo) if duenos.has(id) else "manda " + suyo.left(1).to_lower() + suyo.substr(1))
 		if f.has("faro"):
 			l.append("faro encendido" if faros.has(id) else "un faro apagado")
 		if not l.is_empty():
