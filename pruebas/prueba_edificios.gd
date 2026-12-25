@@ -894,6 +894,7 @@ func _fotos() -> void:
 		"borde": [func(c: Derrumbes.Casa) -> bool: return c.cierra and c.alto > 4.0 and minf(c.medio.x, c.medio.y) > 1.6, 60, "geoda", 0],
 		"mercado": [cerca_de.call(74.5, 9.4), 60, "geoda", 0],
 		"molino": [cerca_de.call(20.0, 90.0), 60, "geoda", 0],
+		"tapia": [func(c: Derrumbes.Casa) -> bool: return c.choque >= 0 and c.centro().x > 50.0 and c.centro().z < -62.0 and c.alto > 1.0, 60, 2, 0],
 		"guirnalda": [func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.cuelgan.size() > 1 and c.alto > 4.0, 40, "forja", 0]}
 	for q: String in clases:
 		var c := _una(clases[q][0])
@@ -936,7 +937,7 @@ func _fotos() -> void:
 	for q: Array in [["calle", Vector3(-2.0, 0.0, 4.0), -115.0, 24.0], ["plaza", Vector3(0.0, 0.0, 2.0), 20.0, 48.0]]:
 		if not cuales.is_empty() and not q[0] in cuales:
 			continue
-		await _come("panal")
+		await _come("geoda")
 		j.repertorio.cambia(Repertorio.Modo.FRUTA)
 		j.talentos.nivel = 80
 		j.cambia_poderio()
@@ -951,7 +952,7 @@ func _fotos() -> void:
 		for c: Derrumbes.Casa in l:
 			if c.fase == Derrumbes.Fase.EN_PIE and golpes < 70:
 				golpes += 1
-				await _ataca(c, golpes % 2, 30, 3.0, true, true)
+				await _ataca(c, 0, 2, 1.5, true, true)
 		print("     %s: %d golpes, y de %d edificios quedan en pie %d" % [q[0], golpes, l.size(), l.filter(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.EN_PIE).size()])
 		await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 600)
 		_mirando(casa.sitio_libre(q[1], 0.4), q[1] + Vector3(sin(a), 0.0, -cos(a)) * 10.0)
