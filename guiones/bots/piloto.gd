@@ -192,6 +192,9 @@ func paso(dt: float) -> void:
 	elif not Alcaide.enrocan.is_empty() and Alcaide.espera_en(quien).is_finite():      # el capitan de la Aldaba va a cambiarse por una torre: a esperarlo alli
 		_suelta_boton()
 		_ve_a(Alcaide.espera_en(quien))
+	elif not Bulto.cuelgan.is_empty() and Bulto.lleva(quien).is_finite():      # la capitana de los cables le ha echado una carga: a llevarsela, y a un lado
+		_suelta_boton()
+		_ve_a(Bulto.lleva(quien))
 	else:
 		super(dt)
 	if presa == null or not quien.puede_actuar():
