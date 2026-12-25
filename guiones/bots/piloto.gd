@@ -182,12 +182,26 @@ func paso(dt: float) -> void:
 	if not Farol.encendidos.is_empty() and Farol.da_en(quien):      # le da la luz del sereno: quieto hasta que pase
 		_suelta_boton()
 		_pon(Vector2.ZERO)
+	elif not Hebra.tendidas.is_empty() and Hebra.sujeta(quien) != null:      # lo ha cosido la sastra: a pasar el hilo por las tijeras
+		_suelta_boton()
+		_ve_a(Hebra.sujeta(quien).salida())
 	else:
 		super(dt)
 	if presa == null or not quien.puede_actuar():
 		quien.camara.busca = NAN
 	else:
 		_encuadra()
+
+
+## Derecho a ese sitio, mire hacia donde mire, y sin pasarse
+func _ve_a(p: Vector3) -> void:
+	var d := p - quien.global_position
+	d.y = 0.0
+	if not p.is_finite() or d.length() < 0.12:
+		_pon(Vector2.ZERO)
+		return
+	var g := _angulo()
+	_ve(Vector2(d.x * cos(g) - d.z * sin(g), d.x * sin(g) + d.z * cos(g)), maxf(1.5, _que_pueda_parar(d.length())))
 
 
 ## Acaba el paso del personaje: la camara vuelve a ser la de verdad. Lo que la haya girado una habilidad se le queda

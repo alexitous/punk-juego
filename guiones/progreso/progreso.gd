@@ -135,9 +135,7 @@ func _hay_rival() -> bool:
 
 func escribe() -> void:
 	_hace = 0.0
-	if guarda and _sucio:
-		Partida.guarda(a_datos())
-	_sucio = false
+	_sucio = guarda and _sucio and not Partida.guarda(a_datos())      # si no se ha podido, se vuelve a intentar dentro de GUARDA_CADA
 
 
 ## Un punto de talento por el cofre de esa isla, una sola vez
