@@ -309,7 +309,7 @@ static func texto(e: Dictionary) -> String:
 		"rompe":
 			return "Rompe %d cosas en %s: cajas, barriles, vallas…" % [e["n"], _donde(e)]
 		"mando":
-			return "Tumba a un pirata de renombre. Van de dorado, y en cada isla hay uno como mucho."
+			return "Tumba a un pirata de renombre: los del pañuelo dorado."
 		"faro":
 			return "Zarpa a %s y enciende el faro." % _donde(e)
 	return "Busca el cofre de %s y ábrelo." % _donde(e)

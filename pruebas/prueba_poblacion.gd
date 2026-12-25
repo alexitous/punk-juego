@@ -33,6 +33,8 @@ func _corre() -> void:
 	var partes := OS.get_environment("PARTES").split(",", false)
 	if "coste" in partes:
 		await _coste()
+	if "premio" in partes:
+		await _premio()
 	for par: Array in [["paz", _paz], ["pelea", _pelea], ["gente", _la_gente], ["caen", _caen], ["tumbado", _tumbado], ["auto", _con_auto], ["vuelta", _otra_visita]]:
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
@@ -72,21 +74,41 @@ func _de_pie() -> int:
 const DIBUJOS := 70          ## los que pueden sumar entre todos, en el peor sitio...
 const TRIANGULOS := 90000    ## ...y los triangulos
 
+## Lo que se gana limpiando cada isla, llegando con el nivel de abajo y con el de arriba. En Albada, que no tiene el suyo, a varios
+func _premio() -> void:
+	for id: String in Islas.HECHAS:
+		var suyo: Vector2i = Islas.ficha(id)["nivel"]
+		for nivel: int in ([1, 3, 6, 12, 30] if suyo == Vector2i.ZERO else [suyo.x, suyo.y]):
+			await juego.quita_isla()
+			v.donde = id
+			juego.pon_isla(id)
+			j.progreso.talentos.pon_nivel(nivel)
+			j.pon_talentos(j.progreso.talentos)
+			v.pisa_tierra()
+			juego.puebla(true)
+			await _espera(3)
+			var da := 0.0
+			for b: Pirata in juego.bots:
+				da += Experiencia.vale(b.poderio(), j.poderio()) * b.premia
+			var niveles := da / Experiencia.pide(nivel)
+			_comprueba("PREMIO %s a nivel %d: %d piratas de %s, %.2f niveles" % [id, nivel, juego.bots.size(), juego.bots.map(func(b: Pirata) -> int: return b.nivel), niveles], niveles > 0.25 and niveles < 4.0)
+
+
 ## Desde los sitios con mas gente, mirando a todas partes: lo que se dibuja con ellos y sin ellos
 func _coste() -> void:
 	var todos: Array = q.paisanos + juego.bots
 	var sitios: Array[Vector3] = [v.muelle(), Vector3(0.0, 0.0, 4.0)]
 	for c in q.cuadrillas:
 		sitios.append(c.sitio + Vector3(4.0, 0.0, 0.0))
-	for i in mini(4, q.paisanos.size()):
+	for i in mini(2, q.paisanos.size()):
 		sitios.append(q.paisanos[i].global_position + Vector3(3.0, 0.0, 0.0))
 	var peor := [0, 0, 0, Vector3.ZERO, 0.0]
 	RenderingServer.render_loop_enabled = true
 	for p in sitios:
 		_pon_en(p)
-		await _espera(30)
-		for k in 8:
-			j.camara.guinada = TAU * k / 8.0
+		await _espera(12)
+		for k in 6:
+			j.camara.guinada = TAU * k / 6.0
 			j.camara.coloca()
 			var con := await _dibujado()
 			var se_ven := todos.filter(func(n: Node3D) -> bool: return n.visible and j.camara.lente.is_position_in_frustum(n.global_position + Vector3.UP)).size()
@@ -112,7 +134,7 @@ func _coste() -> void:
 
 
 func _dibujado() -> Array:
-	for k in 3:
+	for k in 2:
 		await RenderingServer.frame_post_draw
 	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
 

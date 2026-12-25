@@ -27,21 +27,26 @@ const CAMINO := [
 const SOBRA := 3               ## niveles por encima de los de la isla con los que ya no se le manda
 
 
-## {} si aun lleva el primer encargo, que ya le dice adonde ir, o si no queda nada. `pronto`: esa isla aun no esta hecha. `pide`: el nivel, si va corto
+## {} si aun lleva el primer encargo, que ya le dice adonde ir, o si no queda nada. `pronto`: esa isla aun no esta hecha. `pide`: el nivel, si va corto.
+## Estando en una isla en la que queda algo, eso va antes que lo que se haya dejado atras sin que haga falta
 static func siguiente(p: Progreso) -> Dictionary:
 	if p.encargos.cogidos().any(func(e: Dictionary) -> bool: return e["tipo"] == "llega"):
 		return {}
+	var primero := {}
 	for paso: Array in CAMINO:
 		var isla: String = paso[0]
 		if (p.get(paso[1]) as Array).has(isla):
 			continue
 		var nombre: String = CartaDatos.ISLAS[isla]["nombre"]
 		if not Islas.hecha(isla):
-			return {"isla": isla, "dice": "%s, muy pronto" % nombre, "pide": 0, "aqui": false, "pronto": true}
+			return primero if not primero.is_empty() else {"isla": isla, "dice": "%s, muy pronto" % nombre, "pide": 0, "aqui": false, "pronto": true}
 		var suyo: Vector2i = Islas.ficha(isla)["nivel"]
 		if not paso[3] and p.talentos.nivel > suyo.y + SOBRA:
 			continue
 		if Encargos.aqui() == isla:
 			return {"isla": isla, "dice": str(paso[2]).left(1).to_upper() + str(paso[2]).substr(1), "pide": 0, "aqui": true, "pronto": false}
-		return {"isla": isla, "dice": "%s: %s" % [nombre, paso[2]], "pide": suyo.x if p.talentos.nivel < suyo.x else 0, "aqui": false, "pronto": false}
-	return {}
+		if primero.is_empty():
+			primero = {"isla": isla, "dice": "%s: %s" % [nombre, paso[2]], "pide": suyo.x if p.talentos.nivel < suyo.x else 0, "aqui": false, "pronto": false}
+		if paso[3]:      # lo de mas alla pide esto antes
+			break
+	return primero
