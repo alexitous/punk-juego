@@ -32,10 +32,15 @@ const GROSOR := 0.0034        ## contorno de tinta, en metros
 const COMPLEMENTOS := {
 	"gorra": ["Head", "cabeza", 0.0034], "gorro": ["Head", "cabeza", 0.0034], "sombrero": ["Head", "cabeza", 0.0034],
 	"gafas": ["Head", "cara", 0.0], "pipa": ["Head", "boca", 0.0020], "agujas": ["Head", "mono", 0.0020],
-	"tubo": ["spine_03", "espalda", 0.0034], "sombrero_espalda": ["spine_03", "espalda", 0.0034], "cesta": ["hand_r", "mano", 0.0030],
+	"tubo": ["spine_03", "espalda", 0.0034], "sombrero_espalda": ["spine_03", "espalda", 0.0034], "cartera": ["spine_03", "cadera", 0.0034], "cesta": ["hand_r", "mano", 0.0030],
 }
 const EN_ELLA := Vector3(0.0, 0.010, -0.024)
 const LLEVA := {"vecino_1": ["gorra"], "vecino_2": ["gorra"], "vecino_3": ["gorra"]}      ## de serie, con la ropa
+## Con lo que se distingue a cada vecino de los otros que visten igual (`complementa`)
+const CADA_UNO := {
+	"barquero": ["pipa"], "pescador": ["sombrero", "cesta"], "mariscador": ["gorro", "cesta"], "cartero": ["cartera"], "desertor": ["gorro"],
+	"posadera": ["cesta"], "maestra": ["agujas", "tubo"], "globera": ["sombrero_espalda"], "farolera": ["gafas"], "farera": ["agujas"], "arqueologa": ["gafas", "sombrero_espalda"],
+}
 
 
 ## El modelo del personaje con la malla de otro en lugar de las suyas
@@ -88,6 +93,12 @@ static func cuelga(m: Node3D, cual: String, de := "vecino_1", tinte := Color.WHI
 	malla.transform = esq.get_bone_global_rest(esq.find_bone(c[0])).affine_inverse() * puesto
 	gancho.add_child(malla)
 	return malla
+
+
+## Le pone a un vecino ya vestido lo suyo. En Vecino, detras de `Uniforme.viste`: Uniforme.complementa(_modelo, quien, d["ropa"], d.get("tinte", Color.WHITE))
+static func complementa(m: Node3D, quien: String, de: String, tinte := Color.WHITE) -> void:
+	for c: String in CADA_UNO.get(quien, []):
+		cuelga(m, c, de, tinte)
 
 
 static func descuelga(m: Node3D, sitio: String) -> void:
