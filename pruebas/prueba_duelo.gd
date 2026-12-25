@@ -62,6 +62,14 @@ func _bien_caida() -> bool:
 	return VerbenaCuerpo.de(duelo.dueno).postura == VerbenaCuerpo.SENTADO
 
 
+## Un golpe que le quita esa parte de la vida. Sin la cascara que le da su fruta (Dotes), que a veces se lo tragaba entero
+func _le_da(parte: float) -> void:
+	var d := duelo.dueno
+	if d.dotes != null:
+		d.dotes._cascara = 0.0
+	d.recibe(d.vida_maxima * parte, Vector3.FORWARD, 0.0)
+
+
 ## A esos metros del centro de la pista, mirandola
 func _a(metros: float, angulo := 0.0) -> void:
 	var c := duelo.global_position
@@ -163,7 +171,7 @@ func _avisos() -> void:
 	await _corretea(60.0)
 	_mira_lo_oido("entera", 0, false)
 	d.vida = d.vida_maxima * 0.52
-	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+	_le_da(0.03)
 	_comprueba("con media vida cambia de fase (%d)" % d.fase, d.fase == 1 and juego.barra_dueno._consejo != "")
 	await _a_medio_cantar(d)
 	oidos.clear()
@@ -173,7 +181,7 @@ func _avisos() -> void:
 		await _corretea(30.0)
 	_mira_lo_oido("mintiendo", 1, true)
 	d.vida = d.vida_maxima * 0.21
-	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+	_le_da(0.03)
 	oidos.clear()
 	hechos.clear()
 	for k in 2:
@@ -194,7 +202,7 @@ func _a_medio_cantar(d: Pregonera) -> void:
 		await _espera(4 + 9 * vez)
 		var antes: int = d.usadas.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 		d.vida = d.vida_maxima * 0.51
-		d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+		_le_da(0.03)
 		await _espera(66)
 		var hechas: int = d.usadas.values().reduce(func(a: int, b: int) -> int: return a + b, 0) - antes
 		if d.fase != 1 or hechas != 0:
@@ -340,7 +348,7 @@ func _fotos() -> void:
 		if vistos.size() >= 5:
 			break
 	d.vida = d.vida_maxima * 0.51
-	d.recibe(d.vida_maxima * 0.03, Vector3.FORWARD, 0.0)
+	_le_da(0.03)
 	await _espera(25)
 	await _foto("5_con_trampa")
 	d.miente_siempre = 1

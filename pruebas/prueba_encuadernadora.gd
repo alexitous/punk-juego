@@ -50,7 +50,7 @@ func _avisos() -> void:
 		if f > 0:
 			ella.vida = ella.vida_maxima * (Dueno.FASES[f - 1] + 0.01)
 			await _hasta(func() -> bool: return ella.trile == null, 900)
-			ella.recibe(ella.vida_maxima * 0.02, Vector3.FORWARD, 0.0)
+			_le_da(0.02)
 			_comprueba("cambia de fase (%d) y se lee: %s" % [ella.fase, juego.barra_dueno._consejo], ella.fase == f and juego.barra_dueno._consejo != "")
 			oidos.clear()
 			hechos.clear()

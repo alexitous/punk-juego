@@ -46,7 +46,7 @@ func _avisos() -> void:
 			d.fase = f - 1
 			d.vida = d.vida_maxima * (tope + 0.02)
 			_sin_guardia()
-			d.recibe(d.vida_maxima * 0.02, Vector3.FORWARD, 0.0)
+			_le_da(0.02)
 			_comprueba("cambia de fase (%d) y se lee: %s" % [d.fase, juego.barra_dueno._consejo], d.fase == f and juego.barra_dueno._consejo != "")
 			oidos.clear()
 			hechos.clear()
