@@ -1,6 +1,6 @@
 extends "res://pruebas/prueba_lamina.gd"
 ## Lo que anade cada habilidad a lo que ya se dibujaba, en su peor momento. Cuenta las piezas que han aparecido y se ven, con sus copias y su sombra: en seco no dibuja
-## nadie, y lo que dice el motor cambia con la distancia al rival. El tope, el de docs/HACER_UNA_FRUTA.md. FRUTA=<fruta>; ES=1 escribe tambien de que son.
+## nadie, y lo que dice el motor cambia con la distancia al rival. El tope, el de docs/HACER_UNA_FRUTA.md. FRUTA=<fruta> para una sola; DESGLOSA=1 escribe tambien de que son.
 
 const DIBUJOS := 10
 const TRIANGULOS := 8000
@@ -10,7 +10,13 @@ var _de_malla := {}
 
 
 func _corre() -> void:
-	await _prepara(OS.get_environment("FRUTA"))
+	for fruta: String in _frutas():
+		await _prepara(fruta)
+		if CUANDO.has(_t(0).id):      # las de antes tienen sus propias pruebas
+			await _de_una(fruta)
+
+
+func _de_una(fruta: String) -> void:
 	for i in 5:
 		var id := _t(i).id
 		var peor := [Vector2i.ZERO, "", 0, ""]      # dibujos y triangulos; de que eran los que mas dibujos y los que mas triangulos
@@ -33,7 +39,7 @@ func _corre() -> void:
 			await _hasta(func() -> bool: return j.repertorio.en_marcha() == null, 300)
 			await _espera(60)
 		var q: Vector2i = peor[0]
-		_comprueba("%s: %d dibujos y %d triangulos como mucho" % [id, q.x, q.y], q.x <= DIBUJOS and q.y <= TRIANGULOS)
+		_comprueba("%s, %s: %d dibujos y %d triangulos como mucho" % [fruta, id, q.x, q.y], q.x <= DIBUJOS and q.y <= TRIANGULOS)
 		if q.x > DIBUJOS or OS.get_environment("DESGLOSA") != "":
 			print("     dibujos, ", peor[1])
 		if q.y > TRIANGULOS or OS.get_environment("DESGLOSA") != "":

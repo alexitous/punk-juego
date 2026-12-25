@@ -23,6 +23,9 @@ const CUANDO := {
 
 
 func _corre() -> void:
+	if OS.get_environment("FRUTA") == "":      # en el repaso de todas las pruebas no hay nada que retratar
+		_comprueba("sin FRUTA no hay lamina", true)
+		return
 	if OS.get_environment("VILLA") != "":
 		juego.pon_villa()
 		await _espera(30)
