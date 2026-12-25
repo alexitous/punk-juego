@@ -12,11 +12,11 @@ func _corre() -> void:
 	_toca(1, b.caja_fruta().get_center(), false)
 	await _espera(2)
 	await _foto("1_lista")
-	var ult: Rect2 = b.caja_opcion(Frutas.TODAS.size() - 1)
-	_comprueba("la lista cabe en la pantalla", ult.end.y < b.size.y and range(3).all(func(k: int) -> bool: return b.caja_opcion(k).end.x < b.size.x))
+	_comprueba("la lista cabe en la pantalla", b.caja_lista().end.y < b.size.y and range(3).all(func(k: int) -> bool: return b.caja_opcion(k).end.x < b.size.x))
 	for id: String in Frutas.TODAS:
 		_comprueba("%s tiene cinco habilidades" % id, Frutas.tecnicas(id).size() == 5)
 	var i := Frutas.TODAS.find("geoda")
+	b.asoma(i)
 	_toca(1, b.caja_opcion(i).get_center(), true)
 	await _espera(2)
 	_toca(1, b.caja_opcion(i).get_center(), false)

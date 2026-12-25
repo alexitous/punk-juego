@@ -14,6 +14,7 @@ const SALTAN := {
 	"palma": "cae del cielo", "despertar": "la mascara salta por encima", "tentaculos": "brotan a sus pies", "ballena": "sale del suelo", "ruleta": "sale del suelo",
 	"bote": "cae del cielo", "ingravidez": "nace a su alrededor", "colapso": "nace a su lado", "caballo": "cae del cielo", "jaque": "cae del cielo", "mediodia": "cae del cielo",
 	"acerico": "se lanza por alto", "tijera": "nace a sus lados",
+	"cocotero": "brota a su lado", "ensaladera": "cae del cielo", "fachada": "sale detras de el", "yaviene": "sale del suelo a su lado",
 }
 
 ## Su dano cambia de una vez a otra: a esas no se les mira si pierden junto a una pared

@@ -13,6 +13,7 @@ const NADA := {
 	"manta": "cura", "jardin": "cura y frena", "pinata": "distrae y cura", "globos": "vuela", "cambiazo": "cambia de sitio", "rebobina": "vuelve atras", "pausa": "para el tiempo",
 	"charco": "tinta en el suelo", "matasuegras": "soplidos", "quite": "protege", "plantar": "protege",
 	"quiebro": "se aparta",
+	"cascaras": "una trampa", "reptar": "solo corre", "concha": "protege: rueda si le pegan",
 }
 ## Las que dan los talentos: [pasos con el dedo puesto, metros al enemigo]
 const ARMAS := {
