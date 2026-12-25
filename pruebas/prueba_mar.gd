@@ -27,7 +27,7 @@ func _corre() -> void:
 		Mar.fingidas["migas"] = {"muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI}
 	await _espera(3)
 	var pide := OS.get_environment("MAR")
-	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "viaje", "mano", "idas", "rumbos", "choca", "carta", "deriva", "cuesta", "fotos", "real"])):
+	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "saltos", "bordes", "viaje", "mano", "idas", "rumbos", "todas", "choca", "carta", "deriva", "cruza", "cruza_a_mano", "cerrada", "otro_mar", "llueve", "cuesta", "fotos", "bisagra", "real"])):
 		print("--- ", que)
 		await call("_" + que)
 	Mar.fingidas.clear()
@@ -407,6 +407,45 @@ func _cerrada() -> void:
 	_con_llaves = []
 
 
+## A todas las islas de cada mar, una detras de otra y solo. En las que no estan hechas se para junto a la orilla, lo dice y no desembarca
+func _todas() -> void:
+	for zona: Array in [["albada", 0], ["candil", 1], ["rescoldo", 2]]:
+		await _todas_las_de(zona[0], CartaDatos.ZONAS[zona[1]]["nombre"])
+
+
+func _todas_las_de(primera: String, nombre: String) -> void:
+	await _embarca(primera)
+	mar.set_physics_process(false)
+	var mal := []
+	var metros := 0.0
+	var segundos := 0.0
+	_pisa = 0
+	var quedan := mar.islas.suyas().filter(func(id: String) -> bool: return id != primera and not Mar.hecha(id) and mar.islas.alcanza(id))
+	var cuantas := quedan.size()
+	while not quedan.is_empty():
+		var p := mar.sitio + mar.origen
+		quedan.sort_custom(func(a: String, b: String) -> bool: return IslasMar.sitio(a).distance_squared_to(p) < IslasMar.sitio(b).distance_squared_to(p))
+		var id: String = quedan.pop_front()
+		mar.pon_rumbo(id)
+		mar._suelto = 9.0
+		var falta := mar._falta()
+		var n := 0
+		while n < 60 * (falta / Mar.TOPE + 45.0) and (mar._falta() > 4.0 or mar.vel.length() > 0.6):
+			mar._physics_process(1.0 / 60.0)
+			_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
+			n += 1
+		metros += falta
+		segundos += n / 60.0
+		mar._mira_las_islas()
+		if mar._falta() > 4.0 or not llegadas.is_empty() or mar.mandos.isla != id or mar.mandos.puede or not mar.mandos._aviso.visible:
+			mal.append([id, roundi(mar._falta()), mar.mandos.isla, llegadas])
+	_comprueba("solo por las %d islas sin hacer del %s: %.1f km en %.0f s %s" % [cuantas, nombre, metros / 1000.0, segundos, mal if mal else ""], mal.is_empty())
+	_comprueba("en todas dice que aun no se puede desembarcar, y sin pisar tierra", _pisa == 0 and llegadas.is_empty())
+	var a: Array = mar.islas.atraque(primera, {}, IslasMar.sitio(primera) + Vector2(0.0, 1.0))
+	_comprueba("y de %s, sin muelle, se zarpa mar adentro" % CartaDatos.ISLAS[primera]["nombre"], Mar.hecha(primera) or mar.islas.cercana(a[0] + a[1] * 12.0)[1] > mar.islas.cercana(a[0])[1] + 1.0)
+	await _desembarca()
+
+
 ## De Albada a una isla del Mar de Cobre con un solo toque en la carta, y vuelta
 func _otro_mar() -> void:
 	_finge_candil()
@@ -466,6 +505,56 @@ func _finge_candil() -> void:
 
 
 ## Contra todas las orillas del mar, de frente y a toda velocidad
+## Sitios de alta mar en los que Geometry2D dice que el barco se ha salido de su mar: antes lo llevaba al borde, a dos kilometros. Y que no se salte ninguno, en cien mil al azar
+func _saltos() -> void:
+	await _embarca("albada")
+	mar.set_physics_process(false)
+	var falla := 0
+	var salta := 0
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var sitios: Array[Vector2] = [Vector2(2037.947, 7560.4063), Vector2(2315.895, 8978.425), Vector2(2372.3914, 8677.967), Vector2(1331.7792, 9053.63), Vector2(3299.7341, 8988.946)]
+	for k in 100000:
+		sitios.append(IslasMar.sitio("albada") + Vector2(r.randf_range(-1200.0, 1200.0), r.randf_range(-900.0, 900.0)))
+	for k in sitios.size():
+		if k > 4 and Geometry2D.is_point_in_polygon(sitios[k], mar.islas.limite):
+			continue
+		falla += int(not Geometry2D.is_point_in_polygon(sitios[k], mar.islas.limite) and IslasMar.dentro(sitios[k], mar.islas.limite))
+		mar.islas._visto = Vector2.INF
+		salta += int(mar.islas.aparta(sitios[k]).distance_to(sitios[k]) > 60.0 and IslasMar.dentro(sitios[k], mar.islas.limite))
+	_comprueba("en %d sitios Geometry2D se equivoca y el barco no salta" % falla, falla > 0 and salta == 0)
+	await _desembarca()
+
+
+## Desde el borde de cada mar, el camino a cualquier isla va siempre por agua suya
+func _bordes() -> void:
+	for zona: Array in [["albada", 0], ["candil", 1], ["rescoldo", 2]]:
+		await _embarca(zona[0])
+		mar.set_physics_process(false)
+		var m := mar.islas
+		var ids := m.suyas().filter(m.alcanza)
+		var fuera := []
+		var tarda := 0
+		for n in 90:
+			var i: int = n * m.limite.size() / 90
+			var p := m.aparta(m.limite[i].lerp(m.limite[(i + 1) % m.limite.size()], 0.4))
+			var id: String = ids[n * 7 % ids.size()]
+			var f: Vector2 = m.atraque(id, {}, p)[0]
+			var t := Time.get_ticks_usec()
+			var ru: PackedVector2Array = m.ruta(p, f)[0]
+			tarda = maxi(tarda, Time.get_ticks_usec() - t)
+			for s in ru.size() - 1:
+				for w in range(1, 40):
+					var x := ru[s].lerp(ru[s + 1], w / 40.0)
+					if not IslasMar.dentro(x, m.limite) and m._al_borde(x) > 2.0 or m.en_tierra(x):
+						fuera.append([n, id, x.round()])
+						break
+		_comprueba("%s: 90 caminos desde su borde, todos por agua (%d ms el que mas) %s" % [CartaDatos.ZONAS[zona[1]]["nombre"], tarda / 1000, fuera.slice(0, 6) if fuera else ""], fuera.is_empty())
+		var no := m.suyas().filter(func(id: String) -> bool: return not m.alcanza(id))
+		_comprueba("y no se llega en barco a %s" % [no if no else "ninguna sin querer"], no.is_empty() if zona[1] < 2 else no == ["tropezon", "cuenco_negro"] or no == ["cuenco_negro", "tropezon"])
+		await _desembarca()
+
+
 func _choca() -> void:
 	for zona: Array in [["albada", 0], ["candil", 1], ["rescoldo", 2]]:
 		await _embarca(zona[0])
@@ -744,6 +833,34 @@ func _cuesta() -> void:
 			print("        %-8s %6d triangulos %3d dibujos" % [par[0], antes.x - c.x, antes.y - c.y])
 		_comprueba("%s: 90.000 triangulos y 60 dibujos como mucho" % CartaDatos.ZONAS[mar.zona]["nombre"], peor.x <= 90000 and dibujos <= 60)
 		await _desembarca()
+	await _cuesta_el_paso()
+
+
+## En La Bisagra se dibujan a la vez las islas de dos mares, las rocas, la bruma y, cerrada, la cadena
+func _cuesta_el_paso() -> void:
+	for sabe: Array in [LLAVES, []]:
+		_con_llaves = sabe
+		await _embarca("albada")
+		_suelta_en(Bisagra.mundo(Vector2(-600.0, 0.0)), PI * 0.5)
+		await _hasta(func() -> bool: return mar._otras != null and mar._otras._obra.is_empty(), 20.0)
+		mar.set_physics_process(false)
+		var peor := Vector2i.ZERO
+		var donde := []
+		var dibujos := 0
+		for u: float in [-600.0, -150.0, -40.0, 0.0, 40.0, 150.0]:
+			_suelta_en(Bisagra.mundo(Vector2(u, 10.0)), PI * 0.5)
+			mar._mira_el_paso()
+			for k in 8:
+				mar.camara.guinada = TAU * k / 8.0
+				await _espera(2)
+				var c := await _dibuja()
+				dibujos = maxi(dibujos, c.y)
+				if c.x > peor.x:
+					peor = c
+					donde = [u, k]
+		_comprueba("en La Bisagra %s: %d triangulos en lo peor %s y %d dibujos como mucho" % ["abierta" if sabe else "cerrada", peor.x, donde, dibujos], peor.x <= 90000 and dibujos <= 60)
+		await _desembarca()
+	_con_llaves = []
 
 
 # ---------------------------------------------------------------- fotos
@@ -809,6 +926,134 @@ func _fotos_de_la_carta() -> void:
 	await _espera(3)
 	await _foto("9_carta_mundo")
 	mar.carta.cierra()
+
+
+## El paso de lejos, de cerca y por dentro; la salida al otro mar; y cerrado, con su cadena
+func _bisagra() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_finge_candil()
+	var u := func() -> float: return Bisagra.uv(mar.sitio + mar.origen).x
+	_con_llaves = LLAVES
+	await _embarca("albada")
+	_suelta_en(Bisagra.mundo(Vector2(-1250.0, -120.0)), PI * 0.5)
+	mar.pon_rumbo("candil")
+	mar._suelto = 9.0
+	mar.camara.guinada = -PI * 0.5
+	await _hasta(func() -> bool: return mar._otras != null and mar._otras.pendientes() == 0 and mar._otras._obra.is_empty(), 20.0)
+	for q: Array in [["1_de_lejos", -1000.0], ["2_se_acerca", -430.0], ["3_a_la_puerta", -205.0], ["4_en_el_rio", -58.0], ["5_ante_el_hueco", -31.0], ["6_la_bruma", 0.5], ["7_el_otro_rio", 38.0], ["8_sale", 78.0], ["9_el_otro_mar", 200.0]]:
+		await _hasta(func() -> bool: return u.call() >= float(q[1]), 120.0)
+		await _foto("b" + q[0])
+		print("      %s: u %.0f, v %.0f, a %.0f m/s" % [q[0], u.call(), Bisagra.uv(mar.sitio + mar.origen).y, (mar.vel + mar.arrastre).length()])
+	await _desembarca()
+	_con_llaves = ["luna_nacar"]
+	await _embarca("albada")
+	for q: Array in [["c1_cadena_de_lejos", Vector2(-420.0, -60.0)], ["c2_cadena", Vector2(-120.0, -30.0)], ["c3_no_pasa", Vector2(-46.0, -20.0)]]:
+		_suelta_en(Bisagra.mundo(q[1]), PI * 0.5)
+		mar.camara.guinada = -PI * 0.5
+		mar.camara.cabeceo = 0.30
+		await _hasta(func() -> bool: return mar._otras != null and mar._otras._obra.is_empty(), 20.0)
+		_suelta_en(Bisagra.mundo(q[1]), PI * 0.5)
+		await _hasta(func() -> bool: return false, 1.6)
+		await _foto(q[0])
+	await _desembarca()
+	_con_llaves = []
+
+
+## El barco sin quilla y con ella, navegando y amarrado; los delfines; y el boton de atracar con el barco delante
+func _quilla() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for con: bool in [false, true]:
+		_con_llaves = ["quilla_vieja"] if con else []
+		await _embarca("albada", "socaire")
+		await _hasta(func() -> bool: return mar.vel.length() > 14.0, 20.0)
+		await _hasta(func() -> bool: return false, 8.0)
+		var b := Mar.bote()
+		mar.add_child(b)
+		for q: Array in [["popa", PI, 0.30, 0.8], ["costado", PI * 0.5, 0.10, 0.75], ["proa", 0.55, 0.12, 0.7]]:
+			mar.camara.guinada = mar.rumbo + q[1]
+			mar.camara.cabeceo = q[2]
+			mar.camara.distancia = CamaraTercera.DISTANCIA * q[3]
+			await _hasta(func() -> bool: return false, 0.25)
+			mar.camara.guinada = mar.rumbo + q[1]
+			var d := Vector3(sin(mar.rumbo), 0.0, cos(mar.rumbo))
+			b.transform = Transform3D(Basis(Vector3.UP, mar.rumbo + PI), mar.barco.position * Vector3(1, 0, 1) + d * 11.0 + d.cross(Vector3.UP) * 2.0)
+			await _foto("q%d_%s" % [int(con), q[0]])
+		b.queue_free()
+		if con:
+			mar.camara.distancia = CamaraTercera.DISTANCIA
+			mar.camara.cabeceo = 0.26
+			mar._delfines._t = 2.0
+			mar.camara.guinada = mar.rumbo + PI
+			await _hasta(func() -> bool: return false, 1.9)
+			mar.camara.guinada = mar.rumbo + PI
+			await _foto("q2_delfines")
+		await _desembarca()
+	_con_llaves = []
+	await _embarca("candil")
+	await _hasta(func() -> bool: return false, 0.5)
+	await _foto("q3_sale_de_candil")
+	await _hasta(func() -> bool: return mar.islas.pendientes() == 0, 10.0)
+	for m: float in [36.0, 150.0]:
+		var a: Array = mar.islas.atraque("candil", {}, mar.sitio + mar.origen)
+		_suelta_en(a[0] + a[1] * m, atan2(-a[1].x, -a[1].y))
+		mar.camara.guinada = atan2(a[1].x, a[1].y) - 0.2
+		await _hasta(func() -> bool: return false, 0.5)
+		await _foto("q4_candil_a_%d" % m)
+	await _desembarca()
+	await _embarca("albada")
+	mar._salio = true
+	var a: Array = mar.islas.atraque("socaire", mar._ficha("socaire"), IslasMar.sitio("socaire") + Vector2(100.0, 500.0))
+	_suelta_en(a[0] + a[1] * 9.0, atan2(-a[1].x, -a[1].y))
+	mar.camara.guinada = atan2(a[1].x, a[1].y)
+	await _hasta(func() -> bool: return mar.mandos._boton.visible, 3.0)
+	await _foto("q5_atracar")
+	await _desembarca()
+
+
+## Un chubasco entero: se nubla, llueve, escampa y sale el arco iris; y al acabar, el cielo y el agua quedan como estaban
+func _llueve() -> void:
+	for de: String in ["albada", "luna_cobre", "rescoldo"]:
+		await _embarca(de)
+		var como := func() -> Array:
+			var r := []
+			for m: ShaderMaterial in [mar._cielo.material_override, mar.agua.material_override, mar._mat]:
+				for q: String in ["arriba", "aire", "nube", "brillo", "espesor", "nublado", "arco", "olas"]:
+					r.append(m.get_shader_parameter(q))
+			return r
+		mar._chubasco._t = 0.0
+		await _espera(2)
+		mar._chubasco._t = INF
+		mar._chubasco.gris = 0.0
+		mar._chubasco._falta = 30.0
+		await _espera(2)
+		var antes: Array = como.call()
+		mar._chubasco._falta = 0.1
+		await _espera(20)
+		_comprueba("%s: llega solo" % de, mar._chubasco._t < 1.0)
+		await _hasta(func() -> bool: return mar._chubasco._t > 24.0, 40.0)
+		_comprueba("llueve y esta oscuro", mar._chubasco.visible and mar._chubasco.gris > 0.99 and como.call() != antes)
+		if DisplayServer.get_name() != "headless":
+			await _foto("l1_llueve_" + de)
+		await _hasta(func() -> bool: return mar._chubasco._t > Chubasco.DURA + 5.0, 60.0)
+		_comprueba("escampa y sale el arco iris", not mar._chubasco.visible and mar._chubasco.gris == 0.0 and mar._chubasco.arco > 0.99)
+		if DisplayServer.get_name() != "headless":
+			mar.camara.guinada = atan2(AguaMar.SOL.x, AguaMar.SOL.z)
+			mar.camara.cabeceo = 0.16
+			await _hasta(func() -> bool: return false, 0.3)
+			mar.camara.guinada = atan2(AguaMar.SOL.x, AguaMar.SOL.z)
+			await _foto("l2_arco_iris_" + de)
+		await _hasta(func() -> bool: return mar._chubasco._t == INF, 60.0)
+		await _espera(2)
+		var ahora: Array = como.call()
+		var igual := true
+		for i in antes.size():
+			var a: Variant = antes[i]
+			var b: Variant = ahora[i]
+			igual = igual and (a == b or a == null and (b is float and b == 0.0) or a is Vector3 and b is Vector3 and (a as Vector3).is_equal_approx(b) or a is float and b is float and is_equal_approx(a, b))
+		_comprueba("y todo queda como estaba", igual)
+		await _desembarca()
 
 
 ## ISLAS=faro_tuerto,cascabel LEJOS=80 pone la camara a esos metros de la orilla de cada una

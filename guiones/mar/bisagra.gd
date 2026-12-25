@@ -19,7 +19,7 @@ const CERCA := 420.0           ## de P: mas lejos no hay corriente que valga
 ## Por donde lo lleva el barco cuando va solo, en (u, v), de Nacar a Cobre. De vuelta, el mismo girado media vuelta
 const CAMINO := [Vector2(-210.0, -190.0), Vector2(-100.0, -172.0), Vector2(-52.0, -120.0), Vector2(-38.0, -52.0), Vector2(-20.0, -8.0), Vector2(0.0, 4.0), Vector2(26.0, 2.0), Vector2(42.0, -30.0), Vector2(52.0, -110.0), Vector2(100.0, -172.0), Vector2(210.0, -190.0)]
 
-const BRUMAS := [0xffd3de, 0xffe3c4, 0xe6d9ff, 0xffc9a6, 0xd8f6ea]
+const BRUMAS := [0xffc2d2, 0xffd9b0, 0xd9c8fb, 0xffb994, 0xbfeedd, 0xf7c3e6]
 const SE_VE := 3400.0          ## de P: mas lejos no se dibujan sus rocas ni su bruma
 
 var abierta := false           ## tiene las tres llaves
@@ -49,7 +49,7 @@ func monta(agua: AguaMar, mat: ShaderMaterial) -> void:
 		_echa_la_cadena(t)
 	_cuelga(_cosas, t.malla(mat), mat)
 	var b := _cuelga(_cosas, _motas(), _vapor)
-	b.custom_aabb = AABB(Vector3(P.x - 120.0, -20.0, P.y - 380.0), Vector3(240.0, 120.0, 760.0))
+	b.custom_aabb = AABB(Vector3(P.x - 140.0, -20.0, P.y - 380.0), Vector3(280.0, 190.0, 760.0))
 
 
 ## Cada cuadro, desde Mar
@@ -287,38 +287,34 @@ static func _echa_la_cadena(t: TallerMar) -> void:
 			t.palo(p0, p1, 0.34 if k % 2 else 0.22, hierro if k % 2 else hierro.lightened(0.18))
 
 
-## Las motas de bruma: cinco por remolino, que suben, y un banco bajo de punta a punta
+## La bruma: una columna de un color en cada remolino, alta para que se vea de lejos, y un banco bajo a cada punta
 static func _motas() -> ArrayMesh:
 	var v := PackedVector3Array()
-	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var u := PackedVector2Array()
 	var l := PackedVector2Array()
 	var q := PackedInt32Array()
 	var r := RandomNumberGenerator.new()
 	r.seed = 8
-	var pon := func(d: Vector2, y: float, sube: float, mide: float, espesa: float) -> void:
+	var pon := func(d: Vector2, y: float, sube: float, mide: float, espesa: float, cual: int, turno: float) -> void:
 		var p := mundo(d)
-		var tono := TallerMar.color(BRUMAS[r.randi() % BRUMAS.size()])
+		var tono := TallerMar.color(BRUMAS[cual]).lerp(TallerMar.color(BRUMAS[(cual + 1) % BRUMAS.size()]), r.randf() * 0.45)
 		tono.a = espesa
-		var turno := r.randf()
 		var i := v.size()
 		for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			v.append(Vector3(p.x, y, p.y))
-			n.append(Vector3(r.randf_range(-6.0, 6.0), sube, 0.0) if e == Vector2(-1, -1) else n[i])
 			c.append(tono)
 			u.append(e)
-			l.append(Vector2(mide, turno))
+			l.append(Vector2(roundf(sube) * 100.0 + mide, turno))
 		q.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
 	for k in DIENTES * 2:
-		for i in 6:
-			pon.call(Vector2(r.randf_range(-7.0, 7.0), (k - DIENTES + 0.5) * DIENTE + r.randf_range(-9.0, 9.0)), 3.0, r.randf_range(26.0, 46.0), r.randf_range(13.0, 21.0), 0.62)
-	for i in 12:
-		pon.call(Vector2(r.randf_range(-14.0, 14.0), lerpf(-255.0, 255.0, i / 11.0)), 5.0, r.randf_range(5.0, 12.0), r.randf_range(20.0, 30.0), 0.42)
+		for i in 12:
+			pon.call(Vector2(r.randf_range(-5.0, 5.0), (k - DIENTES + 0.5) * DIENTE + r.randf_range(-6.0, 6.0)), 2.0, r.randf_range(66.0, 92.0), r.randf_range(13.0, 21.0), 0.94, k % BRUMAS.size(), (i + r.randf() * 0.6) / 12.0)
+	for i in 12:      # y al pie de los pilares
+		pon.call(Vector2(r.randf_range(-16.0, 16.0), (248.0 + 9.0 * (i / 2)) * (1.0 if i % 2 else -1.0)), 0.0, r.randf_range(6.0, 16.0), r.randf_range(12.0, 19.0), 0.66, r.randi() % BRUMAS.size(), r.randf())
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_COLOR] = c
 	a[Mesh.ARRAY_TEX_UV] = u
 	a[Mesh.ARRAY_TEX_UV2] = l

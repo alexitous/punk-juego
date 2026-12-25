@@ -10,6 +10,7 @@ const CIELOS := [      ## arriba, medio, el aire del horizonte, nube y su sombra
 	[0x5f9fc4, 0xa8cfd0, 0xf2dcbe, 0xfff4e2, 0xecc9a8],
 	[0x4a3a78, 0x93608f, 0xdb8f8c, 0xb693b4, 0x6d517f],
 ]
+const NUBLADO := [0x7d93ab, 0x9db0c1, 0xb7c6d0, 0xd3dbe3, 0x8fa1b4]      ## a donde tiran esos cinco con un chubasco
 const OLAS := [Vector3(0.18, 0.12, 0.06), Vector3(0.28, 0.18, 0.08), Vector3(0.36, 0.22, 0.10)]
 const SOL := Vector3(-0.326, 0.848, 0.418)      ## hacia el, como la luz de la escena
 

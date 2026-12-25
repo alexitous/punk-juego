@@ -10,6 +10,7 @@ uniform vec3 aire = vec3(0.74, 0.90, 0.97);
 uniform float espesor = 2600.0;                     // metros a los que el aire se ha comido casi dos tercios
 uniform float claro = 60.0;                         // y hasta los que no se nota
 uniform float tope = 0.86;                          // lo que puede llegar a comerse
+uniform float nublado = 0.0;                        // con un chubasco encima, 1
 varying float luz;
 varying float lejos;
 varying float niebla;
@@ -28,5 +29,6 @@ void fragment() {
 	vec2 b = min(UV, 1.0 - UV) / max(fwidth(UV), vec2(1e-5));
 	float g = clamp(9.0 / lejos, 0.35, 1.3);
 	c = mix(c, c * tinta, (1.0 - smoothstep(g - 0.3, g + 0.8, min(b.x, b.y))) * UV2.x * clamp(1.15 - lejos * 0.0011, 0.0, 1.0));
+	c *= mix(vec3(1.0), vec3(0.82, 0.86, 0.94), nublado);
 	ALBEDO = mix(c, aire, niebla);
 }

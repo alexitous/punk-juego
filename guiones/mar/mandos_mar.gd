@@ -13,10 +13,12 @@ const LIMA := Color(0.76, 0.86, 0.36)
 const NADIE := -1
 const RADIO_CARTA := 48.0
 const RADIO_ATRACA := 66.0
+const ENTRANDO := 4.5          ## segundos que se ve el nombre del mar
 
 var isla := ""                 ## junto a la que se esta
 var puede := false             ## y si se puede atracar en ella
 var paso := ""                 ## el paso a otro mar que tiene delante
+var consejo := ""              ## lo que se dice del paso cuando ya se tienen sus llaves; "", nada
 var _faltan := 0
 
 var _letra: Font
@@ -27,6 +29,9 @@ var _boton := Node2D.new()
 var _halo := Node2D.new()
 var _aviso := Node2D.new()
 var _nudos := Node2D.new()
+var _rotulo := Node2D.new()    ## el nombre del mar en el que se acaba de entrar
+var _entra := []               ## [nombre, lo de debajo]
+var _queda := 0.0              ## segundos que le quedan
 var _dice := []                ## lo ultimo pintado en el panel
 var _medida := 0.0
 var _corre := -1
@@ -39,10 +44,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
-	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso]]:
+	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo]]:
 		par[0].draw.connect(par[1])
 		add_child(par[0])
-	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso]:
+	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo]:
 		n.visible = false
 	resized.connect(_coloca)
 	_coloca()
@@ -52,8 +57,9 @@ func centro_carta() -> Vector2:
 	return Vector2(size.x - 24.0 - RADIO_CARTA, 24.0 + RADIO_CARTA)
 
 
+## En vertical, abajo en medio; en horizontal, donde cae el pulgar derecho, que en medio taparia el barco
 func centro_atraca() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - 100.0)
+	return Vector2(size.x * 0.5, size.y - 100.0) if size.x < size.y else Vector2(size.x - 150.0, size.y - 130.0)
 
 
 func _coloca() -> void:
@@ -62,7 +68,8 @@ func _coloca() -> void:
 	_carta.position = centro_carta()
 	_boton.position = centro_atraca()
 	_halo.position = centro_atraca()
-	_aviso.position = Vector2(size.x * 0.5, size.y - (232.0 if size.x < size.y else 96.0))
+	_pon_el_aviso()
+	_rotulo.position = Vector2(size.x * 0.5, size.y * (0.24 if size.x < size.y else 0.30))
 
 
 func _input(e: InputEvent) -> void:
@@ -128,6 +135,11 @@ func pon(destino: String, metros: float, angulo: float, rapidez: float, solo: bo
 	if v != _corre:
 		_corre = v
 		_nudos.queue_redraw()
+	if _queda > 0.0:
+		_queda -= dt
+		_rotulo.visible = _queda > 0.0
+		_rotulo.modulate.a = clampf(minf(_queda, ENTRANDO - _queda) / 0.7, 0.0, 1.0)
+		_rotulo.scale = Vector2.ONE * (1.0 + 0.06 * (_queda / ENTRANDO))
 	if _halo.visible:
 		_halo.scale = Vector2.ONE * (1.0 + 0.05 * sin(_reloj * 5.0))
 
@@ -140,19 +152,35 @@ func junto_a(id: String, se_puede: bool) -> void:
 	puede = se_puede
 	_boton.visible = id != "" and se_puede
 	_halo.visible = _boton.visible
-	_aviso.visible = id != "" and not se_puede or paso != ""
+	_ve_el_aviso()
 	_boton.queue_redraw()
 	_aviso.queue_redraw()
 
 
 ## Delante de que paso a otro mar se esta. "" si de ninguno. `llaves`: lo que se tiene (Progreso.llaves)
-func junto_a_un_paso(cual: String, llaves: Array) -> void:
-	if cual == paso:
+func junto_a_un_paso(cual: String, llaves: Array, que := "") -> void:
+	if cual == paso and que == consejo:
 		return
 	paso = cual
+	consejo = que
 	_faltan = Carta.paso(cual)["llaves"].filter(func(id: String) -> bool: return not llaves.has(id)).size() if cual != "" else 0
-	_aviso.visible = cual != "" or isla != "" and not puede
+	_ve_el_aviso()
 	_aviso.queue_redraw()
+
+
+func _ve_el_aviso() -> void:
+	_pon_el_aviso()
+	_aviso.visible = _faltan > 0 or consejo != "" if paso != "" else isla != "" and not puede
+
+
+## Se acaba de entrar en ese mar
+func entra_en(mar: int) -> void:
+	var z: Dictionary = CartaDatos.ZONAS[mar]
+	_entra = [z["nombre"], "%s · niveles %d–%d" % [z["rotulo"], z["nivel"][0], z["nivel"][1]]]
+	_queda = ENTRANDO
+	_rotulo.modulate.a = 0.0
+	_rotulo.visible = true
+	_rotulo.queue_redraw()
 
 
 func _ancho(que: String, talla: int) -> float:
@@ -236,14 +264,42 @@ func _pinta_boton() -> void:
 	_boton.draw_string(_letra, Vector2(-_ancho("Atracar", 25) * 0.5, 38.0), "Atracar", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, TINTA)
 
 
+func _pinta_rotulo() -> void:
+	if _entra.is_empty():
+		return
+	for par: Array in [[_entra[0], 64, 0.0, 16], [_entra[1], 30, 44.0, 10]]:
+		var p := Vector2(-_ancho(par[0], par[1]) * 0.5, par[2])
+		_rotulo.draw_string_outline(_letra, p, par[0], HORIZONTAL_ALIGNMENT_LEFT, -1, par[1], par[3], Color(1.0, 1.0, 0.97, 0.95))
+		_rotulo.draw_string(_letra, p, par[0], HORIZONTAL_ALIGNMENT_LEFT, -1, par[1], Color(0.16, 0.15, 0.32))
+
+
+## Lo que dice el aviso: su titulo y lo de debajo
+func _dice_el_aviso() -> Array[String]:
+	if paso == "":
+		return [CartaDatos.ISLAS[isla]["nombre"] if isla != "" else "", "Aún no se puede desembarcar"]
+	var que := consejo
+	if _faltan > 0:
+		que = "Te %s para cruzar: míralo en la carta" % ("falta una cosa" if _faltan == 1 else "faltan %d cosas" % _faltan)
+	return [Carta.paso(paso)["nombre"], que]
+
+
+func _medio_aviso() -> float:
+	var d := _dice_el_aviso()
+	return maxf(_ancho(d[0], 32), _ancho(d[1], 24)) * 0.5 + 28.0
+
+
+## Arriba, donde solo hay cielo: abajo pisaba la palanca. En horizontal, en la esquina, que en medio taparia el palo
+func _pon_el_aviso() -> void:
+	_aviso.position = Vector2(size.x * 0.5, 214.0) if size.x < size.y else Vector2(24.0 + _medio_aviso(), 140.0)
+
+
 func _pinta_aviso() -> void:
 	if isla == "" and paso == "":
 		return
-	var nombre: String = CartaDatos.ISLAS[isla]["nombre"] if paso == "" else Carta.paso(paso)["nombre"]
-	var que := "Aún no se puede desembarcar"
-	if paso != "":
-		que = "Te %s para cruzar: míralo en la carta" % ("falta una cosa" if _faltan == 1 else "faltan %d cosas" % _faltan) if _faltan > 0 else "Ya puedes cruzar"
-	var w := maxf(_ancho(nombre, 32), _ancho(que, 24)) * 0.5 + 28.0
+	var d := _dice_el_aviso()
+	var nombre := d[0]
+	var que := d[1]
+	var w := _medio_aviso()
 	_pastilla(_aviso, Rect2(-w, -44.0, w * 2.0, 88.0), Color(FONDO, 0.88), TINTA, 26)
 	_aviso.draw_string(_letra, Vector2(-_ancho(nombre, 32) * 0.5, -7.0), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, CREMA)
 	_aviso.draw_string(_letra, Vector2(-_ancho(que, 24) * 0.5, 27.0), que, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(CREMA, 0.85))
