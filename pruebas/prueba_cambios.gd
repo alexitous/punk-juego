@@ -11,6 +11,7 @@ func _di(que: String) -> void:
 
 
 func _corre() -> void:
+	_con_marines()
 	var j: Jugador = juego.jugador
 	var b: Botonera = juego.botonera
 	for e: Enemigo in juego.enemigos:

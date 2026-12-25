@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 	_coloca()
 
 
-## Ya no manda nadie en la isla (Duelo). `ya`: desde antes de llegar, sin que se vea arrancar
+## Se pone en marcha (principal.gd, al poner la isla). `ya`: desde antes de llegar, sin que se vea arrancar
 func libre(ya: bool) -> void:
 	_libre = true
 	if ya:

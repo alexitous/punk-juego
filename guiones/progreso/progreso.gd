@@ -170,7 +170,6 @@ func tumba_dueno(cual: String, quien_es: String) -> bool:
 			"Y el mapa del %s" % CartaDatos.ZONAS[MAPAS[cual][0]]["nombre"] if MAPAS.has(cual) else str(CartaDatos.ISLAS[cual]["nombre"])])
 		if talentos.nivel < Talentos.NIVEL_MAXIMO:
 			suma(roundf(POR_DUENO * Experiencia.pide(talentos.nivel)))
-	encargos.tumba_dueno(cual)
 	_sucio = true
 	escribe()
 	return nuevo

@@ -2,6 +2,7 @@ extends "res://pruebas/base_prueba.gd"
 ## Los marines peleando en la villa, vistos como los ve el jugador. Fotos en los momentos que cuentan
 
 func _corre() -> void:
+	_con_marines()
 	juego.pon_villa()
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()

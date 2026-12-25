@@ -24,6 +24,12 @@ func _corre() -> void:
 	pass
 
 
+## Los marines de antes, que atacan y vuelven, en vez de los piratas que van a lo suyo: para lo que se prueba peleando. Se llama antes de poblar la isla
+func _con_marines(cuantos := 3) -> void:
+	if OS.get_environment("PIDE") == "":
+		OS.set_environment("PIDE", "marines=%d" % cuantos)
+
+
 func _toca(indice: int, p: Vector2, baja: bool) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = indice

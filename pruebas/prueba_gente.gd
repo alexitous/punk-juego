@@ -2,7 +2,7 @@ extends "res://pruebas/prueba_viaje.gd"
 ## Los vecinos (Vecino, Gente, Charlas): se vuelven a mirar, saludan una vez, cuentan lo que toca segun lo que ya se ha hecho, y no estorban a nada. Y todas las charlas
 ## escritas: que quepan, que sus condiciones se entiendan y que lo que piden exista. ISLA=<id>: ademas, los de esa isla, que esten donde se pueda llegar.
 
-const DE_PEGA := {"gente": [{"quien": "pescador", "donde": Vector3(0.0, 0.0, 4.0), "mira": 0.0}, {"quien": "posadera", "donde": Vector3(9.0, 0.0, 9.0), "mira": PI}]}
+const DE_PEGA := {"piratas": 0, "paisanos": 0, "gente": [{"quien": "pescador", "donde": Vector3(0.0, 0.0, 4.0), "mira": 0.0}, {"quien": "posadera", "donde": Vector3(9.0, 0.0, 9.0), "mira": PI}]}
 
 var isla := Islas.PRIMERA
 var g: Gente
@@ -22,6 +22,7 @@ func _corre() -> void:
 	_las_charlas()
 	if OS.get_environment("ISLA") != "":
 		isla = OS.get_environment("ISLA")
+		Islas.prueba[isla] = {"piratas": 0, "paisanos": 0}      # solo los que tienen nombre
 	else:
 		Islas.prueba[isla] = DE_PEGA
 	v.donde = isla
@@ -90,6 +91,7 @@ func _corre() -> void:
 	await _espera(3)
 	_comprueba("si se va, se acaba", g.con == null and not g._globo.visible and not p.hablando)
 	# con enemigos cerca
+	_con_marines()
 	juego.puebla(true)
 	await _espera(4)
 	var m: Bot = juego.bots[0]
@@ -112,6 +114,7 @@ func _corre() -> void:
 	await _espera(3)
 	_comprueba("si pega, se acaba la charla y la tregua", g.con == null and not j.de_charla)
 	j.intocable = true
+	OS.set_environment("PIDE", "")
 	await juego.despeja()
 	await _espera(40)
 	_comprueba("y sin enemigos se levanta", not p.asustado and p._repro.current_animation != "agacha")

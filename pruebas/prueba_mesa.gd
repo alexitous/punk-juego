@@ -3,6 +3,7 @@ extends "res://pruebas/base_prueba.gd"
 
 
 func _corre() -> void:
+	_con_marines()
 	var j: Jugador = juego.jugador
 	var b: Botonera = juego.botonera
 	b.prepara = juego._se_puede_comer   # en las pruebas no la pone el juego
@@ -13,7 +14,7 @@ func _corre() -> void:
 			break
 		await _espera(1)
 	var rivales: Array = juego.bots.filter(func(q: Bot) -> bool: return not q is Marine)
-	_comprueba("salen %d rivales y %d marines con %d frutas preparadas: %s" % [rivales.size(), juego.bots.size() - rivales.size(), juego._tibias.size(), juego._tibias.keys()], rivales.size() == juego.RIVALES and juego.bots.size() == juego.RIVALES + int(Islas.ficha(Islas.PRIMERA)["marines"]) and juego._tibias.size() == juego.MESA)
+	_comprueba("salen %d rivales y %d marines con %d frutas preparadas: %s" % [rivales.size(), juego.bots.size() - rivales.size(), juego._tibias.size(), juego._tibias.keys()], rivales.size() == juego.RIVALES and juego.bots.size() == juego.RIVALES + 3 and juego._tibias.size() == juego.MESA)
 	var rival: Bot = rivales[0] if rivales else juego._bot()
 	var fuera := 0
 	for k in 300:

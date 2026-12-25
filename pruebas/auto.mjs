@@ -1,4 +1,4 @@
-// El boton Auto en un navegador de verdad, en vertical y a la velocidad que se pida: con el dedo puesto pelea solo. Tiene que tumbar marines, correr mas que nadie,
+// El boton Auto en un navegador de verdad, en vertical y a la velocidad que se pida: con el dedo puesto pelea solo. Tiene que tumbar piratas, que no vuelven, correr mas que nadie,
 // no compilar nada en plena pelea, pararse al soltarlo y no dejar errores en la consola.
 // uso: [NIVEL=100] [VELOCIDAD=10] node pruebas/auto.mjs [url] [segundos] [carpeta de capturas]     Sin url (o con -) sirve salida/web
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'

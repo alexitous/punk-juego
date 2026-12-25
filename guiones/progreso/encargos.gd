@@ -13,7 +13,7 @@ const PAPELES := 3
 const SEGUNDOS := 45.0         ## los del encargo contra el reloj
 const MANDO_DESDE := 8         ## nivel desde el que se piden piratas de renombre (Poblacion.RENOMBRE_DESDE)
 const PRIMERO := {"tipo": "llega", "isla": "socaire", "rama": "", "n": 1, "va": 0, "cogido": true, "parte": 0.35}
-const PAGA := {"llega": 0.35, "tumba": 0.30, "seguidos": 0.35, "manera": 0.30, "deprisa": 0.35, "rompe": 0.20, "mando": 0.35, "cofre": 0.25, "dueno": 0.45, "faro": 0.30}
+const PAGA := {"llega": 0.35, "tumba": 0.30, "seguidos": 0.35, "manera": 0.30, "deprisa": 0.35, "rompe": 0.20, "mando": 0.35, "cofre": 0.25, "faro": 0.30}
 const RAMAS := {"cuerpo": ["A puñetazos", "a golpes, sin armas ni fruta"], "fruta": ["Con la fruta", "con la fruta"], "espadas": ["A espada", "con la espada"], "fuego": ["A tiros", "con el fusil"]}
 const ARMAS := {"espadas": "sable", "fuego": "fusil"}      ## el talento que pone cada arma en la mano
 const DE_MAS := 4.0            ## niveles por debajo del suyo en los que una isla aun le paga entero
@@ -55,9 +55,6 @@ func _cofres() -> Array:
 func _faros() -> Array:
 	return (_de.get_ref() as Progreso).faros
 
-
-func _duenos() -> Array:
-	return (_de.get_ref() as Progreso).duenos
 
 
 # ---------------------------------------------------------------- que se pide
@@ -105,9 +102,6 @@ func _nuevo(hueco: int) -> Dictionary:
 	var cerrados := hechas.filter(func(id: String) -> bool: return Islas.ficha(id).has("cofre") and not _cofres().has(id))
 	if not cerrados.is_empty():
 		tipos.append_array(["cofre", "cofre"])
-	var en_pie := hechas.filter(func(id: String) -> bool: return Islas.ficha(id).has("dueno") and not _duenos().has(id) and _nivel() >= Islas.ficha(id)["nivel"].x - 1)
-	if not en_pie.is_empty():
-		tipos.append_array(["dueno", "dueno"])
 	var apagados := hechas.filter(func(id: String) -> bool: return Islas.ficha(id).has("faro") and not _faros().has(id))
 	if not apagados.is_empty():
 		tipos.append_array(["faro", "faro"])
@@ -141,8 +135,6 @@ func _nuevo(hueco: int) -> Dictionary:
 			e["isla"] = ""
 		"cofre":
 			e["isla"] = cerrados[r.randi() % cerrados.size()]
-		"dueno":
-			e["isla"] = en_pie[r.randi() % en_pie.size()]
 		"faro":
 			e["isla"] = apagados[r.randi() % apagados.size()]
 	if not tipo in ["cofre", "faro"]:
@@ -223,10 +215,6 @@ func abre_cofre(isla: String) -> void:
 	_una_vez("cofre", isla)
 
 
-## Con su dueno, igual. Si se ha cogido despues de tumbarlo una vez, vale volver a hacerlo
-func tumba_dueno(isla: String) -> void:
-	_una_vez("dueno", isla)
-
 
 func enciende_faro(isla: String) -> void:
 	_una_vez("faro", isla)
@@ -301,8 +289,6 @@ static func titulo(e: Dictionary) -> String:
 			return "Hacer leña"
 		"mando":
 			return "Un pez gordo"
-		"dueno":
-			return "Quien manda en " + _donde(e)
 		"faro":
 			return "Una luz en " + _donde(e)
 	return "Lo que esconde " + _donde(e)
@@ -324,9 +310,6 @@ static func texto(e: Dictionary) -> String:
 			return "Rompe %d cosas en %s: cajas, barriles, vallas…" % [e["n"], _donde(e)]
 		"mando":
 			return "Tumba a un pirata de renombre. Van de dorado, y en cada isla hay uno como mucho."
-		"dueno":
-			var suyo: String = Islas.ficha(e["isla"]).get("dueno", {}).get("quien", "Quien manda")
-			return "Tumba %s, en %s." % [Progreso.a_quien(suyo), _donde(e)]
 		"faro":
 			return "Zarpa a %s y enciende el faro." % _donde(e)
 	return "Busca el cofre de %s y ábrelo." % _donde(e)
@@ -347,7 +330,7 @@ static func corto(e: Dictionary) -> String:
 			return "En %d s, %s" % [roundi(SEGUNDOS), _donde(e)]
 		"rompe":
 			return "Rotos en %s" % _donde(e)
-		"dueno", "faro":
+		"faro":
 			return titulo(e)
 	return "Cofre de %s" % _donde(e)
 
@@ -358,7 +341,7 @@ func por_islas() -> Dictionary:
 	for p in cogidos():
 		if p["isla"] == "":
 			continue
-		var que: String = {"llega": "Te esperan", "cofre": "El cofre", "dueno": "Quien manda", "faro": "Encenderlo", "tumba": "Piratas", "seguidos": "Seguidos", "rompe": "Rotos", "deprisa": "En %d s" % roundi(SEGUNDOS)}.get(p["tipo"], "")
+		var que: String = {"llega": "Te esperan", "cofre": "El cofre", "faro": "Encenderlo", "tumba": "Piratas", "seguidos": "Seguidos", "rompe": "Rotos", "deprisa": "En %d s" % roundi(SEGUNDOS)}.get(p["tipo"], "")
 		d.get_or_add(p["isla"], []).append(que if p["n"] == 1 else "%s %d/%d" % [que, p["va"], p["n"]])
 	return d
 
@@ -392,7 +375,7 @@ func _entiende(x: Variant) -> Dictionary:
 		"parte": clampf(_numero(x.get("parte", 0.0)), 0.0, 0.5)}
 	if e["n"] < 1 or (e["isla"] != "" and not Islas.hecha(e["isla"])) or (e["isla"] == "" and not e["tipo"] in ["manera", "mando"]) or (e["tipo"] == "manera" and (not RAMAS.has(e["rama"]) or not e["cogido"] and not _lleva(e["rama"]))):
 		return {}
-	if e["tipo"] == "cofre" and _cofres().has(e["isla"]) or e["tipo"] == "dueno" and (_duenos().has(e["isla"]) or not Islas.ficha(e["isla"]).has("dueno")) \
+	if e["tipo"] == "cofre" and _cofres().has(e["isla"]) \
 			or e["tipo"] == "faro" and (_faros().has(e["isla"]) or not Islas.ficha(e["isla"]).has("faro")):
 		return {}
 	if e["cogido"] and e["tipo"] != "deprisa":

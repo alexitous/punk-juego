@@ -168,14 +168,14 @@ func _ready() -> void:
 			_fijos[n.get_instance_id()] = true
 
 
-## En la web, ?isla=cascabel&sitio=dueno empieza a la entrada de su pista; sitio=cofre, junto al cofre; sitio=12,-30, ahi mismo. Para probar sin ir andando
+## En la web, ?isla=cascabel&sitio=plaza empieza a la entrada de su plaza; sitio=cofre, junto al cofre; sitio=12,-30, ahi mismo. Para probar sin ir andando
 func _al_sitio(cual: String) -> void:
 	if cual == "" or escenario == null:
 		return
 	var f := Islas.ficha(viaje.donde)
 	var mira := Vector3.ZERO
 	var p := Vector3.INF
-	if cual == "dueno" and f.has("pista"):
+	if cual in ["plaza", "dueno"] and f.has("pista"):
 		mira = f["pista"]
 		p = mira + (Vector3(-mira.x, 0.0, -mira.z).normalized() if mira.length() > 1.0 else Vector3.BACK) * (Duelo.ENTRA + 2.0)
 	elif cual == "cofre" and f.has("cofre"):
@@ -526,6 +526,8 @@ func pon_isla(id: String) -> void:
 		var n: Node3D = load(vivo).new()
 		n.name = "Vivo"
 		add_child(n)
+		if duelo == null and n.has_method("libre"):      # no manda nadie: los telares tejen y la grua iza desde el principio
+			n.call("libre", true)
 	_de_la_isla = get_children().slice(antes)
 	if camara.is_inside_tree():      # al arrancar aun no lo esta: entonces lo hace `_precalienta`. Y despues de apuntar lo que es de la isla: el hueco se va solo
 		_calienta_al_dueno()

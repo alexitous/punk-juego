@@ -5,11 +5,11 @@ extends "res://pruebas/base_prueba.gd"
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
 ## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=sereno,sastra: a quien se retrata
 
-const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera", "capitana", "minero", "pirata_1a", "pirata_1b"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera", "capitana", "minero", "pirata_1a", "pirata_1b", "pirata_2a", "pirata_2b", "pirata_3a", "pirata_3b"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
 const DUENAS := ["pregonera", "encuadernadora", "sereno", "sastra", "crupier", "alcaide", "herrera", "minero"]      ## pelean con su fruta: ni fusil ni sable
-const SIN_FUSIL := ["comandante", "capitana"]      ## solo sable
+const SIN_FUSIL := ["comandante", "capitana", "pirata_2a", "pirata_2b"]      ## solo sable
 const RETRATA := {"crupier": ["corre", "alza", "tira", "agacha", "suelo"], "alcaide": ["corre", "invoca", "agacha", "suelo"], "herrera": ["corre", "tajo", "agacha", "suelo"], "capitana": ["corre", "guardia", "tajo2", "cruz", "invoca", "suelo"], "minero": ["corre", "tajo", "cruz", "agacha", "suelo"]}      ## con QUE=gestos, los de su pelea y no los de todos
 const SUYAS := {"cruz": ["marine", "comandante", "capitana"], "estocada": ["marine", "comandante", "capitana"], "tajo_2": ["marine", "comandante", "capitana"]}      ## posturas que solo se miden en algunos
 const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "crupier": 7500, "alcaide": 7500, "herrera": 7500, "capitana": 7500, "minero": 7500, "vecina": 5000, "vecino": 5000, "pirata": 4500}
@@ -287,6 +287,7 @@ func _los_piratas() -> void:
 	var bailan := 0
 	var peor := 0
 	var salen := {}
+	var fusiles := 0
 	for semilla in 80:
 		var pandilla := _pandilla(semilla, 8)
 		if pandilla != _pandilla(semilla, 8):
@@ -294,12 +295,16 @@ func _los_piratas() -> void:
 		for i in pandilla.size():
 			var p := pandilla[i]
 			salen[p.ropa] = salen.get(p.ropa, 0) + 1
+			fusiles += int(p.arma == "fusil")
+			if p.arma == "fusil" and p.ropa in SIN_FUSIL:
+				mal.append(p)
 			var sitios: Array = p.lleva.map(func(c: String) -> String: return Uniforme.COMPLEMENTOS[c][1])
 			if not Uniforme.ROPA.has(p.ropa) or sitios.any(func(q: String) -> bool: return sitios.count(q) > 1):
 				mal.append(p)
 			for j in range(maxi(0, i - 4), i):
 				peor = maxi(peor, Uniforme.se_parecen(p, pandilla[j]))
-	_comprueba("piratas al azar: nadie lleva dos cosas en el mismo sitio %s" % [mal.slice(0, 2)], mal.is_empty())
+	_comprueba("piratas al azar: nadie lleva dos cosas en el mismo sitio, ni el grande fusil %s" % [mal.slice(0, 2)], mal.is_empty())
+	_comprueba("cuatro de cada diez, con fusil (%d de 640)" % fusiles, absi(fusiles - 256) < 50)
 	_comprueba("la misma semilla da siempre los mismos", bailan == 0)
 	_comprueba("en cinco seguidos no hay dos que parezcan el mismo (como mucho, %d de 9)" % peor, peor <= (4 if Uniforme.PIRATAS.size() > 5 else 7))
 	_comprueba("salen todos: %s" % [salen], salen.size() == Uniforme.PIRATAS.size())
@@ -336,8 +341,8 @@ func _retrata_pandilla() -> void:
 				Uniforme.cuelga(m._modelo, c, d.ropa, d.tinte)
 			m.rotation.y = [0.25, 0.10, 0.0, -0.12, -0.28][k]
 			m.set_physics_process(false)
-			m.arsenal.empunna(Arsenal.FUSIL if k % 2 == 1 else Arsenal.SABLE)
-			if k % 2 == 0:
+			m.arsenal.empunna(Arsenal.FUSIL if d.arma == "fusil" else Arsenal.SABLE)
+			if d.arma == "sable" and k % 2 == 0:
 				m.postura(true, 0.0, "sable/sable_guardia")
 			fila.append(m)
 			k += 1
@@ -351,6 +356,129 @@ func _retrata_pandilla() -> void:
 		for m in fila:
 			juego.bots.erase(m)
 			m.queue_free()
+
+
+## VUELCA=<fichero.json>: deja ahi los huesos y las dos armas en cada postura con el arma en la mano, para medir y retratar fuera del motor
+func _vuelca() -> void:
+	var m: Maniqui = _todos.filter(func(x: Maniqui) -> bool: return x.de == "marine")[0]
+	var e := m.esqueleto()
+	var doce := func(t: Transform3D) -> Array:
+		return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]
+	var o := {"mallas": {}, "tomas": []}
+	for arma: MeshInstance3D in [m.arsenal.fusil, m.arsenal.sable]:
+		var a := arma.mesh.surface_get_arrays(0)
+		o.mallas[String(arma.name)] = {"v": Array(a[Mesh.ARRAY_VERTEX]).map(func(p: Vector3) -> Array: return [p.x, p.y, p.z]), "n": Array(a[Mesh.ARRAY_NORMAL]).map(func(p: Vector3) -> Array: return [p.x, p.y, p.z]),
+			"uv": Array(a[Mesh.ARRAY_TEX_UV]).map(func(p: Vector2) -> Array: return [p.x, p.y]), "f": Array(a[Mesh.ARRAY_INDEX]) if a[Mesh.ARRAY_INDEX] != null else []}
+	o["colores"] = Armeria.COLORES.values().map(func(q: Variant) -> Array: return [q.r, q.g, q.b] if q is Color else [0.5, 0.5, 0.5])
+	var guarda := func(nombre: String, arma: MeshInstance3D) -> void:
+		var h := {}
+		for i in e.get_bone_count():
+			h[e.get_bone_name(i)] = doce.call(e.get_bone_global_pose(i))
+		o.tomas.append({"toma": nombre, "arma": String(arma.name), "huesos": h, "sitio": doce.call(e.global_transform.affine_inverse() * arma.global_transform)})
+	var avanza := func(n: int) -> void:
+		for k in n:
+			m._anima(1.0 / 60.0)
+			await get_tree().process_frame
+	for par: Array in [[Arsenal.FUSIL, m.arsenal.fusil], [Arsenal.SABLE, m.arsenal.sable]]:
+		m.arsenal.empunna(par[0])
+		m.rapidez = 0.0
+		m.encarado = false
+		await avanza.call(40)
+		for k in 6:
+			await avanza.call(20)
+			guarda.call("quieto", par[1])
+		for r: Array in [["anda", 1.6], ["corre", Jugador.CORRE]]:
+			m.rapidez = r[1]
+			await avanza.call(50)
+			for k in 12:
+				await avanza.call(4)
+				guarda.call(r[0], par[1])
+		m.rapidez = 0.0
+		await avanza.call(50)
+		if par[0] == Arsenal.FUSIL:
+			m.encarado = true
+			await avanza.call(30)
+			guarda.call("apunta", par[1])
+			for g: Array in [["fusil_dispara", 8, 3], ["fusil_cerrojo", 20, 4]]:
+				m.gesto(g[0])
+				for k: int in g[1]:
+					await avanza.call(g[2])
+					guarda.call(g[0], par[1])
+			m.encarado = false
+			await avanza.call(40)
+			for g: Array in [["fusil_culatazo", 14, 3], ["fusil_encaja", 7, 3]]:
+				m.gesto(g[0])
+				for k: int in g[1]:
+					await avanza.call(g[2])
+					guarda.call(g[0], par[1])
+				await avanza.call(40)
+		else:
+			m.postura(true, 0.0, "sable/sable_guardia")
+			await avanza.call(40)
+			for k in 6:
+				await avanza.call(12)
+				guarda.call("guardia", par[1])
+			m.postura(false)
+			await avanza.call(40)
+			for g: String in ["tajo1", "tajo2", "tajo3", "carga"]:
+				m.gesto(g)
+				for k in 16:
+					await avanza.call(3)
+					guarda.call(g, par[1])
+				await avanza.call(60)
+	var f := FileAccess.open(OS.get_environment("VUELCA"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(o))
+	f.close()
+	print("VOLCADAS %d posturas" % o.tomas.size())
+
+
+## QUE=retratos: los seis, de uno en uno y grandes, sobre una tarima y con el fondo liso; de cuerpo entero y de medio
+const RETRATOS := {      ## [tinte, lo que lleva, arma, postura, giro]
+	"pirata_1a": [0, ["tricornio"], "sable", "guardia", 24.0], "pirata_1b": [4, ["panuelo"], "fusil", "quieto", -28.0],
+	"pirata_2a": [6, ["parche"], "sable", "quieto", 22.0], "pirata_2b": [1, ["gorro", "pipa"], "sable", "quieto", -24.0],
+	"pirata_3a": [6, ["panuelo"], "sable", "quieto", 26.0], "pirata_3b": [3, ["tricornio"], "fusil", "quieto", -26.0],
+}
+func _retrata_piratas() -> void:
+	for m in _todos:
+		m.visible = false
+	var antes: Color = juego.ambiente.background_color
+	juego.ambiente.background_mode = Environment.BG_COLOR
+	juego.ambiente.background_color = Color(0.94, 0.90, 0.82)
+	juego._plano.visible = false
+	var tarima := MeshInstance3D.new()
+	var disco := CylinderMesh.new()
+	disco.top_radius = 0.72
+	disco.bottom_radius = 0.76
+	disco.height = 0.09
+	disco.radial_segments = 40
+	tarima.mesh = disco
+	tarima.material_override = Aspecto.liso(Color(0.58, 0.40, 0.27), 0.004)
+	tarima.position.y = -0.045
+	juego.add_child(tarima)
+	for de: String in RETRATOS:
+		var r: Array = RETRATOS[de]
+		var tinte: Color = Uniforme.TRAPOS[r[0]]
+		var m := _pon(de, Vector3.ZERO)
+		m._piel.set_shader_parameter("color_zona", tinte)
+		for c: String in r[1]:
+			Uniforme.cuelga(m._modelo, c, de, tinte)
+		m.set_physics_process(false)
+		m.rotation.y = 0.0
+		m.arsenal.empunna(Arsenal.FUSIL if r[2] == "fusil" else Arsenal.SABLE)
+		m.postura(r[3] == "guardia", 0.0, "sable/sable_guardia")
+		for i in 60:
+			m._anima(1.0 / 60.0)
+			await get_tree().process_frame
+		_mira(Vector3(0, 0.93, 0), r[4], 2.25, 1.55, 0.10)
+		await _foto("retrato_" + de)
+		_mira(m.esqueleto().global_transform * m.esqueleto().get_bone_global_pose(m.esqueleto().find_bone("Head")).origin + Vector3(0, 0.0, 0), r[4], 0.92, 0.70, 0.06)
+		await _foto("busto_" + de)
+		juego.bots.erase(m)
+		m.queue_free()
+	tarima.queue_free()
+	juego._plano.visible = true
+	juego.ambiente.background_mode = Environment.BG_SKY
+	juego.ambiente.background_color = antes
 
 
 # ---------------------------------------------------------------- las fotos
@@ -472,6 +600,9 @@ func _corre() -> void:
 	for m in _todos:
 		m.set_physics_process(false)
 		m.rotation.y = 0.0
+	if OS.has_environment("VUELCA"):
+		await _vuelca()
+		return
 	_cuentas()
 	_complementos()
 	_los_piratas()
@@ -490,6 +621,8 @@ func _corre() -> void:
 	var de := OS.get_environment("DE")
 	if "pandilla" in que:
 		await _retrata_pandilla()
+	if "retratos" in que:
+		await _retrata_piratas()
 	var c := Vector3(0, 0.98, 0)
 	var ancho := SEPARA * (PELEAN.size() - 1) + 1.3
 	if que.is_empty() or "juntos" in que:
