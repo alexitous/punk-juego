@@ -64,6 +64,7 @@ class Casa:
 	var sola := false             ## la ha partido edificios.py
 	var es := -1                  ## y su numero en la tabla de vistas
 	var cierra := false           ## detras no se pisa: su ruina sigue cerrando el paso
+	var parece_casa := false      ## de lejos vale un bulto con sus colores (Montones.pon_casas)
 	var limite := false           ## una tapia apoyada en el borde de la isla: cae ella, y lo que choca se queda como estaba
 	var cuelga: Array[Casa] = []  ## es una guirnalda, y estos son sus apoyos: en cuanto cae uno, cae. No choca con nada (`choque`, -1)...
 	var cuelgan: Array[Casa] = [] ## ...y las que cuelgan de esta
@@ -170,6 +171,7 @@ func _lee_sola(c: Casa, f: Dictionary) -> void:
 	c.medio = Vector2(f["medio"][0], f["medio"][1])
 	c.ca = cos(f["giro"])
 	c.sa = sin(f["giro"])
+	c.parece_casa = not f.has("cuelga") and minf(c.medio.x, c.medio.y) > 1.5 and c.alto > 2.4 and c.alto < 25.0
 	c.redonda = Array(c.choques).all(func(i: int) -> bool: return i >= d.casa._cajas.size()) and c.choques.size() == 1
 	var ancho := Vector2(absf(c.medio.x * c.ca) + absf(c.medio.y * c.sa), absf(c.medio.x * c.sa) + absf(c.medio.y * c.ca))
 	c.sitio = Rect2(Vector2(f["c"][0], f["c"][1]) - ancho, ancho * 2.0)
@@ -178,6 +180,10 @@ func _lee_sola(c: Casa, f: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	for c in casas:      # se tienen unas a otras: si no se sueltan, no se van nunca
+		c.cuelga.clear()
+		c.cuelgan.clear()
+		c.moviles.clear()
 	if is_instance_valid(_marca):
 		_marca.material_override = null
 
@@ -810,6 +816,17 @@ func al_cargar(t: int) -> void:
 
 
 # ---------------------------------------------------------------- lo que se ve
+
+## El edificio de ese numero en la tabla de vistas
+func la_de(e: int) -> Casa:
+	return _por_es[e]
+
+
+## Estas, de lejos y sin sitio para dibujarlas enteras, en sencillo
+func pon_casas(cuales: Array[Casa]) -> void:
+	if montones:
+		montones.pon_casas(cuales)
+
 
 ## De las que faltan, estas son las que se verian desde la camara: de ellas se dibujan los escombros, sin pasar de esos triangulos si se puede. Devuelve los que cuestan. Lo llama Escenario
 func pinta(cuales: PackedInt32Array, ojo: Vector3, caben: int) -> int:

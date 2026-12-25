@@ -31,7 +31,8 @@ const int TABLA = 8;
 void vertex() {
 	int que = int(COLOR.a + 0.5);
 	int suya = que % 16;
-	int o = (que / 16 + 128 * int(INSTANCE_CUSTOM.a + 0.5)) * 2;
+	bool en_pie = INSTANCE_CUSTOM.a > 99.0;      // Montones.EN_PIE: una casa de lejos, que no sube ni baja
+	int o = en_pie ? 0 : (que / 16 + 128 * int(INSTANCE_CUSTOM.a + 0.5)) * 2;
 	highp vec4 r = texelFetch(rotos, ivec2(o % ROTOS_ANCHO, o / ROTOS_ANCHO), 0);
 	highp vec4 q = texelFetch(rotos, ivec2((o + 1) % ROTOS_ANCHO, (o + 1) / ROTOS_ANCHO), 0);
 	highp float t = r.x > 0.0 ? reloj - r.x : 0.0;
@@ -39,7 +40,9 @@ void vertex() {
 		highp float w = clamp((reloj - q.w) / 1.8, 0.0, 1.0);
 		t = 3.6 * (1.0 - w * w * (3.0 - 2.0 * w));
 	}
-	VERTEX.y *= smoothstep(1.40, 2.35, t);
+	if (!en_pie) {
+		VERTEX.y *= smoothstep(1.40, 2.35, t);
+	}
 	int de = int(CUSTOM1.a * 0.5);
 	color = CUSTOM1.rgb * (de == 0 ? vec3(1.0) : de == 1 ? COLOR.rgb : INSTANCE_CUSTOM.rgb);
 	int cual = int(CUSTOM0.z + 0.5);

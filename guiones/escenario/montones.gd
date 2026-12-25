@@ -4,17 +4,22 @@ extends MultiMeshInstance3D
 ## dibujo para la isla entera, y ninguno si no falta nada. Solo van los de las que se verian desde la camara (Escenario._mira), los mas cercanos primero.
 ## Cuando salen y cuando se van lo dice el sombreador (monton.gdshader) con lo mismo que mueve las piezas: que le ha pasado a su objeto.
 
-const CABEN := 130            ## a la vez, de los buenos...
-const CERCA := 42.0           ## ...que son los de las casas a menos de estos metros. De mas lejos, o si ya no cabe mas en lo que se dibuja, un bulto por casa
-const CABEN_LEJOS := 330
+const CABEN := 90             ## a la vez, de los buenos...
+const CERCA := 20.0           ## ...que son los de las casas a menos de estos metros. De mas lejos, o si ya no cabe mas en lo que se dibuja, otros mas sencillos...
+const LEJOS := 48.0           ## ...y desde aqui, uno por casa
+const CABEN_LEJOS := 420
+const CABEN_CASAS := 110      ## casas en sencillo: las que se ven por un hueco y ya no caben
+const EN_PIE := 100.0         ## en el ultimo numero: no son escombros, estan ahi siempre
 const NUMEROS := 20           ## por monton: doce de sitio, cuatro de color y cuatro mas
 const SOBRA := 1.12           ## lo que se pisan unos a otros
 
 static var _malla: ArrayMesh
 static var _malla_lejos: ArrayMesh
+static var _malla_casa: ArrayMesh
 
 var _pintura := ShaderMaterial.new()
 var _lejos := MultiMeshInstance3D.new()
+var _casas := MultiMeshInstance3D.new()
 var _bulto := {}              ## casa -> los numeros del que se ve de lejos
 var _suyos := {}              ## casa -> los numeros de todos los suyos, seguidos
 
@@ -23,7 +28,9 @@ func _init() -> void:
 	_pintura.shader = load("res://sombreadores/monton.gdshader")
 	_haz(self, malla(), CABEN)
 	_haz(_lejos, malla_de_lejos(), CABEN_LEJOS)
+	_haz(_casas, malla_de_casa(), CABEN_CASAS)
 	add_child(_lejos)
+	add_child(_casas)
 
 
 func _haz(m: MultiMeshInstance3D, que: ArrayMesh, caben: int) -> void:
@@ -45,6 +52,7 @@ func _haz(m: MultiMeshInstance3D, que: ArrayMesh, caben: int) -> void:
 func _exit_tree() -> void:
 	material_override = null
 	_lejos.material_override = null
+	_casas.material_override = null
 
 
 static func malla() -> ArrayMesh:
@@ -57,6 +65,12 @@ static func malla_de_lejos() -> ArrayMesh:
 	if _malla_lejos == null:
 		_malla_lejos = _monta(Monton.V_LEJOS, Monton.VERTICES_LEJOS, Monton.I_LEJOS, Monton.INDICES_LEJOS)
 	return _malla_lejos
+
+
+static func malla_de_casa() -> ArrayMesh:
+	if _malla_casa == null:
+		_malla_casa = _monta(Monton.V_CASA, Monton.VERTICES_CASA, Monton.I_CASA, Monton.INDICES_CASA)
+	return _malla_casa
 
 
 static func _monta(que: String, vertices: int, orden: String, indices: int) -> ArrayMesh:
@@ -105,7 +119,7 @@ func prepara(c: Derrumbes.Casa) -> void:
 	_bulto[c] = PackedFloat32Array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, 0.0, b.x.z, b.y.z, b.z.z, p.z, col[0], col[1], col[2], int(c.ficha["capa"]) + 16 * (c.o % 128), col[3], col[4], col[5], c.o / 128])
 
 
-## Estos son los que se verian; de ellos se dibujan los que entran en la camara, sin pasar de esos triangulos si se puede: los de cerca, enteros. Devuelve los que cuestan
+## Estos son los que se verian; de ellos se dibujan los que entran en la camara: los de cerca, buenos y sin pasar de esos triangulos. Devuelve los que cuestan todos
 func pinta(cuales: Array, ojo: Vector2, casa: Escenario, caben: int) -> int:
 	var orden := PackedInt64Array()
 	for k in cuales.size():
@@ -115,21 +129,33 @@ func pinta(cuales: Array, ojo: Vector2, casa: Escenario, caben: int) -> int:
 	orden.sort()
 	var cerca := PackedFloat32Array()
 	var lejos := PackedFloat32Array()
-	var gasto := orden.size() * Monton.INDICES_LEJOS / 3
 	for k in orden:
 		var c: Derrumbes.Casa = cuales[k & 0xffff]
 		prepara(c)
 		var suyos: PackedFloat32Array = _suyos[c]
-		var mas := (suyos.size() / NUMEROS * Monton.INDICES - Monton.INDICES_LEJOS) / 3
-		if (k >> 16) < CERCA * 100.0 and cerca.size() + suyos.size() <= CABEN * NUMEROS and gasto + mas <= caben:
+		var n := cerca.size() + suyos.size()
+		if (k >> 16) < CERCA * 100.0 and n <= CABEN * NUMEROS and n / NUMEROS * Monton.INDICES / 3 <= caben:
 			cerca.append_array(suyos)
-			gasto += mas
+		elif (k >> 16) < LEJOS * 100.0 and lejos.size() + suyos.size() < (CABEN_LEJOS - 120) * NUMEROS:
+			lejos.append_array(suyos)
 		else:
 			lejos.append_array(_bulto[c])
 	_pon(self, cerca, CABEN)
 	_pon(_lejos, lejos, CABEN_LEJOS)
-	visible = not orden.is_empty()
-	return gasto
+	visible = not orden.is_empty()      # con el se apagan los otros dos
+	return (cerca.size() * Monton.INDICES + lejos.size() * Monton.INDICES_LEJOS) / NUMEROS / 3
+
+
+## Casas que siguen en pie y se ven por un hueco, pero ya no caben: un bulto de su tamano y sus colores, con ventanas. Va un poco por dentro, que puede que se vea a la vez parte de la de verdad
+func pon_casas(cuales: Array[Derrumbes.Casa]) -> void:
+	var l := PackedFloat32Array()
+	for c in cuales:
+		var col: Array = c.ficha["col"]
+		var p := c.centro()
+		var alto := minf(float(c.ficha["cumbre"]), c.alto * 1.35)
+		l.append_array(PackedFloat32Array([c.ca * c.medio.x * 0.96, 0.0, c.sa * c.medio.y * 0.96, p.x, 0.0, alto, 0.0, 0.0, -c.sa * c.medio.x * 0.96, 0.0, c.ca * c.medio.y * 0.96, p.z,
+			col[0], col[1], col[2], int(c.ficha["capa"]), col[3], col[4], col[5], EN_PIE]))
+	_pon(_casas, l, CABEN_CASAS)
 
 
 static func _pon(m: MultiMeshInstance3D, l: PackedFloat32Array, caben: int) -> void:
@@ -179,6 +205,9 @@ static func muestra() -> Montones:
 	m._lejos.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
 	m.multimesh.visible_instance_count = 1
 	m._lejos.multimesh.visible_instance_count = 1
+	m._casas.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+	m._casas.multimesh.visible_instance_count = 1
 	m.visible = true
 	m._lejos.visible = true
+	m._casas.visible = true
 	return m

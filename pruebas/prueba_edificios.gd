@@ -108,7 +108,7 @@ func _uno() -> void:
 		else:
 			_comprueba("  cede (%d pasos): se quita su choque" % k, k > 30 and not _puesto(c.choque) and Array(c.muros).all(_puesto))
 		k = await _hasta_que(func() -> bool: return c.fase == Derrumbes.Fase.RUINA, 300)
-		_comprueba("  y queda en escombros (%d pasos), con sus montones (%d)" % [k, der.montones.multimesh.visible_instance_count], k > 0 and der.montones.visible and der.montones.multimesh.visible_instance_count > 0)
+		_comprueba("  y queda en escombros (%d pasos), con sus montones (%d)" % [k, der.montones.multimesh.visible_instance_count + der.montones._lejos.multimesh.visible_instance_count], k > 0 and der.montones.visible and der.montones.multimesh.visible_instance_count + der.montones._lejos.multimesh.visible_instance_count > 0)
 		var suyos := range(casa._trozos.size()).filter(func(i: int) -> bool: return int(casa.datos.llenos[i]) < 0 and casa._visto[i] == 1)
 		print("     por su hueco se encienden %d trozos que no se veian con todo en pie" % suyos.size())
 		des.limpia()
@@ -205,15 +205,19 @@ func _todos() -> void:
 	_comprueba("quien juega no se ha quedado dentro de nada", casa.libre(juego.jugador.global_position, juego.jugador.radio * 0.8))
 
 
-## Dibujos y triangulos de lo que entra en la camara ahora mismo
+## Dibujos y triangulos de la isla que entran en la camara ahora mismo, como los cuenta el motor: lo que no queda entero detras de uno de sus planos
 func _en_camara() -> Vector2i:
 	var d := Vector2i.ZERO
+	var cam := get_viewport().get_camera_3d()
+	var planos := cam.get_frustum()
 	for q in casa._trozos.size():
-		if casa._visto[q] == 1 and casa.entra(casa._bultos[q]):
+		if casa._visto[q] == 1 and casa._trozos[q] != null and planos.all(func(p: Plane) -> bool: return p.distance_to(casa._bultos[q].get_support(-p.normal)) <= 0.0):
+			if casa._trozos[q].visibility_range_end > 0.0 and casa._bultos[q].get_center().distance_to(cam.global_position) > casa._trozos[q].visibility_range_end:
+				continue
 			d += Vector2i(1, casa._talla[q])
-	for m: MultiMeshInstance3D in [der.montones, der.montones._lejos]:
-		if m.visible:
-			d += Vector2i(1, m.multimesh.visible_instance_count * (Monton.INDICES if m == der.montones else Monton.INDICES_LEJOS) / 3)
+	for q: Array in [[der.montones, Monton.INDICES], [der.montones._lejos, Monton.INDICES_LEJOS], [der.montones._casas, Monton.INDICES_CASA]]:
+		if q[0].is_visible_in_tree() and q[0].multimesh.visible_instance_count > 0:
+			d += Vector2i(1, q[0].multimesh.visible_instance_count * q[1] / 3)
 	return d
 
 
@@ -264,7 +268,7 @@ func _vista() -> void:
 		peores.append(mas)
 		if caida:
 			print("     al girar sin moverse, %d us de mediana y %d lo peor; trozos que no caben: %d de mediana, %d uno de cada diez y %d lo peor" % [gira[gira.size() / 2], gira[-1], sobran[sobran.size() / 2], sobran[sobran.size() * 9 / 10], sobran[-1]])
-		print("     %s: %d miradas; lo peor, %d triangulos y %d dibujos en (%.0f, %.0f), con sitio para %s; mirar que se ve, %d us de mediana y %d lo peor" % ["todo caido" if caida else "en pie", n, peor.y, peor.x, donde.x, donde.z, casa._cupo, tarda[tarda.size() / 2], tarda[-1]])
+		print("     %s: %d miradas; lo peor, %d triangulos y %d dibujos en (%.0f, %.0f), con sitio para %s en la ultima; mirar que se ve, %d us de mediana y %d lo peor" % ["todo caido" if caida else "en pie", n, peor.y, peor.x, donde.x, donde.z, casa._cupo, tarda[tarda.size() / 2], tarda[-1]])
 		if caida:
 			_comprueba("todo por el suelo: ninguna mirada se pasa de lo que cabe (%d se pasan), ni de la peor en pie (%s y %s)" % [pasa, mas, peores[0]], pasa == 0)
 	des.limpia()
@@ -613,11 +617,23 @@ func _cuelga() -> void:
 
 # ---------------------------------------------------------------- con ataques de verdad
 
-## Pulsa ese boton a esos metros de la pared de ese edificio, mirandolo. Devuelve cuantos caen
-func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float) -> Array:
+## Quien juega, sabiendo hacerlo todo
+func _sabe_todo() -> void:
+	var t := Talentos.new()
+	t.libre = true
+	for r: Script in Ramas.TODAS:
+		for id: String in r.TECNICAS:
+			t.aprende(id)
+	juego.jugador.puntos_fijos = 0
+	juego.jugador.pon_talentos(t)
+
+
+## Pulsa ese boton a esos metros de la pared de ese edificio, mirandolo. Devuelve cuantos hay en el suelo. `sigue`: sin levantar antes lo de otros golpes; `ya`: vuelve en cuanto cae ese
+func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float, sigue := false, ya := false) -> Array:
 	var j: Jugador = juego.jugador
 	await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 1500)
-	des.limpia()
+	if not sigue:
+		des.limpia()
 	des._reloj += Derrumbes.OLVIDA + 1.0
 	var fuera := der.delante(c)
 	var hacia := (c.centro() - fuera).normalized()
@@ -637,8 +653,10 @@ func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float) -> Array:
 		await _espera(1)
 		if k == dedo:
 			juego.botonera._suelta(i)
-		if k > 160 and j.repertorio.en_marcha() == null:
+		if k > (160 if not sigue else 50) and j.repertorio.en_marcha() == null or ya and c.fase != Derrumbes.Fase.EN_PIE:
 			break
+	if ya:
+		juego.botonera._suelta(i)
 	return der.casas.filter(func(q: Derrumbes.Casa) -> bool: return q.fase != Derrumbes.Fase.EN_PIE and q.choque >= 0)
 
 
@@ -646,13 +664,7 @@ func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float) -> Array:
 ## Y los ataques grandes, varias a la vez
 func _golpes() -> void:
 	var j: Jugador = juego.jugador
-	j.puntos_fijos = 0
-	var t := Talentos.new()
-	t.libre = true
-	for r: Script in Ramas.TODAS:
-		for id: String in r.TECNICAS:
-			t.aprende(id)
-	j.pon_talentos(t)
+	_sabe_todo()
 	await _come("zarza")
 	var Rompen: Script = preload("res://pruebas/prueba_rompen.gd")
 	var sitio := func(aguanta: float, ancho: float) -> Derrumbes.Casa:
@@ -869,47 +881,82 @@ func _fotos() -> void:
 	if "medida" in cuales:
 		await _medida()
 		return
+	_sabe_todo()
+	var j: Jugador = juego.jugador
+	var cerca_de := func(x: float, z: float) -> Callable: return func(c: Derrumbes.Casa) -> bool: return c.choque >= 0 and c.sitio.has_point(Vector2(x, z))
+	# de cada clase: cual, a que nivel, con que (fruta, o el numero de la postura) y con que boton
 	var clases := {
-		"casa": func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.alto > 4.0,
-		"grande": func(c: Derrumbes.Casa) -> bool: return c.aguanta == 150.0 and minf(c.medio.x, c.medio.y) > 1.2,
-		"muro": func(c: Derrumbes.Casa) -> bool: return minf(c.medio.x, c.medio.y) < 1.3 and maxf(c.medio.x, c.medio.y) > 2.8 and c.alto > 3.0 and c.choques.size() == 1,
-		"arco": func(c: Derrumbes.Casa) -> bool: return c.choques.size() > 1 and c.alto > 4.5 and minf(c.medio.x, c.medio.y) < 2.6,
-		"tronco": func(c: Derrumbes.Casa) -> bool: return c.redonda and c.aguanta <= 20.0 and c.alto > 2.4,
-		"borde": func(c: Derrumbes.Casa) -> bool: return c.cierra and c.alto > 2.5 and minf(c.medio.x, c.medio.y) > 1.0}
+		"casa": [func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.alto > 4.0, 40, "forja", 0],
+		"sable": [func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.alto > 5.0 and c.centro().x > 30.0, 40, 2, 0],
+		"grande": [func(c: Derrumbes.Casa) -> bool: return c.aguanta == 150.0 and minf(c.medio.x, c.medio.y) > 1.2, 60, "geoda", 0],
+		"arco": [func(c: Derrumbes.Casa) -> bool: return c.choques.size() > 1 and c.alto > 4.5 and minf(c.medio.x, c.medio.y) < 2.6, 60, "forja", 0],
+		"tiro": [func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.alto > 4.0 and c.centro().z > 30.0, 40, 3, 0],
+		"borde": [func(c: Derrumbes.Casa) -> bool: return c.cierra and c.alto > 4.0 and minf(c.medio.x, c.medio.y) > 1.6, 60, "geoda", 0],
+		"mercado": [cerca_de.call(74.5, 9.4), 60, "geoda", 0],
+		"molino": [cerca_de.call(20.0, 90.0), 60, "geoda", 0],
+		"guirnalda": [func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.cuelgan.size() > 1 and c.alto > 4.0, 40, "forja", 0]}
 	for q: String in clases:
-		var c := _una(clases[q])
+		var c := _una(clases[q][0])
 		if c == null or not cuales.is_empty() and not q in cuales:
 			continue
+		if clases[q][2] is String:
+			await _come(clases[q][2])
+			j.repertorio.cambia(Repertorio.Modo.FRUTA)
+		else:
+			j.repertorio.cambia(clases[q][2])
+		j.talentos.nivel = clases[q][1]
+		j.cambia_poderio()
+		var tec: Tecnica = j.repertorio.actuales()[clases[q][3]]
+		des.limpia()
 		_mirando(der.delante(c), c.centro())
-		print("     %s: edificio %d en %s, %.1f x %.1f y %.1f de alto, aguanta %.0f" % [q, c.es, c.centro(), c.medio.x * 2.0, c.medio.y * 2.0, c.alto, c.aguanta])
+		print("     %s: edificio %d en %s, %.1f x %.1f y %.1f de alto, aguanta %.0f; lo tira %s a nivel %d" % [q, c.es, c.centro(), c.medio.x * 2.0, c.medio.y * 2.0, c.alto, c.aguanta, tec.id, clases[q][1]])
 		await _espera(40)
 		await _retrata(q + "_0")
-		der.tira(c, c.centro() - juego.jugador.global_position, juego.jugador.get_instance_id())
+		var Rompen: Script = preload("res://pruebas/prueba_rompen.gd")
+		var como: Array = Rompen.Tapias.VIEJAS.get(tec.id, Rompen.ARMAS.get(tec.id, [40, 3.0]))
+		for lejos: float in [3.6, 2.4, 1.3]:
+			await _ataca(c, clases[q][3], como[0], lejos, false, true)
+			if c.fase != Derrumbes.Fase.EN_PIE:
+				break
+		_comprueba("%s: cae de un golpe (%s, nivel %d)" % [q, tec.id, clases[q][1]], c.fase != Derrumbes.Fase.EN_PIE)
+		if c.fase == Derrumbes.Fase.EN_PIE:
+			continue
 		var van := 0
-		for k: int in [66, 84, 110, 330]:
+		for k: int in [8, 66, 84, 110]:
 			await _espera(k - van)
 			van = k + 1
 			await _retrata("%s_%03d" % [q, k])
+		await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 600)
+		_mirando(der.delante(c), c.centro())
+		await _espera(330)
+		await _retrata(q + "_330")
 		des.limpia()
 		await _espera(4)
+	# una calle y la plaza, a golpes: el mas grande de la fruta contra lo que quede en pie mas cerca
 	for q: Array in [["calle", Vector3(-2.0, 0.0, 4.0), -115.0, 24.0], ["plaza", Vector3(0.0, 0.0, 2.0), 20.0, 48.0]]:
 		if not cuales.is_empty() and not q[0] in cuales:
 			continue
+		await _come("panal")
+		j.repertorio.cambia(Repertorio.Modo.FRUTA)
+		j.talentos.nivel = 80
+		j.cambia_poderio()
 		var a := deg_to_rad(q[2])
 		_mirando(casa.sitio_libre(q[1], 0.4), q[1] + Vector3(sin(a), 0.0, -cos(a)) * 10.0)
 		await _espera(40)
 		await _retrata(q[0] + "_0")
-		var n := 0
-		for c: Derrumbes.Casa in der.casas:
-			if c.falta(Vector2(q[1].x, q[1].z)) < q[3]:
-				der.tira(c, c.centro() - q[1], juego.jugador.get_instance_id())
-				n += 1
-		print("     %s: %d a la vez" % [q[0], n])
-		var van := 0
-		for k: int in [80, 130, 420]:
-			await _espera(k - van)
-			van = k + 1
-			await _retrata("%s_%03d" % [q[0], k])
+		var centro := Vector2(q[1].x, q[1].z)
+		var l := der.casas.filter(func(c: Derrumbes.Casa) -> bool: return c.choque >= 0 and c.falta(centro) < q[3])
+		l.sort_custom(func(x: Derrumbes.Casa, y: Derrumbes.Casa) -> bool: return x.falta(centro) < y.falta(centro))
+		var golpes := 0
+		for c: Derrumbes.Casa in l:
+			if c.fase == Derrumbes.Fase.EN_PIE and golpes < 70:
+				golpes += 1
+				await _ataca(c, golpes % 2, 30, 3.0, true, true)
+		print("     %s: %d golpes, y de %d edificios quedan en pie %d" % [q[0], golpes, l.size(), l.filter(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.EN_PIE).size()])
+		await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 600)
+		_mirando(casa.sitio_libre(q[1], 0.4), q[1] + Vector3(sin(a), 0.0, -cos(a)) * 10.0)
+		await _espera(300)
+		await _retrata(q[0] + "_420")
 		# y desde arriba
 		var ojo := Camera3D.new()
 		juego.add_child(ojo)
@@ -926,19 +973,25 @@ func _fotos() -> void:
 		juego.camara.set_physics_process(true)
 		des.limpia()
 		await _espera(4)
+	j.pon_talentos(null)
 
 
 ## El maximo de dibujos y de triangulos dando la vuelta entera, sin guardar las fotos
 func _da_la_vuelta(p: Vector3) -> Vector2i:
 	var v := Vector2i.ZERO
+	var dice := ""
 	for k in 8:
 		_mirando(p, p + Vector3(sin(TAU * k / 8.0), 0.0, cos(TAU * k / 8.0)))
 		await _espera(6)
 		RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		v = v.max(Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
+		var d := Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		if d.y > v.y:
+			dice = "la isla, %s con sitio para %s y %d que no caben; montones, %d y %d; casas en sencillo, %d" % [_en_camara(), casa._cupo, casa._no_caben, der.montones.multimesh.visible_instance_count if der.montones.visible else 0, der.montones._lejos.multimesh.visible_instance_count if der.montones._lejos.visible else 0, der.montones._casas.multimesh.visible_instance_count if der.montones._casas.visible else 0]
+		v = v.max(d)
 		RenderingServer.render_loop_enabled = false
+	print("       ", dice)
 	return v
 
 
