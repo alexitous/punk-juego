@@ -189,6 +189,13 @@ func _huye() -> void:
 	_rato = SE_LE_PASA
 
 
+## Lo quitan de donde estaba (Derrumbes): desde ahi, otro camino
+func ponte(p: Vector3) -> void:
+	global_position = Vector3(p.x, global_position.y, p.z)
+	_busca = 0.0
+	_atasco = 0.0
+
+
 func _pasea(lejos: float, dt: float) -> bool:
 	if asustado:
 		if _hace != Hace.HUYE:

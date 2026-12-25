@@ -1,9 +1,9 @@
 extends "res://pruebas/base_prueba.gd"
 ## La casa que se cae entera: cuanto aguanta, que cae una sola vez, el paso que abre y quien lo cruza, a quien pilla debajo, los disparos por encima, cuando vuelve, y que
-## irse de la isla, caer derrotado o cambiar de fruta a mitad no rompe nada.
-## PARTES=cuentas,golpes,aviso,cae,debajo,paso,disparos,vuelve,irse,jugando,fotos elige partes. PARTES=jugando FRUTA=todas dice con cuantos ataques la tira cada fruta
+## irse de la isla, caer derrotado o cambiar de fruta a mitad no rompe nada. Y con la gente de Albada alrededor: los paisanos corren, los piratas en paz siguen en paz.
+## PARTES=cuentas,golpes,aviso,cae,debajo,paso,disparos,vuelve,irse,jugando,gente,fotos elige partes; con pantalla y si se pide, `retrato`: como se ve con la gente corriendo. PARTES=jugando FRUTA=todas dice con cuantos ataques la tira cada fruta
 
-const TODAS := ["cuentas", "golpes", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "jugando", "fotos"]
+const TODAS := ["cuentas", "golpes", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "jugando", "gente", "fotos"]
 const CUADROS := [0, 10, 20, 35, 60, 75, 90, 120, 160, 420]
 
 var casa: Escenario
@@ -13,16 +13,20 @@ var c: Derrumbes.Casa
 
 
 func _corre() -> void:
+	juego.poblacion.semilla = 5
 	juego.pon_villa()
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
 	juego.enemigos.clear()
 	_toma()
+	_despeja_la_calle()
 	await _espera(4)
 	var partes := OS.get_environment("PARTES").split(",", false)
 	for p: String in TODAS:
 		if (partes.is_empty() and (p != "fotos" or DisplayServer.get_name() != "headless")) or p in partes:
 			await call("_" + p)
+	if "retrato" in partes and DisplayServer.get_name() != "headless":
+		await _retrato()
 
 
 func _toma() -> void:
@@ -30,6 +34,12 @@ func _toma() -> void:
 	des = casa.destrozos
 	der = des.derrumbes
 	c = der.casas[0]
+
+
+## Los paisanos, al muelle: mientras no hay partida ni se mueven, y uno que hubiera caido cerca de la casa no la dejaria volver
+func _despeja_la_calle() -> void:
+	for p: Paisano in juego.poblacion.paisanos:
+		p.ponte(casa.sitio_libre(Islas.ficha(Islas.PRIMERA)["muelle"], 0.4))
 
 
 ## Pasos hasta que esa casa llegue a esa fase; -1, no llega
@@ -146,9 +156,10 @@ func _cae() -> void:
 	var k: int = await _hasta_fase(Derrumbes.Fase.CAE)
 	_comprueba("cede al cabo de algo menos de un segundo (%d pasos)" % k, k > 30 and k < 60)
 	_comprueba("se va su choque y entran los de la ruina", not _choque_suyo(c.choque) and Array(c.muros).all(_choque_suyo))
-	_comprueba("se le quitan los boquetes", casa.heridas.paredes.all(func(h: Heridas.Herida) -> bool: return h.cara / 4 != c.choque))
+	var suyas := func() -> int: return casa.heridas.paredes.filter(func(h: Heridas.Herida) -> bool: return h.cara / 4 == c.choque).size()
+	_comprueba("empieza a caer con sus boquetes (%d)" % suyas.call(), suyas.call() > 0)
 	k = await _hasta_fase(Derrumbes.Fase.RUINA)
-	_comprueba("y en segundo y medio esta en el suelo (%d pasos)" % k, k > 60 and k < 110)
+	_comprueba("y en segundo y medio esta en el suelo (%d pasos), ya sin ellos" % k, k > 60 and k < 110 and suyas.call() == 0)
 	_golpe(99.0)
 	casa.heridas.pared(Vector3(c.sitio.position.x + 0.2, 0.5, c.sitio.end.y - 0.4), Vector3.LEFT, 1.0)
 	casa.heridas.suelo(c.centro(), 1.5)
@@ -408,6 +419,7 @@ func _irse() -> void:
 	_comprueba("ni irse de la isla mientras cae", juego.escenario == null and not is_instance_valid(des))
 	juego.pon_villa()
 	_toma()
+	_despeja_la_calle()
 	await _espera(4)
 	_comprueba("y al volver esta en pie", c.fase == Derrumbes.Fase.EN_PIE and _choque_suyo(c.choque))
 
@@ -471,6 +483,151 @@ func _tira_jugando(fruta: String, puntos: int) -> int:
 	print("     %s, %d puntos: %d ataques, y le llegan %d: %s" % [fruta, puntos, usos, llegan, ", ".join(dice)])
 	await _hasta_fase(Derrumbes.Fase.RUINA)
 	return llegan
+
+
+func _en_planta(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
+## Como se juega: con partida, los trece paisanos y los diez piratas que van a lo suyo
+func _con_gente() -> void:
+	Partida.archivo = "user://prueba_derrumbe_%d.json" % OS.get_process_id()
+	Partida.borra()
+	await juego.quita_isla()
+	juego.pon_villa()
+	_toma()
+	juego.empieza_carrera()
+	juego.listo = true
+	juego.puebla(true)
+	await _espera(6)
+
+
+## Esa cuadrilla, ahi: en corro, y sin irse en un buen rato
+func _planta(k: Cuadrilla, donde: Vector3) -> void:
+	k.sitio = donde
+	k.coloca()
+	k._t = 60.0
+	for b in k.en_pie():
+		b.global_position = b.cabeza.va_a
+		b.velocity = Vector3.ZERO
+		b.reset_physics_interpolation()
+
+
+func _gente() -> void:
+	await _con_gente()
+	var j: Jugador = juego.jugador
+	var q: Poblacion = juego.poblacion
+	_comprueba("hay %d paisanos y %d piratas en %d cuadrillas" % [q.paisanos.size(), q.quedan(), q.cuadrillas.size()], q.paisanos.size() >= 6 and q.quedan() == 10 and q.cuadrillas.size() >= 3)
+	var r := c.sitio
+	var m := r.get_center()
+	j.intocable = true
+	j.global_position = der.delante()
+	# todos lejos, menos los que se ponen: a la puerta, en el callejon, por la plaza y uno a mas de treinta metros
+	var lejos := casa.sitio_libre(Vector3(r.position.x - 38.0, 0.0, 2.0), 0.6)
+	for p in q.paisanos:
+		p.ponte(casa.sitio_libre(Islas.ficha(Islas.PRIMERA)["muelle"], 0.5))
+		p._se_queda()
+	var pegados: Array[Paisano] = [q.paisanos[0], q.paisanos[1], q.paisanos[2]]
+	pegados[0].ponte(casa.sitio_libre(Vector3(r.position.x - 0.5, 0.0, m.y), 0.3))
+	pegados[1].ponte(casa.sitio_libre(Vector3(m.x, 0.0, r.end.y + 0.5), 0.3))
+	pegados[2].ponte(casa.sitio_libre(Vector3(r.position.x - 6.5, 0.0, m.y), 0.3))
+	q.paisanos[3].ponte(lejos)
+	for k in q.cuadrillas.size():
+		_planta(q.cuadrillas[k], casa.sitio_libre(Vector3(-58.0 + 3.0 * k, 0.0, -4.0), 1.2))
+	# una cuadrilla a cuatro metros de la pared: lo ve todo, y nada le da
+	var ven := q.cuadrillas[0]
+	for k in q.cuadrillas:
+		if k.suyos.size() > ven.suyos.size():
+			ven = k
+	_planta(ven, casa.sitio_libre(Vector3(r.position.x - 4.2, 0.0, m.y - 1.0), 1.4))
+	var vida: Array = ven.suyos.map(func(b: Bot) -> float: return b.vida)
+	await _espera(20)
+	_comprueba("empiezan pegados a la pared (%.1f y %.1f m), y en paz" % [der.hasta(c.o, _en_planta(pegados[0].global_position)), der.hasta(c.o, _en_planta(pegados[1].global_position))],
+		pegados.slice(0, 2).all(func(p: Paisano) -> bool: return der.hasta(c.o, _en_planta(p.global_position)) < Derrumbes.ALREDEDOR) and ven.suyos.all(func(b: Bot) -> bool: return b.tranquilo()))
+	der.tira(c, Vector3.RIGHT, j.get_instance_id())
+	await _espera(12)
+	_comprueba("en cuanto tiembla corren los que estan cerca, y el de lejos ni se entera", pegados.all(func(p: Paisano) -> bool: return p.huyendo()) and not q.paisanos[3].asustado)
+	_comprueba("y los piratas en paz se vuelven a mirar", ven.suyos.all(func(b: Bot) -> bool: return b.cabeza.mira_a.is_equal_approx(c.centro())))
+	var debajo := 0
+	var dentro := 0
+	for k in 60 * 7:
+		await get_tree().physics_frame
+		var hace := des._reloj - c.cuando
+		for p in q.paisanos:
+			debajo += int(hace > Derrumbes.TIEMBLA + Derrumbes.PILLA.x + 0.05 and hace < Derrumbes.FIN and der.hasta(c.o, _en_planta(p.global_position)) < Derrumbes.ALREDEDOR - 0.02)
+			dentro += int(hace > Derrumbes.TIEMBLA + 0.05 and not casa.libre(p.global_position, 0.18))
+	_comprueba("a ninguno le cae encima (%d) ni se mete entre los escombros (%d)" % [debajo, dentro], debajo == 0 and dentro == 0)
+	_comprueba("y acaban lejos: %s m" % ", ".join(pegados.map(func(p: Paisano) -> String: return "%.0f" % der.hasta(c.o, _en_planta(p.global_position)))), pegados.all(func(p: Paisano) -> bool: return der.hasta(c.o, _en_planta(p.global_position)) > 6.0))
+	_comprueba("a los piratas de al lado ni les da ni se enfadan", ven.suyos.map(func(b: Bot) -> float: return b.vida) == vida and ven.suyos.all(func(b: Bot) -> bool: return b.tranquilo()))
+	var calma := 0
+	while calma < 900 and pegados.any(func(p: Paisano) -> bool: return p.huyendo()):
+		await _espera(10)
+		calma += 10
+	_comprueba("al rato la gente vuelve a lo suyo (%.0f s)" % (calma / 60.0), calma < 900)
+	# por la ruina se pasa, y mientras haya uno dentro la casa no vuelve
+	var cam := get_viewport().get_camera_3d()
+	var p := pegados[2]
+	p.ponte(casa.sitio_libre(c.centro() + Vector3(-1.5, 0.0, 0.0), 0.4))
+	p._se_queda()
+	p._rato = 60.0
+	c.cuando = des._reloj - Derrumbes.HARTA - 1.0
+	await _espera(45)
+	_comprueba("con un paisano dentro no vuelve", c.fase == Derrumbes.Fase.RUINA and der.hasta(c.o, _en_planta(p.global_position)) == 0.0 and cam.global_position.distance_to(p.global_position) < Vecino.DUERME)
+	des.limpia()
+	await _espera(2)
+	_comprueba("y si vuelve de golpe, lo deja en la calle", c.fase == Derrumbes.Fase.EN_PIE and casa.libre(p.global_position, 0.18) and der.hasta(c.o, _en_planta(p.global_position)) > 0.0 and not _sin_salida(p.global_position))
+	# si a uno le da de verdad, se defiende con los suyos
+	_planta(ven, casa.sitio_libre(Vector3(r.position.x - 4.2, 0.0, m.y - 1.0), 1.4))
+	var uno: Bot = ven.suyos[0]
+	uno.cabeza.va_a = casa.sitio_libre(Vector3(r.position.x - 0.6, 0.0, m.y), 0.36)
+	uno.global_position = uno.cabeza.va_a
+	uno.reset_physics_interpolation()
+	await _espera(6)
+	der.tira(c, Vector3.LEFT, j.get_instance_id())
+	await _hasta_fase(Derrumbes.Fase.RUINA)
+	_comprueba("si le da a uno le quita un quinto (%.0f de %.0f) y se enfadan los suyos con quien la ha tirado" % [uno.vida_maxima - uno.vida, uno.vida_maxima], uno.vida < uno.vida_maxima and ven.suyos.all(func(b: Bot) -> bool: return b.cabeza.contra == j))
+	q.calma()
+	des.limpia()
+	# la tira nadie, y quien juega esta lejos: el que duerme acaba en sitio libre, y no se le echa la culpa a quien juega
+	_planta(ven, casa.sitio_libre(Vector3(r.position.x - 4.2, 0.0, m.y - 1.0), 1.4))
+	j.global_position = lejos + Vector3(-12.0, 0.0, 0.0)
+	juego.camara.guinada = PI * 0.5      # de espaldas a la casa: si la viera no volveria hasta los 150 s
+	juego.camara.coloca()
+	await _espera(30)
+	uno.global_position = Vector3(r.position.x - uno.radio - 0.02, 0.0, r.position.y + 0.25)
+	p.ponte(casa.sitio_libre(Vector3(r.position.x - 0.5, 0.0, m.y), 0.3))
+	var quieto := p.global_position
+	await _espera(10)
+	_comprueba("de lejos, los piratas duermen y la gente ni se mueve", uno._dormido and p.global_position == quieto)
+	der.tira(c, Vector3.LEFT, 0)
+	await _hasta_fase(Derrumbes.Fase.RUINA)
+	await _espera(30)
+	_comprueba("y el que dormia pegado a ella queda en sitio libre, y en paz", casa.libre(uno.global_position, uno.radio * 0.8) and ven.suyos.all(func(b: Bot) -> bool: return b.tranquilo()))
+	_comprueba("y al paisano que no corria, tampoco le cae encima", casa.libre(p.global_position, 0.18) and der.hasta(c.o, _en_planta(p.global_position)) >= Derrumbes.ALREDEDOR)
+	p.ponte(casa.sitio_libre(c.centro() + Vector3(-1.5, 0.0, 0.0), 0.4))
+	uno.global_position = casa.sitio_libre(c.centro() + Vector3(-2.6, 0.0, 0.4), 0.4)
+	await _espera(10)
+	c.cuando = des._reloj - Derrumbes.VUELVE - 1.0
+	await _espera(45)
+	_comprueba("dentro, los que ni se mueven no la dejan sin volver: los saca a la calle", c.fase == Derrumbes.Fase.EN_PIE and casa.libre(p.global_position, 0.18) and casa.libre(uno.global_position, uno.radio * 0.8) and not _sin_salida(p.global_position))
+	# desde cualquier punto de alrededor se sale a la calle
+	var mal := 0
+	for i in 60:
+		var a := TAU * i / 60.0
+		var s := casa.sitio_libre(Vector3(m.x + cos(a) * (r.size.x * 0.5 + 0.6), 0.0, m.y + sin(a) * (r.size.y * 0.5 + 0.6)), 0.3)
+		var f := der._fuera(c, s)
+		if not casa.libre(f, 0.29) or _sin_salida(f) or der.hasta(c.o, _en_planta(f)) < Derrumbes.ALREDEDOR:
+			mal += 1
+			print("      de %s a %s" % [s, f])
+	_comprueba("de donde caiga, a la calle se sale por cualquier lado (%d mal)" % mal, mal == 0)
+	des.limpia()
+	j.intocable = false
+	Partida.borra()
+	await juego.quita_isla()
+	juego.pon_villa()
+	_toma()
+	_despeja_la_calle()
+	await _espera(4)
 
 
 func _fotos() -> void:
@@ -541,6 +698,43 @@ func _fotos() -> void:
 	juego.camara.set_process(true)
 	juego.camara.set_physics_process(true)
 	des.limpia()
+
+
+## Como se ve jugando: con gente en la calle, tres que corren y una cuadrilla que mira. Y luego, uno que cruza por la ruina
+func _retrato() -> void:
+	await _con_gente()
+	var j: Jugador = juego.jugador
+	var q: Poblacion = juego.poblacion
+	var r := c.sitio
+	var m := r.get_center()
+	juego._ayuda.visible = false
+	j.come("menhir" if "menhir" in Frutas.TODAS else Frutas.TODAS[0])
+	for i in 4:
+		q.paisanos[i].ponte(casa.sitio_libre([Vector3(r.position.x - 0.7, 0.0, m.y + 1.6), Vector3(r.position.x - 1.8, 0.0, m.y - 1.6), Vector3(r.position.x - 3.0, 0.0, r.end.y + 1.6), Vector3(r.position.x - 5.0, 0.0, r.position.y + 0.5)][i], 0.3))
+		q.paisanos[i]._se_queda()
+	_planta(q.cuadrillas[0], casa.sitio_libre(Vector3(r.position.x - 6.0, 0.0, r.end.y + 4.0), 1.2))
+	j.global_position = casa.sitio_libre(Vector3(r.position.x - 10.5, 0.0, m.y + 1.4), 0.5)
+	var hacia := c.centro() - j.global_position
+	j.rumbo = atan2(hacia.x, hacia.z)
+	j.rotation.y = j.rumbo
+	juego.camara.guinada = atan2(-hacia.x, -hacia.z)
+	juego.camara.coloca()
+	await _espera(40)
+	await _retrata("gente_antes")
+	der.tira(c, Vector3(hacia.x, 0.0, hacia.z), j.get_instance_id())
+	var van := 0
+	for k: int in [14, 30, 48, 66, 84, 100, 125, 160, 230]:
+		await _espera(k - van)
+		van = k + 1
+		await _retrata("gente_%03d" % k)
+	await _espera(200)
+	var p := q.paisanos[0]
+	p.susto = 0.0
+	p.ponte(casa.sitio_libre(Vector3(r.position.x + 0.6, 0.0, m.y + 0.6), 0.3))
+	p._sale_hacia(casa.sitio_libre(Vector3(r.position.x + 3.4, 0.0, r.end.y + 1.5), 0.4))
+	await _espera(100)
+	await _retrata("gente_cruza")
+	Partida.borra()
 
 
 ## La foto, y lo que ha costado: dibujos, triangulos y milisegundos. Sin tarjeta grafica el tiempo es casi todo de pintar pixeles: sirve para comparar unas con otras

@@ -13,6 +13,7 @@ const float REHACE = 0.9;       // segundos que tarda en recomponerse a la vista
 const int CASA = 8;
 const float CASA_TIEMBLA = 0.85;
 const float CASA_FIN = 2.35;
+const float CASA_LLEGA = 0.98;       // segundos tras ceder que siguen con sus boquetes: luego los tapa el polvo
 const float CASA_REHACE = 1.8;
 const float CASA_PESO = 11.0;
 const float CASA_INCLINA = 0.60;     // metros a CASA_ALTO de alto
@@ -64,8 +65,8 @@ void casa_cae(inout highp vec3 p, vec3 normal, int i, highp vec4 a, highp vec4 b
 	suya = vec3((0.5 + 0.5 * clamp(0.42 + 2.6 * cara, 0.0, 1.0)) * mix(1.0, b.z, v), mix(dentro ? 0.62 : 1.0, b.w, v), dentro ? 1.0 : smoothstep(0.0, 0.5, v));
 }
 
-// mueve `p`, que es un punto de la pieza `num`, a donde este ahora. 0, su objeto sigue entero; 1, esta suelta; 2, es de una casa en pie; 3, de una que tiembla; 4, de una
-// que cae o ya ha caido
+// mueve `p`, que es un punto de la pieza `num`, a donde este ahora. 0, su objeto sigue entero; 1, esta suelta; 2, es de una casa en pie; 3, de una que tiembla o que cae,
+// aun con sus heridas; 4, de una caida
 int pieza_suelta(inout highp vec3 p, vec3 normal, highp float num, out vec3 suya) {
 	suya = vec3(0.0);
 	int i = int(num + 0.5) * 2;
@@ -80,8 +81,9 @@ int pieza_suelta(inout highp vec3 p, vec3 normal, highp float num, out vec3 suya
 	bool seco = q.z < 16.0;
 	int de = int(q.z + 0.5) % 16;
 	if (de == CASA) {
+		int como = p.y > -0.5 && reloj - r.x < CASA_TIEMBLA + CASA_LLEGA ? 3 : 4;
 		casa_cae(p, normal, i, a, b, r, q, suya);
-		return reloj - r.x < CASA_TIEMBLA ? 3 : 4;
+		return como;
 	}
 	if (de == 7) {      // un gato: ya no esta
 		p = vec3(a.x, -30.0, a.z);

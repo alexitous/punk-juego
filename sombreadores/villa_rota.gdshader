@@ -19,7 +19,7 @@ uniform vec4 pegado = vec4(0.0);   // xyz: por donde; w: cuanto, de 0 a 1
 varying flat vec2 capa;
 varying flat float pieza;
 varying flat float suelta;         // 1 en las piezas de algo roto
-varying flat float herible;        // 1 en lo que puede tener grietas y boquetes: lo que no se rompe, y las casas que aun no han caido
+varying flat float herible;        // 1 en lo que puede tener grietas y boquetes: lo que no se rompe, y las casas hasta que llegan al suelo
 varying vec3 propia;               // de una casa que cae: su sol, su oclusion y cuanto valen frente a los del mapa de luz
 varying vec3 corrida;              // lo que se ha movido desde donde estaba
 varying vec2 canto;

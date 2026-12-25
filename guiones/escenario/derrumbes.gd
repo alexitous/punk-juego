@@ -20,11 +20,13 @@ const TIEMBLA := 0.85         ## segundos desde que se decide hasta que cede. El
 const FIN := 2.35             ## y hasta que todo esta quieto
 const REHACE := 1.8           ## lo que tarda en volver a la vista. El mismo que en el sombreador
 const PILLA := Vector2(0.40, 1.20)      ## segundos tras ceder en los que cae encima de alguien
-const LLEGA := 0.98           ## y en los que llega al suelo la planta de arriba. El segundo golpe del sonido `derrumbe`
+const LLEGA := 0.98           ## y en los que llega al suelo la planta de arriba. El segundo golpe del sonido `derrumbe`, y el mismo que en el sombreador: hasta ahi, con sus boquetes
 const ALREDEDOR := 1.2        ## metros de calle a los que llega lo que cae
 const DANO := 0.2             ## parte de la vida que quita
 const DANO_DUENO := 0.05      ## a un dueno de isla
 const EMPUJE := 8.0
+const SE_OYE := 14.0          ## metros desde su pared a los que la gente echa a correr y los piratas que van a lo suyo se vuelven a mirar...
+const SUSTO := 5.0            ## ...y segundos que dura el susto
 const VUELVE := 90.0          ## segundos hasta volver, si no la mira nadie ni hay nadie dentro
 const HARTA := 150.0          ## y a los que vuelve aunque la miren
 const LEJOS := 60.0           ## desde aqui da igual que la miren
@@ -246,6 +248,7 @@ func tira(c: Casa, hacia: Vector3, de := 0) -> void:
 	for t in c.trozos:
 		d._aparta(t)
 	_pinta_marca(c, true)
+	_alarma(c)
 	Sonido.toca("cruje", c.centro() + Vector3.UP * 2.0, 1.0, 0.85)
 	_sacude(c, 0.05, TIEMBLA)
 	_del_alero(c, ALERO, _suya())
@@ -256,7 +259,6 @@ func _cede(c: Casa) -> void:
 	_enciende(c, true)
 	_pinta_marca(c, false)
 	var casa := d.casa
-	casa.heridas.cura_de(c.choque)
 	casa.quita_choque(c.choque)
 	casa.pisa(c.choque)
 	for i in c.muros:
@@ -305,7 +307,8 @@ func _pilla(c: Casa) -> void:
 			Autoria.quita()
 		if l.en_pie():
 			l.eleva(4.2)
-			l.aturde(0.9)
+			if not (l is Bot and (l as Bot).tranquilo()):      # si no la ha tirado nadie sigue en paz, y sentarlo seria culpar a quien juega (Cuadrilla.paso)
+				l.aturde(0.9)
 
 
 ## Hacia donde se sale antes de la casa desde ese punto
@@ -314,6 +317,65 @@ func _afuera(c: Casa, p: Vector2) -> Vector3:
 	var cerca := p.clamp(c.sitio.position, c.sitio.end)
 	var v := p - cerca if p.distance_to(cerca) > 0.05 else p - m
 	return Vector3(v.x, 0.0, v.y).normalized() if v.length() > 0.05 else c.hacia
+
+
+# ---------------------------------------------------------------- la gente que no pelea
+
+## Los que andan por la isla (Paisano). En las pruebas, el escenario puede ir suelto
+func _paisanos() -> Array:
+	var p := d.casa.get_parent().get("poblacion") as Poblacion
+	return p.paisanos if p != null else []
+
+
+func _cerca_de(c: Casa, p: Vector3, metros: float) -> bool:
+	return hasta(c.o, Vector2(p.x, p.z)) < metros
+
+
+## Tiembla: la gente echa a correr y los piratas que van a lo suyo se vuelven a mirar. Que se caiga no es meterse con ellos: solo se enfadan si les da (`_pilla`)
+func _alarma(c: Casa) -> void:
+	for v: Paisano in _paisanos():
+		if _cerca_de(c, v.global_position, SE_OYE):
+			v.se_asusta(c.centro(), SUSTO)
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var b := n as Bot
+		if b != null and b.en_pie() and b.tranquilo() and _cerca_de(c, b.global_position, SE_OYE):
+			b.cabeza.mira_a = c.centro()
+
+
+## A la gente no la hiere nada ni la saca nadie de una pared, y a los piratas que duermen de lejos tampoco (Escenario): a donde quepan. `cae`: y fuera de lo que cae
+func _aparta(c: Casa, cae := false) -> void:
+	for v: Paisano in _paisanos():
+		var p := v.global_position
+		if cae and _cerca_de(c, p, ALREDEDOR) or _cerca_de(c, p, 1.0) and not d.casa.libre(p, 0.2):
+			v.ponte(_fuera(c, p))
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		var b := n as Bot
+		if b != null and b._dormido and b.en_pie() and _cerca_de(c, b.global_position, 1.0) and not d.casa.libre(b.global_position, b.radio * 0.8):
+			b.global_position = d.casa.sitio_libre(b.global_position, b.radio)
+			b.reset_physics_interpolation()
+
+
+## El sitio libre mas cercano a ese punto, de los que rodean lo que cae
+func _fuera(c: Casa, p: Vector3) -> Vector3:
+	var r := c.sitio.grow(ALREDEDOR + 0.15)
+	var mejor := Vector3.INF
+	var n := ceili((r.size.x + r.size.y) * 2.0 / 0.4)
+	for i in n:
+		var a := 4.0 * i / n      # los cuatro lados, uno detras de otro
+		var t := fmod(a, 1.0)
+		var q: Vector2 = [Vector2(t, 0.0), Vector2(1.0, t), Vector2(1.0 - t, 1.0), Vector2(0.0, 1.0 - t)][int(a)] * r.size + r.position
+		var s := Vector3(q.x, p.y, q.y)
+		if s.distance_squared_to(p) < mejor.distance_squared_to(p) and d.casa.libre(s, 0.3):
+			mejor = s
+	return mejor if mejor.is_finite() else d.casa.sitio_libre(p, 0.3)
+
+
+## Las cuadrillas que se habian parado donde ya no se cabe, o pegadas a los escombros, se van a otra parte
+func _muda(c: Casa) -> void:
+	var p := d.casa.get_parent().get("poblacion") as Poblacion
+	for k: Cuadrilla in (p.cuadrillas if p != null else []):
+		if _cerca_de(c, k.sitio, ALREDEDOR + Cuadrilla.CORRO) or _cerca_de(c, k.sitio, 4.0) and k.suyos.any(func(b: Bot) -> bool: return b.cabeza.va_a.is_finite() and not d.casa.libre(b.cabeza.va_a, 0.3)):
+			k.se_muda()
 
 
 # ---------------------------------------------------------------- volver
@@ -333,14 +395,18 @@ func _physics_process(_dt: float) -> void:
 			Fase.CAE:
 				if hace > TIEMBLA + PILLA.x and hace < TIEMBLA + PILLA.y:
 					_pilla(c)
+				if hace > TIEMBLA + PILLA.x:
+					_aparta(c, true)
 				if c.golpazos == 0 and hace > TIEMBLA + PILLA.x:
 					c.golpazos = 1
 					_sacude(c, 0.09, 0.4)
 				elif c.golpazos == 1 and hace > TIEMBLA + LLEGA:
 					c.golpazos = 2
+					d.casa.heridas.cura_de(c.choque)
 					_sacude(c, 0.20, 0.8)
 				if hace >= FIN:
 					c.fase = Fase.RUINA
+					_muda(c)
 			Fase.RUINA:
 				if hace > VUELVE and Engine.get_physics_frames() % 20 == 0 and not _hay_alguien(c):
 					if not _se_ve(c):
@@ -352,13 +418,14 @@ func _physics_process(_dt: float) -> void:
 					levanta(c)
 
 
+## A los que estan lejos y ni se mueven no se los espera: `_choques` los aparta
 func _hay_alguien(c: Casa) -> bool:
 	var zona := c.sitio.grow(0.9)
-	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
-		var p := (n as Node3D).global_position
-		if zona.has_point(Vector2(p.x, p.z)):
-			return true
 	var cam := get_viewport().get_camera_3d()
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO) + _paisanos():
+		var p := (n as Node3D).global_position
+		if zona.has_point(Vector2(p.x, p.z)) and not (n is Bot and (n as Bot)._dormido) and not (n is Paisano and cam != null and cam.global_position.distance_to(p) > Vecino.DUERME):
+			return true
 	return cam != null and zona.has_point(Vector2(cam.global_position.x, cam.global_position.z)) and cam.global_position.y < c.alto + 3.0
 
 
@@ -393,6 +460,7 @@ func levanta(c: Casa) -> void:
 		return
 	var estaba := c.fase
 	c.fase = Fase.EN_PIE
+	d.casa.heridas.cura_de(c.choque)
 	if estaba == Fase.CAE or estaba == Fase.RUINA:
 		_choques(c, true)
 	d._estado[c.o] = Destrozos.ENTERO
@@ -433,6 +501,8 @@ func _choques(c: Casa, en_pie: bool) -> void:
 	casa._vuelos.append_array(c.toldos)
 	c.toldos.clear()
 	casa._rutas.clear()
+	_aparta(c)
+	_muda(c)
 
 
 ## Lo que lee el sombreador de una casa en pie: que es una casa, y sus paredes si tienen heridas
