@@ -24,6 +24,7 @@ var ve := VE
 var gira := GIRA
 var teme := TEME
 var jaleo := Vector3.INF       ## donde es la pelea que lo asusta (Gente)
+var susto := 0.0               ## segundos que le quedan de uno que no es por una pelea: ha visto caerse una casa (Derrumbes)
 var asustado := false:         ## hay pelea al lado: se agacha hasta que se vayan
 	set(v):
 		if v != asustado:
@@ -133,8 +134,16 @@ func habla(si: bool) -> void:
 		_vuelve()
 
 
+## Algo gordo al lado, y no es una pelea: se agacha, o echa a correr si es de los que andan por ahi (Paisano)
+func se_asusta(de: Vector3, dura: float) -> void:
+	susto = dura
+	jaleo = de
+	asustado = true
+
+
 ## Lo lleva Gente, que sabe donde esta quien juega
 func atiende(a: Vector3, dt: float) -> void:
+	susto = maxf(0.0, susto - dt)
 	var d := a - global_position
 	d.y = 0.0
 	var lejos := d.length()

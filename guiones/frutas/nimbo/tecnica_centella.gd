@@ -22,6 +22,7 @@ var _nudos := PackedVector3Array()
 var _hasta := PackedFloat32Array()    ## metros recorridos en cada punto
 var _heridos: Array[Luchador] = []
 var _antes := Vector3.ZERO
+var _topa := Vector3.INF             ## dentro de la pared contra la que acaba, si acaba en una
 var _cabeza := -1
 var _pide := false
 var _agacha := 0.0
@@ -72,6 +73,7 @@ func pulsa(quien: Luchador) -> void:
 
 ## Zigzag hasta el final o hasta la primera barrera
 func _traza(j: Jugador, dir: Vector3) -> void:
+	_topa = Vector3.INF
 	var p := j.global_position
 	var lado := Vector3(dir.z, 0.0, -dir.x) * (1.0 if randf() < 0.5 else -1.0)
 	_nudos = PackedVector3Array([p])
@@ -95,6 +97,7 @@ func _traza(j: Jugador, dir: Vector3) -> void:
 				con = b
 		if con != null:
 			con.impacto(choca["punto"], 1.0)
+			_topa = choca["punto"] - TrazosNimbo.llano(choca["normal"]).normalized() * 0.4
 			q = choca["punto"] + TrazosNimbo.llano(choca["normal"]).normalized() * CUERPO
 			q.y = p.y
 			if q.distance_to(_nudos[-1]) > 0.05 or _nudos.size() == 1:
@@ -148,6 +151,8 @@ func sigue(quien: Luchador, dt: float) -> void:
 		return
 	_antes = j.global_position
 	if _t >= _total - 0.0001:
+		if _topa != Vector3.INF:
+			Destrozos.topa(j.global_position + Vector3.UP, Vector3(_topa.x, j.global_position.y + 1.0, _topa.z), j, _ficha)      # el rayo cae en la pared
 		_termina(j)
 
 

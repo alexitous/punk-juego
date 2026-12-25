@@ -31,6 +31,9 @@ const ANCHO := 512
 const POLVO := 40
 const ARROLLA := 13.0         ## metros por segundo a los que quien corre empieza a llevarse por delante lo que le estorba: el doble de lo que corre al empezar
 const EMBISTE := 0.11         ## con esta fuerza por cada metro por segundo
+const NIVEL_ALTO := 40.0      ## desde este nivel, una habilidad, un golpe con Temple, un tajo o un disparo tiran una casa a la primera...
+const CRECE := 9.4            ## ...porque contra lo construido valen todas estas veces mas que al empezar (crece)
+const PUNTOS_NIVEL := 8.0     ## la puntuacion de poder que tiene por cada nivel quien reparte bien los puntos
 const ANIMALES := ["gallina", "gato", "gaviota"]     ## de estos, ninguno
 const SUELO := 0.32           ## metros de crater por punto de fuerza
 const SOBRE_SUELO := 1.0      ## por encima de esta altura lo que cae no hunde el suelo
@@ -48,9 +51,13 @@ static var actual: Destrozos
 static var forzado := 0               ## pruebas: todos atacan con esta puntuacion (0, cada uno con la suya)
 
 var casa: Escenario
+var derrumbes: Derrumbes              ## las casas que se caen enteras; null si en la isla no hay ninguna
 var rotos: Array[int] = []            ## los que ahora no estan enteros
 var cuenta := 0                       ## rotos desde el principio
 var de_quien := 0                     ## identificador del que esta rompiendo ahora; al avisar `roto`, el que lo ha roto. 0, nadie
+var sabe := false                     ## y si lo hace con una fruta, Temple, una espada o un arma de fuego, sin ser un pirata corriente (_pega)
+var veces := 1.0                      ## y por cuanto se multiplica entonces su golpe contra lo construido
+var sin_polvo := false                ## lo que se rompe ahora no levanta el suyo: se lo lleva una casa que se cae
 
 var _d := PackedFloat32Array()
 var _n := 0
@@ -102,6 +109,10 @@ func _ready() -> void:
 	_polvo._pintura.set_shader_parameter("humo_sombra", Color(0.70, 0.67, 0.70))
 	_polvo._pintura.set_shader_parameter("tinta", Color(0.46, 0.44, 0.56))
 	_polvo.visible = false
+	if not r.casas.is_empty():
+		derrumbes = Derrumbes.new()
+		derrumbes.d = self
+		add_child(derrumbes)
 
 
 static func _crudo(s: String, n: int) -> PackedByteArray:
@@ -165,6 +176,29 @@ static func fuerza_de(de: Luchador, ficha: Choque.Ataque = null) -> float:
 	return fuerza(nivel, de.poderio())
 
 
+## Por cuanto se multiplica esa fuerza contra lo construido, segun el nivel de quien pega. `fuerza` va con el logaritmo y a nivel 100 no llega al doble que a
+## nivel 1: sirve para lo que se hunde el suelo, pero con ella nadie tiraba una casa de un golpe, por mucho que hubiera subido
+static func crece(nivel: float) -> float:
+	return 1.0 + CRECE * pow(nivel / NIVEL_ALTO, 2.0)
+
+
+## Quien esta rompiendo ahora y cuanto puede. con_que: con algo de lo que se aprende, y no con los punos de raso ni al pasar corriendo. poderio: el que tenia al
+## lanzarlo; 0, el de ahora. A los piratas corrientes no se les cuenta: cada pelea arrasaria la isla sin que quien juega hiciera nada
+func _pega(de: Variant, con_que: bool, poderio := 0) -> void:
+	de_quien = 0
+	sabe = false
+	veces = 1.0
+	if not is_instance_valid(de):
+		return
+	var l: Luchador = de
+	var j := l as Jugador
+	de_quien = l.get_instance_id()
+	sabe = con_que and (j != null or l is Marine and (l as Marine).mando)
+	if sabe:
+		var puntos := forzado if forzado > 0 else poderio if poderio > 0 else l.poderio()
+		veces = crece(maxf(j.talentos.nivel if j != null and j.talentos != null else 1, puntos / PUNTOS_NIVEL))
+
+
 ## Metros de crater, y de boquete en una pared, que abre esa fuerza. grosor: el del ataque; una bala deja un agujero mas pequeno que un puno con lo mismo
 static func crater(f: float) -> float:
 	return SUELO * f
@@ -210,6 +244,10 @@ func _cerca(a: Vector2, b: Vector2, r: float, bajo: float, alto: float) -> Array
 				var q := o * _n
 				if _estado[o] != ENTERO or _d[q + BASE] > alto or _d[q + ALTO] < bajo or o in l:
 					continue
+				if _es_casa(o):
+					if derrumbes.pasa(o, a, b) < r:
+						l.append(o)
+					continue
 				var c := Vector2(_d[q], _d[q + Z])
 				var e := Vector2(_d[q + EX], _d[q + EZ])
 				var par := Geometry2D.get_closest_points_between_segments(a, b, c - e, c + e)
@@ -219,10 +257,19 @@ func _cerca(a: Vector2, b: Vector2, r: float, bajo: float, alto: float) -> Array
 	return l
 
 
-## Hay una pared de verdad entre ese punto y el objeto. Lo que tambien se rompe no cuenta
+## Ese choque es una pared: lo que se rompe de un golpe no cuenta, y una casa que se puede caer si
+func _es_pared(i: int) -> bool:
+	return not _duenos.has(i) or derrumbes != null and derrumbes.de_choque(i) != null
+
+
+## Hay una pared de verdad entre ese punto y el objeto
 func _tapado(o: int, desde: Vector3) -> bool:
 	var c := casa.corta(desde, centro(o), 0.0)
-	return not c.is_empty() and not _duenos.has(casa.cual)
+	return not c.is_empty() and _es_pared(casa.cual) and not _choques[o].has(casa.cual)
+
+
+func _es_casa(o: int) -> bool:
+	return derrumbes != null and derrumbes.es(o)
 
 
 ## Lo que ha volado en este paso. Lo llama Choque
@@ -238,7 +285,7 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 	if x.rompio == paso:
 		return
 	x.rompio = paso
-	de_quien = x.quien.get_instance_id() if is_instance_valid(x.quien) else 0
+	_pega(x.quien, x.poder > 0, x.poderio)
 	var f := fuerza(x.poder, x.poderio)
 	var clave := x.get_instance_id()
 	var disco := x.forma == Choque.ARCO or x.a.distance_squared_to(x.b) < 0.0004
@@ -256,7 +303,8 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 		if x.radio > 1.0 and _tapado(o, Vector3(x.a.x, clampf(x.bajo + 0.9, 0.6, 2.5), x.a.y)):
 			continue
 		var va := fuera if disco else x.b - x.a
-		golpea(o, f if fuera.length() < x.radio + 0.5 else f * 0.6, Vector3(va.x, 0.0, va.y).normalized(), clave)
+		var lejos := fuera.length() if not _es_casa(o) else derrumbes.hasta(o, x.a if disco else x.b)
+		golpea(o, f if lejos < x.radio + 0.5 else f * 0.6, Vector3(va.x, 0.0, va.y).normalized(), clave)
 	if not cae:
 		return
 	if hunde > 0.0:
@@ -265,13 +313,13 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 		var a := Vector3(x.a.x, x.bajo + 1.05, x.a.y)
 		var va := Vector3(x.b.x, 0.0, x.b.y)
 		var c := casa.corta(a, a + va * x.radio, 0.0, true)
-		if not c.is_empty() and not _duenos.has(casa.cual):
+		if not c.is_empty() and _es_pared(casa.cual):
 			_marca(c, f, va, clave, 0.3)
 
 
 ## Explosion suelta. La fuerza baja hacia el borde
 func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0) -> void:
-	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
+	_pega(de, true)
 	if f < 0.0:
 		f = fuerza_de(de) * 1.15
 	var p := Vector2(punto.x, punto.z)
@@ -282,7 +330,7 @@ func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0
 			continue
 		var c := centro(o)
 		var fuera := Vector3(c.x - punto.x, 0.0, c.z - punto.z)
-		golpea(o, f * (1.0 - 0.5 * clampf(fuera.length() / r, 0.0, 1.0)), fuera.normalized())
+		golpea(o, f * (1.0 - 0.5 * clampf((fuera.length() if not _es_casa(o) else derrumbes.hasta(o, p)) / r, 0.0, 1.0)), fuera.normalized())
 	if hunde > 0.0:
 		_retumba(punto, radio, f * hunde)
 
@@ -293,7 +341,7 @@ func arrolla(l: Luchador, va: Vector3, dt: float) -> int:
 	var p := l.global_position
 	var a := Vector2(p.x, p.z)
 	var n := 0
-	de_quien = l.get_instance_id()
+	_pega(l, false)
 	for o in _cerca(a, a + Vector2(va.x, va.z) * dt * 3.0, l.radio + 0.08, p.y + 0.12, p.y + l.alto):
 		if not nombre(o) in ANIMALES and golpea(o, va.length() * EMBISTE, va, l.get_instance_id()):
 			n += 1
@@ -313,11 +361,15 @@ func cede(cual: int, v: float) -> bool:
 ## Un ataque ha dado en ese choque del pueblo. Devuelve si lo ha roto y le sobra fuerza para seguir. Lo llama Muralla
 func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque.Ataque) -> bool:
 	var f := fuerza_de(de, ficha)
-	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
+	_pega(de, ficha.poder > 0, ficha.poderio)
 	var ahi := Vector2(c["punto"].x, c["punto"].z)
 	alcanza.emit(ahi, ahi, 0.3, de_quien)
-	if not _duenos.has(cual):
+	if _es_pared(cual):
+		if derrumbes != null and derrumbes.es_ruina(cual):
+			return false
 		_marca(c, f, hacia, ficha.get_instance_id(), ficha.radio if ficha.forma == Choque.TRAMO else 0.3)
+		if _duenos.has(cual):
+			golpea(derrumbes.de_choque(cual).o, f, hacia, ficha.get_instance_id())
 		return false
 	var p: Vector3 = c["punto"]
 	var mejor := -1
@@ -331,11 +383,14 @@ func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque
 	if mejor < 0:
 		return true      # es de algo que acaba de romperse
 	golpea(mejor, f, hacia, ficha.get_instance_id())
-	return casa._sobran[cual] == 1 and f >= _d[mejor * _n + AGUANTE] * SIGUE
+	return casa._sobran[cual] == 1 and f * veces >= _d[mejor * _n + AGUANTE] * SIGUE
 
 
 ## A ese objeto le llega un golpe de esa fuerza. `clave`: de que ataque es, para no contar dos veces el mismo. Devuelve si se ha roto
 func golpea(o: int, f: float, hacia: Vector3, clave := 0) -> bool:
+	if _es_casa(o):
+		return derrumbes.golpea(o, f, hacia)
+	f *= veces
 	var aguanta := _d[o * _n + AGUANTE]
 	if _estado[o] != ENTERO or f < aguanta * NI_CASO:
 		return false
@@ -357,6 +412,9 @@ func golpea(o: int, f: float, hacia: Vector3, clave := 0) -> bool:
 
 func rompe(o: int, hacia: Vector3, sobra := 1.0) -> void:
 	if _estado[o] != ENTERO:
+		return
+	if _es_casa(o):
+		derrumbes.tira(derrumbes._por_objeto[o], hacia, de_quien)
 		return
 	var b := o * _n
 	_estado[o] = ROTO
@@ -389,6 +447,9 @@ func rompe(o: int, hacia: Vector3, sobra := 1.0) -> void:
 
 ## Lo que lo recompone: de golpe si nadie mira, o volviendo cada pieza por donde se fue
 func rehace(o: int, a_la_vista := false) -> void:
+	if _es_casa(o):
+		derrumbes.levanta(derrumbes._por_objeto[o])
+		return
 	if a_la_vista:
 		_estado[o] = REHACIENDO
 		_cuando[o] = _reloj
@@ -408,15 +469,21 @@ func rehace(o: int, a_la_vista := false) -> void:
 	if _abiertas.has(o):
 		casa.cierra_celdas(_abiertas[o])
 		_abiertas.erase(o)
-	if not vuelven.is_empty():      # lo que sigue roto al lado tenia parte de ese sitio abierto
-		var z := casa._zonas[vuelven[0]].grow(3.0)
-		for q in rotos:
-			for i in _choques[q]:
-				if casa._formas[i].disabled and casa._zonas[i].intersects(z):
-					casa.pisa(i)
-					for k in casa.celdas_de(i):
-						_por_mirar.append(Vector2i(q, k))
+	if not vuelven.is_empty():
+		_al_lado(casa._zonas[vuelven[0]].grow(3.0))
 	_devuelve(int(_d[o * _n + TROZO]))
+
+
+## Al cerrar ese sitio, lo que sigue roto al lado tenia parte de el abierto: que se vuelva a mirar
+func _al_lado(z: Rect2) -> void:
+	for q in rotos:
+		if _es_casa(q) and derrumbes._por_objeto[q].fase == Derrumbes.Fase.TIEMBLA:
+			continue
+		for i in _choques[q]:
+			if casa._formas[i].disabled and casa._zonas[i].intersects(z):
+				casa.pisa(i)
+				for k in casa.celdas_de(i):
+					_por_mirar.append(Vector2i(q, k))
 
 
 func _escribe(i: int, c: Color) -> void:
@@ -429,6 +496,8 @@ func limpia() -> void:
 	casa.heridas.limpia()
 	for o: int in rotos.duplicate():
 		rehace(o)
+	if derrumbes != null:
+		derrumbes.limpia()
 	_por_mirar.clear()
 
 
@@ -459,6 +528,8 @@ func _physics_process(_dt: float) -> void:
 func _repara() -> void:
 	var cam := get_viewport().get_camera_3d()
 	for o: int in rotos.duplicate():
+		if _es_casa(o):
+			continue
 		var hace := _reloj - _cuando[o]
 		if _estado[o] == REHACIENDO:
 			if hace > REHACE + 0.1:
@@ -531,6 +602,8 @@ func _devuelve(t: int) -> void:
 ## Tambien lo llama Escenario al cargar un barrio en el que ya se habia roto algo
 func al_cargar(t: int) -> void:
 	var m := casa._trozos[t]
+	if m != null and derrumbes != null:
+		derrumbes.al_cargar(t)
 	if m == null or not _heridos.has(t):
 		return
 	casa.heridas.aparta_trozo(t, MOTIVO)
@@ -546,8 +619,9 @@ func prepara(m: ShaderMaterial) -> void:
 
 
 func _polvareda(o: int, v: float) -> void:
-	if not _polvo.visible:
-		_polvo.visible = true
+	if sin_polvo:
+		return
+	_polvo.visible = true
 	var b := o * _n
 	var c := centro(o)
 	var r := _d[b + RADIO]
@@ -578,7 +652,7 @@ func _retumba(punto: Vector3, radio: float, f: float) -> void:
 	for k in RAYOS:
 		var d := Vector3(cos(TAU * k / RAYOS), 0.0, sin(TAU * k / RAYOS))
 		var c := casa.corta(de, de + d * llega, 0.0, true)
-		if c.is_empty() or _duenos.has(casa.cual):
+		if c.is_empty() or not _es_pared(casa.cual):
 			continue
 		var lejos := de.distance_to(c["punto"])
 		if not hay.has(casa.cual) or lejos < hay[casa.cual][0]:

@@ -1,6 +1,6 @@
 #!/bin/bash
 # rehace los dos dibujos de la pantalla de carga (web/portada.js) y el icono de la version instalada: el protagonista en el muelle de Faro Tuerto. Otra toma: cambia TOMAS (pruebas/prueba_portada.gd)
-cd "$(dirname "$0")/.." || exit 1; D=${TMPDIR:-/tmp}/portada
+cd "$(dirname "$0")/.." || exit 1; D=${TMPDIR:-/tmp}/portada; mkdir -p "$D"
 export TOMAS="v faro_tuerto 4.75,50.4 0.2 4.1,0.8,53.8 4.55,1.95,48.0 56"; YA=1 pruebas/corre.sh portada "$D/v" 1080x2160
 export TOMAS="h faro_tuerto 4.9,50.4 0.2 4.1,1.05,52.9 3.7,1.7,46.0 44"; YA=1 pruebas/corre.sh portada "$D/h" 1920x1080
 ffmpeg -loglevel error -y -i "$D/v/v.png" -vf scale=900:1800:flags=lanczos -quality 74 web/portada_v.webp
