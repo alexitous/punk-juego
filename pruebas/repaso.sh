@@ -4,7 +4,7 @@
 # Unas pocas comprueban cosas que solo existen al dibujar y fallan aqui aunque todo este bien: repitelas con pruebas/corre.sh
 cd "$(dirname "$0")/.." || exit 1
 export S=${SAL:-${TMPDIR:-/tmp}/repaso-$(basename "$PWD")}; mkdir -p "$S"
-L=("$@"); [ ${#L[@]} = 0 ] && L=($(ls pruebas/prueba_*.gd | sed 's#pruebas/prueba_##; s#\.gd##' | grep -vE '^(muerte|bots|pendulo|pendulo_fotos|costes|gasto|tapias|relevo|sitios|portada)$') )
+L=("$@"); [ ${#L[@]} = 0 ] && L=($(ls pruebas/prueba_*.gd | sed 's#pruebas/prueba_##; s#\.gd##' | grep -vE '^(muerte|bots|pendulo|pendulo_fotos|costes|gasto|tapias|relevo|sitios|portada|ritmo)$') )
 [ $# = 0 ] && L=(tapias relevo $(for i in islas/*/datos.gd; do echo "isla@$(basename "$(dirname "$i")")"; done) $(printf '%s\n' "${L[@]}" | grep -vx isla))   # las que pasan por las 17 frutas tardan minutos: primero, para que vayan a la vez que las demas
 printf '%s\n' "${L[@]}" | xargs -P "${P:-3}" -I{} bash -c 'N={}; [ "${N#*@}" = "$N" ] || export ISLA=${N#*@}; timeout 900 godot --headless --path . --fixed-fps 60 -- --escenario ${N%@*} $S/{} > $S/{}.log 2>&1; echo "$?" > $S/{}.cod'
 mal=0

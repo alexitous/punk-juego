@@ -27,7 +27,8 @@ BIEN=$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt"); UNO=$(grep -c 's
 if [ "$BIEN$UNO$CORTO" = 311 ]; then echo "  un atasco corto en una de las cuatro: se deja pasar"; elif [ "$BIEN" != 4 ]; then PEOR="$PEOR pelea-en-la-villa"; fi
 pruebas/arranca.sh > "$T/arranca.txt" 2>&1 || PEOR="$PEOR arranque"; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
 date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
-nice -n -5 ./exporta_web.sh | tail -1
+MES=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
+N=$(basename "$T"); VERSION="Versión ${N#p} · $(date +%-d) de ${MES[$(($(date +%-m) - 1))]}" nice -n -5 ./exporta_web.sh | tail -1
 nice -n -5 timeout 1200 node pruebas/bots.mjs - 260 "$T/web" > "$T/web.txt" 2>&1; cut -c1-300 "$T/web.txt" | tail -12
 grep -q "TODO BIEN" "$T/web.txt" || { echo "NO PUBLICADO: falla en el navegador"; date +%T; exit 1; }
 # las que juegan en el navegador. Con la maquina cargada alguna tropieza una vez: se repite, y si pasa se dice. Dos fallos seguidos ya no son mala suerte
