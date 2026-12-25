@@ -477,7 +477,11 @@ func _dibuja_fruta(l: CanvasItem, quieto: bool) -> void:
 	s.set_border_width_all(4)
 	l.draw_style_box(s, q)
 	chapa(l, _letra, q.position + Vector2(q.size.y * 0.5, q.size.y * 0.5), q.size.y * 0.33, _rep().id_fruta, a)
-	l.draw_string(_letra, q.position + Vector2(q.size.y * 0.5 + 22.0, 31.0), "Fruta: %s" % _rep().nombre_fruta, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(CREMA, a))
+	# los nombres largos, algo mas pequenos: que no pisen la flecha de cambiar
+	var dice := "Fruta: %s" % _rep().nombre_fruta
+	var cabe := q.size.x - q.size.y * 0.5 - 22.0 - 44.0
+	var tam := mini(21, int(21.0 * cabe / maxf(1.0, _letra.get_string_size(dice, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)))
+	l.draw_string(_letra, q.position + Vector2(q.size.y * 0.5 + 22.0, 31.0), dice, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(CREMA, a))
 	# dos flechas en circulo: cambiar
 	var c := q.position + Vector2(q.size.x - 28.0, q.size.y * 0.5)
 	for i in 2:

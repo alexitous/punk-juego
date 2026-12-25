@@ -29,6 +29,9 @@ static func malla(que: String) -> ArrayMesh:
 			"gota":
 				m.pinta(Color.WHITE, ComunMalla.PULIDO)
 				m.bola(0.46, Transform3D(), 10, 6)
+			"pepita":
+				m.pinta(Color.WHITE, ComunMalla.PULIDO)
+				m.torno(PackedVector2Array([Vector2(0.0, -0.44), Vector2(0.20, -0.33), Vector2(0.27, -0.10), Vector2(0.17, 0.20), Vector2(0.0, 0.56)]), Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.55)), Vector3.ZERO), 8)
 			_:
 				m.icosfera_tosca(0.5, 7)
 		return m.malla())

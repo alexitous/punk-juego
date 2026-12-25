@@ -113,7 +113,7 @@ const TODAS := {
 	# --- Macedonia: fruta madura, cocos huecos y una ensaladera de loza
 	"frutazo": {"sale": "macedonia_lanza", "cae": "macedonia_revienta", "hueco": 0.08},
 	"cascaras": {"pulsa": "macedonia_lanza"},      # el resbalon lo pide ComunTumbo
-	"mediasandia": {"pulsa": "macedonia_lanza", "cada": ["macedonia_muerde", 0.5, 0.45], "cae": "macedonia_revienta"},
+	"mediasandia": {"pulsa": "macedonia_lanza", "cada": ["rompe_planta", 0.5, 0.45], "cae": "macedonia_revienta"},
 	"cocotero": {"pulsa": "macedonia_lanza", "cae": "macedonia_coco"},
 	"ensaladera": {"cae": "macedonia_gong", "hueco": 0.5},      # y el del cucharon lo pide ella
 	# --- Derribo: motor de obra, hierro gordo y cascote
@@ -122,11 +122,11 @@ const TODAS := {
 	"martillo": {"cada": ["derribo_martillo", 0.3, 0.14]},
 	"parapeto": {"pulsa": "derribo_cazo", "sale": "derribo_motor"},
 	"fachada": {"sale": "cruje", "cae": "derrumbe", "hueco": 0.6},      # como una casa del pueblo
-	# --- Caracol: baba, concha hueca y una tuba sin prisa
+	# --- Caracol: baba, concha hueca y una tuba sin prisa. La carrera sale con el petardo de Verbena
 	"babazo": {"sale": "caracol_escupe"},
 	"reptar": {"pulsa": "caracol_escupe", "cada": ["caracol_repta", 0.42, 0.12]},
 	"concha": {"pulsa": "caracol_concha", "acaba": "caracol_escupe"},
-	"carrera": {"pulsa": "caracol_salida"},
+	"carrera": {"pulsa": "verbena_petardo"},
 	"yaviene": {"pulsa": "caracol_tuba", "cae": "caracol_escupe", "hueco": 0.6},
 	# --- las armas y el cuerpo
 	"golpe": {"sale": "golpe_aire"},

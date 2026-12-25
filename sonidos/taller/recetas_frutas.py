@@ -283,7 +283,6 @@ def jugo(seg, cuantos, f=520):
 
 R("macedonia_lanza", "habilidad", -24, 2, lambda i: capas((soplido(0.24, [1250, 1500][i], 0.45, 0.6), 0.8), (tono(0.08, [400, 470][i], [820, 930][i], "tri", 0.6) * cuerpo(0.08, 0.003, 0.06), 0.7)))
 R("macedonia_revienta", "habilidad", -19, 2, lambda i: satura(capas((jugo(0.42, 20, [470, 560][i]), 1.0), (pum(0.2, [230, 260][i], 85, 0.17), 1.0)), 1.3))
-R("macedonia_muerde", "habilidad", -25.5, 2, lambda i: capas((granos(0.16, 9, lambda k, u: madera(0.03, az(500, 1500), 0.018) * az(.4, 1)), 1.0), (banda(ruido(0.14, 0.4), 700, 3600) * cae(0.14, 0.12, 0.002), 0.6)))
 R("macedonia_coco", "habilidad", -20, 2, lambda i: capas((modos(0.24, [([540, 610][i], 1, .15), ([1290, 1440][i], .5, .09), ([2150, 2380][i], .25, .05)]), 1.0), (modos(0.2, [([500, 565][i], 1, .10), (1180, .4, .06)]), 0.45, 0.11), (pum(0.12, 240, 120, 0.1), 0.6)))
 R("macedonia_gong", "habilidad", -16, 1, lambda i: satura(capas((campana(1.2, 246, 1.1, 0.95), 1.0), (campana(0.9, 371, 0.8, 0.9), 0.45, 0.004), (madera(0.12, 380, 0.09), 0.9), (pum(0.35, 150, 60, 0.3), 0.7)), 1.3), fuerte=1)
 
@@ -311,5 +310,4 @@ def tuba(seg, f, f1=None):
 R("caracol_escupe", "habilidad", -22, 2, lambda i: capas((banda(ruido(0.05), 1500, 6500) * cae(0.05, 0.04), 0.7), (burbuja(0.13, [250, 290][i], [640, 720][i]), 0.8, 0.02), (gluglu(0.32, 6, 260), 0.6, 0.06), (bajos(ruido(0.22, 1), 1300) * cae(0.22, 0.18), 0.7, 0.03)))
 R("caracol_repta", "habilidad", -24, 2, lambda i: capas((barre(ruido(0.42, 0.8), [700, 850][i], [1700, 1500][i], 0.5) * cuerpo(0.42, 0.12, 0.2), 1.0), (gluglu(0.42, 8, [210, 240][i]), 0.6), (tono(0.36, [310, 350][i], [450, 400][i], "tri") * cuerpo(0.36, 0.15, 0.15), 0.12)))
 R("caracol_concha", "habilidad", -20, 2, lambda i: capas((modos(0.3, [([300, 345][i], 1, .2), ([700, 790][i], .6, .12), (1560, .3, .06), (2480, .15, .04)]), 1.0), (pum(0.16, 200, 95, 0.13), 0.7), (gluglu(0.2, 3, 300), 0.2, 0.04)))
-R("caracol_salida", "habilidad", -21, 1, lambda i: capas((tuba(0.14, 196), 0.9), (tuba(0.14, 196), 0.9, 0.18), (tuba(0.42, 262, 247), 1.0, 0.36), (madera(0.06, 900, 0.04), 0.4)))
 R("caracol_tuba", "habilidad", -17.5, 1, lambda i: capas((tuba(0.62, 98), 1.0), (tuba(0.62, 82.4), 1.0, 0.66), (tuba(1.05, 65.4, 60), 1.15, 1.32), (gluglu(2.2, 16, 130), 0.35, 0.1), (pum(0.5, 80, 45, 0.45), 0.6, 1.32)), fuerte=1)

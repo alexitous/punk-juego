@@ -1,6 +1,6 @@
 #!/bin/bash
 # Una fruta entera, en seco y en una sola orden: sus cinco habilidades y las comunes. Escribe solo lo que falla, y al final si ha salido limpia.
-# uso: [CARPETA=<donde>] pruebas/fruta.sh <fruta> [prueba ...]      sin pruebas, todas: las suyas, bots, choque, relevo, costes, tapias, rompen, sonido y derrumbe
+# uso: [CARPETA=<donde>] pruebas/fruta.sh <fruta> [prueba ...]      sin pruebas, todas: las suyas, bots, choque, relevo, costes, tapias, rompen, sonido, topes y derrumbe
 # LARGO=1 pasa ademas caza.sh (llamadas a algo ya borrado) con las suyas y con bots.
 cd "$(dirname "$0")/.." || exit 1
 F=$1; shift
@@ -9,7 +9,7 @@ D=guiones/frutas/$F
 export TMPDIR=${CARPETA:-${TMPDIR:-/tmp}}; mkdir -p "$TMPDIR"
 # en el orden de sus botones: el de fruta_<fruta>.gd
 SUYAS=$(for c in $(sed -n '/func tecnicas/,$p' "$D/fruta_$F.gd" | grep -oE '[A-Z][A-Za-z]+\.new\(\)' | sed 's/\.new()//'); do grep -rlE "^class_name $c\$" "$D" | head -1 | xargs grep -hoE 'super\("[a-z]+"' | head -1 | sed 's/super("//; s/"//'; done)
-TODAS="$* "; [ $# -gt 0 ] || TODAS="$SUYAS bots choque relevo costes tapias rompen sonido derrumbe"
+TODAS="$* "; [ $# -gt 0 ] || TODAS="$SUYAS bots choque relevo costes tapias rompen sonido topes derrumbe"
 MAL=0; T0=$(date +%s)
 C=$(pruebas/compila.sh | grep -E "ERROR|NO COMPILA|REPETIDA|MAL"); [ -z "$C" ] || { echo "$C" | cut -c1-220; exit 1; }
 for p in $TODAS; do

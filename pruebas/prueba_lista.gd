@@ -52,6 +52,7 @@ func _toque(p: Vector2) -> void:
 ## Cabe, no pisa los mandos, y tocando cada una se come esa
 func _prueba(como: String, cuantas: int) -> void:
 	await _abre()
+	await _foto("lista_%s_%d" % [como.replace(" ", "_"), cuantas])
 	var q := b.caja_lista()
 	var mandos := b.caja_selector() if b.size.y > b.size.x else Rect2(0.0, b.size.y, b.size.x, 1.0)
 	_comprueba("%s, %d: la ventana cabe y no pisa los mandos (%s)" % [como, cuantas, q], b._abierta and b._ventana.visible and Rect2(Vector2.ZERO, b.size).encloses(q.grow(12.0)) and not q.grow(12.0).intersects(mandos))
