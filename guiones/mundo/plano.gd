@@ -14,16 +14,18 @@ var ojo := Camera3D.new()
 var _mira := Vector3.ZERO
 var _desde := Vector3.ZERO     ## respecto a lo que mira
 var _dura := 4.0
+var _ancho := 0.0              ## metros que tienen que caber de lado a lado: en vertical se aleja lo que haga falta
 var _t := 0.0
 
 
 ## Mira ese punto desde ahi, durante esos segundos
-static func pon(juego_: Node3D, mira: Vector3, desde: Vector3, dura: float) -> Plano:
+static func pon(juego_: Node3D, mira: Vector3, desde: Vector3, dura: float, ancho := 0.0) -> Plano:
 	var p := Plano.new()
 	p.juego = juego_
 	p._mira = mira
 	p._desde = desde - mira
 	p._dura = dura
+	p._ancho = ancho
 	juego_.add_child(p)
 	return p
 
@@ -46,9 +48,11 @@ func _ready() -> void:
 
 
 func _coloca() -> void:
-	var plano := Vector3(_desde.x, 0.0, _desde.z)
-	var lejos := plano.length()
-	ojo.look_at_from_position(_mira + plano.normalized().rotated(Vector3.UP, RODEA * _t) * maxf(2.0, lejos - ARRIMA * _t) + Vector3.UP * _desde.y, _mira)
+	var v := get_viewport().get_visible_rect().size
+	var cabe := _ancho * 0.5 / (tan(deg_to_rad(ojo.fov * 0.5)) * v.x / maxf(1.0, v.y))
+	var desde := _desde * maxf(1.0, cabe / _desde.length())
+	var plano := Vector3(desde.x, 0.0, desde.z)
+	ojo.look_at_from_position(_mira + plano.normalized().rotated(Vector3.UP, RODEA * _t) * maxf(2.0, plano.length() - ARRIMA * _t) + Vector3.UP * desde.y, _mira)
 
 
 func _process(dt: float) -> void:

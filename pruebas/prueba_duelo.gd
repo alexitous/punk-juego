@@ -115,6 +115,9 @@ func _basico() -> void:
 	_comprueba("al entrar en la pista empieza, los demas se apartan y sale su barra", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()) and juego.barra_dueno.abierta)
 	j.intocable = true
 	await _espera(300)
+	# desde donde mira, por encima de la cabeza de quien juega, se la ve entera a cinco metros
+	var c: CamaraTercera = juego.camara
+	_comprueba("la camara sube y se aleja para que se la vea (%.2f)" % c._duelo, c._duelo > 0.95 and c.lente.global_position.distance_to(j.global_position) > 4.6)
 	_comprueba("y no vuelven mientras dura", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()))
 	_comprueba("se mueve y ataca %s" % JSON.stringify(d.usadas), not d.usadas.is_empty())
 	j.intocable = false

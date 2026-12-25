@@ -63,8 +63,13 @@ func _lejos() -> float:
 	return Vector2(d.x, d.z).length()
 
 
+func _exit_tree() -> void:
+	juego.camara.duelo = 0.0
+
+
 func _physics_process(dt: float) -> void:
 	_t -= dt
+	juego.camara.duelo = 1.0 if fase == Fase.PELEA else 0.0
 	if fase == Fase.HECHO:
 		if _t <= 0.0 and _t + dt > 0.0:
 			_que_vuelvan()

@@ -12,7 +12,8 @@ const QUE := {      ## nombre en la ficha -> lo que pone el boton, lo que se dic
 	"cadena": {"boton": "Bajar cadena", "titulo": "¡La cadena está bajada!", "dice": "Ya no cierra La Bisagra", "vivo": "baja"},
 }
 const PLANO := {"quilla": PoneQuilla.DURA, "cadena": 5.0}      ## segundos que se mira
-const DESDE := {"quilla": Vector3(7.5, 3.6, 0.0), "cadena": Vector3(21.0, 9.0, 0.0)}      ## metros hacia el mar y de alto desde los que se mira
+const DESDE := {"quilla": Vector3(7.5, 3.6, 0.0), "cadena": Vector3(21.0, 9.0, 0.0)}      ## metros hacia el mar y de alto desde los que se mira...
+const ANCHO := {"quilla": 9.0, "cadena": 16.0}      ## ...y los que tienen que caber de lado a lado
 const ESPERA := 2.6            ## segundos que se lee el premio antes de que se abra la carta
 
 var juego: Node3D              ## principal.gd
@@ -91,7 +92,7 @@ func consigue() -> void:
 		_boton.toca = false
 		var mira: Vector3 = Islas.ficha(_isla)[_es + "_mira"]
 		var d: Vector3 = DESDE[_es]
-		_plano = Plano.pon(juego, mira, mira + Islas.al_mar(_isla).rotated(Vector3.UP, -0.5) * d.x + Vector3.UP * d.y, PLANO[_es])
+		_plano = Plano.pon(juego, mira, mira + Islas.al_mar(_isla).rotated(Vector3.UP, -0.5) * d.x + Vector3.UP * d.y, PLANO[_es], ANCHO[_es])
 		_plano.acaba.connect(_ya_es_suya)
 		if _es == "quilla":
 			PoneQuilla.pon(juego, mira)

@@ -181,7 +181,8 @@ func toca() -> void:
 		_t = INF
 	elif _cual < _frases.size() - 1:
 		_cual += 1
-		con.gesto("empuja" if _cual % 2 else "lanza", 0.8)
+		if _cual % 2:
+			con.gesto("alza", 0.9)
 		_di(_frases[_cual], 0.0)
 	else:
 		calla()
