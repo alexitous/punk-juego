@@ -6,7 +6,7 @@ while IFS='|' read -r PIDE TOCAN; do
   [ -n "$TOCAN" ] || continue
   [ -z "$1" ] || [[ "$PIDE" == *$1* ]] || continue
   L="$T/log.txt"; D=$(mktemp -d)
-  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" > "$L" 2>&1 < /dev/null
+  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" 2>&1 < /dev/null | head -c ${TOPE_LOG:-200000000} > "$L"
   E=$(grep -E "^(SCRIPT )?ERROR|^USER ERROR" "$L" | grep -vE "leaked|never freed|still in use|Pages in use|ALSA|audio|shutdown_adb" | sort -u | head -3 | cut -c1-160)
   python3 pruebas/arranca.py "$L" "$PIDE" "$TOCAN" "$E" || MAL=$((MAL + 1))
 done <<'FIN'

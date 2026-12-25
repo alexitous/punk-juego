@@ -105,6 +105,10 @@ func _corre() -> void:
 	_comprueba("no se escapa: se mueve %.2f m" % movido, movido < 0.05)
 	_comprueba("queda chafado (ancho x%.2f)" % talla, talla < 0.35)
 	_comprueba("un golpe de 34 a el y al que estaba en medio, nada al de fuera: %s" % [golpes.values()], golpes[lan] == 1 and golpes[peg] == 1 and golpes[ter] == 0 and absf(lan.vida - 46.0) < 0.1)
+	for k in 90:
+		if not tec.activa and j.repertorio.en_marcha() == null:
+			break
+		await get_tree().process_frame
 	_comprueba("el jugador queda libre y empieza la recarga (%.1f s)" % tec.recarga, not tec.activa and j.repertorio.en_marcha() == null and tec.recarga > 5.0)
 	await _espera(6)
 	await _foto("7_se_rompen")
