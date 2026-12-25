@@ -77,7 +77,11 @@ const QUIENES := {
 		{"si": "dueno:sirga", "dice": ["¿Le cayó el piano? Ese piano ha hundido más barcos que las rocas.", "Las mulas están contentas. A una le has dado las gracias, ¿verdad? Bien hecho."]},
 		{"dice": ["Lo que cuelga, cuelga de la capitana. Y si le caes mal, te lo suelta encima.", "La carga te sigue a ti, no a ella. Así que arrímate, espera a que se pare y, ¡hala!, a un lado.", "Las mulas ya se lo saben. No hay mula tonta debajo de un cable."]},
 	]},
-	"cocinera": {"nombre": "Eulalia, cocinera", "ropa": "vecina_2", "tinte": Color(0.80, 0.30, 0.24), "saluda": "¡Límpiate los pies!", "charlas": [
+	"guardesa": {"nombre": "Práxedes, guardesa", "ropa": "vecina_3", "tinte": Color(0.34, 0.44, 0.58), "saluda": "¿Vas o vuelves?", "charlas": [
+		{"si": "llave:vispera", "dice": ["Buen sitio has escogido. Desde ahí se ve volver a la gente.", "La carta te la guardo yo. Si vuelves, la lees tú. Da mucha vergüenza, ya verás."]},
+		{"dice": ["Cada remo es de uno que bajó. Los que vuelven se lo llevan. Quedan muchos, sí.", "Eso rojo del fondo es Tizón. Arde siempre. El día que no arda, preocúpate.", "Clava el tuyo junto al banco y átale un trapo, que si no luego no hay quien lo encuentre."]},
+	]},
+	"cocinera": {"nombre": "Benita, cocinera", "ropa": "vecina_2", "tinte": Color(0.80, 0.30, 0.24), "saluda": "¡Límpiate los pies!", "charlas": [
 		{"si": "dueno:fuerte_aldaba", "dice": ["¿Lo esperaste en la torre? ¡Si eso se lo hago yo con la sopa!", "Ya ha pedido la revancha. Por carta. Tienes para tres años."]},
 		{"dice": ["El capitán no pelea: juega al ajedrez. Y si va perdiendo, se cambia de sitio con una torre.", "Se enciende una y, ¡zas!, él sale allí y la torre te cae a ti encima.", "Yo, para que se tome la sopa, lo espero en la que se enciende. Sale mareadísimo."]},
 	]},

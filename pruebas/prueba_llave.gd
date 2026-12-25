@@ -161,7 +161,7 @@ func _corre() -> void:
 	Partida.borra()
 
 
-## La quilla y la cadena: con un plano de lo que pasa, y sin nadie que las guarde. En el muelle de Albada
+## La quilla, la cadena, el cabrestante y el remo: con un plano de lo que pasa, y sin nadie que los guarde. En el muelle de Albada
 func _las_que_se_ven() -> void:
 	var pr := j.progreso
 	var duelo: Duelo = juego.duelo
@@ -173,7 +173,8 @@ func _las_que_se_ven() -> void:
 	var vivo := Mirilla.new()
 	vivo.name = "Vivo"
 	juego.add_child(vivo)
-	for que: String in ["quilla", "cadena"]:
+	for que: String in ["quilla", "cadena", "marcha", "remo"]:
+		var suyo: Array = {"cadena": [false, true], "marcha": [["marcha", false], ["marcha", true]], "remo": [["clava", false], ["clava", true]]}.get(que, [])      # lo que se le dice a la isla
 		Islas.prueba[isla] = {que: tierra, que + "_mira": muelle + al_mar.rotated(Vector3.UP, 1.1) * 7.0}
 		l.pon_isla(isla)
 		pr.llaves.clear()
@@ -194,14 +195,16 @@ func _las_que_se_ven() -> void:
 		var bien := await _hasta(func() -> bool: return not v.ocupado, 300)
 		await _espera(3)
 		_comprueba("%s: vuelve todo y es suya: %s" % [que, dicho], bien and get_viewport().get_camera_3d() == juego.camara.lente and juego.botonera.visible and pr.llaves.size() == 1 and dicho.size() == 1 and not l._boton.visible)
-		_comprueba("%s: a lo que se mueve en la isla se le ha dicho %s" % [que, vivo.dicho], vivo.dicho == ([false, true] if que == "cadena" else []))
-		await _hasta(func() -> bool: return v.carta != null and v.carta.abierta, 300)
-		v.carta.cierra()
+		_comprueba("%s: a lo que se mueve en la isla se le ha dicho %s" % [que, vivo.dicho], vivo.dicho == suyo)
+		var abre := await _hasta(func() -> bool: return v.carta != null and v.carta.abierta, 300)
+		_comprueba("%s: y luego la carta %s" % [que, "se abre" if abre else "no se abre"], abre != Llave.QUE[que].get("sin_carta", false))
+		if abre:
+			v.carta.cierra()
 		await _espera(6)
 		vivo.dicho.clear()
 		l.pon_isla(isla)      # otra visita
 		await _espera(4)
-		_comprueba("%s: al volver ya esta hecho y no hay boton" % que, not l._boton.visible and vivo.dicho == ([true] if que == "cadena" else []))
+		_comprueba("%s: al volver ya esta hecho y no hay boton" % que, not l._boton.visible and vivo.dicho == suyo.slice(1))
 		l.consigue()
 		_comprueba("%s: ni se repite" % que, not v.ocupado and pr.llaves.size() == 1)
 	_comprueba("no queda nada por ahi", juego.get_children().all(func(n: Node) -> bool: return not n is Plano and not n is PoneQuilla))
@@ -341,7 +344,7 @@ func _para_bajar() -> void:
 		pr.duenos.append(id)
 		pr.cofres.append(id)
 		pr.faros.append(id)
-	_comprueba("y al camino no se le ha añadido nada: después de Candil, %s" % [Rumbo.siguiente(pr)], Rumbo.siguiente(pr).is_empty())
+	_comprueba("y en el camino, después de Candil: %s" % [Rumbo.siguiente(pr)], Rumbo.siguiente(pr).get("isla", "") == "ovillo")
 	pr.cofres.assign(de_antes[0])
 	pr.faros.assign(de_antes[1])
 	pr.duenos.clear()
@@ -369,6 +372,10 @@ class Mirilla extends Node:
 		dicho.append(["saca", si])
 	func llama(si: bool) -> void:
 		dicho.append(["llama", si])
+	func marcha(si: bool) -> void:
+		dicho.append(["marcha", si])
+	func clava(si: bool) -> void:
+		dicho.append(["clava", si])
 
 
 func _pon_en(p: Vector3) -> void:

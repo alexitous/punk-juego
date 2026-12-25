@@ -1133,7 +1133,7 @@ func _estrella() -> void:
 	p.llega_a("albada")
 	var otra := Progreso.new(j)
 	otra.de_datos(JSON.parse_string(JSON.stringify(p.a_datos())))
-	_comprueba("pisada una vez, ya no manda alli, ni al volver a abrir la partida %s" % [otra.pisadas], Rumbo.siguiente(p).is_empty() and Rumbo.siguiente(otra).is_empty() and otra.pisadas == ["candil", "albada"])
+	_comprueba("pisada una vez, ya no manda alli, ni al volver a abrir la partida %s" % [otra.pisadas], Rumbo.siguiente(p).get("isla", "") == "ovillo" and Rumbo.siguiente(otra) == Rumbo.siguiente(p) and otra.pisadas == ["candil", "albada"])
 	j.progreso = antes
 
 
