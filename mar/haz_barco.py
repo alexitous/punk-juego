@@ -1,5 +1,7 @@
 """El bote de vela: escribe mar/barco.glb. Proa hacia -Z, origen en la linea de flotacion, metros.
 Piezas: casco (con palo y pertrechos), vela (con botavara y pico; gira en el palo y se hincha hacia +X), foque, recogida (la vela aferrada, para el bote amarrado), rueda del timon y gallardete.
+Lo que se le pone por el camino: quilla (Quilla Vieja), con petifoque y enrollado, y forro (Yunque), que es la quilla con el cobre encima: se ve una u otro, y asi es un solo dibujo.
+En el forro, el alfa del color dice de que plancha es cada cara, de proa a popa; 1, lo que no es plancha (PoneForro las hace saltar una detras de otra).
 Cada cara lleva en TEXCOORD_0 lo lejos que queda de sus cantos (0 y 1 en el borde) y en TEXCOORD_1.x la fuerza de su linea: lo que pide sombreadores/mar_pieza.gdshader.
 uso: /root/habitacion-3d/venv/bin/python mar/haz_barco.py"""
 import json, math, os, struct
@@ -13,13 +15,13 @@ tono = lambda c, k: tuple(min(1., max(0., v * k)) for v in c)
 
 
 class Pieza:
-    def __init__(s, nombre, centro=(0, 0, 0)): s.n, s.o = nombre, v3(*centro); s.V, s.N, s.C, s.U, s.L = [], [], [], [], []
+    def __init__(s, nombre, centro=(0, 0, 0)): s.n, s.o = nombre, v3(*centro); s.V, s.N, s.C, s.U, s.L, s.A = [], [], [], [], [], []; s.alfa = 1.
 
     def quad(s, a, b, c, d, col, lin=.6, lados=(1, 1, 1, 1), nor=None, cols=None):
         """a, b, c, d en contra del reloj vistos desde fuera. lados: que cantos llevan linea (ab, bc, cd, da). nor: normales de cada esquina"""
         P = [np.asarray(p, float) for p in (a, b, c, d)]; n = np.cross(P[2] - P[0], P[3] - P[1]); n = n / max(1e-9, np.linalg.norm(n)); W = nor or [n] * 4; K = cols or [col] * 4
         x0, x1 = (0 if lados[3] else .5), (1 if lados[1] else .5); y0, y1 = (0 if lados[0] else .5), (1 if lados[2] else .5); uv = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-        for i in (0, 1, 2, 0, 2, 3): s.V.append(P[i] - s.o); s.N.append(W[i]); s.C.append(K[i]); s.U.append(uv[i]); s.L.append((lin, 0))
+        for i in (0, 1, 2, 0, 2, 3): s.V.append(P[i] - s.o); s.N.append(W[i]); s.C.append(K[i]); s.U.append(uv[i]); s.L.append((lin, 0)); s.A.append(s.alfa)
 
     def doble(s, a, b, c, d, col, lin=.6, lados=(1, 1, 1, 1), otro=None):
         s.quad(a, b, c, d, col, lin, lados); s.quad(b, a, d, c, otro or tono(col, .94), lin, (lados[0], lados[3], lados[2], lados[1]))
@@ -165,6 +167,30 @@ for j in range(N2):
     for i in range(3): o2.doble(g2(i, j), g2(i + 1, j), g2(i + 1, j + 1), g2(i, j + 1), FORRO if j in (1, 2) else CREMA, .55, (1, int(i == 2), int(j < N2 - 1), int(i == 0)))
 rl = Pieza('enrollado'); rl.tubo([BP * (1 - q) + BA * q + v3(0, .15, 0) for q in np.linspace(.12, .92, 7)], [.05, .13, .11, .14, .11, .12, .04], CREMA, 7, cols=[CREMA, FORRO, CREMA, CREMA, FORRO, CREMA])      # con la vela recogida
 
+# ---------------------------------------------------------------- el forro de cobre de Yunque: planchas a rompejuntas con sus clavos, de la quilla a un palmo largo por encima del agua
+fo = Pieza('forro'); fo.V, fo.N, fo.C, fo.U, fo.L, fo.A = (list(q) for q in (k.V, k.N, k.C, k.U, k.L, k.A)); COBRE, CLAVO = (.88, .50, .33), (1., .80, .58); H4 = (.0, .30, .56, .68)
+def cp(u, h, l, met): a = np.interp(h, [s[1] for s in S], [s[0] for s in S]); y0, y1 = quilla(u), regala(u); return v3(l * max(.0, manga(u) * a - met), y0 + (y1 - y0) * h, -u * L / 2 - .30 * h * max(0, u) ** 3)
+JUNTAS = [U, [-1, -.86, -.58, -.30, -.02, .24, .46, .65, .81, .93, 1.], U]; ORDEN = {}
+def placa(u0, u1, h0, h1, n, tono_):
+    fo.alfa = n / 255; cortes = [u0] + [q for q in U if u0 + 1e-6 < q < u1 - 1e-6] + [u1]
+    for l in (1, -1):
+        for a, b in zip(cortes, cortes[1:]):
+            F = [cp(a, h0, l, -.036), cp(b, h0, l, -.036), cp(b, h1, l, -.046), cp(a, h1, l, -.046)]; K = [tono(COBRE, tono_ * .90)] * 2 + [tono(COBRE, tono_ * 1.12)] * 2; m = (1, int(b == u1), 1, int(a == u0))
+            fo.quad(*(F if l > 0 else [F[1], F[0], F[3], F[2]]), COBRE, .85, m if l > 0 else (m[0], m[3], m[2], m[1]), cols=K)
+        largo = (u1 - u0) * L / 2; nc = max(2, round(largo / .24)); r = .021      # los clavos, a lo largo del canto de arriba y, donde se ve, tambien del de abajo
+        for h, met in ((h1 - .035, -.053), (h0 + .035, -.046)):
+            if h0 == 0 and h < .2: continue
+            for i in range(nc):
+                q = u0 + (u1 - u0) * (i + .5) / nc; o = cp(q, h, l, met); e = v3(0, 0, r * 1.25); g = v3(0, r * 1.25, 0); F = [o + e, o - g, o - e, o + g]; F = F if np.cross(F[2] - F[0], F[3] - F[1])[0] * l > 0 else F[::-1]; fo.quad(*F, CLAVO, 0)
+n = 0
+for i in range(10):
+    for j in range(3): c0, c1 = JUNTAS[j][9 - i], JUNTAS[j][10 - i]; placa(c0, c1, H4[j], H4[j + 1], n, (1., .93, 1.06)[(i * 2 + j) % 3]); n += 1
+    fo.alfa = (n - 1) / 255      # el remate de arriba, con la ultima de su columna
+    for l in (1, -1): A, D = cp(U[9 - i], H4[-1], l, -.066), cp(U[10 - i], H4[-1], l, -.066); e = v3(0, .028, 0); F = [A - e, D - e, D + e, A + e]; fo.quad(*(F if l > 0 else [F[1], F[0], F[3], F[2]]), tono(COBRE, 1.22), .3, (0, 0, 0, 0))
+fo.alfa = n / 255      # y a popa, el espejo, la pala del timon y la zapata de la quilla
+for h0, h1, m_ in ((.0, .30, .92), (.30, H4[-1], 1.04)): a, b, d, e = (cp(-1, h_, l, -.01) + v3(0, 0, .035) for h_, l in ((h0, -1), (h0, 1), (h1, 1), (h1, -1))); fo.quad(a, b, d, e, tono(COBRE, m_), .85)
+fo.caja((0, -.24, L / 2 + .16), (.10, .86, .50), COBRE, .7); fo.caja((0, -.755, .55), (.13, .80, 4.66), tono(COBRE, .94), .7); PLANCHAS = n + 1; fo.alfa = 1.
+
 # ---------------------------------------------------------------- vela aferrada
 h = Pieza('recogida', (0, 0, PZ)); h.tubo([(0, BY - .02, PZ + .05), (0, BY + .14, PZ + LB)], [.06, .045], MADERA2, 6); z = np.linspace(.18, LB - .25, 9)
 h.tubo([(.03 * math.sin(k * 2.1), BY + .20 + .16 * a / LB, PZ + a) for k, a in enumerate(z)], [.09, .20, .17, .22, .18, .21, .16, .17, .06], CREMA, 7, cols=[CREMA, CORAL, CREMA, CREMA, CORAL, CREMA, CORAL, CREMA])
@@ -187,12 +213,12 @@ def glb(ruta, piezas):
     F = lambda a: np.asarray(a, np.float32)
     for p in piezas:
         N = F(p.N); N /= np.maximum(1e-6, np.linalg.norm(N, axis=1))[:, None]
-        at = dict(POSITION=mete(F(p.V), 5126, 'VEC3', mm=True), NORMAL=mete(N, 5126, 'VEC3'), TEXCOORD_0=mete(F(p.U), 5126, 'VEC2'), TEXCOORD_1=mete(F(p.L), 5126, 'VEC2'), COLOR_0=mete((np.c_[np.array(p.C), np.ones(len(p.C))] * 255 + .5).astype(np.uint8), 5121, 'VEC4', norm=True))
+        at = dict(POSITION=mete(F(p.V), 5126, 'VEC3', mm=True), NORMAL=mete(N, 5126, 'VEC3'), TEXCOORD_0=mete(F(p.U), 5126, 'VEC2'), TEXCOORD_1=mete(F(p.L), 5126, 'VEC2'), COLOR_0=mete((np.c_[np.array(p.C), np.array(p.A)] * 255 + .5).astype(np.uint8), 5121, 'VEC4', norm=True))
         mal.append(dict(name=p.n, primitives=[dict(attributes=at, material=0)])); nod.append(dict(name=p.n, mesh=len(mal) - 1, translation=[float(v) for v in p.o]))
     j = dict(asset=dict(version='2.0', generator='haz_barco.py'), scene=0, scenes=[dict(name='barco', nodes=list(range(len(nod))))], nodes=nod, meshes=mal, materials=[dict(name='mar')], accessors=acc, bufferViews=vis, buffers=[dict(byteLength=len(b))])
     J = json.dumps(j, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4); b += b'\0' * (-len(b) % 4); open(ruta, 'wb').write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(J) + 8 + len(b)) + struct.pack('<II', len(J), 0x4E4F534A) + J + struct.pack('<II', len(b), 0x004E4942) + bytes(b))
 
 
-P = [c, w, q, h, r, y, k, o2, rl]
+P = [c, w, q, h, r, y, k, o2, rl, fo]
 glb(AQUI + '/barco.glb', P)
-print({p.n: len(p.V) // 3 for p in P}, 'triangulos;', os.path.getsize(AQUI + '/barco.glb') // 1024, 'KB; timonel en z = %.2f, cubierta a %.2f' % (TZ + .62, .54))
+print({p.n: len(p.V) // 3 for p in P}, 'triangulos;', os.path.getsize(AQUI + '/barco.glb') // 1024, 'KB; timonel en z = %.2f, cubierta a %.2f; %d planchas' % (TZ + .62, .54, PLANCHAS))

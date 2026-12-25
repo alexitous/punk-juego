@@ -241,9 +241,11 @@ func empieza_carrera() -> void:
 			for isla: String in p["llaves"]:
 				if not carrera.llaves.has(isla):
 					carrera.llaves.append(isla)
-	var con_quilla := func(_dice := []) -> void: Barco.pon_quilla(carrera.llaves.has("quilla_vieja"))      # tambien el bote amarrado
-	con_quilla.call()
-	carrera.premia.connect(con_quilla)
+	var viste_el_barco := func(_dice := []) -> void:      # tambien el bote amarrado
+		Barco.pon_quilla(carrera.llaves.has("quilla_vieja"))
+		Barco.pon_forro(carrera.llaves.has("yunque"))
+	viste_el_barco.call()
+	carrera.premia.connect(viste_el_barco)
 	jugador.progreso = carrera
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)

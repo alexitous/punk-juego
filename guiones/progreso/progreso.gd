@@ -6,6 +6,7 @@ extends RefCounted
 signal sube(nivel: int)        ## ha subido de nivel
 signal gana                    ## ha ganado experiencia
 signal premia(dice: Array)     ## le han dado algo: titular, que es y de donde
+signal avisa(dice: Array)      ## no le han dado nada, pero hay algo que decirle, en los mismos tres renglones
 
 const GUARDA_CADA := 12.0      ## segundos entre dos guardados si solo ha cambiado la experiencia
 # lo que cuenta cada cosa para repartir las estadisticas al subir de nivel. Medido con `equilibrio ritmo`: en una pelea corriente, las tres parecido
