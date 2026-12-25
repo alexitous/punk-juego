@@ -8,15 +8,16 @@ extends RefCounted
 const CAMINO := [
 	["migas", "cofres", "busca el cofre", false],
 	["faro_tuerto", "faros", "enciende el faro", false],
-	["cascabel", "duenos", "la feria", false],
+	["cascabel", "cofres", "el cofre de la feria", false],
+	["modorra", "cofres", "un pueblo que duerme", false],
 	["luna_nacar", "llaves", "la carta de mareas", true],
-	["cuartilla", "duenos", "el mapa del otro mar", false],
+	["cuartilla", "mapas", "el mapa del otro mar", false],
 	["quilla_vieja", "llaves", "una quilla para el barco", true],
 	["fuerte_cerrojo", "llaves", "baja la cadena", true],
 	["candil", "pisadas", "cruza La Bisagra", true],
-	["ovillo", "duenos", "la sastra", false],
-	["cubilete", "duenos", "el crupier", false],
-	["yunque", "duenos", "la herrera", false],
+	["ovillo", "cofres", "el cofre de los hilos", false],
+	["cubilete", "cofres", "el cofre del tapete", false],
+	["yunque", "pisadas", "pregunta por la herrera", false],
 	["luna_cobre", "llaves", "corta el cobre", true],
 	["yunque", "llaves", "forra el casco", true],
 	["fuerte_aldaba", "llaves", "llama a la puerta", true],
@@ -26,29 +27,26 @@ const CAMINO := [
 const SOBRA := 3               ## niveles por encima de los de la isla con los que ya no se le manda
 
 
-## {} si aun lleva el primer encargo, que ya le dice adonde ir, o si no queda nada. `pronto`: esa isla aun no esta hecha. `pide`: el nivel, si va corto
+## {} si aun lleva el primer encargo, que ya le dice adonde ir, o si no queda nada. `pronto`: esa isla aun no esta hecha. `pide`: el nivel, si va corto.
+## Estando en una isla en la que queda algo, eso va antes que lo que se haya dejado atras sin que haga falta
 static func siguiente(p: Progreso) -> Dictionary:
 	if p.encargos.cogidos().any(func(e: Dictionary) -> bool: return e["tipo"] == "llega"):
 		return {}
+	var primero := {}
 	for paso: Array in CAMINO:
 		var isla: String = paso[0]
 		if (p.get(paso[1]) as Array).has(isla):
 			continue
 		var nombre: String = CartaDatos.ISLAS[isla]["nombre"]
 		if not Islas.hecha(isla):
-			return {"isla": isla, "dice": "%s, muy pronto" % nombre, "pide": 0, "aqui": false, "pronto": true}
+			return primero if not primero.is_empty() else {"isla": isla, "dice": "%s, muy pronto" % nombre, "pide": 0, "aqui": false, "pronto": true}
 		var suyo: Vector2i = Islas.ficha(isla)["nivel"]
 		if not paso[3] and p.talentos.nivel > suyo.y + SOBRA:
 			continue
 		if Encargos.aqui() == isla:
-			return {"isla": isla, "dice": _aqui(isla, paso[2], p), "pide": 0, "aqui": true, "pronto": false}
-		return {"isla": isla, "dice": "%s: %s" % [nombre, paso[2]], "pide": suyo.x if p.talentos.nivel < suyo.x else 0, "aqui": false, "pronto": false}
-	return {}
-
-
-## Ya en la isla, lo que toca hacer en ella: primero, quien manda
-static func _aqui(isla: String, que: String, p: Progreso) -> String:
-	var f := Islas.ficha(isla)
-	if f.has("dueno") and not p.duenos.has(isla):
-		return "Tumba " + Progreso.a_quien(f["dueno"]["quien"])
-	return que.left(1).to_upper() + que.substr(1)
+			return {"isla": isla, "dice": str(paso[2]).left(1).to_upper() + str(paso[2]).substr(1), "pide": 0, "aqui": true, "pronto": false}
+		if primero.is_empty():
+			primero = {"isla": isla, "dice": "%s: %s" % [nombre, paso[2]], "pide": suyo.x if p.talentos.nivel < suyo.x else 0, "aqui": false, "pronto": false}
+		if paso[3]:      # lo de mas alla pide esto antes
+			break
+	return primero

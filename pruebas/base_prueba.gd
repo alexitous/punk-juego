@@ -24,6 +24,12 @@ func _corre() -> void:
 	pass
 
 
+## Los marines de antes, que atacan y vuelven, en vez de los piratas que van a lo suyo: para lo que se prueba peleando. Se llama antes de poblar la isla
+func _con_marines(cuantos := 3) -> void:
+	if OS.get_environment("PIDE") == "":
+		OS.set_environment("PIDE", "marines=%d" % cuantos)
+
+
 func _toca(indice: int, p: Vector2, baja: bool) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = indice
@@ -62,6 +68,11 @@ func _foto(nombre: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, nombre])
 	RenderingServer.render_loop_enabled = false
 	print("FOTO ", nombre, " ", JSON.stringify(juego._estado()))
+
+
+## Sin pantalla: _foto no espera a nada, y hay cosas que el motor no calcula (las copias de un MultiMesh). Quien cuente cuadros despues de una foto, que espere al estado
+func _en_seco() -> bool:
+	return DisplayServer.get_name() == "headless"
 
 
 func _comprueba(que: String, ok: bool) -> void:

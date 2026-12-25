@@ -3,7 +3,7 @@ extends Control
 ## Lo que se consigue en una isla y hace falta para cruzar a otro mar (CartaDatos.PASOS, `llaves`). En la ficha de la isla va donde se pone uno para ello, con su
 ## nombre: `carta`, la de mareas de Luna Nacar; `quilla`, la que ponen al barco en Quilla Vieja; `cadena`, la que baja en Fuerte Cerrojo; `cobre`, la rama que se corta en
 ## Luna Cobre; `forro`, el que le ponen con ella al casco en Yunque; `aldaba`, la que se llama en Fuerte Aldaba; `marcha`, la del cabrestante de La Sirga, por el que se vuelve de Tizon.
-## `remo` no abre ningun paso: es el que se deja clavado en Vispera antes de bajar. Si alguien la guarda (`dueno`), antes hay que tumbarlo; si hace
+## `remo` no abre ningun paso: es el que se deja clavado en Vispera antes de bajar. No la guarda nadie: basta con llegar. Si hace
 ## falta traer algo de otra isla (`pide`), se dice. Lo que se mueve al hacerlo (`<nombre>_mira`: donde) se ve en un Plano; si es de la isla, lo mueve su vivo.gd. Una vez por
 ## partida (Progreso.llaves); la carta se puede volver a leer. Despues se abre la carta de navegar por el paso que toca, con lo que falta.
 

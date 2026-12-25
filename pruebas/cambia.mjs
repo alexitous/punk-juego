@@ -21,7 +21,7 @@ await p.addInitScript(() => {
   let t = performance.now(); const paso = () => { const a = performance.now(); n.peor = Math.max(n.peor, a - t); t = a; n.cuadros++; requestAnimationFrame(paso) }; requestAnimationFrame(paso)
   addEventListener('webglcontextlost', () => n.perdida++, true)
 })
-await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.3&inmortal=1', { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
+await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.3&inmortal=1&marines=3', { waitUntil: 'commit', timeout: 90000 }); await p.waitForFunction('window.punk', null, { timeout: 200000 })
 const s = await c.newCDPSession(p), est = () => p.evaluate('window.punk'), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 const toca = async (x, y) => { await T('touchStart', [1, x, y]); await espera(90); await T('touchEnd') }
 let z = +(process.argv[4] || 1); const azar = () => (z = (z * 48271) % 2147483647) / 2147483647

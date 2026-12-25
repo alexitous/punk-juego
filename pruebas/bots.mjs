@@ -1,4 +1,4 @@
-// El juego de verdad en un navegador, tal como sale: tres marines con sable o fusil van a por el jugador, que les ataca con los botones; mueren y vuelven.
+// Pelear de verdad en un navegador (?marines=3; tal como sale el juego lo mira gente.mjs): tres marines con sable o fusil van a por el jugador, que les ataca con los botones; mueren y vuelven.
 // uso: node pruebas/bots.mjs [url] [segundos] [carpeta de capturas]     Sin url (o con -) sirve salida/web
 // Comprueba que le dan, que no se pegan entre ellos, que nunca tienen fruta, que no se compila nada en plena pelea y que no hay errores en la consola
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
@@ -29,7 +29,7 @@ await p.addInitScript(() => {
   }
 })
 const t0 = Date.now(), van = () => ((Date.now() - t0) / 1000).toFixed(1)
-await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.5&inmortal=1', { waitUntil: 'commit', timeout: 90000 })
+await p.goto(url + (url.includes('?') ? '&' : '?') + 'escala=0.5&inmortal=1&marines=3', { waitUntil: 'commit', timeout: 90000 })
 await p.waitForFunction('window.punk', null, { timeout: 200000 }); const base = await p.evaluate('window.que.length'); console.log(`-- el jugador ya se ve a los ${van()} s (${base} compilaciones)`)
 await p.waitForFunction('window.punk.bots.length >= 3', null, { timeout: 200000 }); await espera(2500)
 const todo = await p.evaluate('window.que.length'); console.log(`-- los bots salen a los ${van()} s (${todo} compilaciones)`)
