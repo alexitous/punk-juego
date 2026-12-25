@@ -200,6 +200,15 @@ func _cuantos() -> void:
 	_comprueba("ninguno a menos de %.0f m del muelle, ni a menos de %.0f de una orilla, ni a menos de %.0f de La Bisagra" % [lejos, tierra, paso], lejos >= Trafico.EMPIEZA and tierra >= Trafico.HOLGURA - 6.0 and paso >= Trafico.DEL_PASO)
 	_comprueba("sus cubiertas no son islas: ni hechas, ni en los encargos, ni en la carta", Islas.CUBIERTAS.keys().all(func(c: String) -> bool: return not Islas.hecha(c) and not Encargos._con_enemigos().has(c) and not CartaDatos.ISLAS.has(c) and not j.progreso.esconden().has(c)))
 	await _a_tierra()
+	await _zarpa_desde("candil")
+	Trafico.fuerza = ""
+	var cobre := {}
+	for k in 20:
+		_otros()
+		cobre[tr.barcos.size()] = cobre.get(tr.barcos.size(), 0) + 1
+	_comprueba("y en el Mar de Cobre lo mismo: %s" % cobre, v.mar.zona == 1 and cobre.keys().all(func(n: int) -> bool: return n == 2 or n == 3))
+	v.mar.set_physics_process(true)
+	await _a_tierra()
 
 
 ## Diez minutos de mar con el barco de quien juega quieto en medio de la ruta de uno
