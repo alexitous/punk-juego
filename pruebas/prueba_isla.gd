@@ -645,6 +645,7 @@ func _fotos() -> void:
 		await _espera(20)
 		await _foto("juega_" + n)
 	_sin_nadie(true)
+	e.mirilla.clear()      # si la del jugador se quedo metida en una pared, las vistas dibujarian lo que se ve desde alli
 	var ojo := Camera3D.new()
 	ojo.near = 0.08
 	ojo.far = j.camara.lente.far
