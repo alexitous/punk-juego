@@ -110,3 +110,11 @@ def monta(): ...                                                           # col
 - Una cara que falta casi siempre es que sus vértices van al revés (antihorario visto desde fuera). Se ve en las fotos, no en las pruebas.
 - `junta.py` sin `rapido` antes de entregar: con `rapido` hay cosas que parpadean al andar.
 - El cielo del sur de Albada es una arboleda; en las islas es luz de tarde sobre el mar. `Escenario.cielo()` da el que toca según la isla en la que se esté: hay que volver a pedirlo al cambiar.
+- Un edificio que no se rompe, por muy grande que sea, va con **cajas finas**: por encima de 1,8 m de grueso el juego lo toma por una casa y un golpe abre una habitación con sus muebles. Con 1,7 m le saca un mordisco (la luna de Luna Nácar son dos anillos de cajas).
+- Lo que se rompe pegado a una pared fina abre camino al otro lado: el juego mira lo que hay bajo la caja y hasta 3 m más allá. `prueba_isla` lo dice («ni a donde no se llega»). Se arregla con una caja maciza detrás de la fina.
+- Una función tuya que se llame como algo de la tabla `ROMPE` de `objetos.py` (`arriate`, `murete`, `cabo`...) se apunta sola como cosa que se rompe: 264 matas de Luna Nácar lo fueron un rato. Al revés, lo que está donde no llega nadie, por un alias (`_abedul = abedul`) no se apunta.
+- Lo que cierra el borde de donde se anda no se rompe aunque esté en `SE_ROMPE`: abriría la isla. Mételo un metro hacia dentro.
+- Las flores se leen desde 10 m si miden 25 cm de radio o más y se abren hacia fuera; las manchas planas en el prado no se ven a ras de suelo. Para llenar el horizonte, lomas de color fuera de donde se anda: 150 triángulos cada una.
+- Pintar sobre una malla irregular (vetas, sombras, prado que trepa): apoya cada punto en su triángulo de verdad (`sobre()` de `luna.py`) y no en la fórmula de la curva, o los bordes salen dentados.
+- Un vértice con `k` 9 da luz propia aunque sus vecinos la tengan horneada: así alumbran los cristales de Luna Nácar la pared en la que están, sin costuras ni sombreador nuevo.
+- En las fotos `vista_*` de `prueba_isla` puede faltar media isla en un sitio cerrado: lo que se dibuja se decide con la cámara de quien juega, que en ese momento está en otra parte. En las `juega_*` no pasa.
