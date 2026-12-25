@@ -14,6 +14,7 @@ const ENCAJAR := 6.0           ## por perder la vida entera
 const CORRER := 0.05           ## por metro andado con un rival cerca; quien corre diez veces mas, por cada diez metros
 const RIVAL_CERCA := 14.0      ## metros
 const POR_FARO := 0.5          ## la que da encender un faro
+const POR_LLAVE := 0.5         ## y conseguir algo de lo que hace falta para cruzar a otro mar
 const POR_DUENO := 0.5         ## parte de un nivel que da tumbar al dueno de una isla la primera vez, ademas de lo que valga la pelea
 
 var quien: Jugador
@@ -28,6 +29,7 @@ var isla := ""                 ## la ultima en la que ha desembarcado
 var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
 var duenos: Array[String] = [] ## y aquellas a cuyo dueno ha tumbado
 var faros: Array[String] = []  ## y las que tienen el faro encendido
+var llaves: Array[String] = [] ## y donde ha conseguido algo de lo que hace falta para cruzar a otro mar (Llave, CartaDatos.PASOS)
 var encargos: Encargos
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
@@ -177,6 +179,19 @@ func enciende_faro(cual: String) -> bool:
 	return true
 
 
+## Lo que hay en esa isla y hace falta para cruzar a otro mar, una sola vez: medio nivel
+func consigue(cual: String, titulo: String, dice: String) -> bool:
+	if llaves.has(cual):
+		return false
+	llaves.append(cual)
+	premia.emit([titulo, dice, str(CartaDatos.ISLAS[cual]["nombre"])])
+	if talentos.nivel < Talentos.NIVEL_MAXIMO:
+		suma(roundf(POR_LLAVE * Experiencia.pide(talentos.nivel)))
+	_sucio = true
+	escribe()
+	return true
+
+
 ## Isla -> lo que hay en ella, si se ha encendido algun faro: `cofre` y `dueno`, si aun quedan, y `dice`, para leerlo
 func esconden() -> Dictionary:
 	var d := {}
@@ -231,6 +246,8 @@ func a_datos() -> Dictionary:
 		d["duenos"] = duenos.duplicate()
 	if not faros.is_empty():
 		d["faros"] = faros.duplicate()
+	if not llaves.is_empty():
+		d["llaves"] = llaves.duplicate()
 	d["encargos"] = encargos.a_datos()
 	return d
 
@@ -239,6 +256,7 @@ func de_datos(d: Dictionary) -> void:
 	_islas_de(d.get("cofres"), cofres)
 	_islas_de(d.get("duenos"), duenos)
 	_islas_de(d.get("faros"), faros)
+	_islas_de(d.get("llaves"), llaves)
 	talentos.regalo = cofres.size() + duenos.size()      # antes que los talentos, que se vuelven a aprender con los puntos que haya
 	talentos.de_datos(d)
 	xp = _numero(d.get("xp", 0.0))

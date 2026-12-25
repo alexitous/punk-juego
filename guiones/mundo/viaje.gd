@@ -151,6 +151,7 @@ func abre_carta() -> void:
 	carta.barco = Vector2.INF
 	carta.encargos = juego.jugador.progreso.encargos.por_islas() if juego.jugador.progreso != null else {}
 	carta.esconden = juego.jugador.progreso.esconden() if juego.jugador.progreso != null else {}
+	carta.llaves.assign(juego.jugador.progreso.llaves if juego.jugador.progreso != null else [])
 	carta.abre(donde, juego.jugador.progreso.talentos.nivel if juego.jugador.progreso != null else 1)
 
 

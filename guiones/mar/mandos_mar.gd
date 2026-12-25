@@ -16,6 +16,8 @@ const RADIO_ATRACA := 66.0
 
 var isla := ""                 ## junto a la que se esta
 var puede := false             ## y si se puede atracar en ella
+var paso := ""                 ## el paso a otro mar que tiene delante
+var _faltan := 0
 
 var _letra: Font
 var _panel := Node2D.new()
@@ -138,8 +140,18 @@ func junto_a(id: String, se_puede: bool) -> void:
 	puede = se_puede
 	_boton.visible = id != "" and se_puede
 	_halo.visible = _boton.visible
-	_aviso.visible = id != "" and not se_puede
+	_aviso.visible = id != "" and not se_puede or paso != ""
 	_boton.queue_redraw()
+	_aviso.queue_redraw()
+
+
+## Delante de que paso a otro mar se esta. "" si de ninguno. `llaves`: lo que se tiene (Progreso.llaves)
+func junto_a_un_paso(cual: String, llaves: Array) -> void:
+	if cual == paso:
+		return
+	paso = cual
+	_faltan = Carta.paso(cual)["llaves"].filter(func(id: String) -> bool: return not llaves.has(id)).size() if cual != "" else 0
+	_aviso.visible = cual != "" or isla != "" and not puede
 	_aviso.queue_redraw()
 
 
@@ -225,10 +237,12 @@ func _pinta_boton() -> void:
 
 
 func _pinta_aviso() -> void:
-	if isla == "":
+	if isla == "" and paso == "":
 		return
-	var nombre: String = CartaDatos.ISLAS[isla]["nombre"]
+	var nombre: String = CartaDatos.ISLAS[isla]["nombre"] if paso == "" else Carta.paso(paso)["nombre"]
 	var que := "Aún no se puede desembarcar"
+	if paso != "":
+		que = "La corriente te devuelve: te %s. Míralo en la carta" % ("falta una cosa" if _faltan == 1 else "faltan %d cosas" % _faltan)
 	var w := maxf(_ancho(nombre, 32), _ancho(que, 24)) * 0.5 + 28.0
 	_pastilla(_aviso, Rect2(-w, -44.0, w * 2.0, 88.0), Color(FONDO, 0.88), TINTA, 26)
 	_aviso.draw_string(_letra, Vector2(-_ancho(nombre, 32) * 0.5, -7.0), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, CREMA)
