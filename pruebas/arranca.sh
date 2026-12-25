@@ -23,5 +23,9 @@ isla=cascabel&sitio=cofre|4
 isla=faro_tuerto|0
 isla=faro_tuerto&sitio=cofre|2
 isla=faro_tuerto&sitio=faro|2
+isla=luna_nacar|0
+isla=luna_nacar&sitio=cofre|4
+isla=luna_nacar&nivel=10&sitio=dueno|4
+isla=luna_nacar&nivel=10&sitio=carta|4
 FIN
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }
