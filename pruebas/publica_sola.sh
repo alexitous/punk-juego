@@ -1,7 +1,7 @@
 #!/bin/bash
 # Publicacion completa y sin nadie delante: repasa todo, busca llamadas a nodos borrados, exporta, prueba en el navegador y publica solo si pasa. Una media hora
 # uso: [REPASO="solo estas pruebas"|nada] [SEMILLAS="5 11 12 13"] pruebas/publica_sola.sh <nombre> [frutas para medir tirones... | todas]
-# SALTA="arranca portada partida derrota programas negro": lo que ya paso en el intento anterior y no ha cambiado desde entonces
+# SALTA="caza arranca portada partida derrota programas negro": lo que ya paso en el intento anterior y no ha cambiado desde entonces
 # Desde una copia del proyecto con todo guardado, que nadie toque mientras tanto. Lo que va saliendo queda en $TMPDIR/publica/<nombre>
 cd "$(dirname "$0")/.." || exit 1; P=$PWD; T=${TMPDIR:-/tmp}/publica/${1:?falta el nombre}; shift; TIR="$*"; mkdir -p "$T"
 [ "$TIR" = todas ] && TIR=$(for d in guiones/frutas/*/; do n=$(basename "$d"); [ -f "$d/fruta_$n.gd" ] && echo "$n"; done | tr '\n' ' ')
@@ -22,11 +22,11 @@ if [ "$REPASO" != nada ]; then
     if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: a la segunda, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
   done
 fi
-: > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; cut -c1-240 "$T/caza.txt"
+ya_paso() { case " $SALTA " in *" $1 "*) echo "$1: ya paso en el intento anterior"; return 0;; esac; return 1; }
+ya_paso caza || { : > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; }; cut -c1-240 "$T/caza.txt"
 # un rival con fruta que se queda unos segundos resbalando junto a una esquina sale una vez de cada veinte tandas: uno suelto y corto no para la publicacion
 BIEN=$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt"); UNO=$(grep -c 'salida 1, .* 1 mal, 0 llamadas' "$T/caza.txt"); CORTO=$(grep -cE 'FALLO ningun bot pasa mas de 3 s atascado \(el peor, [3-5]\.[0-9] s' "$T/caza.txt")
 if [ "$BIEN$UNO$CORTO" = 311 ]; then echo "  un atasco corto en una de las cuatro: se deja pasar"; elif [ "$BIEN" != 4 ]; then PEOR="$PEOR pelea-en-la-villa"; fi
-ya_paso() { case " $SALTA " in *" $1 "*) echo "$1: ya paso en el intento anterior"; return 0;; esac; return 1; }
 ya_paso arranca || pruebas/arranca.sh > "$T/arranca.txt" 2>&1 || PEOR="$PEOR arranque"; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
 date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
 MES=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
