@@ -54,7 +54,7 @@ func _con_orden(cual: String) -> Cabo:
 func _al_empezar() -> void:
 	await _otra_visita()
 	var c := _cabo()
-	_comprueba("esta en su pista con los suyos (%d), con el sable y su nombre: %s" % [_demas().size(), c.nombre], _demas().size() == 3 and c.nombre == "El cabo de la excavación" and c.arsenal.arma == Arsenal.SABLE and c.arsenal.sable.visible)
+	_comprueba("esta en su pista con los suyos (%d), con el sable y su nombre: %s" % [_demas().size(), c.nombre], _demas().size() == 3 and c.nombre == Islas.ficha(isla)["dueno"]["quien"] and c.arsenal.arma == Arsenal.SABLE and c.arsenal.sable.visible)
 	_comprueba("puntuacion %d, vida %.0f; los suyos %s" % [c.poderio(), c.vida_maxima, _demas().map(func(b: Bot) -> int: return b.poderio())], c.poderio() > 60 and c.poderio() < 260 and c.vida_maxima > 250.0)
 	for b: Bot in _demas():
 		b.pelea = false
