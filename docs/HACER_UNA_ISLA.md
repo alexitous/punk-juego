@@ -89,7 +89,7 @@ def monta(): ...                                                           # col
 ## Límites
 - 60.000 triángulos, 160 choques contando los de la costa, mapa de luz de 2048 x 1024 con la luz buena, 4 MB en el paquete (Socaire, unos 2,7: la malla importada, 1,5; el suelo, 0,6; el mapa, 0,4).
 - En la peor vista, 66.000 triángulos y 100 dibujos.
-- Lo que pesa el paquete: `godot --headless --path . -s islas/empaqueta.gd -- <carpeta>`. Deja `islas/paquetes.json`, que no va en git: bórralo. Una isla grande lleva más suelo y más mapa: a Cascabel (205 x 198 m) se le bajó `compress/lossy_quality` de `mapa.png.import` a 0,8.
+- Lo que pesa el paquete: `godot --headless --path . -s islas/empaqueta.gd -- <carpeta>`. Deja `islas/paquetes.json`, que no va en git: bórralo. Una isla grande lleva más suelo y más mapa: a Cascabel (205 x 198 m) se le bajó `compress/lossy_quality` de `mapa.png.import` a 0,75.
 - Un claro de 9 m de radio y otros dos de 6, aunque no haya enemigos.
 - Ningún sombreador nuevo: cada uno alarga la carga.
 
@@ -97,6 +97,7 @@ def monta(): ...                                                           # col
 - Si `comprueba.py` dice que a un lugar no se llega, mira `plano.png`: lo verde es lo que se anda y lo rojo, los choques.
 - La costa se lleva de 60 a 130 choques. Antes de quitar muebles, sube `AFINA` o cierra la costa de atrás con `ESPESURA`.
 - Los árboles suman un choque cada uno: los que están donde no se llega, sin choque.
+- Lo que vuela no se ve en una hoja de fotos: `ISLA=<id> python vuelan.py`, en el generador, saca en medio minuto los trozos que no tocan nada que llegue al suelo y las cuerdas con un cabo sin atar. En Cascabel eran veinte cuerdas y el rótulo de la carpa.
 - Mira el contorno antes de plantar en una playa: la orilla no está donde uno cree, y `costa.dist` lo dice. Tres cosas de Socaire nacieron en el agua.
 - Un poste o un farol en medio de un muelle tapa la vista al llegar. Lo primero que se ve de la isla es lo que hay desde el muelle hacia tierra: cuídalo.
 - `barca` en seco: su choque no sigue la punta. Usa `varada`, del módulo de Socaire.
