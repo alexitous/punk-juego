@@ -54,6 +54,7 @@ func _baja(isla: String) -> void:
 	for vez in INTENTOS:
 		var q := HTTPRequest.new()
 		q.timeout = 0.0
+		q.accept_gzip = false      # GitHub Pages los manda comprimidos y el navegador ya los abre; si no, Godot lo intentaba otra vez y no llegaba ninguna isla
 		add_child(q)
 		_bajando[isla] = q
 		var r: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray()]
