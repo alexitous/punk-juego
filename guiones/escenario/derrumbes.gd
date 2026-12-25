@@ -572,7 +572,7 @@ func _physics_process(_dt: float) -> void:
 					_muda(c)
 					cayo.emit(c)
 			Fase.RUINA:
-				if hace > VUELVE and levantadas == 0 and not _hay_alguien(c):
+				if hace > VUELVE and levantadas == 0 and not _en_lo_abierto() and not _hay_alguien(c):
 					if not _se_ve(c):
 						levantadas += 1
 						levanta(c)
@@ -594,6 +594,18 @@ func _se_va(c: Casa, si: bool) -> void:
 	if c.sola and c.ida != si:
 		c.ida = si
 		d.casa.va(c.trozos, 1 if si else -1)
+
+
+## Quien juega pisa un solar, o un patio al que solo se llega con casas en el suelo. Mientras, no vuelve ninguna: podria cortarle la salida aunque el no este en su sitio. Con
+## todo en pie, desde cualquier otro sitio se llega a todas partes
+func _en_lo_abierto() -> bool:
+	var casa := d.casa
+	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
+		if n is Jugador and not n is Bot:
+			var k := casa._celda((n as Node3D).global_position)
+			if Rect2i(Vector2i.ZERO, casa._celdas).has_point(k) and casa._dentro0[k.y * casa._celdas.x + k.x] == 0:
+				return true
+	return false
 
 
 ## A los que estan lejos y ni se mueven no se los espera: `_choques` los aparta

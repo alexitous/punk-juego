@@ -69,6 +69,7 @@ var _cambian := PackedInt64Array()
 var _que_faltan := PackedInt64Array()            ## edificios en el suelo
 var _sin_nada := PackedInt64Array()              ## trozos en los que no queda nada que dibujar
 var _de_hueco := PackedInt64Array()              ## y los que solo se ven si falta algo
+var _de_abajo := PackedByteArray()               ## 1, el suelo y el agua de un barrio
 var _talla := PackedInt32Array()                 ## por trozo, sus triangulos...
 var _bultos: Array[AABB] = []                    ## ...y lo que ocupa
 var mirilla := PackedVector3Array()              ## por donde se ve la villa con la camara metida en una pared (lo pone CamaraTercera); vacio, desde ella
@@ -118,6 +119,8 @@ func _levanta() -> void:
 	_idos.resize(_trozos.size())
 	_talla.resize(_trozos.size())
 	_bultos.resize(_trozos.size())
+	for n: String in datos.trozos:
+		_de_abajo.append(int(n.ends_with("_suelo") or n.ends_with("_agua")))
 	_palabras = ceili(datos.octetos / 8.0)
 	for l: PackedInt64Array in [_vistos, _cambian, _que_faltan, _sin_nada, _de_hueco]:
 		l.resize(_palabras)
@@ -329,7 +332,7 @@ func _mira(ojo: Vector3) -> void:
 			if _trozos[i] and _trozos[i].visibility_range_end > 0.0 and lejos > _trozos[i].visibility_range_end + datos.lado:
 				m[i >> 6] &= ~(1 << (i & 63))
 			elif todo or (de_siempre[i >> 6] >> (i & 63)) & 1 == 0:
-				mas.append(Vector2i(roundi(lejos * 100.0), i))
+				mas.append(Vector2i(0 if _de_abajo[i] == 1 else roundi(lejos * 100.0), i))
 			else:
 				dibujos += 1
 				gasto += _talla[i]

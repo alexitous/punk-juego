@@ -126,7 +126,7 @@ static func reparte(c: Derrumbes.Casa) -> PackedFloat32Array:
 			elif menor > 2.3 and absf(u) < c.medio.x * 0.5 and absf(w) < c.medio.y * 0.5:
 				alto = azar.randf_range(0.85, 1.1) * clampf(sqrt(c.alto / 5.0), 1.0, 1.6)      # cuanto mas alta era, mas monton
 			elif menor > 1.2:
-				alto = azar.randf_range(0.34, 0.5)
+				alto = azar.randf_range(0.34, 0.5) * clampf(c.alto / 4.0, 1.0, 2.2)
 			var q := azar.randi() % 4
 			var b := Basis(Vector3.UP, giro + q * PI * 0.5) * Basis.from_scale(Vector3(maxf(ancho.x if q % 2 == 0 else ancho.y, 0.2), alto, maxf(ancho.y if q % 2 == 0 else ancho.x, 0.2)))
 			var p := c.en(u, w)

@@ -1,8 +1,8 @@
 extends "res://pruebas/base_prueba.gd"
 ## Todo lo que se parte solo (edificios.py, en el generador del pueblo): se cae, deja escombros por los que se pasa, no bloquea nada, no abre la isla por donde no se anda, no
-## se dibuja mas que un dia cualquiera y vuelve como estaba. PARTES=uno,diez,todos,vista,vuelve elige partes. Con pantalla, `fotos`.
+## se dibuja mas que un dia cualquiera y vuelve como estaba. PARTES=uno,diez,todos,vista,vuelve,encerrado elige partes. Con pantalla, `fotos`.
 
-const TODAS := ["uno", "diez", "todos", "vista", "vuelve"]
+const TODAS := ["uno", "diez", "todos", "vista", "vuelve", "encerrado"]
 
 var casa: Escenario
 var des: Destrozos
@@ -273,6 +273,52 @@ func _vuelve() -> void:
 	_comprueba("no queda ningun hueco apuntado", casa._faltan.is_empty() and Array(casa._idos).all(func(n: int) -> bool: return n == 0))
 
 
+## Quien se mete en un sitio al que solo se llega con las casas en el suelo no se queda dentro cuando vuelven
+func _encerrado() -> void:
+	if _antes.is_empty():
+		_antes = _alcanza()
+	var sitios: Array[Vector3] = []
+	var libres := 0
+	var vez := 0
+	while vez == 0 or vez < sitios.size():
+		des.limpia()
+		await _espera(3)
+		for c: Derrumbes.Casa in der.casas:
+			der.tira(c, Vector3.RIGHT, 0)
+		await _hasta_que(func() -> bool: return der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.RUINA) and des._por_mirar.is_empty(), 4000)
+		if vez == 0:
+			var nuevas := _alcanza().keys().filter(func(q: Vector2i) -> bool: return not _antes.has(q))
+			var azar := RandomNumberGenerator.new()
+			azar.seed = 3
+			for k in 6000:
+				var q: Vector2i = nuevas[azar.randi() % nuevas.size()]
+				var p := Vector3(q.x * 0.25, 0.0, q.y * 0.25)
+				if der.casas.all(func(c: Derrumbes.Casa) -> bool: return c.falta(Vector2(p.x, p.z)) > 0.5) and sitios.all(func(o: Vector3) -> bool: return o.distance_to(p) > 9.0):
+					sitios.append(p)
+					if sitios.size() == 8:
+						break
+			print("     patios que solo se abren con las casas en el suelo: pruebo %d sitios" % sitios.size())
+			if sitios.is_empty():
+				break
+		juego.jugador.global_position = sitios[vez]
+		juego.jugador.velocity = Vector3.ZERO
+		await _espera(5)
+		des._reloj += Derrumbes.HARTA + 2.0
+		await _espera(900)
+		var ahora := _alcanza()
+		var p: Vector3 = juego.jugador.global_position
+		var sale := false
+		for x in range(-2, 3):
+			for z in range(-2, 3):
+				sale = sale or ahora.has(Vector2i(roundi(p.x * 4.0) + x, roundi(p.z * 4.0) + z))
+		libres += int(sale)
+		print("      en %s: acaba en %s, siguen en el suelo %d casas y %s" % [sitios[vez], p, der._movidas.size(), "sale" if sale else "NO SALE"])
+		vez += 1
+	_comprueba("nadie se queda encerrado cuando vuelven las casas (%d de %d sitios)" % [libres, sitios.size()], libres == sitios.size())
+	des.limpia()
+	await _espera(5)
+
+
 # ---------------------------------------------------------------- fotos
 
 ## Dibujos y triangulos de esa foto
@@ -301,14 +347,18 @@ func _mirando(desde: Vector3, a: Vector3) -> void:
 	juego.camara.coloca()
 
 
-## CUALES=casa,grande,muro,tronco,borde,calle,plaza elige cuales
+## CUALES=casa,grande,muro,arco,tronco,borde,calle,plaza elige cuales. CUALES=medida SITIO=x,z: lo que cuesta de verdad ese sitio, dando la vuelta entera
 func _fotos() -> void:
 	juego._ayuda.visible = false
 	var cuales := OS.get_environment("CUALES").split(",", false)
+	if "medida" in cuales:
+		await _medida()
+		return
 	var clases := {
 		"casa": func(c: Derrumbes.Casa) -> bool: return c.aguanta == 60.0 and not c.cierra and c.alto > 4.0,
 		"grande": func(c: Derrumbes.Casa) -> bool: return c.aguanta == 150.0 and minf(c.medio.x, c.medio.y) > 1.2,
-		"muro": func(c: Derrumbes.Casa) -> bool: return c.aguanta >= 25.0 and c.aguanta <= 40.0 and maxf(c.medio.x, c.medio.y) > 2.0,
+		"muro": func(c: Derrumbes.Casa) -> bool: return minf(c.medio.x, c.medio.y) < 1.3 and maxf(c.medio.x, c.medio.y) > 2.8 and c.alto > 3.0 and c.choques.size() == 1,
+		"arco": func(c: Derrumbes.Casa) -> bool: return c.choques.size() > 1 and c.alto > 4.5 and minf(c.medio.x, c.medio.y) < 2.6,
 		"tronco": func(c: Derrumbes.Casa) -> bool: return c.redonda and c.aguanta <= 20.0 and c.alto > 2.4,
 		"borde": func(c: Derrumbes.Casa) -> bool: return c.cierra and c.alto > 2.5 and minf(c.medio.x, c.medio.y) > 1.0}
 	for q: String in clases:
@@ -361,3 +411,34 @@ func _fotos() -> void:
 		juego.camara.set_physics_process(true)
 		des.limpia()
 		await _espera(4)
+
+
+## El maximo de dibujos y de triangulos dando la vuelta entera, sin guardar las fotos
+func _da_la_vuelta(p: Vector3) -> Vector2i:
+	var v := Vector2i.ZERO
+	for k in 8:
+		_mirando(p, p + Vector3(sin(TAU * k / 8.0), 0.0, cos(TAU * k / 8.0)))
+		await _espera(6)
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		v = v.max(Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
+		RenderingServer.render_loop_enabled = false
+	return v
+
+
+## En pie, con media calle en el suelo (la mitad mas cercana de lo que hay a 30 m) y con todo a 30 m caido
+func _medida() -> void:
+	var s := OS.get_environment("SITIO").split_floats(",", false)
+	var p := casa.sitio_libre(Vector3(s[0], 0.0, s[1]) if s.size() == 2 else Vector3.ZERO, 0.4)
+	var q := Vector2(p.x, p.z)
+	var l := der.casas.filter(func(c: Derrumbes.Casa) -> bool: return c.falta(q) < 30.0)
+	l.sort_custom(func(a: Derrumbes.Casa, b: Derrumbes.Casa) -> bool: return a.falta(q) < b.falta(q))
+	print("MEDIDA (%.0f, %.0f) en pie: %s" % [p.x, p.z, await _da_la_vuelta(p)])
+	for parte: Array in [["media calle", l.slice(0, l.size() / 2)], ["la calle entera", l]]:
+		for c: Derrumbes.Casa in parte[1]:
+			der.tira(c, Vector3.RIGHT, 0)
+		await _espera(420)
+		print("MEDIDA (%.0f, %.0f) con %s en el suelo (%d edificios): %s" % [p.x, p.z, parte[0], parte[1].size(), await _da_la_vuelta(p)])
+	des.limpia()
+	await _espera(4)
