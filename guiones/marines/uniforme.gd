@@ -10,8 +10,9 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"marine": ["marine.glb", "marine.png"],
 	"contrabandista": ["contrabandista.glb", "contrabandista.png"],
 	"pregonera": ["pregonera.glb", "pregonera.png"],
+	"encuadernadora": ["marine.glb", "marine.png"],
 }
-const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70)}
+const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 
