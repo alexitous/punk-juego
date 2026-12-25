@@ -21,6 +21,7 @@ var postura := NADA
 var sopla := 0.0                ## -1 coge aire, 1 sopla: lo pone el matasuegras
 var mano := Vector3.ZERO        ## donde queda la mano derecha, en el mundo
 var boca := Vector3.ZERO        ## y la boca
+var aunque_caiga := false       ## la conserva sin vida: la pregonera se queda sentada en su pista
 
 var _quien: Luchador
 var _meta := 0.0
@@ -218,7 +219,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	var esq := get_skeleton()
 	_t += dt
 	_queda -= dt
-	if _queda <= 0.0 or (is_instance_valid(_quien) and (not _quien.en_pie() or _quien.preso)):
+	if _queda <= 0.0 or (is_instance_valid(_quien) and (not _quien.en_pie() and not aunque_caiga or _quien.preso)):
 		_meta = 0.0
 	_peso = move_toward(_peso, _meta, dt / (_entra if _meta > 0.5 else _sale))
 	if _peso <= 0.0 and _meta <= 0.0:

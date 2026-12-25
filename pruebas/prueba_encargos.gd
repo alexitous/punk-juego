@@ -104,6 +104,7 @@ func _logica() -> void:
 	en.deja(0)
 	en.tumba(m, &"")
 	_comprueba("si se deja, no avanza y se pierde lo hecho", e["va"] == 0 and not e["cogido"])
+	juego.bots.erase(m)
 	m.queue_free()
 
 
@@ -201,6 +202,7 @@ func _jugando() -> void:
 	j.recibe(99999.0, Vector3.FORWARD, 1.0)
 	await _espera(2)
 	_comprueba("si lo tumban a el, los seguidos a cero (%d; le quedan %.0f de vida, intocable %s)" % [e["va"], j.vida, j.intocable], e["va"] == 0 and not j.en_pie())
+	juego.bots.erase(m)
 	m.queue_free()
 	await _hasta(func() -> bool: return j.en_pie() and not juego.viaje.ocupado)
 	x.limpia()
@@ -284,6 +286,16 @@ func _con_el_dedo() -> void:
 	await _foto("8_carta")
 	v.carta.cierra()
 	await _espera(3)
+	# los que piden algo que solo tienen algunas islas: con su dibujo y su texto
+	var antes := en.papeles.duplicate(true)
+	en.papeles.assign([{"tipo": "dueno", "isla": "cascabel", "rama": "", "n": 1, "va": 0, "cogido": true, "parte": 0.45}, {"tipo": "faro", "isla": "faro_tuerto", "rama": "", "n": 1, "va": 0, "cogido": false, "parte": 0.3},
+		{"tipo": "mando", "isla": "", "rama": "", "n": 1, "va": 0, "cogido": false, "parte": 0.35}])
+	juego.tablon.pantalla.abre()
+	await _espera(20)
+	await _foto("9_dueno_y_faro")
+	juego.tablon.pantalla.cierra()
+	await _espera(3)
+	en.papeles.assign(antes)
 
 
 ## Ningun texto se sale de su papel, ni los botones se pisan, en pantallas de todas las formas y con el encargo mas largo de cada clase

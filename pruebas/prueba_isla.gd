@@ -26,6 +26,9 @@ func _corre() -> void:
 	var antes := Time.get_ticks_msec()
 	juego.escenario = Escenario.new(id)
 	juego.add_child(juego.escenario)
+	var vivo := "res://islas/%s/vivo.gd" % id      # lo que se mueve en ella, como en principal.pon_isla
+	if ResourceLoader.exists(vivo):
+		juego.add_child(load(vivo).new())
 	juego.ambiente.sky.sky_material = Escenario.cielo()
 	juego._plano.visible = false
 	juego.minimapa.visible = true
@@ -288,7 +291,7 @@ func _orilla() -> void:
 	b.queue_free()
 
 
-## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego
+## Metros hasta el choque mas cercano, negativos dentro. No usa la cuadricula del juego. Lo que este roto no cuenta: por ahi se pasa
 func _hondo(p: Vector3) -> float:
 	var peor := 6.0
 	for i in d.cajas.size():

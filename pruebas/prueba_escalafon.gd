@@ -18,6 +18,7 @@ func _corre() -> void:
 	await _suben()
 	await _habilidades()
 	await _letrero()
+	await _cabo()
 
 
 func _pon(cuantos: int, donde := Vector3(0, 0, 9)) -> Array[Marine]:
@@ -34,6 +35,31 @@ func _fuera(suyos: Array[Marine]) -> void:
 		juego.bots.erase(m)
 		m.queue_free()
 	await _espera(3)
+
+
+## La isla que tiene quien la mande: viene de vez en cuando, uno solo, con el nivel mas alto de alli y su nombre encima
+func _cabo() -> void:
+	Islas.prueba["albada"] = {"nivel": Vector2i(9, 11), "cabo": "El cabo de la excavación"}
+	juego.pon_villa()
+	await _espera(5)
+	var suyos := _pon(3)
+	await _espera(3)
+	var visto := 0
+	var dos := 0
+	var mal := []
+	for vuelta in 40:
+		for m in suyos:
+			m._estrena(m._sortea(""))
+		var mandos := suyos.filter(func(m: Marine) -> bool: return m.mando)
+		dos += int(mandos.size() > 1)
+		visto += mandos.size()
+		for m in suyos:
+			var n := m.talentos.nivel
+			if m.mando and (n != 11 or m.cargo() != "El cabo de la excavación" or m.vida_maxima < 120.0) or not m.mando and (n < 9 or n > 11 or m.cargo() != "" or m.vida_maxima > 90.0):
+				mal.append([m.mando, n, m.cargo(), m.vida_maxima])
+	_comprueba("en una isla con cabo viene en %d de 40 vueltas, nunca dos (%d) y con lo suyo %s" % [visto, dos, mal.slice(0, 3)], visto > 20 and visto <= 40 and dos == 0 and mal.is_empty())
+	await _fuera(suyos)
+	Islas.prueba.clear()
 
 
 func _de_siempre() -> void:

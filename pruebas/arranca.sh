@@ -1,0 +1,26 @@
+#!/bin/bash
+# Arranca el juego como lo hace quien juega (las demas pruebas entran entrenando, y por ahi no se ve lo que falla en la carga) en cada isla y con cada cosa que se
+# puede pedir en la direccion. Mira que no haya errores y que salgan los enemigos que tocan. uso: pruebas/arranca.sh [solo los que contengan esto]
+cd "$(dirname "$0")/.." || exit 1; MAL=0; T=$(mktemp -d)
+while IFS='|' read -r PIDE TOCAN; do
+  [ -n "$TOCAN" ] || continue
+  [ -z "$1" ] || [[ "$PIDE" == *$1* ]] || continue
+  L="$T/log.txt"; D=$(mktemp -d)
+  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" > "$L" 2>&1 < /dev/null
+  E=$(grep -E "^(SCRIPT )?ERROR|^USER ERROR" "$L" | grep -vE "leaked|never freed|still in use|Pages in use|ALSA|audio|shutdown_adb" | sort -u | head -3 | cut -c1-160)
+  python3 pruebas/arranca.py "$L" "$PIDE" "$TOCAN" "$E" || MAL=$((MAL + 1))
+done <<'FIN'
+|3
+nivel=100&velocidad=10|3
+bots=2&marines=1&frutas=idolo,azar|3
+isla=socaire|0
+isla=migas|0
+isla=migas&sitio=cofre|2
+isla=cascabel|0
+isla=cascabel&nivel=7&sitio=dueno|4
+isla=cascabel&nivel=7&sitio=dueno&dueno=0|3
+isla=faro_tuerto|0
+isla=faro_tuerto&sitio=cofre|2
+isla=faro_tuerto&sitio=faro|2
+FIN
+[ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }

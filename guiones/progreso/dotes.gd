@@ -134,6 +134,7 @@ func dano(e: Luchador, cantidad: float, rama: StringName, id: String) -> float:
 			m *= 1.0 + 0.5 * t.v("metralla")
 		Autoria.FRUTA:
 			var suya := id if id != "" else _ultima
+			m *= float(quien.pesa.get(suya, 1.0))
 			if _maduras.has(suya):
 				m *= 1.0 + float(P["madura_dano"])
 			if _arbol > 0.0:

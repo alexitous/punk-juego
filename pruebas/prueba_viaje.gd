@@ -253,7 +253,7 @@ func _las_demas() -> void:
 		await _espera(30)
 		var f := Islas.ficha(id)
 		var niveles: Array = juego.bots.map(func(b: Bot) -> int: return b.talentos.nivel if b.talentos != null else 1)
-		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == int(f["marines"]) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
+		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == int(f["marines"]) + int(f.has("dueno")) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
 		await _espera(300)
 	if v.donde != Islas.PRIMERA:
 		_comprueba("y se vuelve a la primera", await _viaja(Islas.PRIMERA))
