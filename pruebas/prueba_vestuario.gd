@@ -1,16 +1,19 @@
 extends "res://pruebas/base_prueba.gd"
-## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora, comandante y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
 ## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
-## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros); DE=contrabandista, a quien se retrata
+## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
+## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=contrabandista, a quien se retrata
 
-const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
 const DUENAS := ["pregonera", "encuadernadora"]      ## pelean con su fruta: ni fusil ni sable
-const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "vecina": 5000, "vecino": 5000}
+const SIN_FUSIL := ["comandante"]      ## solo sable
+const SUYAS := {"cruz": ["marine", "comandante"], "estocada": ["marine", "comandante"], "tajo_2": ["marine", "comandante"]}      ## posturas que solo se miden en algunos
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "vecina": 5000, "vecino": 5000}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
@@ -41,8 +44,8 @@ class Maniqui extends Marine:
 		return _modelo.find_children("*", "Skeleton3D", true, false)[0]
 
 
-func _armado(m: Maniqui) -> bool:
-	return m.de in PELEAN and not m.de in DUENAS
+func _armado(m: Maniqui, con := "sable") -> bool:
+	return m.de in PELEAN and not m.de in DUENAS and (con != "fusil" or not m.de in SIN_FUSIL)
 
 
 ## Lo de los vecinos vale para los tres de cada cuerpo
@@ -80,7 +83,7 @@ func _postura(que: String) -> void:
 		m.rapidez = 0.0
 		m.encarado = false
 		m.postura(false)
-		m.arsenal.empunna(Arsenal.NADA if not _armado(m) else (Arsenal.FUSIL if que == "fusil" else Arsenal.SABLE))
+		m.arsenal.empunna(Arsenal.NADA if not _armado(m) else (Arsenal.FUSIL if que == "fusil" and _armado(m, que) else Arsenal.SABLE))
 	await _avanza(45)
 	match que:
 		"corre", "corre2":
@@ -97,8 +100,16 @@ func _postura(que: String) -> void:
 			await _avanza(20 if que == "tajo" else 34)
 		"fusil":
 			for m in _todos:
-				m.encarado = _armado(m)
+				m.encarado = _armado(m, que)
 			await _avanza(45)
+		"tajo_2", "estocada":
+			for m in _todos:
+				m.gesto("tajo2" if que == "tajo_2" else "carga")
+			await _avanza(14 if que == "tajo_2" else 24)
+		"cruz":
+			for m in _todos:
+				m.postura(true, 0.0, "cruz")
+			await _avanza(40)
 		"invoca":
 			for m in _todos:
 				m.en_aire(true, "invoca")
@@ -197,10 +208,10 @@ func _cuentas() -> void:
 
 func _pieles() -> void:
 	var marca := {}
-	for que: String in ["quieto", "corre", "corre2", "tajo", "tajo2", "fusil", "invoca", "suelo"]:
+	for que: String in ["quieto", "corre", "corre2", "tajo", "tajo_2", "tajo2", "estocada", "fusil", "cruz", "invoca", "suelo"]:
 		await _postura(que)
 		for m in _todos:
-			if que != "quieto" and m.de in VECINOS:      # no pelean: lo suyo, en _tomas
+			if que != "quieto" and m.de in VECINOS or not m.de in SUYAS.get(que, [m.de]):      # no pelean: lo suyo, en _tomas
 				continue
 			var p := _puesta(m.malla(), m.esqueleto())
 			if que == "quieto":
@@ -310,6 +321,7 @@ func _gastos() -> void:
 	for m in _todos:
 		m.arsenal.empunna(Arsenal.NADA)
 		m.visible = false
+	var de_uno := 0      ## los dibujos de un marine: dos, y otros dos si el sol da sombra
 	for m in _todos:
 		_mira(m.position + Vector3(0, 0.95, 0), 12, 2.4, 1.6)
 		var sin_nadie := await _gasto()
@@ -321,7 +333,9 @@ func _gastos() -> void:
 		for cual: String in Uniforme.LLEVA.get(m.de, []):
 			tri += (m._modelo.find_child(cual, true, false) as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3
 			piezas += 1
-		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], (g.x == 2 * piezas or (g.x == 4 * piezas and not _vertical())) and g.y == tri * 2)      # en horizontal van tambien las sombras
+		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], g.x == (de_uno if de_uno > 0 else clampi(g.x, 2, 4)) * piezas and g.y == tri * 2)
+		if de_uno == 0:
+			de_uno = g.x
 	_solo(null)
 
 
@@ -424,7 +438,7 @@ func _corre() -> void:
 		var p := m.position
 		if que.is_empty() or "solos" in que:
 			for par: String in ["quieto", "corre", "tajo", "fusil"]:
-				if par in ["tajo", "fusil"] and not _armado(m):
+				if par in ["tajo", "fusil"] and not _armado(m, par):
 					continue
 				await _postura(par)
 				for v: Array in [["a", 0.0], ["b", 90.0], ["c", 180.0], ["d", 270.0]]:
@@ -441,7 +455,10 @@ func _corre() -> void:
 				_mira(p + Vector3(0, 1.0, 0), k * 45.0, 2.25, 1.3)
 				await _foto("%s_vuelta_%03d" % [m.de, k * 45])
 		if "gestos" in que:
-			for par: String in ["corre", "corre2", "tajo", "tajo2", "invoca", "suelo", "bruces"]:
+			var cuales := ["corre", "corre2", "tajo", "tajo2", "invoca", "suelo", "bruces"]
+			if m.de == "comandante":
+				cuales = ["corre", "corre2", "guardia", "tajo", "tajo_2", "tajo2", "estocada", "cruz", "invoca", "suelo", "bruces"]
+			for par: String in cuales:
 				await _postura(par)
 				var tumbada := par in ["suelo", "bruces"]
 				for v: Array in [["a", 30.0], ["b", 100.0], ["c", 205.0]]:
@@ -453,6 +470,20 @@ func _corre() -> void:
 			for v: Array in [["cara", 1.66, 8.0, 0.72, 0.03], ["perfil", 1.66, 80.0, 0.72, 0.03], ["nuca", 1.60, 165.0, 0.80, 0.20], ["pecho", 1.28, 20.0, 0.80, 0.05], ["espalda", 1.25, 200.0, 0.85, 0.10], ["cintura", 0.95, 60.0, 0.75, 0.05], ["botas", 0.32, 30.0, 0.75, 0.15]]:
 				_mira(p + Vector3(0, v[1], 0), v[2], v[3], 0.62, v[4])
 				await _foto("%s_cerca_%s" % [m.de, v[0]])
+		if "metros" in que or "bronce" in que and m.de == "comandante":
+			for par: Array in [["quieto", 14.0], ["guardia", 32.0]]:
+				await _postura(par[0])
+				for bronce: float in ([0.0, 1.0] if "bronce" in que else [0.0]):
+					if "bronce" in que:
+						m._piel.set_shader_parameter("bronce", bronce)
+					var campo := 66.0 if _vertical() else 52.0
+					for lejos: float in [2.0, 6.0, 20.0]:
+						_mira(p + Vector3(0, 1.25, 0), par[1], 2.0 * lejos * tan(deg_to_rad(campo * 0.5)), 0.0, 0.12, campo)
+						await _foto("%s_%s_%s_a_%02d_m" % [m.de, "bronce" if bronce > 0.0 else "normal", par[0], int(lejos)])
+					_mira(p + Vector3(0, 1.55, 0), par[1], 1.0, 0.75, 0.05)
+					await _foto("%s_%s_%s_busto" % [m.de, "bronce" if bronce > 0.0 else "normal", par[0]])
+				if "bronce" in que:
+					m._piel.set_shader_parameter("bronce", 0.0)
 	for m in _todos:
 		m.visible = m.de in PELEAN
 	if que.is_empty() or "lejos" in que:      # como los veria quien juega, a 30 metros y con su campo de vision; de dia y de noche
