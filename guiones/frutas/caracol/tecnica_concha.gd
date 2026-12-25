@@ -110,8 +110,6 @@ func _suelta(j: Jugador, bien: bool) -> void:
 	j.aplomo = 1.0
 	if bien and rodado > MAREA:
 		j.aturde(MAREADO)
-		if j.marcador:
-			j.marcador.texto(j.global_position + Vector3.UP * (j.alto + 0.25), "¿@?", CaracolPiezas.CARAMELO)
 
 
 func muestra(padre: Node3D) -> void:

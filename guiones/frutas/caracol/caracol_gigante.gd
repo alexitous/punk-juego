@@ -9,7 +9,9 @@ const NACE := 0.55             ## segundos en salir del suelo
 const SE_VA := 0.60
 const DANO := 8.0
 const AL_QUE_LLAMA := 4.0
-const PLANCHADO := 1.6
+const PLANCHADO := 1.6         ## segundos aturdido
+const PAPEL := 1.3             ## y los que sigue plano despues de pasarle la cola: debajo de el no lo veria nadie
+const COLA := 0.72 * TALLA
 const CADA := 0.9
 const CHARCO := 1.5
 const SECA := 9.0
@@ -73,7 +75,8 @@ func _da(e: Luchador) -> void:
 
 func _plancha(e: Luchador) -> void:
 	e.aturde(PLANCHADO)
-	e.chafa(Vector3(1.55, 0.12, 1.55), PLANCHADO)
+	var falta := (Comun.llano(e.global_position - global_position).dot(va) + COLA) / (PASO * 0.89)
+	e.chafa(Vector3(3.1, 0.07, 3.1), maxf(PLANCHADO, falta + PAPEL))      # ancho: que asome por los lados del caracol y de quien juega
 	Efectos.aro(get_parent(), Comun.llano(e.global_position) + Vector3.UP * 0.03, 1.5, CaracolPiezas.BABA, 0.36, 0.24)
 	Comun.sacude(quien, e.global_position, 0.045, 0.25)
 

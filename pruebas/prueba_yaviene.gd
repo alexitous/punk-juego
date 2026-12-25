@@ -16,8 +16,12 @@ func _corre() -> void:
 	var chafado := a._modelo.scale.y
 	await _espera(50)
 	_comprueba("lo deja planchado (%.2f)" % chafado, chafado < 0.4 and a._hace == Enemigo.Hace.AGUANTA)
-	await _espera(120)
-	_comprueba("y se le pasa (%.2f); solo lo pisa una vez (%.0f)" % [a._modelo.scale.y, a.vida], a._modelo.scale.y > 0.95 and is_equal_approx(a.vida, 82.0))
+	# debajo del caracol no lo ve nadie: tiene que seguir plano cuando ya le ha pasado la cola
+	k = await _hasta(func() -> bool: return not is_instance_valid(g) or Comun.llano(a.global_position - g.global_position).dot(g.va) < -CaracolGigante.COLA - 0.2, 400)
+	var plano := a._modelo.scale.y
+	_comprueba("a los %.1f s le ha pasado la cola y sigue plano (%.2f)" % [(k + 70) / 60.0, plano], is_instance_valid(g) and plano < 0.4)
+	k = await _hasta(func() -> bool: return a._modelo.scale.y > 0.95, 240)
+	_comprueba("y se le pasa %.1f s despues; solo lo pisa una vez (%.0f)" % [k / 60.0, a.vida], k > 20 and k < 150 and is_equal_approx(a.vida, 82.0))
 	var fin := await _hasta(func() -> bool: return _cuantas("CaracolGigante") == 0, 700)
 	_comprueba("pasa y se va", fin >= 0)
 	await _espera(640)

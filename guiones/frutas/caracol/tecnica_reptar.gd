@@ -9,6 +9,7 @@ const CADA := 0.55             ## metros entre charco y charco
 const ANCHO := 0.78
 const SECA := 9.0
 const TUMBA := 1.28            ## radianes que se echa hacia delante
+const LADEA := 68.0            ## grados que lleva girada la concha: de canto, por detras, era una judia
 
 var _dir := Vector3.FORWARD
 var _ultimo := Vector3.INF
@@ -28,7 +29,7 @@ func _empieza(j: Jugador) -> void:
 	_dir = _quiere(j)
 	_ultimo = Vector3.INF
 	j.en_aire(true, "vuela")
-	_concha = ComunPegada.pon(j, "spine_03", CaracolPiezas.concha(), ComunMalla.en(Vector3(0, 0.62, -0.10), Vector3.ZERO, Vector3.ONE * 0.62), 1.0, 0.0056)
+	_concha = ComunPegada.pon(j, "spine_03", CaracolPiezas.concha(), ComunMalla.en(Vector3(0, 0.62, -0.10), Vector3(0, LADEA, 0), Vector3.ONE * 0.62), 1.0, 0.0056)
 	_cuernos = ComunPegada.pon(j, "Head", CaracolPiezas.cuernos(), ComunMalla.en(Vector3(0, 0.06, 0.06)), 1.0, 0.0050)
 
 

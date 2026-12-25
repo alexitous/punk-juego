@@ -66,7 +66,8 @@ static func _cuerno(m: ComunMalla, de: Vector3, a: Vector3, r: float, ojo: float
 	m.pinta(OJO, ComunMalla.PULIDO)
 	m.bola(ojo, Transform3D(Basis(), a), caras + 3, caras)
 	m.pinta(NEGRO)
-	m.bola(ojo * 0.44, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.30)), a + Vector3(0.0, -0.14, 0.95) * ojo), caras + 1, 4)
+	var mira := Basis(Vector3.UP, 0.92 * signf(a.x))      # algo hacia fuera: asi se le ve la pupila de frente y de lado
+	m.bola(ojo * 0.46, Transform3D(mira * Basis.from_scale(Vector3(1.0, 1.0, 0.30)), a + mira * Vector3(0.0, -0.12, 0.95) * ojo), caras + 1, 4)
 	m.pinta(CUERPO.darkened(0.10))
 	var p := PackedVector2Array()
 	for i in 4:
