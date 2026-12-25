@@ -6,6 +6,7 @@ extends "res://pruebas/base_prueba.gd"
 const ENTRA := 0.06            ## metros que se admite que el cuerpo se meta en una pared al empujar
 const TOPE_TRI := 66000
 const TOPE_DIB := 100
+const TOPE_CHOQUES := {"yunque": 200}      ## los demas, 160: sus canales, sus camas de moldes y su mina no caben
 var id := OS.get_environment("ISLA") if OS.get_environment("ISLA") != "" else "socaire"
 var e: Escenario
 var d: IslaDatos
@@ -146,7 +147,8 @@ func _carga() -> void:
 		faltan += int(m == null or m.mesh == null)
 	_comprueba("sus %d trozos de malla estan" % e._trozos.size(), faltan == 0 and e._trozos.size() > 3)
 	_comprueba("es una isla: sin campo alrededor, con mar y con su nivel (%.2f m)" % d.nivel_del_mar, d.fuera.is_empty() and d.mar.size() == 4 and d.nivel_del_mar > -0.6)
-	_comprueba("como mucho 160 choques (%d cajas y %d cilindros)" % [d.cajas.size(), d.cilindros.size()], d.cajas.size() + d.cilindros.size() <= 160)
+	var tope: int = TOPE_CHOQUES.get(id, 160)
+	_comprueba("como mucho %d choques (%d cajas y %d cilindros)" % [tope, d.cajas.size(), d.cilindros.size()], d.cajas.size() + d.cilindros.size() <= tope)
 	var muelle: Vector3 = ficha["muelle"]
 	_comprueba("en el muelle cabe alguien", e.libre(muelle, 0.6))
 	var mar := muelle + Vector3(sin(ficha["mira"]), 0.0, cos(ficha["mira"])) * 6.0
