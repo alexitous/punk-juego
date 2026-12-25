@@ -9,7 +9,7 @@ const OBJETOS := "eNp11glYTOsfB/BTtoiLcG+pkJDtti9knN85b0qItCrTMs0U1ZW9usI19vhb4v
 const NOMBRES := ["abrevadero_", "carrete", "cesto_de_ovillos", "pacas_de_lana", "roble", "rueca", "tapia", "tina_de_tinte", "vara_de_madejas"]
 ## parejas de objeto y choque suyo: el numero de caja o, a partir de la ultima, el de cilindro. Un choque puede ser de varios: se va con el ultimo
 const N_CHOQUES := 60
-const CHOQUES := "eNotzklXwWEYhvE/iTIlQ2YaFSmkMnQOMsd3kiIba1P4rq7Fvfit3vPe12MYhuGGCWcww4MjnMMCL47hgxUj2PCNE4xxih/Y8QsH/HAiABcu1AqqFVJrotZUrT+1ZtqYa+NaGyltZLTxjDBuEME9onhEDDnEcYsEHpBEFpfI4wp3aqS19aQ/Bb19qT1QY6itmv586qa22j016tpq6taObuqr3VCjhRd0UcQCr1jjDVu8Y4kSNihjhwpWqOIfH9jjAEAeGJE="
+const CHOQUES := "eNotzklXwWEYhvE/iTIlQ2YaFSmkMnQOMseHkiIba1P4rK7Fvfit3vPe12MYhuGGCWcww4MjnMMCL47hgxUj2PCNE4xxih/Y8QsH/HAiABcu1AqqFVJrotZUrT+1ZtqYa+NaGyltZLTxjDBuEME9onhEDDnEcYsEHpBEFpfI4wp3aqS19aQ/Bb19qT1QY6itmv586qa22j016tpq6taObuqr3VCjhRd0UcQCr1jjDVu8Y4kSNihjhwpWqOIfH9jjAE/qGKQ="
 ## parejas del que esta debajo y el que se apoya en el
 const N_ENCIMA := 0
 const ENCIMA := "eNoDAAAAAAE="
