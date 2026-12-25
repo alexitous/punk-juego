@@ -77,6 +77,13 @@ const QUIENES := {
 		{"si": "llave:luna_cobre", "dice": ["Ya llevas tu rama. Ni se nota: esta luna echa brotes como una higuera.", "Te la clava en el casco Engracia, la herrera de Yunque, al sudoeste. Dile que vas de mi parte."]},
 		{"dice": ["Capitán de mina, sí. Mando en el pozo. Y en el pozo no hay nadie.", "Abro las galerías con la cabeza. El médico dice que no. La galería dice que sí.", "¿Es para tu barco? Pues corta una rama, ahí al fondo. El cobre de luna no se quema."]},
 	]},
+	"cantinera": {"nombre": "Rosenda, cantinera", "ropa": "vecina_2", "tinte": Color(0.24, 0.52, 0.46), "saluda": "¡Hay sitio en el banco!", "charlas": [
+		{"dice": ["Sopa de luna. Lleva de todo menos luna, que rompe los dientes.", "Los picadores comen a las doce, a las doce y cuarto y a las doce y media.", "Si has quedado dentro, es todo recto: la plaza del pozo. No tiene pérdida, es naranja."]},
+	]},
+	"cribadora": {"nombre": "Hermelinda, cribadora", "ropa": "vecina_3", "tinte": Color(0.26, 0.60, 0.66), "saluda": "¡Aparta, que salpico!", "charlas": [
+		{"si": "cofre:luna_cobre", "dice": ["¿Dabas tú esos golpes, ahí detrás? Me lo figuraba.", "¿Y había algo bueno? No me lo digas. Sí, dímelo."]},
+		{"dice": ["Aquí se lava el mineral. El agua sale turquesa. Las manos, también.", "El tren no para nunca. Quien lo puso en marcha se jubiló sin decir dónde está el freno.", "Detrás de la luna, en la loma, hay un casco cerrado como una almeja. Yo no digo nada."]},
+	]},
 	"mulero": {"nombre": "Eladio, mulero", "ropa": "vecino_2", "tinte": Color(0.80, 0.52, 0.20), "saluda": "¡So!", "charlas": [
 		{"si": "dueno:sirga", "dice": ["¿Le cayó el piano? Ese piano ha hundido más barcos que las rocas.", "Las mulas están contentas. A una le has dado las gracias, ¿verdad? Bien hecho."]},
 		{"dice": ["Lo que cuelga, cuelga de la capitana. Y si le caes mal, te lo suelta encima.", "La carga te sigue a ti, no a ella. Así que arrímate, espera a que se pare y, ¡hala!, a un lado.", "Las mulas ya se lo saben. No hay mula tonta debajo de un cable."]},
