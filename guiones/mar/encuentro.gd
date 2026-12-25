@@ -27,6 +27,7 @@ const BOTON := 25.0            ## metros a su costado a los que se le puede abor
 const TOCA_CASCO := 2.6        ## y a los que ya se tocan
 const CHOCAN := 1.0            ## segundos desde que se tocan hasta que cae el telon
 const SE_PIERDE := 1100.0      ## metros a los que deja de estar
+const AIRE := 2.2              ## metros que quedan siempre entre su costado y el centro del barco de quien juega
 const JUNTO := 8.4             ## metros de un centro al otro, ya abarloados
 const TIRADO := 300.0          ## a los que queda cuando ha ganado el
 
@@ -114,12 +115,25 @@ func paso(dt: float) -> void:
 			if sitio.distance_to(mar.sitio) > SE_PIERDE:
 				_adios()
 				return
+			_estorba()
 		Fase.VENCIDO:
 			_navega(rumbo, 0.0, dt)
 			if sitio.distance_to(mar.sitio) > SE_PIERDE:
 				_adios()
 				return
+			_estorba()
 	_ponlo(dt)
+
+
+## Cuando ya no va a por nadie: que no se la pueda atravesar
+func _estorba() -> void:
+	var casco := BarcoAjeno.al_casco(mar.sitio, sitio, rumbo)
+	if casco >= AIRE:
+		return
+	var va := Vector2(sin(rumbo), cos(rumbo)) * (BarcoAjeno.MEDIO - BarcoAjeno.ANCHO * 0.5)
+	var fuera := (mar.sitio - Geometry2D.get_closest_point_to_segment(mar.sitio, sitio - va, sitio + va)).normalized()
+	mar.sitio += fuera * (AIRE - casco)
+	mar.vel -= fuera * minf(0.0, mar.vel.dot(fuera))
 
 
 func _ponlo(dt: float) -> void:
@@ -166,7 +180,7 @@ func _asoma() -> void:
 		barco.arria(false)
 		_ponlo(0.0)
 		barco.reset_physics_interpolation()
-		mar.mandos.anuncia("¡Vela a %s!" % ("estribor" if a > 0.0 else "babor"), Islas.CUBIERTAS[cual]["asoma"], 3.6)
+		mar.mandos.anuncia("¡Vela a %s!" % ("estribor" if a > 0.0 else "babor"), Islas.CUBIERTAS[cual]["asoma_solo" if mar.solo else "asoma"], 4.4)      # quien va solo no sabe que puede librarse
 		Sonido.toca("campana_barco", Vector3.INF, 1.0)
 		return
 

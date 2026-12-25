@@ -360,7 +360,7 @@ func _gana() -> void:
 	_comprueba("el boton de volver no sale nada mas llegar", not b._boton.visible)
 	await _limpia_la_cubierta(5)
 	await _segundos(func() -> bool: return b.jefe != null and b.jefe._nace >= 1.0, 5.0)
-	_comprueba("con dos en el suelo sale quien manda: %s, de nivel %d, vestido de %s" % [b.jefe.cargo(), b.jefe.talentos.nivel, b.jefe.ropa], b.jefe.mando and b.jefe.ropa == "cabo" and b.jefe.cargo() == "El cabo de la patrullera")
+	_comprueba("cuando queda uno en pie sale quien manda: %s, de nivel %d, vestido de %s" % [b.jefe.cargo(), b.jefe.talentos.nivel, b.jefe.ropa], b.jefe.mando and b.jefe.ropa == "cabo" and b.jefe.cargo() == "El cabo de la patrullera")
 	var salen: Array = b.gente.filter(func(q: Marine) -> bool: return q.muertes > 0)
 	await _segundos(func() -> bool: return salen.any(func(q: Marine) -> bool: return q.en_pie()), 6.0)
 	var de_lejos := salen.filter(func(q: Marine) -> bool: return q.en_pie()).map(func(q: Marine) -> float: return q.global_position.distance_to(Islas.ficha("patrullera")["puerta"]))
@@ -369,12 +369,13 @@ func _gana() -> void:
 	var puntos := j.progreso.talentos.regalo
 	var antes: int = b.caidos
 	await _limpia_la_cubierta()
-	_comprueba("son siete en total (%d caidos al final)" % (b.caidos), b.caidos == 7 and antes >= 2)
+	var son := int(Islas.ficha("patrullera")["en_total"]) + 1
+	_comprueba("son %d en total (%d caidos al final)" % [son, b.caidos], b.caidos == son and son in [6, 7, 8] and antes >= 2)
 	var por_pelear := j.progreso.total - xp
 	await _hasta(func() -> bool: return b.cofre.abierto, 600)
 	await _espera(3)
 	_comprueba("se abre el cofre: +%.0f de experiencia (un nivel pide %.0f), y ningun punto de talento" % [j.progreso.total - xp - por_pelear, Experiencia.pide(j.progreso.talentos.nivel)], j.progreso.total - xp - por_pelear > 20.0 and j.progreso.talentos.regalo == puntos and not j.progreso.cofres.has("patrullera"))
-	_comprueba("los de tumbar marines cuentan (%d), los de contrabandistas no (%d) y el cabo es un mando (%d)" % [e.papeles[0]["va"], e.papeles[1]["va"], e.papeles[2]["va"]], e.papeles[0]["va"] == 7 and e.papeles[1]["va"] == 0 and e.papeles[2]["va"] == 1)
+	_comprueba("los de tumbar marines cuentan (%d), los de contrabandistas no (%d) y el cabo es un mando (%d)" % [e.papeles[0]["va"], e.papeles[1]["va"], e.papeles[2]["va"]], e.papeles[0]["va"] == son and e.papeles[1]["va"] == 0 and e.papeles[2]["va"] == 1)
 	await _segundos(func() -> bool: return false, 2.0)
 	_comprueba("la bandera ha bajado", b._bandera.position.y < Bandera.ABAJO + 0.05)
 	_comprueba("y no sale nadie mas", b.estado()["en_pie"] == 0)
@@ -606,27 +607,60 @@ func _fotos() -> void:
 	juego.derrota.pon(j)
 
 
-## Lo que dura la pelea con Auto y como se acaba, a varios niveles. NIVELES=4,10; FRUTA=<id>
+## Lo que cuesta la pelea con Auto, con los puntos gastados como en prueba_ritmo y otra fruta cada vez: segundos, si se gana y las vidas que le quitan (1, la suya entera).
+## CASOS="4:migas 10:luna_nacar" (nivel y a que isla se va); FRUTAS=panal,tinta; VECES=2
 func _dura() -> void:
-	var niveles := OS.get_environment("NIVELES") if OS.get_environment("NIVELES") != "" else "4,8,14,24"
-	for n: String in niveles.split(","):
-		j.progreso.talentos.pon_nivel(int(n))
-		if OS.get_environment("FRUTA") != "":
-			j.come(OS.get_environment("FRUTA"))
-		if not await _hasta_la_cubierta():
-			print("      nivel %s: no se llega" % n)
-			continue
-		var b := v.abordaje
-		var veces: int = juego.derrota.veces
-		j.piloto.pulsa()
-		var s := await _segundos(func() -> bool: return v.abordaje == null or b.fase == Abordaje.Fase.GANADA or juego.derrota.veces > veces, 240.0)
-		var gana: bool = v.abordaje != null and b.fase == Abordaje.Fase.GANADA
-		j.piloto.suelta()
-		print("      nivel %s (marines de %s): %s a los %.0f s, con %.0f de %.0f de vida; quedaban %d" % [n, Islas.ficha("patrullera")["nivel"], "gana" if gana else "pierde", s, j.vida, j.vida_maxima, b.quedan() if is_instance_valid(b) else -1])
-		if v.abordaje != null and not v.ocupado:
-			b.acaba.emit(gana)
-		await _al_mar()
-		await _a_tierra()
+	var casos := OS.get_environment("CASOS") if OS.get_environment("CASOS") != "" else "4:faro_tuerto 7:cascabel 10:luna_nacar 13:cuartilla 18:fuerte_cerrojo 26:candil"
+	var frutas := OS.get_environment("FRUTAS") if OS.get_environment("FRUTAS") != "" else "panal,tinta,nimbo,orbita"
+	var quita := [0.0]
+	var con := {}      ## con que se la quitan: habilidad -> vidas
+	j.golpeado.connect(func(c: float, _d: Vector3) -> void:
+		quita[0] += c / j.vida_maxima
+		con[Autoria.id] = con.get(Autoria.id, 0.0) + c / j.vida_maxima)
+	var en_total := [0, 0, 0.0, 0.0]
+	for caso: String in casos.split(" "):
+		var t := j.progreso.talentos
+		t.reinicia()
+		t.pon_nivel(int(caso.get_slice(":", 0)))
+		for r: Script in [RamaFruta, RamaTemple]:
+			t.sigue_plan(r.TALENTOS.keys())
+		t.rehace()
+		var gana := 0
+		var dice := []
+		for vez in maxi(1, int(OS.get_environment("VECES"))):
+			for fruta: String in frutas.split(","):
+				seed(hash([caso, fruta, vez]))
+				j.come(fruta)
+				if not await _zarpa(A, 1.0) or not await _asoma():
+					dice.append("no sale")
+					continue
+				v.mar.destino = caso.get_slice(":", 1)      # de ahi sale el nivel de los que hay a bordo
+				en.alcanza()
+				if not await _en_cubierta():
+					dice.append("no llega")
+					continue
+				var b := v.abordaje
+				var veces: int = juego.derrota.veces
+				quita[0] = 0.0
+				j.piloto.pulsa()
+				var sale := [-1.0]      # quien manda
+				var va := [0]
+				var s := await _segundos(func() -> bool:
+					va[0] += 1
+					if sale[0] < 0.0 and is_instance_valid(b) and b.jefe != null:
+						sale[0] = va[0] / 60.0
+					return v.abordaje == null or b.fase == Abordaje.Fase.GANADA or juego.derrota.veces > veces, 240.0)
+				var bien: bool = v.abordaje != null and b.fase == Abordaje.Fase.GANADA
+				gana += int(bien)
+				j.piloto.suelta()
+				en_total = [en_total[0] + 1, en_total[1] + int(bien), en_total[2] + s, en_total[3] + quita[0]]
+				dice.append("%s %s %.0f s (el cabo, a los %.0f), %.1f vidas%s" % [fruta, "GANA" if bien else "pierde", s, sale[0], quita[0], "" if bien or not is_instance_valid(b) else ", quedan %d" % b.quedan()])
+				if v.abordaje != null and not v.ocupado:
+					b.acaba.emit(bien)
+				await _al_mar()
+				await _a_tierra()
+		print("      DURA %s, marines de %s: gana %d de %d; %s" % [caso, Abordaje.nivel(caso.get_slice(":", 1), t.nivel), gana, dice.size(), "; ".join(dice)])
+	print("      DURA en total: gana %d de %d, %.0f s y %.2f vidas de media; con que: %s" % [en_total[1], en_total[0], en_total[2] / en_total[0], en_total[3] / en_total[0], con.keys().map(func(q: String) -> String: return "%s %.2f" % [q, con[q] / en_total[0]])])
 
 
 ## Con las rutas de verdad, a que parte de los viajes les da tiempo a que salga: con TOCA, uno de cada tres

@@ -1,18 +1,20 @@
 class_name Abordaje
 extends Control
-## La pelea en la cubierta de un barco que ha salido al paso (Encuentro). La pone Viaje, y guarda dormido el mar del que se viene. A bordo van unos rasos, pocos a la vez, y quien los manda
-## (Islas.CUBIERTAS); los que faltan salen por la puerta de popa segun caen los otros. Sin nadie en pie baja la bandera, se abre el cofre y en la plancha espera el barco. Antes tambien se puede
-## volver por ella, pero eso es dejarlo: la patrullera se va como si hubiera ganado, y no se pierde nada.
+## La pelea en la cubierta de un barco que ha salido al paso (Encuentro). La pone Viaje, y guarda dormido el mar del que se viene. A bordo van unos rasos y quien los manda (Islas.CUBIERTAS),
+## en dos tandas: los que esperan en cubierta y, cuando de esos queda uno, quien manda con los que faltan, por la puerta de popa. Sin nadie en pie baja la bandera, se abre el cofre y en la
+## plancha espera el barco. Antes tambien se puede volver por ella, pero eso es dejarlo: la patrullera se va como si hubiera ganado, y no se pierde nada.
 
 signal acaba(gana: bool)       ## quien juega ha vuelto a la plancha
 
 enum Fase { ENTRA, PELEA, GANADA }
 
 const TINTA := Color(0.06, 0.05, 0.06)
-const SALE_QUIEN_MANDA := 2    ## los que tienen que caer para que salga
+const QUEDA_UNO := 1           ## los que quedan en pie de la primera tanda cuando sale la segunda
+const EN_FILA := 0.8           ## segundos entre uno y el siguiente, que salen por la misma puerta
+const DE_CUANTOS := 2.0        ## un marine descansa entre golpe y golpe lo justo para que vengan de tres en tres (CabezaMarine): siendo mas, a proporcion
 const PLANCHA := 3.4           ## metros a ella a los que sale el boton
 const SE_APARTA := 7.0         ## y los que hay que alejarse, recien llegado, para que salga
-const A_SALVO := 1.6           ## segundos sin que nada lo hiera, al llegar
+const A_SALVO := 1.6           ## segundos sin que nada lo hiera, al llegar y al ganar
 const BAJA := 1.9              ## segundos que tarda la bandera
 const BOTIN := 0.30            ## parte de un nivel que hay en el cofre: lo que paga un encargo (Encargos.PAGA)
 const PASAN := 2               ## niveles que pueden sacarle a quien juega, como mucho
@@ -27,7 +29,8 @@ var jefe: Marine               ## quien los manda; null hasta que sale
 var caidos := 0
 var cofre: Cofre
 
-var _por_salir := 0            ## rasos que aun no han salido
+var _por_salir := 0            ## rasos que faltan por salir, en la segunda tanda...
+var _fila := 0.0               ## ...y lo que le falta al siguiente
 var _muertes := {}             ## marine -> las suyas que ya estan contadas
 var _boton := BotonSitio.new()
 var _llama: MeshInstance3D     ## la llamada que flota sobre la plancha al ganar
@@ -70,6 +73,7 @@ func _ready() -> void:
 func _embarca(m: Marine) -> void:
 	m.puerta = Islas.ficha(cual)["puerta"]
 	m.pelea = false
+	m.vuelve = false
 	m.rumbo = atan2(muelle().x - m.global_position.x, muelle().z - m.global_position.z)
 	m.rotation.y = m.rumbo
 	gente.append(m)
@@ -97,31 +101,50 @@ func _physics_process(dt: float) -> void:
 	_t += dt
 	if fase != Fase.PELEA:
 		return
+	var en_pie := 0
 	for m in gente:
+		en_pie += int(m.en_pie())
 		if m.muertes == _muertes[m]:
 			continue
 		_muertes[m] = m.muertes
+		m.vuelve = false
 		caidos += 1
-		m.vuelve = m != jefe and _por_salir > 0      # el que cae es el hueco por el que sale otro
-		_por_salir -= int(m.vuelve)
 		_cuenta.queue_redraw()
-	if jefe == null and caidos >= SALE_QUIEN_MANDA:
+	for m in gente:
+		m.cabeza.respiro = CabezaMarine.RESUELLO * maxf(1.0, en_pie / DE_CUANTOS)
+	if jefe == null and en_pie <= QUEDA_UNO:
 		_sale_quien_manda()
+	elif jefe != null and _por_salir > 0:
+		_fila -= dt
+		if _fila <= 0.0:
+			_sale_otro()
 	if quedan() <= 0:
 		_gana()
 
 
+## La segunda tanda la abre el
 func _sale_quien_manda() -> void:
 	jefe = juego._marine("sable", Islas.ficha(cual)["puerta"], true)
 	_embarca(jefe)
 	jefe.pelea = true
-	jefe.vuelve = false
+	_fila = EN_FILA
 	Sonido.toca("campana_barco", jefe.global_position, 1.0)
 	juego.botonera.avisa("Sale %s" % (jefe.nombre.left(1).to_lower() + jefe.nombre.substr(1)))
 
 
+## Y detras, los que faltaban: son los primeros que han caido, con otra arma
+func _sale_otro() -> void:
+	for m in gente:
+		if m != jefe and not m.en_pie() and not m.vuelve:
+			m.vuelve = true
+			_por_salir -= 1
+			_fila = EN_FILA
+			return
+
+
 func _gana() -> void:
 	fase = Fase.GANADA
+	juego.jugador.a_salvo = A_SALVO      # que no lo tire al agua una bala que aun va por el aire
 	juego.camara.sacude(0.06, 0.4)
 	Sonido.toca("encargo")
 	_bandera.baja(BAJA)

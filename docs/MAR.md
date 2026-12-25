@@ -14,6 +14,7 @@ Lo que hay entre isla e isla. `Viaje` (`guiones/mundo/viaje.gd`) quita la isla, 
 | `mandos_mar.gd` | Destino, flecha, velocidad, botón de la carta y de atracar |
 | `bisagra.gd` | El paso entre el Mar de Nácar y el de Cobre: sus corrientes, por dónde se cruza y lo que se ve |
 | `chubasco.gd` | El reloj y las gotas del chubasco |
+| `encuentro.gd`, `barco_ajeno.gd` | El barco que a veces sale al paso: cuándo, cómo persigue y su figura. La pelea en su cubierta es `guiones/mundo/abordaje.gd` |
 | `gaviotas.gd`, `delfines.gd` | Compañía |
 
 Sombreadores, cuatro: `mar_agua` (agua, orillas, estela, corrientes y remolinos), `mar_pieza` (todo lo macizo), `mar_cielo` y `mar_bruma` (la de los remolinos). Los cuatro se dibujan una vez en `Mar.muestra()`.
@@ -51,6 +52,7 @@ Se cruza con las tres llaves que piden sus datos (`Bisagra.se_puede`); en la web
 - **Los dos mares a la vez.** A 1700 m del paso, `Mar` empieza a montar las islas del otro (`_otras`), 2,5 ms por cuadro; a 2600 las suelta. Al pasar la raya se cambian `islas` y `_otras` y se emite `cambia_de_mar`. Las del otro mar salen del horizonte según te acercas (`asoma`).
 - **La bruma tapa el cambio.** Entre 32 y 7 m de la raya sube hasta comerse el fondo: ahí cambian el cielo, el aire y las olas (`_entre`, `_pon_el_aire`).
 - **La cadena** está mientras falte la llave de Fuerte Cerrojo. **La quilla** la pone `Barco.pon_quilla(si)`, y cambia también los botes ya amarrados.
+- **El forro de cobre** (`Barco.pon_forro(si)`) es la llave de Yunque, para bajar a El Tragadero: la obra viva rojiza, con una franja que asoma. Quien lo tiene ya tiene quilla.
 
 - **Va justa de dibujos:** 59 de los 60 permitidos con el rótulo del otro mar puesto (73.000 triángulos; con la cadena echada, 57 y 77.000). Lo que se añada a los mandos, que se esconda aquí, como hace el renglón del rumbo. Se mide con `MAR=cuesta`.
 
@@ -58,6 +60,18 @@ El paso de Tizón (`CartaDatos.PASOS[1]`) no está hecho: el tercer mar sigue si
 
 ## El chubasco
 Uno cada cuatro a nueve minutos, 54 segundos, y luego 26 de arco iris enfrente del sol. No empieza a menos de 1700 m de La Bisagra, para que se vea bien. No tiene sombreador propio: las gotas son una malla de `mar_pieza`, y el agua, lo macizo y el cielo llevan `nublado` y `arco`, que pone `Mar._pon_el_aire`. Para verlo ya: `mar._chubasco.empieza()`.
+
+## Los abordajes
+En uno de cada tres viajes sale al paso un barco. Hoy solo la patrullera de la Marina. `Encuentro` (hijo de `Mar`) la lleva por el agua; si alcanza al jugador, o es él quien pulsa «Abordar», `Mar` emite `aborda(cual)` y `Viaje` pone la cubierta y encima `Abordaje`, que es la pelea.
+
+- **Cuándo.** Se decide al zarpar (`TOCA`). No sale en el primer viaje de una partida, por debajo de nivel 3, a menos de 1700 m de La Bisagra, a menos de 400 de una isla, con chubasco, con la carta abierta ni si faltan menos de 900 m para llegar. Tampoco si su cubierta no está bajada: `Viaje._pide_lo_del_camino` la pide después de la isla a la que se va. `PARTES=rutas pruebas/seco.sh abordaje` dice en cuántos viajes da tiempo: en las 72 rutas del primer mar sale en 0,33.
+- **Escapar.** En línea recta corre un 8 % menos, pero sale por delante. Vira despacio, y a menos de 160 m, casi nada (`VIRA_ENCIMA`): se la espera y a unos 120 m se quiebra fuerte. Quien se queda en su popa, o aguanta 50 segundos, se libra. A 70 m ya es tarde. Si tocas esos números, mira `PARTES=maniobras`.
+- **La cubierta es una isla pequeña** que no es una isla: va en `Islas.CUBIERTAS` y no en `HECHAS`. `Islas.hecha` dice que no, así que ni la carta, ni `Rumbo`, ni los encargos, ni las islas pisadas saben de ella. Tiene su carpeta (`islas/patrullera/`) y su paquete, y se genera como las demás (rama `patrullera` del generador, caso «barco» en `plano.py`, `costa.py` y `comprueba.py`).
+- **El mar se duerme.** `Mar.duerme` lo saca del árbol tal como está y `Mar.despierta(gana)` lo devuelve: mismo sitio, mismo rumbo. La partida no se entera de nada: `Viaje.donde` sigue siendo la isla de la que se salió; dónde se pisa lo dice `Viaje.aqui()`.
+- **La pelea.** Cuatro rasos y, cuando queda uno, el cabo con otros tres por la puerta de popa. Son de la isla a la que se va, y como mucho dos niveles más que quien juega. `aguanta` les multiplica la vida, porque caídos no vuelven, y descansan más entre golpe y golpe por ser más de tres. `PARTES=dura` mide lo que cuesta con Auto.
+- **Cómo acaba.** Limpia: baja la bandera, se abre el cofre (0,3 de nivel, sin punto de talento) y se vuelve por la plancha; ella se queda atrás con las velas caídas. Por la plancha antes de tiempo, o al agua: se aparece en el propio barco y la patrullera ya se va. No se pierde nada.
+- **Otro tipo de barco** pide tres cosas: su ficha en `Islas.CUBIERTAS`, su modelo en `mar/<id>.glb` con las piezas `casco`, `velas` y `caidas` (`mar/haz_patrullera.py`), que va también en `Mar.muestra()`, y su bandera en `Bandera.COLORES`. `Encuentro` elige uno al azar.
+- **Para verlo ya:** en la web, `?abordaje=1` la saca al minuto de zarpar, y `?abordaje=0`, nunca. Con `?barco=` y en las pruebas, tampoco sale, salvo que se le pida (`Encuentro.fuerza`).
 
 ## Cuando se hace una isla nueva
 1. Basta con su ficha en `Islas.HECHAS`: en la carta sale entera y con un ancla, en el mar aparece su embarcadero y el barco atraca frente a `muelle`, saliendo hacia `mira`.
@@ -86,6 +100,9 @@ Las mallas y la textura del agua: `/root/habitacion-3d/venv/bin/python mar/haz_b
 
 ## Probarlo
 ```bash
+pruebas/seco.sh abordaje                                # el barco que sale al paso, entero
+PARTES=fotos YA=1 pruebas/corre.sh abordaje <carpeta> 780x1688
+node pruebas/abordaje.mjs                               # en el navegador, con el dedo
 pruebas/seco.sh mar                                     # lo de siempre, en unos tres minutos
 MAR=viaje,mano YA=1 TMPDIR=... pruebas/seco.sh mar      # partes sueltas, y a fondo: más sitios y más rato
 MAR=fotos YA=1 pruebas/corre.sh mar <carpeta> 780x1688
