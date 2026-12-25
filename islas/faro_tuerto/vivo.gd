@@ -15,7 +15,9 @@ const TENUE := 0.928                          ## la `t` del aro: de 0.55, macizo
 const DESPIERTA := 2.2                        ## segundos en encenderse del todo
 const CABEZADA := 7.0                         ## cada cuanto cierra el ojo del todo mientras duerme
 const ROMPE := 6.4                            ## segundos entre dos olas en el mismo sitio
-const OLAS: Array[Vector4] = [Vector4(-36.4, 5.1, 2.6, 0.00), Vector4(-34.8, -10.0, 3.4, 0.38), Vector4(-28.6, -19.3, 4.2, 0.75), Vector4(-19.2, -28.4, 3.2, 0.13), Vector4(-11.1, -38.8, 3.8, 0.51), Vector4(5.1, -41.6, 3.0, 0.89), Vector4(18.4, -31.8, 3.4, 0.26), Vector4(27.2, -21.2, 2.6, 0.64), Vector4(-32.8, -33.3, 3.0, 0.50), Vector4(-20.1, -45.6, 3.0, 0.85)]               ## x, z, alto y a que parte del ciclo le toca
+const OLAS: Array[Vector4] = [Vector4(-36.0, 7.7, 3.4, 0.00), Vector4(-37.8, -1.3, 4.6, 0.38), Vector4(-35.0, -10.0, 3.9, 0.75), Vector4(-25.6, -23.0, 3.4, 0.13), Vector4(-18.5, -29.7, 4.6, 0.51), Vector4(-9.9, -39.9, 3.9, 0.89), Vector4(-0.0, -41.9, 3.4, 0.26), Vector4(9.8, -39.4, 4.6, 0.64), Vector4(17.4, -32.7, 3.9, 0.02), Vector4(27.3, -21.4, 3.4, 0.39), Vector4(-30.5, -31.0, 5.2, 0.62)]               ## x, z, alto y a que parte del ciclo le toca
+const BUFADERO := Vector4(-13.6, -26.8, 5.8, 0.22)      ## y el agujero por el que resopla el mar: lo mismo, y son tres penachos uno dentro de otro
+const CHORRO: Array[Vector2] = [Vector2(0.95, 0.36), Vector2(0.62, 0.70), Vector2(0.38, 1.0)]      ## lo ancho, en metros, y la parte del alto
 
 var encendido := false
 var luz := 0.0                                ## 0 dormido, 1 encendido del todo
@@ -49,7 +51,7 @@ func _ready() -> void:
 	_cuelga(_haz, _q, _linterna)
 	_rompe.transform_format = MultiMesh.TRANSFORM_3D
 	_rompe.mesh = (mallas.find_child("rompe", true, false) as MeshInstance3D).mesh
-	_rompe.instance_count = OLAS.size()
+	_rompe.instance_count = OLAS.size() + CHORRO.size()
 	var olas := MultiMeshInstance3D.new()
 	olas.multimesh = _rompe
 	olas.custom_aabb = AABB(Vector3(-55.0, -1.0, -60.0), Vector3(110.0, 9.0, 110.0))
@@ -151,12 +153,13 @@ func _pon() -> void:
 
 ## Cada penacho sube de golpe, se abre y cae; el resto del rato no esta
 func _olas() -> void:
-	for i in OLAS.size():
-		var o := OLAS[i]
+	for i in OLAS.size() + CHORRO.size():
+		var c := i - OLAS.size()
+		var o := BUFADERO if c >= 0 else OLAS[i]
 		var u := fposmod(_reloj / ROMPE + o.w, 1.0) / 0.30
 		if u >= 1.0:
 			_rompe.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(o.x, -2.0, o.y)))
 			continue
-		var h := o.z * sin(PI * pow(u, 0.62))
-		var r := o.z * (0.34 + 0.40 * u)
+		var h := o.z * sin(PI * pow(u, 0.62)) * (CHORRO[c].y if c >= 0 else 1.0)
+		var r := CHORRO[c].x * (0.75 + 0.55 * u) if c >= 0 else o.z * (0.34 + 0.40 * u)
 		_rompe.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.9 + floorf(_reloj / ROMPE + o.w) * 2.4).scaled_local(Vector3(r, maxf(h, 0.01), r)), Vector3(o.x, -0.35, o.y)))
