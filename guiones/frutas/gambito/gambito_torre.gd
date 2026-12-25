@@ -205,7 +205,9 @@ func _anda(dt: float) -> void:
 		if duenno is Jugador:
 			(duenno as Jugador).camara.sacude(0.06, 0.3)
 	if cabe < paso - 0.001:
-		_rompe()
+		_ficha.disco(b + hacia * 0.6, RADIO, 3.0)      # se estrella, y se lo lleva lo que la ha parado
+		if _ficha.ahora():
+			_rompe()
 	elif avance >= LARGO - 0.001:
 		_ficha.vivo = false
 		fase = Fase.SE_HUNDE

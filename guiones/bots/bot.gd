@@ -88,8 +88,12 @@ func _ready() -> void:
 
 
 func _notification(que: int) -> void:
-	if que == NOTIFICATION_PREDELETE and is_instance_valid(entrada):
+	if que != NOTIFICATION_PREDELETE:
+		return
+	if is_instance_valid(entrada):
 		entrada.free()   # nunca entra en la escena: solo presta su `vector`
+	if dotes != null:
+		dotes.voluntad = null      # se guardan la una a la otra: si no, no se borraria ninguna, ni sus talentos ni sus tecnicas
 
 
 ## Del modelo del personaje, solo la malla sencilla que en el jugador proyecta la sombra, entera del color de su fruta:

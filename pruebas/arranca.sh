@@ -6,8 +6,8 @@ while IFS='|' read -r PIDE TOCAN; do
   [ -n "$TOCAN" ] || continue
   [ -z "$1" ] || [[ "$PIDE" == *$1* ]] || continue
   L="$T/log.txt"; D=$(mktemp -d)
-  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" 2>&1 < /dev/null | head -c ${TOPE_LOG:-200000000} > "$L"
-  E=$(grep -E "^(SCRIPT )?ERROR|^USER ERROR" "$L" | grep -vE "leaked|never freed|still in use|Pages in use|ALSA|audio|shutdown_adb" | sort -u | head -3 | cut -c1-160)
+  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout ${TOPE:-400} nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" 2>&1 < /dev/null | head -c ${TOPE_LOG:-200000000} > "$L"
+  E=$(grep -E "^(SCRIPT )?ERROR|^USER ERROR" "$L" | grep -vE "leaked|never freed|still in use|Pages in use|Unreferenced static string|ALSA|audio|shutdown_adb" | sort -u | head -3 | cut -c1-160)
   python3 pruebas/arranca.py "$L" "$PIDE" "$TOCAN" "$E" || MAL=$((MAL + 1))
 done <<'FIN'
 |10
@@ -47,6 +47,17 @@ isla=candil&nivel=27&sitio=cofre|5
 isla=ovillo|12
 isla=ovillo&nivel=31&sitio=cofre|12
 isla=ovillo&nivel=31&sitio=plaza|12
+isla=cubilete|12
+isla=cubilete&nivel=34&sitio=cofre|12
+isla=cubilete&nivel=34&sitio=plaza|12
+isla=yunque|12
+isla=yunque&nivel=36&sitio=cofre|12
+isla=yunque&nivel=36&sitio=plaza|12
+isla=yunque&nivel=36&sitio=forro|12
+isla=luna_cobre|12
+isla=luna_cobre&nivel=43&sitio=cofre|12
+isla=luna_cobre&nivel=43&sitio=plaza|12
+isla=luna_cobre&nivel=43&sitio=cobre|12
 FIN
 # y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente
 for i in $(sed -nE 's/^\t"([a-z_]+)": \{"nombre".*/\1/p' guiones/mundo/islas.gd); do

@@ -1,9 +1,14 @@
 extends "res://pruebas/base_prueba.gd"
 ## La casa que se cae entera: cuanto aguanta, que cae una sola vez, el paso que abre y quien lo cruza, a quien pilla debajo, los disparos por encima, cuando vuelve, y que
 ## irse de la isla, caer derrotado o cambiar de fruta a mitad no rompe nada. Y con la gente de Albada alrededor: los paisanos corren, los piratas en paz siguen en paz.
-## PARTES=cuentas,golpes,aviso,cae,debajo,paso,disparos,vuelve,irse,jugando,gente,fotos elige partes; con pantalla y si se pide, `retrato`: como se ve con la gente corriendo. PARTES=jugando FRUTA=todas dice con cuantos ataques la tira cada fruta
+## PARTES=cuentas,golpes,toque,aviso,cae,debajo,paso,disparos,vuelve,irse,jugando,gente,fotos elige partes; con pantalla y si se pide, `retrato`: como se ve con la gente corriendo. PARTES=jugando FRUTA=todas dice con cuantos ataques la tira cada fruta
 
-const TODAS := ["cuentas", "golpes", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "jugando", "gente", "fotos"]
+const Rompen := preload("res://pruebas/prueba_rompen.gd")
+## Las que no se lanzan, o no hieren, si no hay alguien a quien agarrar: se prueban con un enemigo pegado a la pared
+const NECESITAN := ["prensa", "tenaza", "nube", "honda", "presion"]
+## Y las dos plantas que muerden o disparan ellas a quien se acerque: una espina perdida si la tira
+const PLANTAS := ["vaina", "cepo"]
+const TODAS := ["cuentas", "golpes", "toque", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "jugando", "gente", "fotos"]
 const CUADROS := [0, 10, 20, 35, 60, 75, 90, 120, 160, 420]
 
 var casa: Escenario
@@ -51,7 +56,9 @@ func _hasta_fase(f: int, tope := 400) -> int:
 	return -1
 
 
+## Un golpe de esa fuerza de nadie en particular: vale lo que dice
 func _golpe(f: float, hacia := Vector3.RIGHT, clave := 0) -> bool:
+	des._pega(null, false)
 	return des.golpea(c.o, f, hacia, clave)
 
 
@@ -65,9 +72,12 @@ func _choque_suyo(i: int) -> bool:
 
 
 func _cuentas() -> void:
-	var f := Destrozos.fuerza(5, 50)
-	print("     aguanta %.0f. Una fruta mediana a nivel 10 da %.1f: %d golpes; lo mejor de la mejor en manos de un dios, %.1f: %d" % [c.aguanta, f, ceili(c.aguanta / f), Destrozos.fuerza(12, 1000), ceili(c.aguanta / Destrozos.fuerza(12, 1000))])
-	_comprueba("la tira una fruta mediana en 7 a 11 golpes, y lo mas fuerte en 2 o 3", ceili(c.aguanta / f) in range(7, 12) and ceili(c.aguanta / Destrozos.fuerza(12, 1000)) in [2, 3])
+	print("     aguanta %.0f. Golpes que hacen falta a cada nivel con un tajo, con una habilidad mediana y con la mejor; y para algo de los grandes, con el tajo:" % c.aguanta)
+	for n: int in [1, 10, 20, 30, 40, 50, 60, 100]:
+		print("       nivel %3d: %d, %d y %d; %d" % [n, _hacen_falta(n, 1), _hacen_falta(n, 6), _hacen_falta(n, 12), _hacen_falta(n, 1, GRANDE)])
+	_comprueba("a nivel 40 basta un golpe, sea con lo que sea, y al empezar hacen falta de cuatro a ocho", range(1, 13).all(func(p: int) -> bool: return _hacen_falta(40, p) == 1 and _hacen_falta(1, p) in range(4, 9)))
+	_comprueba("a nivel 20, uno con lo mas fuerte y tres con un tajo", _hacen_falta(20, 12) == 1 and _hacen_falta(20, 1) == 3)
+	_comprueba("lo mas grande, desde el 60", _hacen_falta(60, 1, GRANDE) == 1 and _hacen_falta(50, 1, GRANDE) == 2)
 	_comprueba("de pie: su choque puesto y los %d de la ruina quitados" % c.muros.size(), _choque_suyo(c.choque) and Array(c.muros).all(func(i: int) -> bool: return not _choque_suyo(i)))
 	_comprueba("lo que solo se dibuja caida no se dibuja", casa._trozos[c.trozos[2]].layers == 0)
 	var ancho := des._piezas.get_width()
@@ -87,6 +97,118 @@ func _cuentas() -> void:
 			if mal < 6:
 				print("      pieza rara %d: de %s a %s" % [k, a, q])
 	_comprueba("%d piezas, y cada una acaba en su sitio del monton (%d mal)" % [n, mal], mal == 0 and n >= 150 and n <= 400)
+
+
+const GRANDE := 150.0      ## lo que aguanta algo como el faro o una muralla
+
+func _hacen_falta(nivel: int, poder: int, aguanta := c.aguanta) -> int:
+	return ceili(aguanta / (maxf(Destrozos.fuerza(poder, roundi(nivel * Destrozos.PUNTOS_NIVEL)), Derrumbes.MINIMO) * Destrozos.crece(nivel)))
+
+
+## «De un solo toque», con los botones de quien juega y sin nadie delante: a nivel 40, cualquier ataque que llegue a la casa la tira a la primera; a nivel 1, ninguno.
+## Con el puno de raso, a ningun nivel. FRUTA=todas pasa por las diecisiete; FRUTA=azar,tinta, solo por esas; armas, sin fruta
+func _toque() -> void:
+	var j: Jugador = juego.jugador
+	var cual := OS.get_environment("FRUTA")
+	j.puntos_fijos = 0
+	var t := Talentos.new()
+	t.libre = true
+	for r: Script in Ramas.TODAS:
+		for id: String in r.TECNICAS:
+			t.aprende(id)
+	j.pon_talentos(t)
+	var no := []
+	var pronto := []
+	for id: String in Frutas.TODAS if cual == "todas" else ["zarza"] if cual == "" else [] if cual == "armas" else cual.split(","):
+		await _come("panal" if id != "panal" else "geoda")
+		await _come(id)
+		j.repertorio.cambia(Repertorio.Modo.FRUTA)
+		for i in j.repertorio.fruta.size():
+			await _prueba_toque(j.repertorio.fruta, i, id, no, pronto)
+	if cual in ["", "todas", "armas"]:
+		for m in j.repertorio.modos():
+			if m != Repertorio.Modo.FRUTA:
+				j.repertorio.cambia(m)
+				for i in j.repertorio.actuales().size():
+					j.temple = 3
+					await _prueba_toque(j.repertorio.actuales(), i, j.repertorio.postura(), no, pronto)
+		j.repertorio.cambia(Repertorio.Modo.FISICO)
+		j.temple = 0
+		j.talentos.nivel = 100
+		j.cambia_poderio()
+		var raso := await _un_toque(j.repertorio.fisico[0], 0, 2, 1.2)
+		_comprueba("con el puno de raso, ni a nivel 100 (%.0f)" % c.lleva, not raso and c.lleva == 0.0)
+	_comprueba("a nivel 40 la tiran a la primera todos los que hieren; no: %s" % [no], no.is_empty())
+	_comprueba("a nivel 1, ninguno; si: %s" % [pronto], pronto.is_empty())
+	j.pon_talentos(null)
+	des.limpia()
+
+
+func _prueba_toque(lista: Array, i: int, de: String, no: Array, pronto: Array) -> void:
+	var h: String = lista[i].id
+	if Rompen.NADA.has(h) or h in PLANTAS:
+		return
+	var como: Array = Rompen.Tapias.VIEJAS.get(h, Rompen.ARMAS.get(h, [40, 3.0]))
+	if Frutas.NUEVAS.has(de) and Frutas.NUEVAS[de][Frutas.CHOCAN].has(h):
+		como = [Frutas.NUEVAS[de][Frutas.CHOCAN][h][1], Frutas.NUEVAS[de][Frutas.CHOCAN][h][2]]
+	var j: Jugador = juego.jugador
+	var dice := []
+	for nivel: int in [40, 1]:
+		j.talentos.nivel = nivel
+		j.cambia_poderio()
+		Destrozos.forzado = 8 if nivel == 1 else 0      # sabe hacerlo todo, y eso sube la puntuacion: a nivel 1 no cuenta
+		var alguien := h in NECESITAN
+		var cayo := await _un_toque(lista[i], i, como[0], minf(como[1], 4.0), alguien)
+		if not cayo and c.lleva == 0.0:      # no ha llegado: sin nadie delante, los que se lanzan a por alguien avanzan poco
+			cayo = await _un_toque(lista[i], i, como[0], 1.6, alguien)
+		dice.append("la tira" if cayo else "nada" if c.lleva == 0.0 else "%.0f" % c.lleva)
+		if nivel == 40 and not cayo:
+			no.append(h)
+		elif nivel == 1 and cayo:
+			pronto.append(h)
+	Destrozos.forzado = 0
+	print("     %-8s %-13s a %.1f m | nivel 40: %s | nivel 1: %s" % [de, h, minf(como[1], 4.0), dice[0], dice[1]])
+
+
+## Una sola vez, a esos metros de la pared. Devuelve si la ha tirado
+func _un_toque(t: Tecnica, i: int, dedo: int, lejos: float, alguien := false) -> bool:
+	var j: Jugador = juego.jugador
+	for m: Enemigo in juego.enemigos:
+		m.queue_free()
+	juego.enemigos.clear()
+	for k in 1500:
+		if j.repertorio.en_marcha() == null:
+			break
+		await _espera(1)
+	des.limpia()
+	_pasan(Derrumbes.OLVIDA + 1.0)
+	var fuera := der.delante()
+	var hacia := (c.centro() - fuera).normalized()
+	var pared: Vector3 = casa.corta(fuera + Vector3.UP, c.centro() + Vector3.UP, 0.0)["punto"]
+	for q: Tecnica in j.repertorio.todas():
+		q.recarga = 0.0
+	j.global_position = casa.sitio_libre(Vector3(pared.x, 0.05, pared.z) - hacia * lejos, 0.4)
+	j.velocity = Vector3.ZERO
+	j.empuje = Vector3.ZERO
+	j.vida = j.vida_maxima
+	j.rumbo = atan2(hacia.x, hacia.z)
+	j.rotation.y = j.rumbo
+	juego.camara.guinada = j.rumbo + PI
+	var m: Enemigo
+	if alguien:
+		m = _enemigo(Enemigo.Tipo.PEGADOR, casa.sitio_libre(Vector3(pared.x, 0.05, pared.z) - hacia * 0.6, 0.36), false)
+		juego.seleccion.elige(m)
+	await _espera(8)
+	juego.botonera._pulsa(i)
+	for k in 1500 if t.id == "despertar" else 420:      # el dios cae al final
+		await _espera(1)
+		if is_instance_valid(m):
+			m.vida = m.vida_maxima
+		if k == dedo:
+			juego.botonera._suelta(i)
+		if c.fase != Derrumbes.Fase.EN_PIE or k > 160 and j.repertorio.en_marcha() == null and t.id != "despertar":
+			break
+	return c.fase != Derrumbes.Fase.EN_PIE
 
 
 func _golpes() -> void:
@@ -110,8 +232,8 @@ func _golpes() -> void:
 	# de verdad: con un ataque que da en la pared, y con una explosion
 	var j: Jugador = juego.jugador
 	var a := der.delante() + Vector3.UP * 1.2
+	Destrozos.forzado = 8      # alguien de nivel 1
 	var ficha := Choque.suelto(j, "obus", 9)
-	ficha.poderio = 500
 	j.global_position = Vector3(a.x, 0.0, a.z)
 	var para := Barrera.detiene(get_tree(), a, c.centro() + Vector3.UP * 1.2, 0.0, j, 1.0, ficha)
 	_comprueba("un ataque que da en su pared se para en ella, cuenta y la marca (%.1f; %d heridas)" % [c.lleva, casa.heridas.paredes.size()], para is Muralla and c.lleva > 5.0 and casa.heridas.paredes.size() > 0)
@@ -124,6 +246,7 @@ func _golpes() -> void:
 	juego.add_child(e)
 	des.estalla(e.position, 3.0, j, 1.0, 9.0)
 	_comprueba("una explosion a su lado tambien (%.1f mas)" % (c.lleva - lleva), c.lleva > lleva + 5.0)
+	Destrozos.forzado = 0
 	e.queue_free()
 	des.limpia()
 	_comprueba("limpia deja la casa como nueva", c.lleva == 0.0 and c.fase == Derrumbes.Fase.EN_PIE)
@@ -429,7 +552,7 @@ func _irse() -> void:
 func _jugando() -> void:
 	var cual := OS.get_environment("FRUTA")
 	var fuerte: String = Frutas.TODAS.reduce(func(a: String, b: String) -> String: return b if int(Frutas.PODER[b]) > int(Frutas.PODER[a]) else a)
-	for q: Array in ([[fuerte, 900, 2, 4], ["azar", 50, 6, 12]] if cual == "" else (Frutas.TODAS if cual == "todas" else [cual]).map(func(f: String) -> Array: return [f, 900, 1, 99])):
+	for q: Array in ([[fuerte, 900, 1, 1], ["azar", 50, 3, 8]] if cual == "" else (Frutas.TODAS if cual == "todas" else [cual]).map(func(f: String) -> Array: return [f, 900, 1, 99])):
 		var van := await _tira_jugando(q[0], q[1])
 		if cual == "":
 			_comprueba("con %s y %d puntos la tiran %d ataques que le lleguen" % [q[0], q[1], van], van >= q[2] and van <= q[3])

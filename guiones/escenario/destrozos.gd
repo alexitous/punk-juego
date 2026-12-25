@@ -33,6 +33,9 @@ const ANCHO := 512
 const POLVO := 40
 const ARROLLA := 13.0         ## metros por segundo a los que quien corre empieza a llevarse por delante lo que le estorba: el doble de lo que corre al empezar
 const EMBISTE := 0.11         ## con esta fuerza por cada metro por segundo
+const NIVEL_ALTO := 40.0      ## desde este nivel, una habilidad, un golpe con Temple, un tajo o un disparo tiran una casa a la primera...
+const CRECE := 9.4            ## ...porque contra lo construido valen todas estas veces mas que al empezar (crece)
+const PUNTOS_NIVEL := 8.0     ## la puntuacion de poder que tiene por cada nivel quien reparte bien los puntos
 const ANIMALES := ["gallina", "gato", "gaviota"]     ## de estos, ninguno
 const SUELO := 0.32           ## metros de crater por punto de fuerza
 const SOBRE_SUELO := 1.0      ## por encima de esta altura lo que cae no hunde el suelo
@@ -54,6 +57,8 @@ var derrumbes: Derrumbes              ## las casas que se caen enteras; null si 
 var rotos: Array[int] = []            ## los que ahora no estan enteros
 var cuenta := 0                       ## rotos desde el principio
 var de_quien := 0                     ## identificador del que esta rompiendo ahora; al avisar `roto`, el que lo ha roto. 0, nadie
+var sabe := false                     ## y si lo hace con una fruta, Temple, una espada o un arma de fuego, sin ser un pirata corriente (_pega)
+var veces := 1.0                      ## y por cuanto se multiplica entonces su golpe contra lo construido
 var sin_polvo := false                ## lo que se rompe ahora no levanta el suyo: se lo lleva una casa que se cae
 
 var _d := PackedFloat32Array()
@@ -177,6 +182,29 @@ static func fuerza_de(de: Luchador, ficha: Choque.Ataque = null) -> float:
 	return fuerza(nivel, de.poderio())
 
 
+## Por cuanto se multiplica esa fuerza contra lo construido, segun el nivel de quien pega. `fuerza` va con el logaritmo y a nivel 100 no llega al doble que a
+## nivel 1: sirve para lo que se hunde el suelo, pero con ella nadie tiraba una casa de un golpe, por mucho que hubiera subido
+static func crece(nivel: float) -> float:
+	return 1.0 + CRECE * pow(nivel / NIVEL_ALTO, 2.0)
+
+
+## Quien esta rompiendo ahora y cuanto puede. con_que: con algo de lo que se aprende, y no con los punos de raso ni al pasar corriendo. poderio: el que tenia al
+## lanzarlo; 0, el de ahora. A los piratas corrientes no se les cuenta: cada pelea arrasaria la isla sin que quien juega hiciera nada
+func _pega(de: Variant, con_que: bool, poderio := 0) -> void:
+	de_quien = 0
+	sabe = false
+	veces = 1.0
+	if not is_instance_valid(de):
+		return
+	var l: Luchador = de
+	var j := l as Jugador
+	de_quien = l.get_instance_id()
+	sabe = con_que and (j != null or l is Marine and (l as Marine).mando)
+	if sabe:
+		var puntos := forzado if forzado > 0 else poderio if poderio > 0 else l.poderio()
+		veces = crece(maxf(j.talentos.nivel if j != null and j.talentos != null else 1, puntos / PUNTOS_NIVEL))
+
+
 ## Metros de crater, y de boquete en una pared, que abre esa fuerza. grosor: el del ataque; una bala deja un agujero mas pequeno que un puno con lo mismo
 static func crater(f: float) -> float:
 	return SUELO * f
@@ -263,7 +291,7 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 	if x.rompio == paso:
 		return
 	x.rompio = paso
-	de_quien = x.quien.get_instance_id() if is_instance_valid(x.quien) else 0
+	_pega(x.quien, x.poder > 0, x.poderio)
 	var f := fuerza(x.poder, x.poderio)
 	var clave := x.get_instance_id()
 	var disco := x.forma == Choque.ARCO or x.a.distance_squared_to(x.b) < 0.0004
@@ -297,7 +325,7 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 
 ## Explosion suelta. La fuerza baja hacia el borde
 func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0) -> void:
-	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
+	_pega(de, true)
 	if f < 0.0:
 		f = fuerza_de(de) * 1.15
 	var p := Vector2(punto.x, punto.z)
@@ -319,7 +347,7 @@ func arrolla(l: Luchador, va: Vector3, dt: float) -> int:
 	var p := l.global_position
 	var a := Vector2(p.x, p.z)
 	var n := 0
-	de_quien = l.get_instance_id()
+	_pega(l, false)
 	for o in _cerca(a, a + Vector2(va.x, va.z) * dt * 3.0, l.radio + 0.08, p.y + 0.12, p.y + l.alto):
 		if not nombre(o) in ANIMALES and golpea(o, va.length() * EMBISTE, va, l.get_instance_id()):
 			n += 1
@@ -339,7 +367,7 @@ func cede(cual: int, v: float) -> bool:
 ## Un ataque ha dado en ese choque del pueblo. Devuelve si lo ha roto y le sobra fuerza para seguir. Lo llama Muralla
 func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque.Ataque) -> bool:
 	var f := fuerza_de(de, ficha)
-	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
+	_pega(de, ficha.poder > 0, ficha.poderio)
 	var ahi := Vector2(c["punto"].x, c["punto"].z)
 	alcanza.emit(ahi, ahi, 0.3, de_quien)
 	if _es_pared(cual):
@@ -361,13 +389,14 @@ func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque
 	if mejor < 0:
 		return true      # es de algo que acaba de romperse
 	golpea(mejor, f, hacia, ficha.get_instance_id())
-	return casa._sobran[cual] == 1 and f >= _d[mejor * _n + AGUANTE] * SIGUE
+	return casa._sobran[cual] == 1 and f * veces >= _d[mejor * _n + AGUANTE] * SIGUE
 
 
 ## A ese objeto le llega un golpe de esa fuerza. `clave`: de que ataque es, para no contar dos veces el mismo. Devuelve si se ha roto
 func golpea(o: int, f: float, hacia: Vector3, clave := 0) -> bool:
 	if _es_casa(o):
 		return derrumbes.golpea(o, f, hacia)
+	f *= veces
 	var aguanta := _d[o * _n + AGUANTE]
 	if _estado[o] != ENTERO or f < aguanta * NI_CASO:
 		return false

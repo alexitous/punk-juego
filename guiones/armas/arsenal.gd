@@ -11,7 +11,7 @@ const FOGONAZO := 0.09
 const GUARDIA := 5.0                   ## metros a los que levanta el sable
 ## Como queda el sable en la mano derecha: la hoja sale por el lado del pulgar, algo caida hacia delante, y el filo mira a donde los nudillos
 const EN_MANO := Vector3(-0.024, 0.100, 0.0)
-const CAIDA := 0.21
+const CAIDA := 0.50      # con menos, al correr la hoja atraviesa la cabeza
 ## gesto -> [toma, solo de cintura para arriba, fundido de salida]
 const GESTOS := {
 	"carga": ["sable/estocada", false, 0.22],

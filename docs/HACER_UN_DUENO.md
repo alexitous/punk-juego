@@ -1,5 +1,7 @@
 # Hacer un dueño
 
+> **Ya no hay jefes en ninguna isla** (Alex, 25-12). Esta guía y `guiones/duenos/` se quedan hasta que no quede ninguna rama por unir; luego se borran.
+
 El que manda en una isla. Hay once hechos y de todos se puede copiar: la pregonera (miente con la palabra), el cabo (manda a su tropa), la encuadernadora (el trile), la comandante (las tres ramas de Temple), el sereno (la ronda del farol), la sastra (el hilo que se corta con sus tijeras), la herrera (al rojo es blanda, y corre al agua), el crupier (el dado que hay que tocar antes de que caiga) el capitán de la mina (embiste sin mirar, y se estampa contra sus columnas), el capitán de la Aldaba (cambia de sitio con la torre que se enciende: hay que esperarlo allí) y la capitana de los cables (una carga persigue a quien juega: hay que llevársela encima y apartarse). Todo lo suyo está en `guiones/duenos/`.
 
 ## La regla
