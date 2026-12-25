@@ -31,6 +31,7 @@ func _init() -> void:
 	super()
 	nombre = "La comandante del Cerrojo"
 	corto = "La comandante"
+	ropa = "comandante"
 	salud = 520.0
 	pesa = {"sable": 2.0, "afondo": 3.0, "lunas": 2.4, "derodillas": 3.4}      # equilibrio_dueno: quien no lee nada gana tres de cada cuatro a nivel 20, en 45 s, y poco mas de una de cada tres a nivel 18
 

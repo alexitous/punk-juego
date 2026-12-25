@@ -192,7 +192,7 @@ func _las_charlas() -> void:
 				var x := parte.trim_prefix("no ").split(":")
 				if x.size() != 2 or not x[0] in ["llave", "dueno", "faro", "cofre", "nivel"] or x[0] != "nivel" and not CartaDatos.ISLAS.has(x[1]) or x[0] == "nivel" and int(x[1]) <= 0:
 					mal.append("%s: no se entiende «%s»" % [quien, parte])
-				elif x[0] == "llave" and not CartaDatos.PASOS.any(func(p: Dictionary) -> bool: return x[1] in p["llaves"]):
+				elif x[0] == "llave" and not x[1] in Llave.SIN_PASO and not CartaDatos.PASOS.any(func(p: Dictionary) -> bool: return x[1] in p["llaves"]):
 					mal.append("%s: en %s no se consigue nada para cruzar" % [quien, x[1]])
 			Charlas.viene_a_cuento(c.get("si", ""), pr)
 			for f: String in c["dice"]:

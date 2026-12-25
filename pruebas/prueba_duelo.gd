@@ -143,6 +143,9 @@ func _basico() -> void:
 	var hacia := Vector3(sin(d.rumbo), 0.0, cos(d.rumbo))
 	_comprueba("mirando a quien juega (%.2f)" % hacia.dot((j.global_position - d.global_position).normalized()), hacia.dot((j.global_position - d.global_position).normalized()) > 0.9)
 	var puntos := d.poderio()
+	var suya: Dictionary = Islas.ficha(isla)["dueno"]
+	var lleva: String = (d._piel.get_shader_parameter("textura") as Texture2D).resource_path.get_file()
+	_comprueba("lleva su ropa (%s)" % lleva, lleva == Uniforme.ROPA[suya.get("ropa", suya["es"])][1])
 	_comprueba("puntuacion %d, vida %.0f" % [puntos, d.vida_maxima], puntos > 30 and puntos < 160 + 12 * maxi(0, _nivel() - 7) and d.vida_maxima > 150.0)
 	_a(8.0, _despejado(8.0))
 	await _espera(3)

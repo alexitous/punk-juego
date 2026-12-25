@@ -20,7 +20,7 @@ func _init() -> void:
 func pulsa(quien: Luchador) -> void:
 	var j := quien as Jugador
 	var e := j.seleccion.objetivo(ALCANCE)
-	if e == null:
+	if e == null or e.intocable:
 		j.avisa("DEMASIADO LEJOS" if j.seleccion.elegido else "SIN OBJETIVO")
 		return
 	activa = true

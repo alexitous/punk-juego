@@ -372,7 +372,7 @@ func eleva(v: float) -> void:
 
 
 func apartado(_barrera: Barrera, direccion: Vector3, de_golpe: bool) -> void:
-	if not de_golpe or preso or not en_pie():
+	if not de_golpe or preso or intocable or not en_pie():
 		return
 	empuje = direccion * 6.5
 	_aturdido = maxf(_aturdido, 0.4 * aguante)

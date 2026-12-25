@@ -133,6 +133,16 @@ const TODAS := {
 	"bola": {"sale": "golpe_aire"},
 	# --- lo que solo hacen los duenos
 	"hebra": {"pulsa": "hilvan_hilo", "da": "hilvan_tensa"},      # el hilo largo de la sastra mayor, de Ovillo
+	"alagua": {"pulsa": "forja_carga"},      # la herrera de Yunque, a templarse: el resto lo pide ella
+	"ascua": {"da": "forja_da"},
+	"envite": {},      # el del crupier de Cubilete: lo que suena lo piden el dado y las monedas
+	"monedas": {"da": "azar_da"},
+	"cargado": {"da": "golpe_fuerte"},
+	"topetazo": {"pulsa": "geoda_crece", "sale": "carga", "da": "golpe_fuerte"},      # el del capitan de la mina de Luna Cobre
+	"arria": {"da": "golpe_fuerte"},      # las de la capitana de los cables: lo demas lo hacen sonar ellas
+	"tensa": {"da": "golpe_medio"},
+	"garfio": {"da": "golpe_medio"},
+	"enroque": {"da": "golpe_fuerte"},      # el del capitan de la Aldaba: lo demas lo hacen sonar sus torres
 	"afondo": {"sale": "carga", "da": "sable_da"},
 	"derodillas": {"pulsa": "mandato_carga", "corta": true},
 	"lunas": {"sale": "media_luna", "da": "sable_da", "hueco": 0.2},

@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cy18cqjp6d1m6"
-path="res://.godot/imported/vecino_2.png-e6a01a05839d43040827bae7bd17cced.ctex"
+path.bptc="res://.godot/imported/vecino_2.png-e6a01a05839d43040827bae7bd17cced.bptc.ctex"
+path.astc="res://.godot/imported/vecino_2.png-e6a01a05839d43040827bae7bd17cced.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://personaje/vecino_2.png"
-dest_files=["res://.godot/imported/vecino_2.png-e6a01a05839d43040827bae7bd17cced.ctex"]
+dest_files=["res://.godot/imported/vecino_2.png-e6a01a05839d43040827bae7bd17cced.bptc.ctex", "res://.godot/imported/vecino_2.png-e6a01a05839d43040827bae7bd17cced.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

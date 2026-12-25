@@ -1,20 +1,34 @@
 class_name Llave
 extends Control
 ## Lo que se consigue en una isla y hace falta para cruzar a otro mar (CartaDatos.PASOS, `llaves`). En la ficha de la isla va donde se pone uno para ello, con su
-## nombre: `carta`, la de mareas de Luna Nacar; `quilla`, la que ponen al barco en Quilla Vieja; `cadena`, la que baja en Fuerte Cerrojo. Si alguien la guarda (`dueno`),
-## antes hay que tumbarlo. Lo que se mueve al hacerlo (`<nombre>_mira`: donde) se ve en un Plano; si es de la isla, lo mueve su vivo.gd. Una vez por partida
-## (Progreso.llaves); la carta se puede volver a leer. Despues se abre la carta de navegar por el paso que toca, con lo que falta.
+## nombre: `carta`, la de mareas de Luna Nacar; `quilla`, la que ponen al barco en Quilla Vieja; `cadena`, la que baja en Fuerte Cerrojo; `cobre`, la rama que se corta en
+## Luna Cobre; `forro`, el que le ponen con ella al casco en Yunque; `aldaba`, la que se llama en Fuerte Aldaba; `marcha`, la del cabrestante de La Sirga, por el que se vuelve de Tizon.
+## `remo` no abre ningun paso: es el que se deja clavado en Vispera antes de bajar. Si alguien la guarda (`dueno`), antes hay que tumbarlo; si hace
+## falta traer algo de otra isla (`pide`), se dice. Lo que se mueve al hacerlo (`<nombre>_mira`: donde) se ve en un Plano; si es de la isla, lo mueve su vivo.gd. Una vez por
+## partida (Progreso.llaves); la carta se puede volver a leer. Despues se abre la carta de navegar por el paso que toca, con lo que falta.
 
 const CERCA := 2.8             ## metros a los que sale el boton
-const QUE := {      ## nombre en la ficha -> lo que pone el boton, lo que se dice, si se puede repetir, y lo que se le pide a vivo.gd: con true si ya esta hecho
+## nombre en la ficha -> lo que pone el boton, lo que se dice, si se puede repetir (`otra`), lo que se le pide a vivo.gd, con true si ya esta hecho (`vivo`), y la isla de la que
+## hay que traer algo antes (`pide`), con lo que se dice si falta (`falta`). `sin_carta`: al acabar no se abre la carta de navegar
+const QUE := {
 	"carta": {"boton": "Leer", "titulo": "¡La carta de mareas!", "dice": "Explica cómo cruzar La Bisagra", "otra": true},
 	"quilla": {"boton": "Poner quilla", "titulo": "¡Tu barco ya tiene quilla!", "dice": "La corriente ya no lo devuelve"},
 	"cadena": {"boton": "Bajar cadena", "titulo": "¡La cadena está bajada!", "dice": "Ya no cierra La Bisagra", "vivo": "baja"},
+	"cobre": {"boton": "Cortar cobre", "titulo": "¡Cobre de luna!", "dice": "La herrera de Yunque te forra el casco", "vivo": "saca"},
+	"forro": {"boton": "Forrar el casco", "titulo": "¡Tu barco va forrado de cobre!", "dice": "El agua de Tizón ya no lo quema",
+		"pide": "luna_cobre", "falta": ["Falta el cobre", "Se corta en la mina de"]},
+	"aldaba": {"boton": "Llamar", "titulo": "¡Tres aldabonazos!", "dice": "Ya te abren El Tragadero", "vivo": "llama"},
+	"marcha": {"boton": "Poner en marcha", "titulo": "¡Los cables andan!", "dice": "Ya se puede volver de Tizón", "vivo": "marcha"},
+	"remo": {"boton": "Clavar tu remo", "titulo": "¡Tu remo se queda aquí!", "dice": "Para cuando vuelvas", "vivo": "clava", "sin_carta": true},
 }
-const PLANO := {"quilla": PoneQuilla.DURA, "cadena": 5.0}      ## segundos que se mira
-const DESDE := {"quilla": Vector3(7.5, 3.6, 0.0), "cadena": Vector3(21.0, 9.0, 0.0)}      ## metros hacia el mar y de alto desde los que se mira...
-const ANCHO := {"quilla": 9.0, "cadena": 16.0}      ## ...y los que tienen que caber de lado a lado
-const SOBRE := {"quilla": 1.5}      ## metros por encima de ese sitio a los que se mira: el barco sube
+const SIN_PASO := ["vispera"]  ## donde se consigue algo que no hace falta para cruzar
+const PLANO := {"quilla": PoneQuilla.DURA, "cadena": 5.0, "cobre": 4.0, "forro": PoneForro.DURA, "aldaba": 5.0, "marcha": 6.0, "remo": 4.0}      ## segundos que se mira
+## metros en horizontal y de alto desde los que se mira. En vertical se aleja lo que haga falta para que quepa ANCHO
+const DESDE := {"quilla": Vector2(7.5, 3.6), "cadena": Vector2(21.0, 9.0), "cobre": Vector2(9.0, 1.2), "forro": Vector2(7.2, 3.5), "aldaba": Vector2(25.0, 5.0),
+	"marcha": Vector2(24.0, 10.0), "remo": Vector2(8.0, 2.2)}
+const ANCHO := {"quilla": 9.0, "cadena": 16.0, "cobre": 7.0, "forro": 9.0, "aldaba": 26.0, "marcha": 24.0, "remo": 8.0}      ## los que tienen que caber de lado a lado
+const SOBRE := {"quilla": 1.5, "forro": 0.4}      ## metros por encima de ese sitio a los que se mira: con la quilla, el barco sube
+const DEL_MAR := ["quilla", "cadena"]      ## lo que se mira desde el agua. Lo demas, desde donde se pone uno
 const ESPERA := 2.6            ## segundos que se lee el premio antes de que se abra la carta
 
 var juego: Node3D              ## principal.gd
@@ -89,25 +103,54 @@ func consigue() -> void:
 	if tiene():
 		if QUE[_es].get("otra", false):
 			_a_la_carta()
+	elif falta_traer():
+		var falta: Array = QUE[_es]["falta"]
+		Sonido.toca("no")
+		juego.jugador.progreso.avisa.emit([falta[0], falta[1], CartaDatos.ISLAS[QUE[_es]["pide"]]["nombre"]])
 	elif Islas.ficha(_isla).has(_es + "_mira"):
 		_boton.toca = false
 		var mira: Vector3 = Islas.ficha(_isla)[_es + "_mira"]
-		var d: Vector3 = DESDE[_es]
 		var a := mira + Vector3.UP * float(SOBRE.get(_es, 0.0))
-		_plano = Plano.pon(juego, a, a + Islas.al_mar(_isla).rotated(Vector3.UP, -0.5) * d.x + Vector3.UP * d.y, PLANO[_es], ANCHO[_es])
+		var ojo := a + _por_donde(mira) * float(DESDE[_es].x) + Vector3.UP * float(DESDE[_es].y)
+		_plano = Plano.pon(juego, a, ojo, PLANO[_es], ANCHO[_es])
 		_plano.acaba.connect(_ya_es_suya)
 		if _es == "quilla":
 			PoneQuilla.pon(juego, mira)
+		elif _es == "forro":
+			PoneForro.pon(juego, mira, _proa(mira), ojo)
 		_mueve(true)
 	else:
 		_mueve(true)
 		_ya_es_suya()
 
 
+## Aun no se ha traido de otra isla lo que hace falta
+func falta_traer() -> bool:
+	return QUE[_es].has("pide") and not juego.jugador.progreso.llaves.has(QUE[_es]["pide"])
+
+
+## Hacia donde mira la proa del barco en su dique, como la del bote amarrado: lo que diga la ficha (`forro_proa`) o, si no, de donde se pone uno para alla
+func _proa(mira: Vector3) -> float:
+	var va: Vector3 = mira - Vector3(Islas.ficha(_isla)[_es])
+	return Islas.ficha(_isla).get(_es + "_proa", atan2(-va.x, -va.z))
+
+
+## Desde que lado se mira, en horizontal: la quilla y la cadena, desde el mar; el barco en su dique, de costado; lo demas, de frente y algo ladeado, que quien juega no lo tape
+func _por_donde(mira: Vector3) -> Vector3:
+	if _es in DEL_MAR:
+		return Islas.al_mar(_isla).rotated(Vector3.UP, -0.5)
+	var d: Vector3 = Vector3(Islas.ficha(_isla)[_es]) - mira
+	d.y = 0.0
+	if _es == "forro":
+		var costado := Basis(Vector3.UP, _proa(mira)).x
+		return (costado * (1.0 if costado.dot(d) >= 0.0 else -1.0)).rotated(Vector3.UP, 0.25)
+	return (d.normalized() if d.length() > 0.5 else Islas.al_mar(_isla)).rotated(Vector3.UP, 0.35)
+
+
 func _ya_es_suya() -> void:
 	if juego.jugador.progreso.consigue(_isla, QUE[_es]["titulo"], QUE[_es]["dice"]):
 		Sonido.toca("llave")
-		_abre = ESPERA
+		_abre = 0.0 if QUE[_es].get("sin_carta", false) else ESPERA
 
 
 func _mueve(si: bool) -> void:
@@ -131,6 +174,28 @@ func _pinta(l: CanvasItem, c: Vector2) -> void:
 			for k in 3:
 				var o := c + Vector2(-11.0 + 11.0 * k, -11.0 + 11.0 * k)
 				l.draw_arc(o, 8.5, 0.0, TAU, 20, BotonSitio.CREMA if k % 2 == 0 else Color(0.72, 0.78, 0.86), 5.0, true)
+		"cobre":       # una rama de metal, cortada
+			for r: Array in [[Vector2(-3, 20), Vector2(0, -4), 8.0], [Vector2(0, -2), Vector2(-15, -17), 6.0], [Vector2(-1, 5), Vector2(15, -9), 6.0], [Vector2(8, -2), Vector2(10, -19), 4.5]]:
+				l.draw_line(c + r[0], c + r[1], Color(0.95, 0.60, 0.36), r[2], true)
+				l.draw_circle(c + r[1], float(r[2]) * 0.62, Color(1.0, 0.80, 0.55))
+		"forro":       # un casco con sus planchas y sus clavos
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-22, -14), c + Vector2(23, -18), c + Vector2(19, -7), c + Vector2(-20, -4)]), BotonSitio.CREMA)
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -2), c + Vector2(18, -5), c + Vector2(9, 15), c + Vector2(-14, 15)]), Color(0.95, 0.58, 0.36))
+			for k in 6:
+				l.draw_circle(c + Vector2(-14.0 + 5.4 * k, 2.0 - 0.4 * k), 1.7, Color(0.45, 0.20, 0.12))
+		"aldaba":      # una mano de bronce con su bola
+			l.draw_arc(c + Vector2(0, -2), 13.0, PI * 0.12, PI * 0.88, 16, Color(0.93, 0.74, 0.36), 6.0, true)
+			l.draw_circle(c + Vector2(0, -14), 6.5, Color(0.78, 0.58, 0.28))
+			l.draw_circle(c + Vector2(0, 13), 8.0, Color(1.0, 0.86, 0.50))
+		"marcha":      # un cabrestante desde arriba, con sus barras
+			for k in 6:
+				l.draw_line(c, c + Vector2.from_angle(PI / 6.0 + TAU * k / 6.0) * 21.0, Color(0.93, 0.70, 0.36), 5.0, true)
+			l.draw_circle(c, 11.5, BotonSitio.CREMA)
+			l.draw_arc(c, 6.0, 0.0, TAU, 20, Color(0.62, 0.36, 0.18), 3.0, true)
+		"remo":        # un remo clavado de pie, con su trapo
+			l.draw_line(c + Vector2(-7, 21), c + Vector2(-7, -8), BotonSitio.CREMA, 4.5, true)
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -22), c + Vector2(-2, -22), c + Vector2(-4, -6), c + Vector2(-10, -6)]), BotonSitio.CREMA)
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -4), c + Vector2(17, -8), c + Vector2(12, 1), c + Vector2(18, 10), c + Vector2(-5, 8)]), Color(0.98, 0.50, 0.34))
 		_:             # un pliego con sus olas
 			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -15), c + Vector2(20, -19), c + Vector2(20, 15), c + Vector2(-20, 19)]), BotonSitio.CREMA)
 			for k in 2:

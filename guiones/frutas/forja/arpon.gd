@@ -289,7 +289,7 @@ func _choca(a: Vector3, b: Vector3) -> bool:
 	var dado: Luchador = null
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):
 		var e := n as Luchador
-		if e == quien or e.bando == quien.bando or not e.en_pie():
+		if e == quien or e.bando == quien.bando or not e.en_pie() or e.intocable:
 			continue
 		var pies := e.global_position
 		var c := Geometry3D.get_closest_points_between_segments(a, hasta, pies + Vector3.UP * 0.15, pies + Vector3.UP * (e.alto - 0.10))

@@ -13,7 +13,7 @@ const FUEGO := &"fuego"
 const ECO := "eco"              ## dano que sale de un talento y no de un golpe: no lo aumenta nada ni dispara otros talentos
 
 ## De que rama es lo que choca sin ser de una fruta
-const SUELTOS := {"golpe": CUERPO, "golpelejos": CUERPO, "mandato": CUERPO, "gancho": CUERPO, "pisoton": CUERPO, "sable": ESPADAS, "carga": ESPADAS, "remolino": ESPADAS, "afondo": ESPADAS, "lunas": ESPADAS, "derodillas": ESPADAS, "tajofinal": ESPADAS, "medialuna": ESPADAS,
+const SUELTOS := {"golpe": CUERPO, "golpelejos": CUERPO, "mandato": CUERPO, "gancho": CUERPO, "pisoton": CUERPO, "sable": ESPADAS, "carga": ESPADAS, "remolino": ESPADAS, "afondo": ESPADAS, "lunas": ESPADAS, "derodillas": ESPADAS, "arria": ESPADAS, "tensa": ESPADAS, "garfio": ESPADAS, "tajofinal": ESPADAS, "medialuna": ESPADAS,
 	"bala": FUEGO, "culatazo": FUEGO, "perdigon": FUEGO}
 
 static var rama := &""

@@ -6,7 +6,7 @@ while IFS='|' read -r PIDE TOCAN; do
   [ -n "$TOCAN" ] || continue
   [ -z "$1" ] || [[ "$PIDE" == *$1* ]] || continue
   L="$T/log.txt"; D=$(mktemp -d)
-  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" > "$L" 2>&1 < /dev/null
+  XDG_DATA_HOME="$D" PIDE="$PIDE" timeout 200 nice -n 5 godot --headless --path . --fixed-fps 60 --quit-after "${CUADROS:-1500}" 2>&1 < /dev/null | head -c ${TOPE_LOG:-200000000} > "$L"
   E=$(grep -E "^(SCRIPT )?ERROR|^USER ERROR" "$L" | grep -vE "leaked|never freed|still in use|Pages in use|ALSA|audio|shutdown_adb" | sort -u | head -3 | cut -c1-160)
   python3 pruebas/arranca.py "$L" "$PIDE" "$TOCAN" "$E" || MAL=$((MAL + 1))
 done <<'FIN'
@@ -42,9 +42,19 @@ isla=fuerte_cerrojo&nivel=20&sitio=dueno|5
 isla=fuerte_cerrojo&nivel=20&sitio=cadena|5
 isla=candil|0
 isla=candil&sitio=cofre|0
+isla=ovillo|0
+isla=ovillo&sitio=cofre|5
+isla=ovillo&nivel=31&sitio=dueno|5
+isla=ovillo&nivel=31&sitio=dueno&dueno=0|4
 isla=yunque|0
 isla=yunque&sitio=cofre|5
 isla=yunque&nivel=36&sitio=dueno|5
 isla=yunque&nivel=36&sitio=45.6,-25.4|5
 FIN
+# y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente
+for i in $(sed -nE 's/^\t"([a-z_]+)": \{"nombre".*/\1/p' guiones/mundo/islas.gd); do
+  [ -z "$1" ] || [[ "isla=$i" == *$1* ]] || continue
+  L=$(XDG_DATA_HOME="$(mktemp -d)" PIDE="isla=$i" timeout 100 nice -n 5 godot --headless --path . --fixed-fps 60 -s pruebas/zarpa.gd 2>&1 < /dev/null | grep -E '^(OK|FALLO)' | head -1)
+  echo "${L:-FALLO al irse de $i: no acaba}"; [[ "$L" == OK* ]] || MAL=$((MAL + 1))
+done
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }
