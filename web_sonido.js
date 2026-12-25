@@ -191,7 +191,7 @@
 				case 'm': quiere.musica = q[0]; pon_musica(); break
 				case 'c': if (viva) M.aparta(q[0] / 100, q[1] / 1000); break
 				case 'x': if (viva) M.calla(+q[0]); break
-				case 'v': S.cuenta.vibra++; try { navigator.vibrate && navigator.vibrate(+q[0]) } catch (e) {} break
+				case 'v': if (M) { S.cuenta.vibra++; try { navigator.vibrate && navigator.vibrate(+q[0]) } catch (e) {} } break      // antes del primer toque el navegador lo niega y lo dice en la consola
 				case 'o': quiere.efectos = q[0] / 100; quiere.volumen = q[1] / 100; volumenes(); break
 			}
 		}

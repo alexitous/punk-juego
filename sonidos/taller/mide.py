@@ -1,9 +1,9 @@
 """Nadie puede oirlos desde aqui: se miden. Abre cada toma tal como va en efectos.bin y dice si empieza ya (10 ms), si se pasa de alta, si acaba en silencio, si lleva
-continua, si suena a lo que le toca a su familia y si los golpes fuertes pesan por abajo y los flojos no. Escribe la tabla en sonidos/medidas.txt y falla si algo se sale.
+continua, si suena a lo que le toca a su familia, si los golpes fuertes pesan por abajo y los flojos no, y si no se pierde en el altavoz de un movil, que no da graves. Escribe la tabla en sonidos/medidas.txt y falla si algo se sale.
 `mide.py hojas <carpeta>` dibuja ademas las frecuencias de todos, una hoja por familia, y `mide.py parecidos` dice que nombres se parecen demasiado."""
 import json, os, subprocess, sys, tempfile
 import numpy as np
-from base import centro, db, empieza, graves, lee, lufs, lufs_medio
+from base import altavoz, centro, db, empieza, graves, lee, lufs, lufs_medio
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SALE = os.path.dirname(AQUI)
@@ -12,6 +12,7 @@ FR = 44100
 ENTRE = {"golpes": (-26, -14), "rompe": (-27.5, -16), "grande": (-19, -13), "habilidad": (-28, -12.5), "armas": (-29.5, -14), "cuerpo": (-30, -25), "pasos": (-33.5, -28.5),
          "interfaz": (-30.5, -19), "voces": (-32.5, -18.5), "sitio": (-37, -29)}
 PESAN = {"golpe_fuerte": 0.5, "remate": 0.5, "mandato": 0.5, "crater": 0.5, "explosion": 0.4, "pisoton": 0.5, "idolo_palma": 0.5, "orbita_estalla": 0.5, "abismo_ballena": 0.5, "gambito_jaque": 0.5}
+PIERDE = 9.5       # dB que como mucho puede perder en el altavoz de un movil (hazlo.py los deja en 8,5)
 LIGEROS = {"golpe_flojo": 0.12, "golpe_aire": 0.12, "pliego_da": 0.2, "toque": 0.2}
 
 
@@ -35,7 +36,8 @@ def tomas():
 
 def ficha(nombre, familia, x, bucle):
     m = np.abs(x).max()
-    r = dict(dura=len(x) / FR, empieza=empieza(x, 0.02) * 1000, pico=db(m), cola=db(np.sqrt((x[-220:] ** 2).mean())), continua=abs(float(x.mean())), lufs=lufs_medio(x) if bucle else lufs(x), graves=graves(x), centro=centro(x))
+    r = dict(dura=len(x) / FR, empieza=empieza(x, 0.02) * 1000, pico=db(m), cola=db(np.sqrt((x[-220:] ** 2).mean())), continua=abs(float(x.mean())), lufs=lufs_medio(x) if bucle else lufs(x), graves=graves(x), centro=centro(x),
+             movil=(lufs_medio if bucle else lufs)(altavoz(x)))
     mal = []
     if r["pico"] > -1.0:
         mal.append("satura")
@@ -53,6 +55,8 @@ def ficha(nombre, familia, x, bucle):
         mal.append("no pesa")
     if r["graves"] > LIGEROS.get(nombre, 1):
         mal.append("pesa de mas")
+    if familia != "sitio" and r["lufs"] - r["movil"] > PIERDE:
+        mal.append("en un movil no se oye")
     return r, mal
 
 
@@ -155,13 +159,13 @@ if __name__ == "__main__":
         n += 1
         peso += b
         resumen.setdefault(familia, []).append(r["lufs"])
-        lineas.append("%-22s %-10s %5.2f %6.1f %6.1f %6.1f %6.1f %5.0f %6.0f %6d  %s" % ("%s.%d" % (nombre, k), familia, r["dura"], r["empieza"], r["pico"], r["cola"], r["lufs"], r["graves"] * 100, r["centro"], b, ", ".join(mal)))
+        lineas.append("%-22s %-10s %5.2f %6.1f %6.1f %6.1f %6.1f %6.1f %5.0f %6.0f %6d  %s" % ("%s.%d" % (nombre, k), familia, r["dura"], r["empieza"], r["pico"], r["cola"], r["lufs"], r["movil"], r["graves"] * 100, r["centro"], b, ", ".join(mal)))
         if mal:
             fallos.append("%s.%d: %s (empieza %.1f ms, pico %.1f, cola %.1f, %.1f LUFS, graves %.0f %%)" % (nombre, k, ", ".join(mal), r["empieza"], r["pico"], r["cola"], r["lufs"], r["graves"] * 100))
     with open(SALE + "/medidas.txt", "w") as f:
         f.write("Lo escribe sonidos/taller/mide.py. Cada toma, tal como va en efectos.bin: segundos, milisegundos hasta que suena, pico y cola en dBFS, volumen del trozo mas fuerte en LUFS\n")
-        f.write("(en lo que se repite, el medio), parte de la energia por debajo de 200 Hz, centro en Hz y bytes.\n\n")
-        f.write("%-22s %-10s %5s %6s %6s %6s %6s %5s %6s %6s\n" % ("toma", "familia", "dura", "empieza", "pico", "cola", "LUFS", "<200", "centro", "bytes"))
+        f.write("(en lo que se repite, el medio), el que le queda en el altavoz de un movil, parte de la energia por debajo de 200 Hz, centro en Hz y bytes.\n\n")
+        f.write("%-22s %-10s %5s %6s %6s %6s %6s %6s %5s %6s %6s\n" % ("toma", "familia", "dura", "empieza", "pico", "cola", "LUFS", "movil", "<200", "centro", "bytes"))
         f.write("\n".join(lineas) + "\n")
     d = json.load(open(SALE + "/efectos.json"))
     b = open(SALE + "/efectos.bin", "rb").read()

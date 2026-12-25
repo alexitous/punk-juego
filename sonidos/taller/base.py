@@ -92,6 +92,14 @@ def centro(x, fr=FR):
     return float((p * f).sum() / max(p.sum(), 1e-12))
 
 
+def altavoz(x, fr=FR):
+    """Como sale por el altavoz de un movil: por debajo de 450 Hz, casi nada"""
+    m = len(x) + fr // 4
+    f = np.fft.rfftfreq(m, 1 / fr)
+    r = (f / 450) ** 3
+    return np.fft.irfft(np.fft.rfft(x, m) * r / np.sqrt(1 + r * r) / np.sqrt(1 + (f / 11000) ** 4), m)[:len(x)]
+
+
 def empieza(x, parte=0.1, fr=FR):
     """Segundos hasta que llega a esa parte de su maximo"""
     m = np.abs(x).max()

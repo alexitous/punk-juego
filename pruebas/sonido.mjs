@@ -48,7 +48,7 @@ await q.toque(w * .5, h * .4); v = await hasta(async () => { const v = await q.s
 mira('despierta con el primer toque', !!v)
 const listas = await hasta(async () => { const v = await q.son(); return v.tomas > 300 && v.listas === v.tomas ? v : null }, 120000); v = await q.son()
 mira(`se descodifican en los ratos libres: ${v.listas} de ${v.tomas} en ${((Date.now() - arranca) / 1000).toFixed(0)} s`, !!listas)
-await q.p.evaluate(() => { const f = sonido.cuadro, c = window.cuesta = { n: 0, ms: 0, peor: 0, juntos: 0, cuadro: -1 }; let k = 0; const raf = () => { k++; requestAnimationFrame(raf) }; raf(); sonido.cuadro = t => { const a = performance.now(); f(t); const d = performance.now() - a; c.n++; c.ms += d; c.peor = Math.max(c.peor, d); if (c.cuadro === k) c.juntos++; c.cuadro = k } })
+await q.p.evaluate(() => { const f = sonido.cuadro, c = window.cuesta = { n: 0, ms: 0, peor: 0, juntos: 0, cuadro: -1, van: 0 }; let k = 0; const raf = () => { k++; c.van = k; requestAnimationFrame(raf) }; raf(); sonido.cuadro = t => { const a = performance.now(); f(t); const d = performance.now() - a; c.n++; c.ms += d; c.peor = Math.max(c.peor, d); if (c.cuadro === k) c.juntos++; c.cuadro = k } })
 if (process.env.GRABA) await q.p.evaluate(() => {
   const S = window.sonido, d = S.ctx.createMediaStreamDestination(); S.M.sale.connect(d); const m = new MediaRecorder(d.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 160000 }), l = []
   m.ondataavailable = e => l.push(e.data); window.graba = () => new Promise(o => { m.onstop = async () => { const b = new Uint8Array(await new Blob(l).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); o(btoa(t)) }; m.stop() }); m.start(1000)
@@ -63,7 +63,7 @@ if (process.env.GRABA) { fs.writeFileSync(`${dir}/pelea.webm`, Buffer.from(await
 await q.T('touchEnd')
 v = await q.son(); j = await q.juego()
 console.log('    oidos:', Object.entries(v.oidas).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', ')); console.log('    cuenta:', JSON.stringify(v.cuenta), JSON.stringify(j.sonido))
-const cu = await q.p.evaluate('window.cuesta'); mira(`cada mensaje cuesta ${(cu.ms / cu.n).toFixed(3)} ms (el peor, ${cu.peor.toFixed(2)}), y van ${cu.n} en ${cu.juntos ? cu.juntos + ' cuadros repetidos' : 'otros tantos cuadros'}`, cu.ms / cu.n < 1 && cu.juntos === 0)
+const cu = await q.p.evaluate('window.cuesta'); mira(`cada mensaje cuesta ${(cu.ms / cu.n).toFixed(3)} ms (el peor, ${cu.peor.toFixed(2)}); en ${cu.van} cuadros van ${cu.n}, ${(cu.ms / cu.van).toFixed(3)} ms por cuadro, y nunca dos en el mismo (${cu.juntos})`, cu.ms / cu.van < .2 && cu.juntos === 0)
 mira(`ninguno falta ${j.sonido.faltan.join(' ')} ${v.errores.join(' | ')}`, !j.sonido.faltan.length && !v.cuenta.faltan && !v.errores.length)
 // callado: dos toques, el altavoz y el primer mando
 const b = (await q.juego()).sonido.altavoz
@@ -73,6 +73,7 @@ if (b && b.boton) {
   await hasta(async () => !(await q.juego()).sonido.efectos, 15000); await espera(9000)
   const a = (await q.son()).cuenta.mensajes, m2 = await mide(q, 5000), z = (await q.son()).cuenta.mensajes
   mira(`callado en dos toques: nivel ${m2.m.toFixed(5)}, ${z - a} mensajes`, !(await q.juego()).sonido.efectos && m2.m < .0005 && z - a === 0)
+  if (!(await q.juego()).sonido.altavoz.abierto) { await q.toque(b.boton[0] * w, b.boton[1] * h); await hasta(async () => (await q.juego()).sonido.altavoz.abierto, 15000) }      // los mandos se cierran solos
   await q.toque(m[0] * w, m[1] * h); const otra = await hasta(async () => (await q.juego()).sonido.efectos, 15000); mira('y vuelve', !!otra)
 } else mira('hay boton de altavoz', false)
 // escondida

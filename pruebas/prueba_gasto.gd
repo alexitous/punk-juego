@@ -35,6 +35,8 @@ func _corre() -> void:
 		juego.seleccion.set_physics_process(false)
 	if "sonido" in quita:
 		Sonido.uno.queue_free()
+	else:
+		Sonido.cinta = []      # con sus mensajes, como en la web
 	await _espera(200)
 	var n := 60 * (int(OS.get_environment("SEGUNDOS")) if OS.get_environment("SEGUNDOS") != "" else 60)
 	var a := _tics()

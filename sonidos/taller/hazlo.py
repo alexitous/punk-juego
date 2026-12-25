@@ -4,8 +4,8 @@ Hace falta tener los originales (trae.py). Luego, mide.py dice si algo se sale d
 import hashlib, json, os, subprocess, sys, time
 import numpy as np
 import piezas
-from base import FR, _k, lee, lufs, lufs_medio
-from piezas import altos, bajos, siembra
+from base import FR, _k, altavoz, lee, lufs, lufs_medio
+from piezas import altos, bajos, banda, siembra
 import creditos, recetas, recetas_frutas, recetas_sitio
 from recetas import S
 
@@ -13,6 +13,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 SALE = os.path.dirname(AQUI)
 HECHOS = os.environ.get("HECHOS", "/root/.hermes/cache/scratch/sonido/hechos")
 SUENA = 24000            # a cuanto van los archivos: hasta 12 kHz. Caben el doble que a 44100 y en el altavoz de un movil lo de mas arriba no se oye
+PIERDE = 7.5             # dB que como mucho pierde un sonido al salir por el altavoz de un movil
 TECHO = 0.76             # lo mas que llega un pico antes de pasarlo a MP3, que luego anade algo
 
 
@@ -27,6 +28,22 @@ def tope(x, techo=TECHO):
     return np.clip(x * g[:len(x)], -techo, techo)
 
 
+def que_se_oiga(x):
+    """Un golpe que solo es grave no existe en un movil. El oido pone el grave que falta si oye sus armonicos: se sacan de lo grave, retorciendolo, y se suman los justos para
+    que ahi no pierda mas de PIERDE"""
+    y = bajos(x, 260, 3)
+    e = np.sqrt(bajos(y * y, 25, 2).clip(0)) + 1e-4
+    k = y / e
+    h = banda((np.tanh(9.0 * k) + 0.5 * np.abs(k)) * e, 400, 2200, 2)
+    a, b = 0.0, 6.0          # cuanto: el menor que llega
+    if lufs(x) - lufs(altavoz(x)) <= PIERDE + 1:
+        return x
+    for _ in range(7):
+        g = (a + b) / 2
+        a, b = (a, g) if lufs(x + g * h) - lufs(altavoz(x + g * h)) <= PIERDE else (g, b)
+    return x + b * h
+
+
 def remata(x, q):
     """Sin continua ni lo que no se oye, empezando ya, con la cola justa y a su volumen"""
     x = bajos(altos(x - x.mean(), 30, 2), 11000, 6)
@@ -39,6 +56,8 @@ def remata(x, q):
     x = x[:min(len(x), hay * k)]
     b = min(int(0.05 * FR), len(x) // 3)
     x[-b:] *= np.cos(np.linspace(0, np.pi / 2, b)) ** 2
+    if q["familia"] != "sitio":
+        x = que_se_oiga(x)
     for _ in range(4):
         x = tope(x * 10 ** ((q["lufs"] - lufs(x)) / 20))
     return x
@@ -53,8 +72,8 @@ def brillo(x):
 def a_mp3(x, f, q):
     """A lo oscuro le sobra la mitad. Sin la cabecera que dice lo que dura: son cientos de trozos y en cada uno ocupa; donde empieza de verdad va en el indice"""
     b = brillo(x)
-    calidad = q.get("calidad", 40 if q["familia"] == "golpes" else 20 if b < 1500 else 24 if b < 4500 else 32)
-    suena = q.get("suena", SUENA if b >= 1500 or q["familia"] == "golpes" else 16000)
+    calidad = q.get("calidad", 40 if q["familia"] == "golpes" else 20 if b < 2600 else 24 if b < 4500 else 32)
+    suena = q.get("suena", SUENA if b >= 2600 or q["familia"] == "golpes" else 16000)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(FR), "-ac", "1", "-i", "-", "-af", "aresample=resampler=swr:filter_size=64", "-ar", str(suena), "-c:a", "libmp3lame", "-abr", "1", "-b:a", "%dk" % calidad,
                     "-compression_level", "0", "-write_xing", "0", "-id3v2_version", "0", "-map_metadata", "-1", f], input=x.astype(np.float32).tobytes(), check=True)
 
