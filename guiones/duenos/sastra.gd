@@ -20,8 +20,8 @@ func _init() -> void:
 	nombre = "La sastra mayor"
 	corto = "La sastra"
 	primera = "hilvan"
-	salud = 420.0
-	pesa = {"hebra": 2.2, "puntada": 2.0, "enhebra": 2.0, "acerico": 2.0, "tijera": 1.6}
+	salud = 540.0
+	pesa = {"hebra": 2.3, "puntada": 2.2, "enhebra": 2.2, "acerico": 2.8, "tijera": 1.0}      # equilibrio_dueno: quien no lee nada gana tres de cada cuatro a nivel 31 y cuatro de cada diez a 29
 
 
 func _carga_modelo() -> void:
