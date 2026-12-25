@@ -634,7 +634,7 @@ func _ataca(c: Derrumbes.Casa, i: int, dedo: int, lejos: float, sigue := false, 
 	await _hasta_que(func() -> bool: return j.repertorio.en_marcha() == null, 1500)
 	if not sigue:
 		des.limpia()
-	des._reloj += Derrumbes.OLVIDA + 1.0
+		des._reloj += Derrumbes.OLVIDA + 1.0
 	var fuera := der.delante(c)
 	var hacia := (c.centro() - fuera).normalized()
 	var pared: Vector3 = casa.corta(fuera + Vector3.UP, c.centro() + Vector3.UP, 0.0).get("punto", c.centro())
