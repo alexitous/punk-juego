@@ -38,6 +38,39 @@ func impacto(_punto: Vector3, _fuerza := 1.0) -> void:
 	paradas += 1
 
 
+# lo comun a las que son un pilar: `expulsa` y `corta` de un cilindro clavado en el suelo
+
+func _fuera_del_pilar(pos: Vector3, radio_: float, ancho: float, alto: float) -> Vector3:
+	var d := Vector2(pos.x - global_position.x, pos.z - global_position.z)
+	var tope := ancho + radio_
+	if pos.y > alto * 0.8 or d.length_squared() >= tope * tope:
+		return pos
+	d = d.normalized() if d.length() > 0.01 else Vector2(0.0, 1.0)
+	return Vector3(global_position.x + d.x * tope, pos.y, global_position.z + d.y * tope)
+
+
+func _corta_el_pilar(a: Vector3, b: Vector3, radio_: float, ancho: float, alto: float) -> Dictionary:
+	var r := ancho + radio_
+	var o := Vector2(a.x - global_position.x, a.z - global_position.z)
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	var t := 0.0
+	if o.length_squared() > r * r:
+		var aa := d.length_squared()
+		var bb := o.dot(d)
+		var det := bb * bb - aa * (o.length_squared() - r * r)
+		if aa < 1e-9 or det < 0.0:
+			return {}
+		t = (-bb - sqrt(det)) / aa
+		if t < 0.0 or t > 1.0:
+			return {}
+	var p := a.lerp(b, t)
+	if p.y > alto + radio_ or p.y < -0.1:
+		return {}
+	var n := Vector3(p.x - global_position.x, 0.0, p.z - global_position.z)
+	n = n.normalized() if n.length() > 0.01 else Vector3.BACK
+	return {"punto": Vector3(global_position.x, p.y, global_position.z) + n * ancho * 0.75, "normal": n}
+
+
 ## Llamar en cada paso de fisica: saca de la barrera a todos menos a su duenno y a los de `salvo`
 func aparta(salvo: Array[Luchador] = []) -> void:
 	for n in get_tree().get_nodes_in_group(Luchador.GRUPO):

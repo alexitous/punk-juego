@@ -49,6 +49,11 @@ func tiende(de: Luchador, punto: Vector3, color: Color) -> void:
 	_q.set_shader_parameter("busca", Vector3(color.r, color.g, color.b))
 
 
+## Acaba antes: ahi hay algo con lo que topa
+func llega(metros: float) -> void:
+	_largo = maxf(0.6, metros)
+
+
 func quita() -> void:
 	_queda = 0.0
 	_punto = Vector3.INF
