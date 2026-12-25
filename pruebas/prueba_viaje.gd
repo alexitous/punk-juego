@@ -335,7 +335,9 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 
 
 ## Diez viajes seguidos: ni nodos, ni objetos, ni memoria
+## Los piratas salen al azar y unos llevan mas cosas encima que otros: aqui, siempre los mismos, o no se sabria si algo crece
 func _nada_se_acumula() -> void:
+	juego.poblacion.semilla = 5
 	var vueltas := int(OS.get_environment("VUELTAS")) if OS.get_environment("VUELTAS") != "" else 10
 	var cuentas := []
 	for k in vueltas:
@@ -354,6 +356,7 @@ func _nada_se_acumula() -> void:
 ## Tres vueltas por todas las islas: en la tercera no queda nada mas que en la segunda. Si una dejara sus mallas o sus texturas, un movil aguantaria pocos viajes.
 ## La primera no cuenta: de cada isla nueva se quedan para siempre sus guiones de datos (unos 2 MB), que Godot no suelta, y los sombreadores que estrene
 func _la_vuelta_al_mundo() -> void:
+	juego.poblacion.semilla = 5
 	var cuentas := {}
 	var peor := [0.0, "ninguna"]
 	var mal := []
@@ -374,4 +377,5 @@ func _la_vuelta_al_mundo() -> void:
 				mal.append("%s: %d nodos y %d, %d sueltos y %d, %d recursos y %d, %.1f MB y %.1f" % [id, a[0], c[0], a[1], c[1], a[3], c[3], a[4], c[4]])
 			if c[4] - a[4] > peor[0]:
 				peor = [c[4] - a[4], id]
+	juego.poblacion.semilla = -1
 	_comprueba("la vuelta al mundo, %d islas: de una a otra, lo mas que crece son %.1f MB (%s) %s" % [Islas.HECHAS.size(), peor[0], peor[1], mal], mal.is_empty())
