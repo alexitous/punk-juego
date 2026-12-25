@@ -48,7 +48,7 @@ isla=ovillo&nivel=31&sitio=dueno|5
 isla=ovillo&nivel=31&sitio=dueno&dueno=0|4
 isla=yunque|0
 isla=yunque&sitio=cofre|5
-isla=yunque&nivel=36&sitio=dueno|5
+isla=yunque&nivel=36&sitio=-9,-22|5
 isla=yunque&nivel=36&sitio=45.6,-25.4|5
 FIN
 # y al zarpar de la isla en la que se abre la partida no se queda nada suyo en la siguiente

@@ -1,6 +1,6 @@
 extends Node3D
 ## Lo que se mueve en Yunque: el martinete que cae cada cuatro segundos y medio con sus chispas, el fuelle y el fuego del horno, los braseros, los humos, la polea del castillete y el metal que baja por los dos canales.
-## Al caer quien manda, `libre`: suben las compuertas y el metal llena los moldes, que hasta entonces estaban vacios.
+## Cada poco hay colada: suben las compuertas, el metal llena los moldes y, cuando cuaja, se vacian.
 ## No choca nada. Es un solo dibujo: una malla (fragua.glb) con un hueso por cosa, que hace islas/yunque/mueve.py del generador y se pinta con el sombreador de la isla.
 
 const D := preload("res://islas/yunque/vivo_datos.gd")
@@ -11,10 +11,13 @@ const CICLO := 4.6                            ## de un golpe del mazo al siguien
 const GOLPEA := 0.80                          ## en que parte del ciclo da
 const ALZA := 3.7                             ## lo que sube
 const CORRE := 0.75                           ## metros por segundo del metal
-const LLENA := 6.5                            ## lo que tardan en llenarse todos los moldes
+const COLADA := 50.0                          ## segundos de una colada a la siguiente
+const LLENA := 6.5                            ## lo que tardan en llenarse todos los moldes...
+const CUAJA := 24.0                           ## ...lo que se quedan llenos...
+const VACIA := 4.0                            ## ...y lo que tardan en vaciarse
 
 var _reloj := 0.0
-var _suelta := -1.0                           ## segundos desde que se abrieron las compuertas; -1, cerradas
+var _fase := 0                                ## de la colada: 0, compuertas cerradas; 1, corre el metal; 2, moldes llenos; 3, se vacian
 var _par := false
 var _golpes := 0
 var _e: Skeleton3D
@@ -46,16 +49,6 @@ func _ready() -> void:
 	_humea()
 
 
-## Lo llama Duelo cuando ya no manda nadie. `ya`: se llega con ella ya vencida, y no hay que verlo cambiar
-func libre(ya: bool) -> void:
-	if _suelta >= 0.0:
-		return
-	_suelta = LLENA if ya else 0.0
-	_cuela(_suelta)
-	if not ya:
-		Sonido.toca("forja_cadena", to_global(Vector3(0.0, 1.0, D.CAMAS[1].z)), 1.0)
-
-
 ## La de la isla. En UV2 no va un mapa, sino cuanto sol y cuanto cielo le toca a cada vertice: una rampa
 func _pintura() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -78,9 +71,7 @@ func _process(dt: float) -> void:
 	_reloj += dt
 	_coloca()
 	_humea()
-	if _suelta >= 0.0 and _suelta < LLENA:
-		_suelta = minf(_suelta + dt, LLENA)
-		_cuela(_suelta)
+	_lleva_la_colada()
 
 
 func _pon(h: int, donde: Vector3, escala := Vector3.ONE) -> void:
@@ -187,6 +178,33 @@ func _humea() -> void:
 			var r := o.w * (0.42 + 1.30 * u) * smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.70, 1.0, u))
 			_pon(h + k, Vector3(o.x, o.y, o.z) + (VIENTO * 6.4 * pow(u, 1.5) + Vector3(0.35 * sin(u * 7.0 + k), 7.4 * u, 0.3 * cos(u * 5.0 + k))) * (0.45 + 0.55 * o.w), Vector3.ONE * maxf(r, 0.001))
 			_e.set_bone_pose_rotation(h + k, Quaternion(Vector3.UP, k * 1.3 + u * 1.4))
+
+
+func _lleva_la_colada() -> void:
+	var t := fposmod(_reloj + COLADA * 0.75, COLADA)
+	var va := 1 if t < LLENA else 2 if t < LLENA + CUAJA else 3 if t < LLENA + CUAJA + VACIA else 0
+	if va == 1:
+		_cuela(t)
+	elif va == 3:
+		_se_vacia((t - LLENA - CUAJA) / VACIA)
+	elif va != _fase:      # quieto: se deja como queda y no se toca mas
+		_cuela(LLENA if va == 2 else -1.0)
+	if va == 1 and _fase == 0:
+		Sonido.toca("forja_cadena", to_global(Vector3(0.0, 1.0, D.CAMAS[1].z)), 0.7)
+	_fase = va
+
+
+## De 0 a 1: bajan las compuertas, se corta el reguero y cada molde se queda sin su metal
+func _se_vacia(u: float) -> void:
+	for i in D.CAMAS.size():
+		var o := D.CAMAS[i]
+		var p := Vector3(o.x, o.y, o.z)
+		_e.set_bone_pose_position(_h["pala0"] + i, p + Vector3.UP * 0.78 * (1.0 - smoothstep(0.0, 0.18, u)))
+		var baja := smoothstep(0.10, 0.45, u)
+		_pon(_h["reguero0"] + i, p + Vector3.DOWN * 0.30 * baja, Vector3(D.LARGO, 1.0, 1.0) if baja < 1.0 else Vector3.ONE * 0.001)
+		for k in 3:
+			var va := smoothstep(0.20 + 0.18 * k, 0.60 + 0.18 * k, u)
+			_pon(_h["lleno0_0"] + i * 3 + k, Vector3(o.x + o.w * D.LARGO / 3.0 * k, lerpf(D.LLENO, D.FONDO - 0.02, va), o.z), Vector3.ONE if va < 1.0 else Vector3.ONE * 0.001)
 
 
 ## Los moldes a los t segundos de abrirse las compuertas; con -1, vacios. Sube la plancha, corre el reguero y cada molde se llena cuando le llega
