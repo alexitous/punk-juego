@@ -51,6 +51,7 @@ func _en_la_concha(punto: Vector3) -> void:
 func _golpeado(_cuanto: float, dir: Vector3) -> void:
 	if is_instance_valid(concha):
 		concha._bota = 1.0
+		Sonido.toca("caracol_concha", concha.global_position)
 	_empuja(Comun.llano(dir))
 
 

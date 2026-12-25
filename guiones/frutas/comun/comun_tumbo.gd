@@ -17,6 +17,7 @@ static func tira(e: Luchador, dura_: float, va: Vector3, fuerza := 8.0) -> void:
 		return
 	e.aturde(dura_)
 	e.empuje = Comun.llano(va).normalized() * fuerza * e.aplomo
+	Sonido.toca("resbala", e.global_position)
 	for n in e.get_children():
 		if n is ComunTumbo and not n.is_queued_for_deletion():
 			n.dura = maxf(n.dura, n._t + dura_)

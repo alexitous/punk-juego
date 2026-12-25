@@ -6,10 +6,11 @@ const LISTA := false
 const FICHA := ["Caracol", Color(0.66, 0.40, 0.20), Color(0.80, 0.91, 0.50)]
 const PODER := 1
 
+## Van a +2: con menos quedarian en tablas hasta con lo mas flojo que hay
 ## [ajuste del poder; y para la prueba: pasos con el dedo puesto, metros al enemigo, metros al ataque de mentira, su radio]
 const ATAQUES := {
-	"babazo": [1, 2, 4.0, 2.2, 0.8],
-	"carrera": [1, 2, 3.4, 2.2, 1.3],
+	"babazo": [2, 2, 4.0, 2.2, 0.8],
+	"carrera": [2, 2, 3.4, 2.2, 1.3],
 	"yaviene": [2, 2, 4.0, 4.0, 1.2],
 }
 

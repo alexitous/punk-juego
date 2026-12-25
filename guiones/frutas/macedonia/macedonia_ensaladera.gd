@@ -72,6 +72,7 @@ func _esta(dt: float) -> void:
 func _da_el_gong() -> void:
 	_tiembla = 1.0
 	var p := global_position
+	Sonido.toca("macedonia_gong", p + Vector3.UP, 1.0, 1.12)
 	_suelta()
 	Destrozos.sacude(p, radio, quien, "ensaladera")
 	for e in presos:
