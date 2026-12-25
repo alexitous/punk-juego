@@ -64,6 +64,11 @@ func _foto(nombre: String) -> void:
 	print("FOTO ", nombre, " ", JSON.stringify(juego._estado()))
 
 
+## Sin pantalla: _foto no espera a nada, y hay cosas que el motor no calcula (las copias de un MultiMesh). Quien cuente cuadros despues de una foto, que espere al estado
+func _en_seco() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
 func _comprueba(que: String, ok: bool) -> void:
 	print("OK    " if ok else "FALLO ", que)
 	if not ok:

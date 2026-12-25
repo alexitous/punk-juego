@@ -57,12 +57,17 @@ func _ready() -> void:
 
 
 ## Se ha puesto esa isla. Ellos se van con ella
-func pon_isla(id: String) -> void:
+## La isla se va, y sus vecinos con ella
+func quita_isla() -> void:
 	vecinos.clear()
 	_llamadas.clear()
 	_saludados.clear()
 	_nuevos.clear()
 	calla()
+
+
+func pon_isla(id: String) -> void:
+	quita_isla()
 	if not tienen_cuerpo():
 		return
 	for f: Dictionary in Islas.ficha(id).get("gente", []):
