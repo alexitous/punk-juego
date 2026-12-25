@@ -72,7 +72,7 @@ func _de_pie() -> int:
 # ---------------------------------------------------------------- lo que cuestan
 
 const DIBUJOS := 70          ## los que pueden sumar entre todos, en el peor sitio...
-const TRIANGULOS := 90000    ## ...y los triangulos
+const TRIANGULOS := 120000   ## ...y los triangulos. Medido el 25-12: 72.000 en Albada, 105.000 en Fuerte Cerrojo y 115.000 en Ovillo (236.000 con el decorado). Falta verlo en un movil
 
 ## Lo que se gana limpiando cada isla, llegando con el nivel de abajo y con el de arriba. En Albada, que no tiene el suyo, a varios
 func _premio() -> void:
