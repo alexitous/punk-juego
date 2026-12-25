@@ -18,9 +18,10 @@ const TRAPOS := 6
 ## la cuna: los carriles (r y alto), donde se posa y a cuanto de su centro van las ruedas
 const RIEL: Array[Vector2] = [Vector2(29.90, 0.86), Vector2(36.20, 0.86), Vector2(38.90, 1.96), Vector2(40.30, 1.84), Vector2(47.30, -2.76), Vector2(70.00, -17.00)]
 const POSADA := 33.000
+const BARCO_W := 4.250
 const RUEDAS := Vector2(-3.0, 3.1)
 const GOTAS := 8
-const PALANCA := Vector3(-12.861, 0.600, 25.543)
+const PALANCA := Vector3(-7.416, 0.600, 16.987)
 const VACA := Vector3(-15.336, 4.700, -21.762)
 ## de donde sale el vapor, detras del labio; en y, lo grande que es
-const VAPOR: Array[Vector3] = [Vector3(48.304, 1.075, -3.378), Vector3(42.634, 1.238, 3.552), Vector3(36.964, 1.165, 10.482), Vector3(31.294, 0.835, 17.411), Vector3(25.625, 0.880, 24.341), Vector3(20.861, 1.224, 32.177), Vector3(15.214, 0.703, 39.129), Vector3(8.982, 1.193, 45.496), Vector3(2.749, 1.178, 51.863), Vector3(-3.741, 0.981, 57.972), Vector3(-10.522, 0.882, 63.790), Vector3(-18.073, 0.867, 68.839)]
+const VAPOR: Array[Vector3] = [Vector3(54.031, 1.075, -8.964), Vector3(48.206, 1.238, -3.258), Vector3(43.017, 1.165, 3.084), Vector3(37.828, 0.835, 9.426), Vector3(32.638, 0.880, 15.769), Vector3(27.449, 1.224, 22.111), Vector3(22.782, 0.703, 28.975), Vector3(18.276, 1.193, 36.000), Vector3(12.572, 1.178, 41.827), Vector3(6.868, 0.981, 47.655), Vector3(1.164, 0.882, 53.482), Vector3(-4.890, 0.867, 58.959), Vector3(-11.097, 0.853, 64.283), Vector3(-18.073, 0.967, 68.839)]

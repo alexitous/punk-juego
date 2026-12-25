@@ -18,6 +18,9 @@ const DE_LEJOS := 34.0                        ## metros al foso desde los que ya
 const HONDO := 62.0                           ## a qué r está el barco antes de asomar
 const COMBA := [0.0, 0.72, 1.0, 0.70, 0.8, 1.0]   ## cuánto de la flecha le toca a cada hueso de los cables
 const MUGE := Vector2(8.0, 17.0)              ## segundos entre dos mugidos
+const VUELTA := 12.0                          ## segundos en que sale todo el vapor, y vuelta a empezar
+const BOCANADAS := 26                         ## las que salen en ese rato
+const DURAN := 6.5                            ## y lo que dura cada una
 
 var hecho := false            ## ya está en marcha
 
@@ -31,6 +34,7 @@ var _r := Vector3(sin(D.GIRO), 0.0, cos(D.GIRO))       ## hacia donde se van los
 var _w := Vector3(-cos(D.GIRO), 0.0, sin(D.GIRO))      ## ...y a su derecha
 var _huesos: Skeleton3D
 var _h := {}                  ## el primer hueso de cada cosa
+var _vapor: ShaderMaterial
 
 
 func _ready() -> void:
@@ -42,11 +46,12 @@ func _ready() -> void:
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	malla.custom_aabb = AABB(Vector3(-75.0, -12.0, -60.0), Vector3(160.0, 45.0, 140.0))      # se mueva lo que se mueva, no sale de aquí
 	_huesos = n.find_children("*", "Skeleton3D", true, false)[0]
-	for que: String in ["mula", "polea", "gota", "trapo", "vapor", "cable"]:
+	for que: String in ["mula", "polea", "gota", "trapo", "cable"]:
 		_h[que] = _huesos.find_bone(que + "0")
 	for que: String in ["tambor", "barco", "brazo", "vaca"]:
 		_h[que] = _huesos.find_bone(que)
 	_h["pata"] = _huesos.find_bone("pata0_0")
+	_pon_vapor()
 	_mueve(true)
 
 
@@ -122,7 +127,7 @@ func _mueve(entero: bool) -> void:
 		_huesos.set_bone_pose_position(_h["cable"] + i, _huesos.get_bone_rest(_h["cable"] + i).origin + Vector3.DOWN * floja * float(COMBA[i]))
 	_trapos(floja)
 	_barco()
-	_vapor()
+	_vapor.set_shader_parameter("reloj", fposmod(_reloj, VUELTA))
 	var a := 0.045 * sin(_reloj * 1.15) + 0.02 * sin(_reloj * 2.3)
 	_huesos.set_bone_pose_rotation(_h["vaca"], Quaternion(_r, a) * Quaternion(Vector3.UP, 0.12 * sin(_reloj * 0.33)))
 
@@ -198,7 +203,7 @@ func _barco() -> void:
 	if hecho and _t > SUBE.x + SUBE.y:
 		var d := _t - SUBE.x - SUBE.y
 		y += 0.07 * exp(-d * 5.0) * absf(sin(d * 15.0))
-	var p := _en_eje(r, 0.0, y)
+	var p := _en_eje(r, D.BARCO_W, y)
 	_huesos.set_bone_pose_position(_h["barco"], p if q > 0.0 else Vector3(0.0, -40.0, 0.0))
 	_huesos.set_bone_pose_rotation(_h["barco"], Quaternion(_w, atan2(b - a, D.RUEDAS.y - D.RUEDAS.x)))
 	# lo que chorrea: mucho al salir, y luego una gota de vez en cuando
@@ -211,14 +216,38 @@ func _barco() -> void:
 		_huesos.set_bone_pose_scale(_h["gota"] + i, Vector3(1.0, 1.0 + 1.6 * u, 1.0) * maxf(0.001, moja * (1.0 - smoothstep(0.9, 1.0, u))))
 
 
-## Nubes que suben de detrás del labio
-func _vapor() -> void:
-	for i in D.VAPOR.size():
-		var o := D.VAPOR[i]
-		var u := fposmod(_reloj / (8.0 + 1.3 * (i % 4)) + i * 0.618, 1.0)
-		_huesos.set_bone_pose_position(_h["vapor"] + i, Vector3(o.x + 0.6 * sin(u * 5.0 + i), -0.4 + 9.5 * u, o.z + 0.6 * cos(u * 4.0 + i)) + _r * 2.2 * u)
-		_huesos.set_bone_pose_scale(_h["vapor"] + i, Vector3.ONE * maxf(0.001, o.y * (0.9 + 1.5 * u) * smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.55, 1.0, u))))
-		_huesos.set_bone_pose_rotation(_h["vapor"] + i, Quaternion(Vector3.UP, i * 1.3 + u * 1.2))
+## El vapor del otro mar, que sube por detrás del labio y sale rojo de abajo: las bocanadas de humo del juego, en un solo dibujo, que nacen rojas y se
+## van aclarando. Las mueve su sombreador, con un reloj que da la vuelta;
+## por eso va cada una dos veces, la segunda para que al empezar la vuelta ya estén en el aire las que nacieron al final de la anterior
+func _pon_vapor() -> void:
+	_vapor = ShaderMaterial.new()
+	_vapor.shader = load("res://sombreadores/humo.gdshader")
+	for que: Array in [["freno", 0.35], ["sube", 0.55], ["grosor", 0.006], ["tinta", Color(0.80, 0.42, 0.34)], ["humo", Color(1.0, 0.86, 0.75)], ["humo_sombra", Color(1.0, 0.76, 0.64)],
+			["rojo", Color(1.0, 0.81, 0.69)], ["naranja", Color(1.0, 0.74, 0.62)], ["crema", Color(1.0, 0.67, 0.55)]]:
+		_vapor.set_shader_parameter(que[0], que[1])
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_colors = true
+	m.use_custom_data = true
+	m.mesh = QuadMesh.new()
+	m.instance_count = BOCANADAS * 2
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 48
+	for i in BOCANADAS:
+		var o: Vector3 = D.VAPOR[(i * 7) % D.VAPOR.size()]
+		var de := Vector3(o.x, 0.2, o.z) + _w * azar.randf_range(-3.0, 3.0) + _r * azar.randf_range(-0.6, 1.6)
+		var va := _w * azar.randf_range(-0.25, 0.25) + _r * azar.randf_range(0.0, 0.3) + Vector3.UP * azar.randf_range(0.5, 1.0)
+		for k in 2:
+			m.set_instance_transform(i * 2 + k, Transform3D(Basis.IDENTITY, de))
+			m.set_instance_color(i * 2 + k, Color(va.x, va.y, va.z, o.y * azar.randf_range(1.0, 1.5) if k == 0 else m.get_instance_color(i * 2).a))
+			m.set_instance_custom_data(i * 2 + k, Color(VUELTA * i / BOCANADAS - VUELTA * k, DURAN, fposmod(i * 0.618, 1.0), DURAN * 1.4))
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = m
+	n.material_override = _vapor
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	n.custom_aabb = AABB(Vector3(-75.0, -12.0, -60.0), Vector3(160.0, 45.0, 140.0))
+	add_child(n)
 
 
 func _suena() -> void:
@@ -231,4 +260,4 @@ func _suena() -> void:
 		Sonido.toca("forja_cadena", to_global(_en_eje(30.0, 0.0, 6.0)), 1.0, 0.55)
 	elif _suenan == 2 and _t >= SUBE.x + SUBE.y:
 		_suenan = 3
-		Sonido.toca("golpe_madera", to_global(_en_eje(D.POSADA, 0.0, 1.0)), 1.0, 0.55)
+		Sonido.toca("golpe_madera", to_global(_en_eje(D.POSADA, D.BARCO_W, 1.0)), 1.0, 0.55)
