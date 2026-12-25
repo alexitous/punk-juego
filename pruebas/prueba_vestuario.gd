@@ -1,14 +1,16 @@
 extends "res://pruebas/base_prueba.gd"
-## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera y encuadernadora. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
+## El vestuario de los que no son el protagonista: marine, cabo, contrabandista, pregonera, encuadernadora y los seis vecinos. Que cada uno cueste lo mismo que un marine (una malla, dos dibujos y
 ## ningun sombreador nuevo), que la piel no se rasgue en ninguna postura y que, sin decirle de quien, `Uniforme` de el marine de siempre.
 ## Con pantalla deja fotos: todos juntos y cada uno por los cuatro lados, corriendo, con el sable, con el fusil, en el suelo, de cerca y a 30 metros.
-## QUE=juntos,solos,vuelta,gestos,cerca,lejos limita las fotos (vuelta: los ocho lados); DE=contrabandista, a quien se retrata
+## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros); DE=contrabandista, a quien se retrata
 
-const QUIENES := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora"]
+const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
+const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
 const DUENAS := ["pregonera", "encuadernadora"]      ## pelean con su fruta: ni fusil ni sable
-const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500}
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "vecina": 5000, "vecino": 5000}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
@@ -37,6 +39,15 @@ class Maniqui extends Marine:
 
 	func esqueleto() -> Skeleton3D:
 		return _modelo.find_children("*", "Skeleton3D", true, false)[0]
+
+
+func _armado(m: Maniqui) -> bool:
+	return m.de in PELEAN and not m.de in DUENAS
+
+
+## Lo de los vecinos vale para los tres de cada cuerpo
+func _tope(de_quien: Dictionary, de: String) -> Variant:
+	return de_quien[de.get_slice("_", 0)]
 
 
 func _pon(de: String, donde: Vector3) -> Maniqui:
@@ -69,7 +80,7 @@ func _postura(que: String) -> void:
 		m.rapidez = 0.0
 		m.encarado = false
 		m.postura(false)
-		m.arsenal.empunna(Arsenal.NADA if m.de in DUENAS else (Arsenal.FUSIL if que == "fusil" else Arsenal.SABLE))
+		m.arsenal.empunna(Arsenal.NADA if not _armado(m) else (Arsenal.FUSIL if que == "fusil" else Arsenal.SABLE))
 	await _avanza(45)
 	match que:
 		"corre", "corre2":
@@ -86,7 +97,7 @@ func _postura(que: String) -> void:
 			await _avanza(20 if que == "tajo" else 34)
 		"fusil":
 			for m in _todos:
-				m.encarado = not m.de in DUENAS
+				m.encarado = _armado(m)
 			await _avanza(45)
 		"invoca":
 			for m in _todos:
@@ -114,9 +125,7 @@ func _endereza() -> void:
 # ---------------------------------------------------------------- la piel, puesta
 
 ## Los vertices donde los deja el esqueleto ahora mismo, en ejes del personaje
-func _puesta(m: Maniqui) -> PackedVector3Array:
-	var malla := m.malla()
-	var esq := m.esqueleto()
+func _puesta(malla: MeshInstance3D, esq: Skeleton3D) -> PackedVector3Array:
 	var a := malla.mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var b: PackedInt32Array = a[Mesh.ARRAY_BONES]
@@ -137,8 +146,8 @@ func _puesta(m: Maniqui) -> PackedVector3Array:
 
 
 ## Lo que mas se estira una arista de mas de un centimetro: [lo peor, lo de la peor de cada mil, donde]
-func _estira(m: Maniqui, p: PackedVector3Array) -> Array:
-	var a := m.malla().mesh.surface_get_arrays(0)
+func _estira(malla: MeshInstance3D, p: PackedVector3Array) -> Array:
+	var a := malla.mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var todas := PackedFloat32Array()
@@ -176,7 +185,7 @@ func _cuentas() -> void:
 		var faltan := range(malla.skin.get_bind_count()).filter(func(i: int) -> bool: return m.esqueleto().find_bone(malla.skin.get_bind_name(i)) < 0)
 		_comprueba("%s: sus %d huesos estan en el esqueleto" % [m.de, malla.skin.get_bind_count()], faltan.is_empty())
 		var tri: int = (malla.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
-		_comprueba("%s: %d triangulos" % [m.de, tri], tri > 1000 and tri <= TRIANGULOS[m.de])
+		_comprueba("%s: %d triangulos" % [m.de, tri], tri > 1000 and tri <= _tope(TRIANGULOS, m.de))
 		_comprueba("%s: los mismos dos sombreadores que un marine, y ninguno mas" % m.de, m._piel.shader == de_marine.shader and (m._piel.next_pass as ShaderMaterial).shader == (de_marine.next_pass as ShaderMaterial).shader and m._piel.next_pass.next_pass == null)
 		var tex: Texture2D = m._piel.get_shader_parameter("textura")
 		_comprueba("%s: una textura de %d" % [m.de, tex.get_width()], maxi(tex.get_width(), tex.get_height()) <= 1024)
@@ -191,19 +200,73 @@ func _pieles() -> void:
 	for que: String in ["quieto", "corre", "corre2", "tajo", "tajo2", "fusil", "invoca", "suelo"]:
 		await _postura(que)
 		for m in _todos:
-			var p := _puesta(m)
+			if que != "quieto" and m.de in VECINOS:      # no pelean: lo suyo, en _tomas
+				continue
+			var p := _puesta(m.malla(), m.esqueleto())
 			if que == "quieto":
 				var lo := INF
 				var hi := -INF
 				for q in p:
 					lo = minf(lo, q.y)
 					hi = maxf(hi, q.y)
-				_comprueba("%s: de pie mide %.2f m y pisa el suelo (a %.0f mm)" % [m.de, hi - lo, lo * 1000.0], hi - lo > ALTO[m.de].x and hi - lo < ALTO[m.de].y and absf(lo) < 0.035)
-			var e := _estira(m, p)
+				_comprueba("%s: de pie mide %.2f m y pisa el suelo (a %.0f mm)" % [m.de, hi - lo, lo * 1000.0], hi - lo > _tope(ALTO, m.de).x and hi - lo < _tope(ALTO, m.de).y and absf(lo) < 0.035)
+			var e := _estira(m.malla(), p)
 			if m.de == "marine":
 				marca[que] = e[1]
 			_comprueba("%s, %s: la piel se estira %.2f veces donde peor (%.2f la de cada mil) en %s" % [m.de, que, e[0], e[1], e[2].snapped(Vector3.ONE * 0.01)], e[1] <= maxf(marca[que], 1.5) * SE_ESTIRA)
 		_endereza()
+
+
+## Un modelo suelto, como los que pone Vecino, parado en un momento de una toma
+func _suelto(de: String, donde: Vector3) -> Node3D:
+	var v := Uniforme.viste(Uniforme.pintura(de), de)
+	v.position = donde
+	juego.add_child(v)
+	return v
+
+
+func _para(v: Node3D, toma: String, por: float) -> void:
+	var r: AnimationPlayer = v.find_children("*", "AnimationPlayer", true, false)[0]
+	r.play(toma)
+	r.seek(r.current_animation_length * por, true)
+	r.pause()
+
+
+## Los vecinos, en las tomas que hacen y en cuatro momentos de cada una, contra un marine en la misma
+func _tomas() -> void:
+	var quienes := ["marine", "vecina_1", "vecino_1"]
+	var v := quienes.map(func(de: String) -> Node3D: return _suelto(de, Vector3(0, 0, -60)))
+	for toma: String in TOMAS:
+		var peor := [[0.0, 0.0, Vector3.ZERO], [0.0, 0.0, Vector3.ZERO], [0.0, 0.0, Vector3.ZERO]]
+		for por: float in [0.0, 0.25, 0.5, 0.75]:
+			for i in 3:
+				_para(v[i], toma, por)
+				await get_tree().process_frame
+				var esq: Skeleton3D = v[i].find_children("*", "Skeleton3D", true, false)[0]
+				var malla: MeshInstance3D = esq.get_node("Sombra")
+				var e := _estira(malla, _puesta(malla, esq))
+				if e[1] > peor[i][1]:
+					peor[i] = e
+		for i in [1, 2]:
+			var e: Array = peor[i]
+			_comprueba("%s, %s: la piel se estira %.2f veces donde peor (%.2f la de cada mil, y %.2f la de un marine) en %s" % [quienes[i], toma, e[0], e[1], peor[0][1], e[2].snapped(Vector3.ONE * 0.01)], e[1] <= maxf(peor[0][1], 1.5) * SE_ESTIRA)
+	for q: Node3D in v:
+		q.free()
+
+
+## Lo que se cuelga: que exista, que pese poco, que su hueso este y que en cada sitio quepa uno
+func _complementos() -> void:
+	for cual: String in Uniforme.COMPLEMENTOS:
+		var de := "vecina_1" if cual in ["agujas", "tubo", "sombrero_espalda"] else "vecino_1"
+		var v := _suelto(de, Vector3(0, 0, -60))
+		var esq: Skeleton3D = v.find_children("*", "Skeleton3D", true, false)[0]
+		var m := Uniforme.cuelga(v, cual, de, Color.RED)
+		var otra := Uniforme.cuelga(v, cual, de, Color.RED)
+		var sitio: String = Uniforme.COMPLEMENTOS[cual][1]
+		var tri := (otra.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+		var caja := esq.get_bone_global_rest(esq.find_bone(Uniforme.COMPLEMENTOS[cual][0])) * otra.transform * otra.mesh.get_aabb()
+		_comprueba("%s: %d triangulos, en %s, y uno solo en ese sitio; a %.2f m del suelo" % [cual, tri, Uniforme.COMPLEMENTOS[cual][0], caja.get_center().y], not is_instance_valid(m) and tri <= 300 and esq.find_bone(Uniforme.COMPLEMENTOS[cual][0]) >= 0 and esq.find_children("Lleva_%s*" % sitio, "BoneAttachment3D", false, false).size() == 1 and caja.get_center().y > 0.5 and caja.get_center().y < 1.95)
+		v.free()
 
 
 # ---------------------------------------------------------------- las fotos
@@ -242,18 +305,61 @@ func _gasto() -> Vector2i:
 
 
 func _gastos() -> void:
-	_mira(Vector3(0, 0.95, 0), 12, 2.4, SEPARA * (QUIENES.size() - 1) + 1.2)
 	for m in _todos:
 		m.arsenal.empunna(Arsenal.NADA)
 		m.visible = false
-	var sin_nadie := await _gasto()
 	for m in _todos:
+		_mira(m.position + Vector3(0, 0.95, 0), 12, 2.4, 1.6)
+		var sin_nadie := await _gasto()
 		m.visible = true
 		var g := await _gasto() - sin_nadie
 		m.visible = false
 		var tri: int = (m.malla().mesh as ArrayMesh).surface_get_array_index_len(0) / 3
-		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], (g.x == 2 or (g.x == 4 and not _vertical())) and g.y == tri * 2)      # en horizontal van tambien las sombras
+		var piezas := 1
+		for cual: String in Uniforme.LLEVA.get(m.de, []):
+			tri += (m._modelo.find_child(cual, true, false) as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3
+			piezas += 1
+		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], (g.x == 2 * piezas or (g.x == 4 * piezas and not _vertical())) and g.y == tri * 2)      # en horizontal van tambien las sombras
 	_solo(null)
+
+
+## Los seis como salen en las islas (Vecino): con la pura toma, sin armas. De tres en tres en cada una, y cada uno a 2, a 6 y a 20 metros con el campo de vision del juego
+func _los_vecinos() -> void:
+	_solo(_todos[0])
+	_todos[0].visible = false
+	var fila: Array[Node3D] = []
+	for i in VECINOS.size():
+		fila.append(_suelto(VECINOS[i], Vector3((i % 3 - 1) * 1.1 + (30.0 if i > 2 else 0.0), 0, -30)))
+	for toma: String in TOMAS:
+		for v in fila:
+			_para(v, toma, TOMAS[toma])
+		for g in 2:
+			for lado: Array in [["frente", 20.0], ["espalda", 200.0]]:
+				_mira(Vector3(30.0 * g, 0.95, -30), lado[1], 2.3, 3.7)
+				await _foto("vecinos_%s_%s_%s" % [toma, "ellas" if g == 0 else "ellos", lado[0]])
+	for v in fila:
+		_para(v, "idle", 0.3)
+	var campo := 66.0 if _vertical() else 52.0
+	for i in fila.size():
+		for q in fila:
+			q.visible = q == fila[i]
+		for lejos: float in [2.0, 6.0, 20.0]:
+			_mira(fila[i].position + Vector3(0, 1.25, 0), 14.0, 2.0 * lejos * tan(deg_to_rad(campo * 0.5)), 0.0, 0.12, campo)
+			await _foto("vecino_a_%02d_m_%s" % [int(lejos), VECINOS[i]])
+	# con lo que cambia la silueta, puesto
+	for v in fila:
+		v.visible = true
+	for par: Array in [[0, "sombrero_espalda"], [1, "agujas"], [1, "tubo"], [2, "gafas"], [3, "pipa"], [4, "gorro"], [4, "cesta"], [5, "sombrero"]]:
+		Uniforme.cuelga(fila[par[0]], par[1], VECINOS[par[0]], Uniforme.TINTE[VECINOS[par[0]]])
+	for toma: String in ["idle", "alza", "walk", "agacha"]:
+		for v in fila:
+			_para(v, toma, TOMAS[toma])
+		for g in 2:
+			for lado: Array in [["frente", 20.0], ["espalda", 200.0]]:
+				_mira(Vector3(30.0 * g, 0.95, -30), lado[1], 2.3, 3.7)
+				await _foto("puesto_%s_%s_%s" % [toma, "ellas" if g == 0 else "ellos", lado[0]])
+	for v in fila:
+		v.queue_free()
 
 
 func _corre() -> void:
@@ -262,14 +368,18 @@ func _corre() -> void:
 	juego.enemigos.clear()
 	await _espera(5)
 	juego.jugador.global_position = Vector3(0, 0, 60)
-	for i in QUIENES.size():
-		_todos.append(_pon(QUIENES[i], Vector3((i - (QUIENES.size() - 1) * 0.5) * SEPARA, 0, 0)))
+	for de: String in PELEAN:
+		_todos.append(_pon(de, Vector3((_todos.size() - (PELEAN.size() - 1) * 0.5) * SEPARA, 0, 0)))
+	for i in VECINOS.size():
+		_todos.append(_pon(VECINOS[i], Vector3((i + PELEAN.size() * 0.5 + 0.5) * SEPARA, 0, 0)))
 	await _espera(60)
 	for m in _todos:
 		m.set_physics_process(false)
 		m.rotation.y = 0.0
 	_cuentas()
+	_complementos()
 	await _pieles()
+	await _tomas()
 	if DisplayServer.get_name() == "headless":
 		return
 	_cam = Camera3D.new()
@@ -282,8 +392,10 @@ func _corre() -> void:
 	var que := OS.get_environment("QUE").split(",", false)
 	var de := OS.get_environment("DE")
 	var c := Vector3(0, 0.98, 0)
-	var ancho := SEPARA * (QUIENES.size() - 1) + 1.3
+	var ancho := SEPARA * (PELEAN.size() - 1) + 1.3
 	if que.is_empty() or "juntos" in que:
+		for m in _todos:
+			m.visible = m.de in PELEAN
 		for par: Array in [["quietos", "quieto"], ["corren", "corre"], ["tajo", "tajo"], ["fusil", "fusil"], ["suelo", "suelo"], ["bruces", "bruces"]]:
 			await _postura(par[1])
 			var en_suelo: bool = par[1] in ["suelo", "bruces"]
@@ -292,6 +404,8 @@ func _corre() -> void:
 				_mira(Vector3(0, 0.3 if en_suelo else 0.98, 0), v[1], 2.3, cabe, 0.75 if en_suelo else 0.10, 40.0)
 				await _foto("juntos_%s_%s" % [par[0], v[0]])
 			_endereza()
+	if que.is_empty() or "vecinos" in que:
+		await _los_vecinos()
 	for m in _todos:
 		if de != "" and m.de != de:
 			continue
@@ -299,7 +413,7 @@ func _corre() -> void:
 		var p := m.position
 		if que.is_empty() or "solos" in que:
 			for par: String in ["quieto", "corre", "tajo", "fusil"]:
-				if par == "fusil" and m.de in DUENAS:
+				if par in ["tajo", "fusil"] and not _armado(m):
 					continue
 				await _postura(par)
 				for v: Array in [["a", 0.0], ["b", 90.0], ["c", 180.0], ["d", 270.0]]:
@@ -328,7 +442,8 @@ func _corre() -> void:
 			for v: Array in [["cara", 1.66, 8.0, 0.72, 0.03], ["perfil", 1.66, 80.0, 0.72, 0.03], ["nuca", 1.60, 165.0, 0.80, 0.20], ["pecho", 1.28, 20.0, 0.80, 0.05], ["espalda", 1.25, 200.0, 0.85, 0.10], ["cintura", 0.95, 60.0, 0.75, 0.05], ["botas", 0.32, 30.0, 0.75, 0.15]]:
 				_mira(p + Vector3(0, v[1], 0), v[2], v[3], 0.62, v[4])
 				await _foto("%s_cerca_%s" % [m.de, v[0]])
-	_solo(null)
+	for m in _todos:
+		m.visible = m.de in PELEAN
 	if que.is_empty() or "lejos" in que:      # como los veria quien juega, a 30 metros y con su campo de vision; de dia y de noche
 		await _postura("quieto")
 		for hora: String in ["dia", "noche"]:

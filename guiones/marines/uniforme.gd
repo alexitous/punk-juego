@@ -5,6 +5,8 @@ extends RefCounted
 ## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara; en la
 ## pregonera, la pajarita y la cinta de la chistera. Los que no son marines ya traen puesto
 ## el suyo (TINTE); quien los saque lo cambia igual que en el marine, poniendo `color_zona`: dorado (Escalafon.ORO) para un mando.
+## Los vecinos son dos cuerpos con tres personas cada uno (1, joven; 2, de mediana edad; 3, mayor); se tinen el delantal y el chaleco. Lo que cambia la silueta de cada
+## uno va suelto (`cuelga`): sombreros, gafas, cesta... Ellos llevan gorra si no se les cuelga otra cosa en la cabeza.
 
 const ROPA := {      ## de quien -> [malla, textura]
 	"marine": ["marine.glb", "marine.png"],
@@ -15,15 +17,26 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"comandante": ["marine.glb", "marine.png"],
 	"sereno": ["contrabandista.glb", "contrabandista.png"],
 	"sastra": ["encuadernadora.glb", "encuadernadora.png"],
-	"vecina_1": ["contrabandista.glb", "contrabandista.png"],
-	"vecina_2": ["contrabandista.glb", "contrabandista.png"],
-	"vecina_3": ["contrabandista.glb", "contrabandista.png"],
-	"vecino_1": ["contrabandista.glb", "contrabandista.png"],
-	"vecino_2": ["contrabandista.glb", "contrabandista.png"],
-	"vecino_3": ["contrabandista.glb", "contrabandista.png"],
+	"vecina_1": ["vecina.glb", "vecina_1.png"],
+	"vecina_2": ["vecina.glb", "vecina_2.png"],
+	"vecina_3": ["vecina.glb", "vecina_3.png"],
+	"vecino_1": ["vecino.glb", "vecino_1.png"],
+	"vecino_2": ["vecino.glb", "vecino_2.png"],
+	"vecino_3": ["vecino.glb", "vecino_3.png"],
 }
-const TINTE := {"sastra": Color(0.22, 0.30, 0.56), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62)}
+const TINTE := {"sastra": Color(0.22, 0.30, 0.56), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.30, 0.34, 0.62),
+	"vecina_1": Color(0.93, 0.42, 0.56), "vecina_2": Color(0.86, 0.36, 0.22), "vecina_3": Color(0.92, 0.70, 0.20), "vecino_1": Color(0.25, 0.42, 0.66), "vecino_2": Color(0.55, 0.62, 0.30), "vecino_3": Color(0.27, 0.45, 0.50)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
+
+## Lo que se cuelga -> [hueso, sitio, grosor del contorno]. Van en complementos.glb, cada uno con su nombre y modelado ya puesto (el cuerpo en reposo, en metros), asi que
+## la transformacion es la inversa del reposo de su hueso; `EN_ELLA` corrige la cabeza de la vecina, que va mas derecha. En cada sitio cabe uno: el nuevo quita al anterior.
+const COMPLEMENTOS := {
+	"gorra": ["Head", "cabeza", 0.0034], "gorro": ["Head", "cabeza", 0.0034], "sombrero": ["Head", "cabeza", 0.0034],
+	"gafas": ["Head", "cara", 0.0], "pipa": ["Head", "boca", 0.0020], "agujas": ["Head", "mono", 0.0020],
+	"tubo": ["spine_03", "espalda", 0.0034], "sombrero_espalda": ["spine_03", "espalda", 0.0034], "cesta": ["hand_r", "mano", 0.0030],
+}
+const EN_ELLA := Vector3(0.0, 0.010, -0.024)
+const LLEVA := {"vecino_1": ["gorra"], "vecino_2": ["gorra"], "vecino_3": ["gorra"]}      ## de serie, con la ropa
 
 
 ## El modelo del personaje con la malla de otro en lugar de las suyas
@@ -42,7 +55,46 @@ static func viste(pintura: Material, de := "marine") -> Node3D:
 	malla.extra_cull_margin = 1.0
 	m.find_children("*", "Skeleton3D", true, false)[0].add_child(malla)
 	malla.skeleton = NodePath("..")
+	for c: String in LLEVA.get(de, []):
+		var suya: Variant = (pintura as ShaderMaterial).get_shader_parameter("color_zona") if pintura is ShaderMaterial else null
+		cuelga(m, c, de, suya if suya != null else TINTE.get(de, Color.WHITE))
 	return m
+
+
+## Cuelga un complemento de un modelo ya vestido. `tinte`: el de su cinta, su lana o su pano (lo suyo es el mismo del delantal o el chaleco)
+static func cuelga(m: Node3D, cual: String, de := "vecino_1", tinte := Color.WHITE) -> MeshInstance3D:
+	var c: Array = COMPLEMENTOS[cual]
+	var esq: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+	descuelga(m, c[1])
+	var gancho := BoneAttachment3D.new()
+	gancho.name = "Lleva_" + c[1]
+	gancho.bone_name = c[0]
+	esq.add_child(gancho)
+	var todos: Node3D = load("res://personaje/complementos.glb").instantiate()
+	var malla := MeshInstance3D.new()
+	malla.name = cual
+	malla.mesh = (todos.find_child(cual.trim_suffix("_espalda"), true, false) as MeshInstance3D).mesh
+	todos.free()
+	var p := Aspecto.liso(Color.WHITE, c[2])
+	p.set_shader_parameter("textura", load("res://personaje/complementos.png"))
+	p.set_shader_parameter("color_zona", tinte)
+	if c[2] <= 0.0:
+		p.next_pass = null
+	malla.material_override = p
+	var puesto := Transform3D.IDENTITY
+	if cual == "sombrero_espalda":      # el mismo de paja, caido a la espalda
+		puesto = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-78.0)), Vector3(0.0, 1.330, -0.150)) * Transform3D(Basis.IDENTITY, -Vector3(0.0, 1.721, 0.0195))
+	elif c[0] == "Head" and cual != "agujas" and de.begins_with("vecina"):
+		puesto.origin = EN_ELLA
+	malla.transform = esq.get_bone_global_rest(esq.find_bone(c[0])).affine_inverse() * puesto
+	gancho.add_child(malla)
+	return malla
+
+
+static func descuelga(m: Node3D, sitio: String) -> void:
+	var gancho: Node = m.find_children("*", "Skeleton3D", true, false)[0].get_node_or_null("Lleva_" + sitio)
+	if gancho != null:
+		gancho.free()
 
 
 static func pintura(de := "marine") -> ShaderMaterial:
