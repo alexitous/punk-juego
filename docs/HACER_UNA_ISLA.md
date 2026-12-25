@@ -73,6 +73,14 @@ def monta(): ...                                                           # col
 
 ## En el juego
 1. Ficha en `guiones/mundo/islas.gd`, `HECHAS`: `nombre`, `muelle` (`Vector3` en metros de la isla, con 0,6 m libres), `mira` (radianes hacia el mar, como `Jugador.rumbo`: 0 mira a +z, el sur; `PI / 2`, a +x, el este), `marines` y `nivel`.
+   Lo que solo llevan algunas (en metros de la isla; donde se pone alguien, con 0,6 m libres):
+   - `cofre` y, si no mira al sur, `cofre_mira`: un punto de talento. Que haya que buscarlo un poco.
+   - `tropa`: `"contrabandista"`; sin ella, marines. `arma`: la que llevan todos, `"sable"` o `"fusil"`; sin ella, se sortea. `cabo`: el nombre del mando que viene de vez en cuando entre ellos.
+   - `pista` y `dueno` (`{"es", "quien", "fruta", "nivel"}`): quien manda en ella y el centro de donde pelea, llano y con 13 m libres alrededor (`Duelo`, `Dueno`). `es` es su clase, en `Duelo.CLASES`.
+   - `faro`, donde se pone uno para encenderlo, y `linterna`, la luz con su altura (`Faro`). Su `vivo.gd` tiene `enciende(si)`.
+   - `tablon` y `tablon_ante`, en las bases seguras.
+   - Añade tu isla a `pruebas/arranca.sh`: una línea con los enemigos que salen al llegar (0, en el muelle) y otra con `&sitio=cofre`.
+   - Para verla sin ir andando: `?isla=<id>&sitio=dueno`, `cofre`, `faro` o `12,-30`. En seco, lo mismo con `PIDE="isla=<id>&sitio=cofre"`.
 2. `isla.sh` deja en `islas/<id>/` los `.gd`, el `.glb`, los `.png` y sus `.import`, copiados de los de Albada. Godot les pone el `uid` al importar: guárdalos en git después.
 3. `pruebas/isla_<id>.json` (lugares, vistas, contorno) también lo escribe `junta.py`; lo lee `prueba_isla.gd`. En `datos.gd` va además `LUGARES`, para cuando el juego quiera saber dónde está cada cosa (`IslaDatos` todavía no lo lee).
 
