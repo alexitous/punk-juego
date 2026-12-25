@@ -5,6 +5,7 @@ extends Node3D
 
 const ALCANCE := 16.0
 const SE_PIERDE := 24.0        ## a esta distancia el elegido se suelta solo
+const EN_PAZ := 8.0            ## a quien va a lo suyo solo se le marca sin elegirlo si esta asi de cerca
 const PULGAR := 62.0           ## margen alrededor de la silueta, en unidades de la interfaz
 const AGARRE := 40.0           ## ventaja del automatico ya marcado, para que la marca no salte de uno a otro
 const QUIETO := 14.0           ## toque corto: lo que se puede mover el dedo...
@@ -178,7 +179,7 @@ func objetivo(alcance := ALCANCE) -> Luchador:
 	var cuanto := INF
 	for e in _enemigos():
 		var pecho := _pies(e) + Vector3.UP * e.alto * 0.68
-		if _lejos(e) > alcance or cam.is_position_behind(pecho):
+		if _lejos(e) > (minf(alcance, EN_PAZ) if e is Bot and (e as Bot).tranquilo() else alcance) or cam.is_position_behind(pecho):
 			continue
 		var d := absf(cam.unproject_position(pecho).x - mitad)
 		if d > mitad + PULGAR * 0.5:   # no se ve

@@ -124,6 +124,11 @@ func ficha() -> FichaPoder:
 	return f
 
 
+## Con lo suyo en la mano, o guardado
+func desenvaina(si: bool) -> void:
+	arsenal.empunna((Arsenal.FUSIL if arma == Arma.FUSIL else Arsenal.SABLE) if si else Arsenal.NADA)
+
+
 func color() -> Color:
 	return AZUL if ropa == "marine" else OCRE
 

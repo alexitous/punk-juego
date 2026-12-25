@@ -18,6 +18,9 @@ const ORO := Color(0.90, 0.62, 0.12)      ## el panuelo de un mando
 
 ## Le pone a ese marine el nivel y lo aprendido con que vuelve. Se llama con el arma ya en la mano
 static func prepara(m: Marine) -> void:
+	if m is Pirata:      # los piratas ya vienen con lo suyo
+		(m as Pirata).se_prepara()
+		return
 	var suyo := m.humano.talentos.nivel if m.humano != null and m.humano.talentos != null else 1
 	var ficha := Islas.ficha(Escenario.actual.datos.id) if Escenario.actual != null else {}
 	var de_aqui: Vector2i = ficha.get("nivel", Vector2i.ZERO)

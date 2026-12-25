@@ -18,6 +18,7 @@ var vuelve := true                    ## false: caido, se queda fuera hasta que 
 
 var _piel: ShaderMaterial
 var _nace := 0.0                      ## 0..1: crece al aparecer
+var _dormido := false
 
 # lo que se le pregunta a su cabeza desde fuera
 var humano: Jugador:                  ## alrededor de el aparece
@@ -139,9 +140,9 @@ func rotulo() -> String:
 func _estrena(id: String) -> void:
 	cabeza.olvida()       # lo que pensaba hacer era con lo de antes
 	_equipa(id)
-	_nace = 0.0
+	_nace = 1.0 if cabeza.paz else 0.0      # quien ya estaba en la isla no aparece de golpe entre humo
 	cabeza.estrena()
-	if is_inside_tree():
+	if is_inside_tree() and not cabeza.paz:
 		Efectos.aro(get_parent(), global_position + Vector3.UP * 0.02, 1.5, color(), 0.5)
 		Efectos.humo(get_parent(), global_position + Vector3.UP * 0.8, color().lightened(0.25), 10, 0.3)
 
@@ -198,6 +199,21 @@ func se_aparta() -> void:
 	_caido_t = SE_VA      # como quien ya lleva ese rato en el suelo
 	esconde(true)
 	Efectos.humo(get_parent(), global_position + Vector3.UP * 0.8, color().lightened(0.25), 10, 0.3)
+
+
+## Va a lo suyo: ni busca pelea ni se defiende ahora de nadie
+func tranquilo() -> bool:
+	return cabeza.paz and cabeza.contra == null
+
+
+## Demasiado lejos para que se le distinga, o caido para siempre: que no gaste
+func duerme(si: bool) -> void:
+	if si == _dormido:
+		return
+	_dormido = si
+	set_physics_process(not si)
+	set_process(not si)
+	_arbol.active = not si
 
 
 ## Lo llaman: si esta fuera, vuelve ya

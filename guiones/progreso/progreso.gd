@@ -60,7 +60,7 @@ func por_dano(e: Luchador, quita: float, rama := &"") -> void:
 		return
 	var parte := Experiencia.POR_DANO * quita / e.vida_maxima + (0.0 if e.en_pie() else 1.0 - Experiencia.POR_DANO)
 	_usa(Estadisticas.FUERZA, PEGAR * quita / e.vida_maxima)
-	suma(Experiencia.vale(e.poderio(), quien.poderio()) * parte)
+	suma(Experiencia.vale(e.poderio(), quien.poderio()) * parte * e.premia)
 	if not e.en_pie():
 		encargos.tumba(e, rama)
 
@@ -127,7 +127,7 @@ func paso(dt: float) -> void:
 
 func _hay_rival() -> bool:
 	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
-		if n is Bot and n != quien and n.bando != quien.bando and n.en_pie() and n.global_position.distance_squared_to(quien.global_position) < RIVAL_CERCA * RIVAL_CERCA:
+		if n is Bot and n != quien and n.bando != quien.bando and n.en_pie() and not (n as Bot).tranquilo() and n.global_position.distance_squared_to(quien.global_position) < RIVAL_CERCA * RIVAL_CERCA:
 			return true
 	return false
 
