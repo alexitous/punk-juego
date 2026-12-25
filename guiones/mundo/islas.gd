@@ -52,11 +52,11 @@ const HECHAS := {
 ## botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: la plancha; pisa: donde se cae al abordarlo, ya dentro, y hacia: a donde se mira entonces
 const CUBIERTAS := {
 	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera de la Marina, a lo suyo", "vencido": "Se va a pique. Los marines, al bote", "marina": true,
-		"corros": [[Vector3(-2.4, 0.0, -4.2), 3], [Vector3(0.6, 0.0, -10.8), 3]], "aguanta": 1.7, "nivel": Vector2i.ZERO, "paisanos": 0,
+		"corros": [[Vector3(-2.4, 0.0, -4.2), 3], [Vector3(0.6, 0.0, -10.8), 3]], "aguanta": 1.3, "nivel": Vector2i.ZERO, "paisanos": 0,
 		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI,
 		"bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
 	"pirata": {"nombre": "El barco pirata", "asoma": "Un barco pirata, a lo suyo", "vencido": "Se va a pique. Los piratas, a remar",
-		"corros": [[Vector3(2.9, 0.0, -2.6), 3], [Vector3(-0.6, 0.0, -10.8), 3]], "aguanta": 1.7, "nivel": Vector2i.ZERO, "paisanos": 0,
+		"corros": [[Vector3(2.9, 0.0, -2.6), 3], [Vector3(-0.6, 0.0, -10.8), 3]], "aguanta": 1.3, "nivel": Vector2i.ZERO, "paisanos": 0,
 		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI,
 		"bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.0, 0.0, -13.4), "botin_mira": -0.35},
 }

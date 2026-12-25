@@ -708,10 +708,12 @@ func _fotos() -> void:
 # ---------------------------------------------------------------- para ajustar los numeros
 
 ## Lo que cuesta la pelea con Auto, con los puntos gastados como en prueba_ritmo y otra fruta cada vez: segundos, si se gana y las vidas que le quitan (1, la suya entera).
-## CASOS="4:migas 10:luna_nacar" (nivel y a que isla va el barco); FRUTAS=panal,tinta; VECES=2
+## CASOS="4:migas 10:luna_nacar" (nivel y a que isla va el barco); FRUTAS=panal,tinta; VECES=2; AGUANTA=1.3
 func _dura() -> void:
 	var casos := OS.get_environment("CASOS") if OS.get_environment("CASOS") != "" else "2:socaire 4:faro_tuerto 7:cascabel 10:luna_nacar 13:cuartilla 18:fuerte_cerrojo 26:candil"
 	var frutas := OS.get_environment("FRUTAS") if OS.get_environment("FRUTAS") != "" else "panal,tinta,nimbo,orbita"
+	if OS.get_environment("AGUANTA") != "":
+		Islas.prueba[cual] = {"aguanta": float(OS.get_environment("AGUANTA"))}
 	var quita := [0.0]
 	var con := {}      ## con que se la quitan: habilidad -> vidas
 	j.golpeado.connect(func(c: float, _d: Vector3) -> void:
