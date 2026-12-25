@@ -1,7 +1,8 @@
 extends "res://pruebas/base_prueba.gd"
 ## El mar entre islas, con dedos de verdad: sale de Albada, elige Socaire en la carta, llega solo y atraca; lo mismo a mano; el joystick quita el mando y soltarlo lo
-## devuelve; no se atraviesa ninguna orilla; diez minutos a la deriva; la carta se mueve, se acerca y no deja pasar los toques.
-## MAR=viaje,mano,choca,deriva,carta,fotos elige partes. Socaire se da por hecha aqui, por si aun no lo esta (Mar.fingidas)
+## devuelve; no se atraviesa ninguna orilla; un rato a la deriva; la carta se mueve, se acerca y no deja pasar los toques; se cruza La Bisagra.
+## MAR=viaje,mano,choca elige partes, y las que se piden asi van a fondo: mas sitios, mas rato. Sin MAR, lo que cabe en los 400 s de seco.sh.
+## Socaire se da por hecha aqui, por si aun no lo esta (Mar.fingidas)
 
 const DEDO := 3
 
@@ -10,6 +11,7 @@ var j: Jugador
 var llegadas: Array[String] = []
 var _capa: CanvasLayer
 var _con_llaves := []
+var _a_fondo := false          ## se han pedido partes por su nombre
 
 
 func _corre() -> void:
@@ -27,7 +29,8 @@ func _corre() -> void:
 		Mar.fingidas["migas"] = {"muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI}
 	await _espera(3)
 	var pide := OS.get_environment("MAR")
-	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "saltos", "bordes", "viaje", "mano", "idas", "rumbos", "todas", "choca", "carta", "estrella", "deriva", "cruza", "cruza_a_mano", "cerrada", "avisos", "otro_mar", "llueve", "cuesta", "fotos", "bisagra", "real"])):
+	_a_fondo = pide != ""
+	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "saltos", "bordes", "viaje", "mano", "idas", "rumbos", "choca", "carta", "estrella", "deriva", "cruza", "cruza_a_mano", "cerrada", "avisos", "otro_mar", "llueve", "cuesta", "fotos", "bisagra", "real"])):
 		print("--- ", que)
 		var t0 := _gastado()
 		await call("_" + que)
@@ -701,7 +704,7 @@ func _idas() -> void:
 		for b: String in hechas:
 			if a == b or CartaDatos.ISLAS[a]["zona"] != CartaDatos.ISLAS[b]["zona"]:      # de un mar a otro, en otro_mar
 				continue
-			if not a in ["albada", "candil"] and not b in ["albada", "candil"] and hechas.find(b) != hechas.find(a) + 1:      # todas con la primera y con la siguiente: todas con todas son demasiadas
+			if not a in ["albada", "candil"] and not b in ["albada", "candil"] and (hechas.find(b) != hechas.find(a) + 1 or not _a_fondo):      # todas con la primera y, a fondo, con la siguiente: todas con todas son demasiadas
 				continue
 			await _embarca(a)
 			mar.set_physics_process(false)
@@ -740,7 +743,8 @@ func _rumbos_desde(primera: String) -> void:
 		var mal := []
 		var de_mas := 0.0
 		_pisa = 0
-		for k in 14:
+		var sitios := 14 if _a_fondo else 5
+		for k in sitios:
 			var p := Vector2.ZERO
 			for i in 200:
 				p = IslasMar.sitio(id) + Vector2.from_angle(r.randf() * TAU) * r.randf_range(130.0, 1500.0)
@@ -764,7 +768,7 @@ func _rumbos_desde(primera: String) -> void:
 			if llegadas != [id]:
 				mal.append(k)
 				print("      %s desde %s: se queda en %s, a %.0f m, tramo %d de %s" % [id, (p - IslasMar.sitio(id)).round(), (mar.sitio + mar.origen - IslasMar.sitio(id)).round(), mar._falta(), mar._tramo, Array(mar._ruta).map(func(q: Vector2) -> Vector2: return (q - IslasMar.sitio(id)).round())])
-		_comprueba("a %s se llega solo desde 14 sitios (%.0f s mas que en linea recta, como mucho)" % [CartaDatos.ISLAS[id]["nombre"], de_mas], mal.is_empty())
+		_comprueba("a %s se llega solo desde %d sitios (%.0f s mas que en linea recta, como mucho)" % [CartaDatos.ISLAS[id]["nombre"], sitios, de_mas], mal.is_empty())
 		_comprueba("y sin pisar tierra", _pisa == 0)
 	mar.set_physics_process(true)
 	await _desembarca()
@@ -781,7 +785,8 @@ func _deriva() -> void:
 	var origenes := {}
 	_toca(1, base, true)
 	var antes := base
-	while segundos < 600.0:
+	var minutos := 10 if _a_fondo else 4
+	while segundos < minutos * 60.0:
 		var p := base + Vector2.from_angle(-PI * 0.5 + (r.randf_range(-0.5, 0.5) if r.randf() < 0.7 else r.randf_range(-PI, PI))) * r.randf_range(40.0, 120.0)
 		await _mueve(1, antes, p, 2)
 		antes = p
@@ -798,8 +803,8 @@ func _deriva() -> void:
 			antes = base
 	_toca(1, antes, false)
 	await _espera(2)
-	print("      diez minutos: hasta %.0f m de Albada, %d origenes" % [lejos, origenes.size()])
-	_comprueba("diez minutos cambiando de rumbo sin pisar tierra", _pisa == 0)
+	print("      hasta %.0f m de Albada, %d origenes" % [lejos, origenes.size()])
+	_comprueba("%d minutos cambiando de rumbo sin pisar tierra" % minutos, _pisa == 0)
 	# y muy lejos: el origen se cambia sin que se note
 	var antes_mundo := mar.sitio + mar.origen
 	mar.sitio = Vector2(4001.0, 0.0)

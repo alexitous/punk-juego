@@ -178,6 +178,11 @@ static func dentro(p: Vector2, forma: PackedVector2Array) -> bool:
 	return si
 
 
+## Lo mismo y casi tan rapido como Geometry2D: lo suyo descarta casi siempre, y `dentro` solo confirma cuando dice que si
+static func esta_en(p: Vector2, forma: PackedVector2Array) -> bool:
+	return Geometry2D.is_point_in_polygon(p, forma) and dentro(p, forma)
+
+
 ## Donde queda el barco si se mete en una orilla o se sale de su mar: justo fuera. Si no toca nada, donde esta.
 ## Se mide desde el centro de cada isla y se deja AIRE de por medio: a miles de metros los decimales no dan para mas, y sin eso la orilla lo retiene
 func aparta(p: Vector2) -> Vector2:
@@ -198,7 +203,7 @@ func aparta(p: Vector2) -> Vector2:
 			p = c + (d.normalized() if d != Vector2.ZERO else Vector2.RIGHT) * (r + AIRE)
 			continue
 		for g: PackedVector2Array in e["borde"]:
-			if Geometry2D.is_point_in_polygon(d, g) and dentro(d, g):
+			if esta_en(d, g):
 				var q := _cerca(d, g)
 				d = q + (q - d).normalized() * AIRE
 				p = c + d
@@ -226,7 +231,7 @@ func por_encima(a: Vector2, de: Vector2, mira: float) -> float:
 				continue
 			var tierra := p.length() < r - HOLGURA if e["id"] == "" else false
 			for g: PackedVector2Array in e.get("borde", []):
-				if Geometry2D.is_point_in_polygon(p, g) and p.distance_to(_cerca(p, g)) > HOLGURA + playa:
+				if esta_en(p, g) and p.distance_to(_cerca(p, g)) > HOLGURA + playa:
 					tierra = true
 			if tierra:
 				alto = maxf(alto, mira + (suelo + 1.5 - mira) * 8.0 / i)
@@ -242,7 +247,7 @@ func en_tierra(p: Vector2) -> bool:
 				return true
 		elif p.distance_to(c) < float(e["r"]):
 			for f: PackedVector2Array in e["forma"]:
-				if Geometry2D.is_point_in_polygon(p, f):
+				if esta_en(p, f):
 					return true
 	return false
 
@@ -275,7 +280,7 @@ func atraque(id: String, ficha: Dictionary, desde: Vector2) -> Array:
 	var sale := (desde - mejor).normalized()
 	if mejor.distance_to(desde) < 1.0:
 		sale = (mejor - c).normalized()
-	elif (e.get("gorda", []) as Array).any(func(g: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(desde, g)):
+	elif (e.get("gorda", []) as Array).any(func(g: PackedVector2Array) -> bool: return esta_en(desde, g)):
 		sale = -sale      # se mira desde dentro de la isla: se sale hacia fuera
 	return [mejor + sale * 26.0, sale]
 
@@ -306,7 +311,7 @@ func cercana(p: Vector2) -> Array:
 		if e["id"] == "" or p.distance_to(e["c"]) - float(e["r"]) > d:
 			continue
 		for g: PackedVector2Array in e["gorda"]:
-			var q := 0.0 if Geometry2D.is_point_in_polygon(p, g) and dentro(p, g) else p.distance_to(_cerca(p, g))
+			var q := 0.0 if esta_en(p, g) else p.distance_to(_cerca(p, g))
 			if q < d:
 				d = q
 				id = e["id"]
@@ -325,7 +330,7 @@ func libre(a: Vector2, b: Vector2, holgura := APARTE) -> bool:
 		if e["id"] == "":
 			return false
 		for f: PackedVector2Array in e["forma"]:
-			if Geometry2D.is_point_in_polygon(a, f) or Geometry2D.is_point_in_polygon(b, f):
+			if esta_en(a, f) or esta_en(b, f):
 				return false
 			for i in f.size():
 				var q := Geometry2D.get_closest_points_between_segments(a, b, f[i], f[(i + 1) % f.size()])
