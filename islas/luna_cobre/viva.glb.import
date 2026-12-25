@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://du0i3843vn3jk"
+path="res://.godot/imported/viva.glb-36b166be1e421edcd174b6536f153702.scn"
 
 [deps]
 
 source_file="res://islas/luna_cobre/viva.glb"
+dest_files=["res://.godot/imported/viva.glb-36b166be1e421edcd174b6536f153702.scn"]
 
 [params]
 

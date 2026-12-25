@@ -16,7 +16,7 @@ const FAROLES: Array[Vector3] = [Vector3(37.72, 3.57, -5.00), Vector3(37.72, 3.5
 const PICADORES: Array[Vector4] = [Vector4(-22.301, 5.500, -20.395, -1.850), Vector4(-22.427, 8.400, -25.925, -2.059), Vector4(21.194, 5.500, -23.436, 1.990), Vector4(20.418, 2.700, -10.031, 1.379), Vector4(31.850, 16.400, -19.000, -1.571), Vector4(-31.850, 16.400, -13.000, 1.571)]
 const HOMBRO := 1.20
 ## las lumbres y su tamaño; los humos, igual
-const LUMBRES: Array[Vector4] = [Vector4(-2.40, 0.12, 110.60, 1.15), Vector4(48.00, 0.12, -17.40, 0.80)]
+const LUMBRES: Array[Vector4] = [Vector4(-2.40, 0.12, 110.60, 1.15), Vector4(11.60, 0.12, -4.20, 0.86)]
 const HUMOS: Array[Vector4] = [Vector4(-22.59, 7.00, 121.88, 0.42), Vector4(-26.21, 6.89, 94.66, 0.42), Vector4(-22.97, 6.46, 77.52, 0.42), Vector4(20.38, 7.20, 120.07, 0.42), Vector4(23.99, 7.43, 109.63, 0.42), Vector4(20.87, 7.16, 89.90, 0.42), Vector4(29.79, 6.13, 77.89, 0.42), Vector4(-45.89, 6.97, 107.08, 0.42)]
 const BOCANADAS := 4
 ## donde cae el agua del lavadero
