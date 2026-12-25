@@ -25,8 +25,14 @@ static func pon(j: Jugador) -> MacedoniaMano:
 	m._esq = j.transforma.get_skeleton()
 	m._hueso = m._esq.find_bone("hand_r")
 	j.add_child(m)
+	j._propios.append(m)      # la lleva siempre: al despertar o al desembarcar se borra todo lo que no sea suyo
 	m.visible = false
 	return m
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(quien):
+		quien._propios.erase(self)
 
 
 func ensena(cual_: int) -> void:

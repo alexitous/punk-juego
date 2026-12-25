@@ -151,6 +151,8 @@ func _cae_en_medio(id: String, modo: int, turno: int) -> void:
 	t.recarga = 0.0
 	t.pulsa(j)
 	await _espera(8 + 7 * (turno % 4))
+	# hay ratos en que nada le hace dano (el salto del alfil, dentro de la concha): cae en cuanto se pueda
+	await _hasta(func() -> bool: return not j.intocable and j.encaja > 0.0, 400)
 	var en_medio := t.id if j.repertorio.en_marcha() == t else "(ya la habia soltado) " + t.id
 	_mata([Vector3.FORWARD, Vector3.BACK, Vector3.LEFT][turno % 3])
 	var bien := await _despierta()
