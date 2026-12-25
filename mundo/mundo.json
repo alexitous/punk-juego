@@ -175,7 +175,7 @@
    "que_es": "La tercera luna rompió aquí el borde del Mar de Cobre. Como Tizón está treinta metros más bajo, el mar entero baja por la brecha en tres kilómetros de rápidos.",
    "por_que_no": "Nada lo cierra: cualquiera puede caer. Pero el agua de abajo abrasa la madera y la corriente no deja volver, así que quien entra pronto pierde el barco y la pelea.",
    "como": "Casco forrado (cobre de Luna Cobre, trabajo de Yunque) y nivel de Tizón. Para volver, La Sirga.",
-   "llaves": ["luna_cobre", "yunque", "fuerte_aldaba"], "piden": ["El cobre de su mina, en Luna Cobre", "Un casco forrado, en Yunque", "Vencer en Fuerte Aldaba"],
+   "llaves": ["luna_cobre", "yunque", "fuerte_aldaba"], "piden": ["El cobre de su mina, en Luna Cobre", "Un casco forrado, en Yunque", "Llamar en Fuerte Aldaba"],
    "canales": [{"de": [12.936, 7.566], "a": [14.056, 7.496], "ancho": 0.62, "zona_de": 1, "zona_a": 2, "hondo": 0.32}]
   },
   {
