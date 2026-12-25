@@ -14,9 +14,11 @@ const HUECO := Color(0.27, 0.30, 0.40)
 const APAGADO := Color(0.58, 0.58, 0.64)
 const ORO := Color(1.0, 0.86, 0.36)
 const LIMA := Color(0.76, 0.86, 0.36)
+const CORTO := Color(1.0, 0.62, 0.40)      ## el nivel que pide lo siguiente, si va corto
 const TOCA := 72.0             ## lo menos que mide algo que se toca
 const CERCA := 4.2             ## aumento maximo y...
 const QUIETO := 14.0           ## lo que se perdona a un dedo para que siga siendo un toque
+const ORO_VIVO := Color(1.0, 0.80, 0.30)
 const RETOS := [      ## color y que se lee. Segun el nivel mas bajo de la isla y el del jugador
 	[Color(0.42, 0.78, 0.40), "A tu alcance"], [Color(0.98, 0.73, 0.26), "Difícil"], [Color(0.90, 0.34, 0.30), "Una locura"], [Color(0.38, 0.66, 0.94), "Base segura"]]
 
@@ -26,6 +28,7 @@ var para := true               ## el juego se detiene mientras esta abierta. En 
 var abierta := false
 var encargos := {}             ## isla -> renglones de lo que se lleva entre manos en ella (Encargos.por_islas)
 var esconden := {}             ## isla -> lo que se sabe de ella con un faro encendido, o con el mapa de su mar (Progreso.esconden)
+var sigue := {}                ## lo siguiente del camino principal (Rumbo.siguiente): a esa isla, una estrella
 var llaves: Array[String] = [] ## las islas donde ya ha conseguido lo suyo para cruzar (Progreso.llaves)
 var nivel := 1
 var aqui := ""                 ## la isla en la que se esta, o de la que se ha salido
@@ -38,6 +41,7 @@ var _letra: Font
 var _hoja := MeshInstance2D.new()
 var _camino := Node2D.new()
 var _marca := Node2D.new()
+var _estrella := Node2D.new()
 var _aro := Node2D.new()
 var _nombres := Node2D.new()
 var _rotulos := {}             ## isla -> Node2D
@@ -68,7 +72,7 @@ func _ready() -> void:
 	set_process(false)
 	_letra = get_theme_default_font()
 	add_child(_hoja)
-	for par: Array in [[_camino, _pinta_camino], [_aro, _pinta_aro], [_nombres, null], [_marca, _pinta_marca], [_fijo, _pinta_fijo], [_ficha, _pinta_ficha]]:
+	for par: Array in [[_camino, _pinta_camino], [_aro, _pinta_aro], [_nombres, null], [_marca, _pinta_marca], [_estrella, _pinta_estrella], [_fijo, _pinta_fijo], [_ficha, _pinta_ficha]]:
 		add_child(par[0])
 		if par[1] != null:
 			par[0].draw.connect(par[1])
@@ -104,9 +108,39 @@ func abre(isla: String, el_nivel: int) -> void:
 	_centro = Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA if _alta() else _yo().lerp(Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA, 0.5)
 	if destino != "" and not _alta():      # que la ficha del destino no tape el mar
 		_centro.x += caja_ficha().size.x * 0.5 / _zoom
+	_estrella.visible = senalada() != ""
+	if _estrella.visible:
+		_encuadra([_yo(), _punto(senalada())])
 	set_process(true)
 	_recoloca()
 	get_viewport().disable_3d = true      # lo tapa todo: que no se dibuje lo de debajo
+
+
+## La isla de la estrella: adonde manda el camino principal, si no se esta ya en ella ni falta por hacer
+func senalada() -> String:
+	return sigue["isla"] if not sigue.is_empty() and not sigue["aqui"] and not sigue["pronto"] else ""
+
+
+## Lo que se ve de la hoja sin que lo tapen la leyenda, los botones ni la ficha, y con sitio alrededor para el nombre de una isla
+func _hueco() -> Rect2:
+	if _alta():
+		return Rect2(90.0, 330.0, size.x - 180.0, (caja_ficha().position.y if _elegida != "" else size.y) - 330.0 - 110.0)
+	return Rect2(330.0, 130.0, (caja_ficha().position.x if _elegida != "" else size.x - 100.0) - 330.0 - 80.0, size.y - 130.0 - 100.0)
+
+
+## Que se vean a la vez esos sitios de la hoja, moviendola lo menos posible
+func _encuadra(que: Array[Vector2]) -> void:
+	var a := _hueco()
+	var q := Rect2(que[0], Vector2.ZERO)
+	for p in que:
+		q = q.expand(p)
+	_zoom = clampf(minf(_zoom, minf(a.size.x / maxf(q.size.x, 1.0), a.size.y / maxf(q.size.y, 1.0))), _minimo(), CERCA)
+	var s := Rect2(a_pantalla(q.position), q.size * _zoom)
+	for e in 2:
+		if s.position[e] < a.position[e]:
+			_centro[e] += (s.position[e] - a.position[e]) / _zoom
+		elif s.end[e] > a.end[e]:
+			_centro[e] += (s.end[e] - a.end[e]) / _zoom
 
 
 ## Con la ficha de esa isla o de ese paso abierta y a la vista
@@ -227,7 +261,8 @@ func caja_yo() -> Rect2:
 
 
 func caja_ficha() -> Rect2:
-	return Rect2(14.0, size.y - 372.0, size.x - 28.0, 358.0) if _alta() else Rect2(size.x - 580.0, 16.0, 476.0, size.y - 32.0)
+	var alto := 392.0 if _elegida != "" and _elegida == senalada() else 358.0      # con el renglon del rumbo, uno mas
+	return Rect2(14.0, size.y - 14.0 - alto, size.x - 28.0, alto) if _alta() else Rect2(size.x - 580.0, 16.0, 476.0, size.y - 32.0)
 
 
 func caja_rumbo() -> Rect2:
@@ -394,6 +429,10 @@ func _process(dt: float) -> void:
 	_marca.position = a_pantalla(_yo())
 	_marca.rotation = (PI - rumbo) if barco != Vector2.INF else 0.0
 	_marca.scale = Vector2.ONE * (1.0 + 0.07 * sin(_reloj * 4.0))
+	if _estrella.visible:      # encima de su isla, latiendo despacio
+		var id := senalada()
+		_estrella.position = sitio(id) - Vector2(0.0, float(CartaDatos.ISLAS[id]["talla"][1]) * 0.5 * CartaDibujo.ESCALA * CartaDatos.AUMENTO * _zoom + 12.0)
+		_estrella.scale = Vector2.ONE * (1.0 + 0.15 * sin(_reloj * 2.2))
 
 
 func _recoloca() -> void:
@@ -580,6 +619,21 @@ func _pinta_marca() -> void:
 	_marca.draw_circle(Vector2(0.0, -26.0), 5.5, TINTA)
 
 
+## La de los vientos, de cuatro puntas: la misma que lleva en tierra el renglon del rumbo (RenglonesEncargos)
+static func estrella(l: CanvasItem, c: Vector2, r: float) -> void:
+	for par: Array in [[r * 1.3, TINTA], [r, ORO_VIVO]]:
+		var pico := PackedVector2Array()
+		for i in 8:
+			pico.append(c + Vector2.UP.rotated(TAU * i / 8.0) * float(par[0]) * (1.0 if i % 2 == 0 else 0.42))
+		l.draw_colored_polygon(pico, par[1])
+
+
+func _pinta_estrella() -> void:
+	_estrella.draw_circle(Vector2.ZERO, 36.0, Color(ORO_VIVO, 0.30))
+	estrella(_estrella, Vector2.ZERO, 25.0)
+	_estrella.draw_circle(Vector2.ZERO, 4.0, CREMA)
+
+
 func _pinta_fijo() -> void:
 	if not abierta:
 		return
@@ -637,6 +691,17 @@ func _pinta_ficha() -> void:
 	if por_donde(_elegida) != "":
 		lejos += " · por " + str(paso(por_donde(_elegida))["nombre"])
 	_pon(_ficha, Vector2(x, y + 38.0), lejos if m > 60.0 else "Estás aquí", 24, LIMA)
+	if _elegida == senalada():
+		y += 34.0
+		estrella(_ficha, Vector2(x + 11.0, y + 30.0), 11.0)
+		_pon(_ficha, Vector2(x + 30.0, y + 38.0), sigue["dice"], 24, ORO_VIVO)
+		if sigue["pide"] > 0:
+			var pide := "Pide nivel %d" % sigue["pide"]
+			var junto := 30.0 + _ancho(sigue["dice"], 24) + 18.0
+			if junto + _ancho(pide, 24) > ancho:
+				y += 30.0
+				junto = 30.0
+			_pon(_ficha, Vector2(x + junto, y + 38.0), pide, 24, CORTO)
 	if encargos.has(_elegida):
 		var piden := "Encargo: " + " · ".join(encargos[_elegida])
 		if _alta():
@@ -646,9 +711,10 @@ func _pinta_ficha() -> void:
 			_pon(_ficha, Vector2(x, y + 38.0), piden, 22, ORO)
 	if esconden.has(_elegida):
 		y = _lineas(_ficha, "%s: %s." % [esconden[_elegida].get("de", "A la luz del faro"), esconden[_elegida]["dice"]], Vector2(x, y + 74.0), ancho, ORO, 2) - 72.0
-	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, 3 if _alta() else 5) + 6.0
-	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), 3 if _alta() else 7) + 6.0
 	var b := caja_rumbo()
+	var caben := func(desde_y: float) -> int: return maxi(0, floori((b.position.y - 12.0 - desde_y) / 27.0) + 1)
+	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, mini(3 if _alta() else 5, caben.call(y + 76.0))) + 6.0
+	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), mini(3 if _alta() else 7, caben.call(y))) + 6.0
 	var no := pega(_elegida)
 	if not Mar.hecha(_elegida) and y < b.position.y - 6.0:
 		_pon(_ficha, Vector2(x, b.position.y - 14.0), "Aún no se puede desembarcar", 22, Color(0.98, 0.73, 0.26))
@@ -697,5 +763,5 @@ func _lineas(l: CanvasItem, que: String, p: Vector2, ancho: float, color: Color,
 		else:
 			lineas[-1] = con
 	for i in mini(tope, lineas.size()):
-		_pon(l, p + Vector2(0.0, 27.0 * i), lineas[i], 22, color)
+		_pon(l, p + Vector2(0.0, 27.0 * i), lineas[i] if i < tope - 1 or lineas.size() <= tope else lineas[i].rstrip(" .,;:") + "…", 22, color)
 	return p.y + 27.0 * mini(tope, lineas.size())

@@ -30,6 +30,8 @@ var _halo := Node2D.new()
 var _aviso := Node2D.new()
 var _nudos := Node2D.new()
 var _rotulo := Node2D.new()    ## el nombre del mar en el que se acaba de entrar
+var _renglon := Node2D.new()   ## lo siguiente del camino principal, como en tierra
+var _sigue := {}               ## Rumbo.siguiente
 var _entra := []               ## [nombre, lo de debajo]
 var _queda := 0.0              ## segundos que le quedan
 var _dice := []                ## lo ultimo pintado en el panel
@@ -44,10 +46,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letra = get_theme_default_font()
-	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo]]:
+	for par: Array in [[_panel, _pinta_panel], [_flecha, _pinta_flecha], [_nudos, _pinta_nudos], [_carta, _pinta_carta], [_halo, _pinta_halo], [_boton, _pinta_boton], [_aviso, _pinta_aviso], [_rotulo, _pinta_rotulo], [_renglon, _pinta_renglon]]:
 		par[0].draw.connect(par[1])
 		add_child(par[0])
-	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo]:
+	for n: Node2D in [_panel, _flecha, _boton, _halo, _aviso, _rotulo, _renglon]:
 		n.visible = false
 	resized.connect(_coloca)
 	_coloca()
@@ -69,6 +71,7 @@ func _coloca() -> void:
 	_boton.position = centro_atraca()
 	_halo.position = centro_atraca()
 	_pon_el_aviso()
+	_renglon.position = Vector2(RenglonesEncargos.X, RenglonesEncargos.Y if size.x < size.y else 130.0)      # en vertical, por debajo de la velocidad
 	_rotulo.position = Vector2(size.x * 0.5, size.y * (0.24 if size.x < size.y else 0.30))
 
 
@@ -290,7 +293,29 @@ func _medio_aviso() -> float:
 
 ## Arriba, donde solo hay cielo: abajo pisaba la palanca. En horizontal, en la esquina, que en medio taparia el palo
 func _pon_el_aviso() -> void:
-	_aviso.position = Vector2(size.x * 0.5, 214.0) if size.x < size.y else Vector2(24.0 + _medio_aviso(), 140.0)
+	var baja := 0.0 if _sigue.is_empty() else (38.0 if size.x < size.y else 62.0)      # debajo del renglon del rumbo
+	_aviso.position = Vector2(size.x * 0.5, 214.0 + baja) if size.x < size.y else Vector2(24.0 + _medio_aviso(), 140.0 + baja)
+
+
+## Lo siguiente del camino principal (Rumbo.siguiente); {}, nada
+func pon_lo_siguiente(que: Dictionary) -> void:
+	_sigue = que
+	_renglon.visible = not que.is_empty()
+	_renglon.queue_redraw()
+	_pon_el_aviso()
+
+
+func _pinta_renglon() -> void:
+	if _sigue.is_empty():
+		return
+	var a := 0.62 if _sigue["pronto"] else 1.0
+	_renglon.modulate.a = a
+	Carta.estrella(_renglon, Vector2(0.0, -7.0), 10.0)
+	var x := 19.0
+	for par: Array in [[_sigue["dice"], RenglonesEncargos.ORO.lerp(CREMA, 0.35)], ["nv %d" % _sigue["pide"] if _sigue["pide"] > 0 else "", RenglonesEncargos.CORTO]]:
+		_renglon.draw_string_outline(_letra, Vector2(x, 0.0), par[0], HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, 8, Color(TINTA, 0.85))
+		_renglon.draw_string(_letra, Vector2(x, 0.0), par[0], HORIZONTAL_ALIGNMENT_LEFT, -1, RenglonesEncargos.LETRA, par[1])
+		x += _ancho(par[0], RenglonesEncargos.LETRA) + 10.0
 
 
 func _pinta_aviso() -> void:

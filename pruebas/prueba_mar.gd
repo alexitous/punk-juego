@@ -27,7 +27,7 @@ func _corre() -> void:
 		Mar.fingidas["migas"] = {"muelle": Vector3(-70.0, 0.0, -77.6), "mira": PI}
 	await _espera(3)
 	var pide := OS.get_environment("MAR")
-	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "saltos", "bordes", "viaje", "mano", "idas", "rumbos", "todas", "choca", "carta", "deriva", "cruza", "cruza_a_mano", "cerrada", "avisos", "otro_mar", "llueve", "cuesta", "fotos", "bisagra", "real"])):
+	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "saltos", "bordes", "viaje", "mano", "idas", "rumbos", "todas", "choca", "carta", "estrella", "deriva", "cruza", "cruza_a_mano", "cerrada", "avisos", "otro_mar", "llueve", "cuesta", "fotos", "bisagra", "real"])):
 		print("--- ", que)
 		await call("_" + que)
 	Mar.fingidas.clear()
@@ -667,6 +667,8 @@ func _idas() -> void:
 		for b: String in hechas:
 			if a == b or CartaDatos.ISLAS[a]["zona"] != CartaDatos.ISLAS[b]["zona"]:      # de un mar a otro, en otro_mar
 				continue
+			if not a in ["albada", "candil"] and not b in ["albada", "candil"] and hechas.find(b) != hechas.find(a) + 1:      # todas con la primera y con la siguiente: todas con todas son demasiadas
+				continue
 			await _embarca(a)
 			mar.set_physics_process(false)
 			_pisa = int(mar.islas.en_tierra(mar.sitio + mar.origen))
@@ -952,6 +954,90 @@ func _fotos() -> void:
 		await _foto("6_isla_%04d" % d)
 	await _fotos_de_la_carta()
 	await _desembarca()
+
+
+## La estrella del camino principal (Rumbo): a la vista al abrir la carta desde cualquier isla y en cualquier pantalla, y su renglon en la ficha y en el mar
+func _estrella() -> void:
+	var marco := Control.new()
+	_capa.add_child(marco)
+	var mal := []
+	var cuantas := 0
+	var hechas := Islas.HECHAS.keys()
+	for talla: Vector2 in [Vector2(780, 1688), Vector2(1600, 720), Vector2(720, 1280), Vector2(2000, 900), Vector2(900, 1200), Vector2(1280, 800)]:
+		marco.size = talla
+		var c := Carta.new()
+		c.para = false
+		marco.add_child(c)
+		for a: String in hechas:
+			for b: String in hechas + ["candil", "barbecho", "quilla_vieja"]:
+				if a == b or CartaDatos.ISLAS[a]["zona"] != 0:
+					continue
+				for va: String in ["", "faro_tuerto"]:
+					c.sigue = {"isla": b, "dice": "x", "pide": 0, "aqui": false, "pronto": false}
+					c.destino = va
+					c.abre(a, 5)
+					c._process(0.016)
+					var s: Vector2 = c._estrella.position
+					var tapa := Rect2(16.0, 16.0, 236.0, 200.0).grow(20.0).has_point(s) or c.caja_cierra().merge(c.caja_yo()).grow(20.0).has_point(s) or va != "" and c.caja_ficha().grow(20.0).has_point(s)
+					cuantas += 1
+					if not c._estrella.visible or tapa or not Rect2(Vector2.ZERO, talla).grow(-30.0).has_point(s) or not Rect2(Vector2.ZERO, talla).has_point(c.a_pantalla(c._yo())):
+						mal.append([talla, a, b, va, s.round()])
+					c.cierra()
+		c.queue_free()
+	marco.queue_free()
+	_comprueba("la estrella, a la vista al abrir la carta en %d casos %s" % [cuantas, mal.slice(0, 6) if mal else ""], mal.is_empty())
+	# el camino entero, con una partida
+	var antes := j.progreso
+	var p := Progreso.new(j)
+	j.progreso = p
+	await _embarca("albada")
+	mar.abre_carta()
+	_comprueba("con el primer encargo en la mano no hay estrella ni renglon", not mar.carta._estrella.visible and not mar.mandos._renglon.visible)
+	mar.carta.cierra()
+	await _desembarca()
+	p.encargos.papeles[0]["cogido"] = false
+	p.talentos.nivel = 4
+	p.cofres.append("migas")
+	p.faros.append("faro_tuerto")
+	await _embarca("albada")
+	mar.abre_carta()
+	await _espera(2)
+	_comprueba("en el mar: %s, y en la carta su estrella" % mar.mandos._sigue["dice"], mar.carta._estrella.visible and mar.carta.senalada() == "cascabel" and mar.mandos._renglon.visible and mar.mandos._sigue["pide"] == Islas.ficha("cascabel")["nivel"].x)
+	await _foto("s1_carta_estrella")
+	mar.carta._escoge("cascabel")
+	await _espera(2)
+	await _foto("s2_carta_su_ficha")
+	mar.carta.cierra()
+	mar.pon_rumbo("cascabel")
+	await _hasta(func() -> bool: return mar.vel.length() > 14.0, 20.0)
+	await _foto("s3_el_renglon_en_el_mar")
+	await _desembarca()
+	# y lo ultimo: Candil, que cuenta como hecho en cuanto se pisa
+	for id: String in ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]:
+		p.llaves.append(id)
+	p.duenos.append_array(["cascabel", "cuartilla"])
+	var r := Rumbo.siguiente(p)
+	_comprueba("con las tres llaves: %s" % r["dice"], r["isla"] == "candil" and r["pronto"] == not Islas.hecha("candil"))
+	r = {"isla": "candil", "dice": "Candil: cruza La Bisagra", "pide": 25, "aqui": false, "pronto": false}
+	var c := Carta.new()
+	c.para = false
+	_capa.add_child(c)
+	c.sigue = r
+	c.llaves.assign(LLAVES)
+	c.abre("albada", 20)
+	await _espera(2)
+	await _foto("s4_carta_candil_en_tierra")
+	c.ensena("candil")
+	await _espera(2)
+	await _foto("s5_carta_ficha_de_candil")
+	c.cierra()
+	c.queue_free()
+	p.llega_a("candil")
+	p.llega_a("albada")
+	var otra := Progreso.new(j)
+	otra.de_datos(JSON.parse_string(JSON.stringify(p.a_datos())))
+	_comprueba("pisada una vez, ya no manda alli, ni al volver a abrir la partida %s" % [otra.pisadas], Rumbo.siguiente(p).is_empty() and Rumbo.siguiente(otra).is_empty() and otra.pisadas == ["candil", "albada"])
+	j.progreso = antes
 
 
 func _carta_fotos() -> void:

@@ -207,6 +207,8 @@ func _monta() -> void:
 	capa.add_child(mandos)
 	mandos.pide_carta.connect(abre_carta)
 	mandos.atraca.connect(_atraca)
+	if jugador.progreso != null:
+		mandos.pon_lo_siguiente(Rumbo.siguiente(jugador.progreso))
 	carta = Carta.new()
 	carta.para = false
 	capa.add_child(carta)
@@ -717,5 +719,6 @@ func abre_carta() -> void:
 	var p := jugador.progreso
 	carta.encargos = p.encargos.por_islas() if p != null else {}
 	carta.esconden = p.esconden() if p != null else {}
+	carta.sigue = Rumbo.siguiente(p) if p != null else {}
 	carta.llaves.assign(llaves)
 	carta.abre(desde, p.talentos.nivel if p != null else 1)

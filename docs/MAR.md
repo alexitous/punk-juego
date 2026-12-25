@@ -35,6 +35,11 @@ carta.elige.connect(func(isla: String) -> void: rumbo = isla)
 carta.abre("albada", nivel)    # detiene el juego; con carta.para = false, no
 ```
 
+## Lo siguiente del camino, en la carta
+Quien abre la carta le pone `carta.sigue = Rumbo.siguiente(progreso)`. Esa isla lleva una estrella dorada que late; al abrir, la hoja se mueve lo justo para que se vean ella y uno mismo sin que las tapen la leyenda, los botones ni la ficha (`_encuadra`); y su ficha dice a qué se va y qué nivel pide. Sin estrella si ya se está en ella o si la isla no está hecha. En el mar, el mismo renglón que en tierra (`MandosMar.pon_lo_siguiente`).
+
+El último paso de `Rumbo.CAMINO` es cruzar a Candil. Cuenta como hecho al desembarcar: `Progreso.pisadas` guarda todas las islas en las que se ha estado.
+
 ## La Bisagra
 Se cruza con las tres llaves que piden sus datos (`Bisagra.se_puede`); en la web, `?llaves=bisagra`. `Mar.llaves` sale de `Progreso.llaves`, o se pone antes de `zarpa`.
 
@@ -81,4 +86,4 @@ MAR=viaje,mano YA=1 TMPDIR=... pruebas/seco.sh mar      # partes sueltas; sin MA
 MAR=fotos YA=1 pruebas/corre.sh mar <carpeta> 780x1688
 MAR=retratos ISLAS=faro_tuerto LEJOS=1500,500,80 YA=1 pruebas/corre.sh mar <carpeta> 780x1688
 ```
-Partes: `datos`, `saltos`, `bordes` (caminos desde la orilla de cada mar), `viaje`, `mano`, `idas`, `rumbos`, `todas` (solo, por las islas de los tres mares), `choca`, `carta`, `deriva`, `cruza` (La Bisagra, 16 veces en cada sentido), `cruza_a_mano`, `cerrada`, `otro_mar` (de Albada a Candil y vuelta con un toque), `llueve`, `real` (con `Viaje` y las islas cargadas); y con dibujo, `cuesta`, `fotos`, `bisagra`, `quilla`, `retratos` y `carta_fotos`.
+Partes: `datos`, `saltos`, `bordes` (caminos desde la orilla de cada mar), `viaje`, `mano`, `idas`, `rumbos`, `todas` (solo, por las islas de los tres mares), `choca`, `carta`, `estrella` (la del rumbo), `deriva`, `cruza` (La Bisagra, 16 veces en cada sentido), `cruza_a_mano`, `cerrada`, `otro_mar` (de Albada a Candil y vuelta con un toque), `llueve`, `real` (con `Viaje` y las islas cargadas); y con dibujo, `cuesta`, `fotos`, `bisagra`, `quilla`, `retratos` y `carta_fotos`.
