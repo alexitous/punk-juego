@@ -18,6 +18,7 @@ var _dir := Vector3.BACK
 var _abanico: PliegoAbanico
 var _ficha: Choque.Ataque
 var _dados: Array[Luchador] = []
+var _abierto := false
 var _j: Jugador
 
 
@@ -32,6 +33,7 @@ func pulsa(quien: Luchador) -> void:
 	activa = true
 	recarga = ESPERA
 	_t = 0.0
+	_abierto = false
 	_dados.clear()
 	_dir = _hacia(j)
 	j.apunta = atan2(_dir.x, _dir.z)
@@ -75,6 +77,10 @@ func sigue(quien: Luchador, dt: float) -> void:
 		if not Choque.activo:
 			_devuelve_todos(j)
 		_barre(j, ahora)
+		if not _abierto and _t >= SALE + ABRE:
+			_abierto = true
+			if _dados.is_empty():
+				_ficha.ahora()      # sin nadie delante, se lleva lo que haya
 	if _t >= SALE + ABRE + AGUANTA + CIERRA + 0.04:
 		_acaba()
 

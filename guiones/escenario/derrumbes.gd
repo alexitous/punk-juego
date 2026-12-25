@@ -11,6 +11,7 @@ enum Fase { EN_PIE, TIEMBLA, CAE, RUINA, VUELVE }
 
 const TIPO := 8               ## el de estas casas en IslaDatos.objetos (Destrozos.DE)
 const FLOJO := 3.0            ## por debajo de esta fuerza (Destrozos.fuerza) no le hace nada: punetazos de raso, balas
+const MINIMO := 7.5           ## y lo menos que vale lo que da quien sabe (Destrozos.sabe), antes de contar su nivel: un tajo o una bala llevan poca fuerza
 const VENTANA := 12           ## pasos en los que lo de un mismo atacante es un solo golpe: lo que vuela da en la pared y, ademas, revienta
 const RACHA := 80             ## y en los que, de todo lo que de (una rafaga, ocho tentaculos, un rayo), no cuenta mas que...
 const DE_RACHA := 1.5         ## ...estas veces su golpe mas fuerte
@@ -164,9 +165,12 @@ func en_ruina(p: Vector3, margen := 0.3) -> bool:
 
 # ---------------------------------------------------------------- lo que encaja
 
-## Un golpe de esa fuerza. Devuelve si la ha tirado. Lo llama Destrozos.golpea
+## Un golpe de esa fuerza. Devuelve si la ha tirado. Lo llama Destrozos.golpea. Una casa aguanta 60: con una habilidad, Temple, una espada o un arma de fuego hacen
+## falta de 5 a 8 golpes a nivel 1, 2 o 3 a nivel 20 (uno con lo mas fuerte) y desde el 40 uno solo, sea con lo que sea
 func golpea(o: int, f: float, hacia: Vector3) -> bool:
 	var c: Casa = _por_objeto[o]
+	if d.sabe:
+		f = maxf(f, MINIMO) * d.veces
 	if c.fase != Fase.EN_PIE or f < FLOJO:
 		return false
 	if d._reloj - c.ultimo > OLVIDA:
