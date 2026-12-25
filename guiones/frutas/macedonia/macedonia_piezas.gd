@@ -120,7 +120,7 @@ static func casco(cual: int) -> ArrayMesh:
 		var de := TAU * cual / 3.0
 		const RAYAS := 4
 		for r in RAYAS:
-			m.pinta(VERDE if r % 2 == 0 else VERDE_CLARO, ComunMalla.PULIDO)
+			m.pinta(VERDE if r % 2 == 0 else VERDE_CLARO)
 			m.tela(_gajo_de(de + TAU / 3.0 * r / RAYAS, de + TAU / 3.0 * (r + 1.0) / RAYAS, 1.0, false), Transform3D(), false)
 		m.pinta(PULPA)
 		m.tela(_gajo_de(de, de + TAU / 3.0, 0.90, true), Transform3D(), false)
@@ -154,8 +154,8 @@ static func casco(cual: int) -> ArrayMesh:
 static func _gajo_de(de: float, a: float, r: float, dentro: bool) -> Array[PackedVector3Array]:
 	var filas: Array[PackedVector3Array] = []
 	var pasos := 4 if not dentro else 8
-	for k in 8:
-		var b := PI * 0.5 * k / 7.0
+	for k in 10:
+		var b := PI * 0.5 * k / 9.0
 		var fila := PackedVector3Array()
 		for i in pasos + 1:
 			var u := i / float(pasos)
@@ -201,6 +201,9 @@ static func ensaladera() -> ArrayMesh:
 		var m := ComunMalla.new()
 		m.pinta(LOZA, ComunMalla.PULIDO)
 		m.torno(PackedVector2Array([Vector2(1.36, 0.0), Vector2(1.56, 0.0), Vector2(1.56, 0.10), Vector2(1.47, 0.16), Vector2(1.45, 0.42), Vector2(1.32, 0.80), Vector2(1.06, 1.12), Vector2(0.70, 1.32), Vector2(0.52, 1.36), Vector2(0.52, 1.50), Vector2(0.44, 1.52), Vector2(0.42, 1.42), Vector2(0.0, 1.42)]), Transform3D(), 28)
+		# por dentro, en sombra: se le ve mientras cae
+		m.pinta(LOZA.darkened(0.30))
+		m.torno(PackedVector2Array([Vector2(0.0, 1.30), Vector2(0.62, 1.22), Vector2(0.96, 1.03), Vector2(1.22, 0.74), Vector2(1.34, 0.40), Vector2(1.36, 0.0)]), Transform3D(), 28)
 		m.pinta(CORAL, ComunMalla.PULIDO)
 		m.torno(PackedVector2Array([Vector2(1.44, 0.50), Vector2(1.465, 0.52), Vector2(1.40, 0.74), Vector2(1.36, 0.74)]), Transform3D(), 28)
 		m.pinta(AMARILLO, ComunMalla.PULIDO)

@@ -50,4 +50,5 @@ func _process(dt: float) -> void:
 	var b := g.basis.orthonormalized()
 	# de pie, un poco ladeada con el brazo; asoma por fuera de la mano para que no la tape el cuerpo
 	var hacia := Basis(Vector3.UP, quien.get_global_transform_interpolated().basis.get_euler().y)
-	global_transform = Transform3D(hacia.slerp(b, 0.25).orthonormalized() * Basis.from_scale(Vector3.ONE * TALLA * maxf(0.001, Comun.brinca(_nace, 0.35))), g.origin + b.y * 0.10 - hacia.x * 0.10)
+	var cara := Basis(Vector3.UP, PI) if cual == MacedoniaPiezas.COCO else Basis()      # los tres ojos, hacia quien juega
+	global_transform = Transform3D(hacia.slerp(b, 0.25).orthonormalized() * cara * Basis.from_scale(Vector3.ONE * TALLA * maxf(0.001, Comun.brinca(_nace, 0.35))), g.origin + b.y * 0.10 - hacia.x * 0.10)

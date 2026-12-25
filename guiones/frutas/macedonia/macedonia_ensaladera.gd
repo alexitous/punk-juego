@@ -7,6 +7,9 @@ const GONG := 0.92             ## segundos desde que cae
 const GONG_DANO := 8.0
 const GONG_ATURDE := 0.9
 const TAPA := 1.35             ## techo que le queda al de dentro
+const SALTA := 0.14            ## desde el gong hasta que sale volando y se ve al de dentro
+const CUCHARA := 1.25
+const DA := 0.10               ## radianes del mango al dar: casi tumbado
 
 var presos: Array[Luchador] = []
 var _gong := false
@@ -25,8 +28,8 @@ static func lanza(j: Jugador, donde: Vector3) -> MacedoniaEnsaladera:
 	x.avisa = 0.34
 	x.cae = 0.26
 	x.altura = 8.0
-	x.queda = GONG + 0.42
-	x.se_va = 0.34
+	x.queda = GONG + SALTA
+	x.se_va = 0.42
 	x.sacude = 0.07
 	x.color = MacedoniaPiezas.CORAL
 	x._lado = -1.0 if (donde - j.global_position).cross(Vector3.UP).dot(j.camara.lente.global_basis.x) > 0.0 else 1.0
@@ -73,16 +76,14 @@ func _da_el_gong() -> void:
 	_tiembla = 1.0
 	var p := global_position
 	Sonido.toca("macedonia_gong", p + Vector3.UP, 1.0, 1.12)
-	_suelta()
 	Destrozos.sacude(p, radio, quien, "ensaladera")
 	for e in presos:
 		if is_instance_valid(e) and e.en_pie():
 			Comun.hiere(quien, "ensaladera", e, GONG_DANO, e.global_position - quien.global_position, 1.0)
-			e.aturde(GONG_ATURDE)
-	presos.clear()
 	for k in 2:
 		Efectos.aro(get_parent(), p + Vector3.UP * (0.04 + 0.9 * k), 2.6 + 0.8 * k, MacedoniaPiezas.AMARILLO, 0.42 + 0.1 * k, 0.16)
-	Efectos.chispas(get_parent(), p + Vector3(_lado * 0.9, 1.35, 0.0), Vector3.UP, MacedoniaPiezas.LOZA, 14)
+	if is_instance_valid(_cuchara):
+		Efectos.chispas(get_parent(), _cuchara.to_global(Vector3(0.0, 0.40, 0.0)), Vector3.UP, MacedoniaPiezas.AMARILLO, 14)
 	Comun.sacude(quien, p, 0.09, 0.35)
 
 
@@ -90,6 +91,9 @@ func _suelta() -> void:
 	for e in presos:
 		if is_instance_valid(e) and e.preso:
 			e.preso = false
+			if _gong and e.en_pie():
+				e.aturde(GONG_ATURDE)
+	presos.clear()
 
 
 func _process(_dt: float) -> void:
@@ -102,29 +106,32 @@ func _process(_dt: float) -> void:
 		pieza.position.y = 0.05 * absf(sin(t * 19.0)) * float(not presos.is_empty())
 		var bota := 0.12 * sin(clampf(t / 0.2, 0.0, 1.0) * PI)
 		pieza.scale = Vector3(1.0 + bota, 1.0 - bota, 1.0 + bota)
-	# el cucharon entra por un lado de la pantalla, coge impulso y cae
-	var u := t - (GONG - 0.46)
-	_cuchara.visible = fase == Fase.QUEDA and u > 0.0 or fase == Fase.SE_VA
+	# el cucharon entra por un lado de la pantalla, coge impulso y le da por la cara que se ve: gira por la punta del mango
+	var u := t - (GONG - 0.46) if fase == Fase.QUEDA else 0.46 + SALTA + t
+	_cuchara.visible = u > 0.0
 	if not _cuchara.visible:
 		return
 	var lente := get_viewport().get_camera_3d()
-	var x := (lente.global_basis.x if lente != null else Vector3.RIGHT) * _lado
-	x = Comun.llano(x).normalized()
-	var angulo := lerpf(0.4, 0.95, clampf(u / 0.32, 0.0, 1.0)) if u < 0.34 else lerpf(0.95, -0.52, clampf((u - 0.34) / 0.12, 0.0, 1.0))
-	if fase == Fase.SE_VA or u > 0.46:
-		angulo = -0.52 + 0.5 * clampf((u - 0.46) / 0.5, 0.0, 1.0)
-	var nace := Comun.brinca(u / 0.16) if fase == Fase.QUEDA else maxf(0.001, 1.0 - t / se_va)
-	# el mango queda hacia fuera y la pala cae sobre la ensaladera: gira alrededor de un punto alto y a un lado
-	var eje := x.cross(Vector3.UP)
-	var b := Basis(x, Vector3.UP, -eje).rotated(eje.normalized(), -PI * 0.5 - angulo + 0.9)
-	_cuchara.global_transform = Transform3D(b * Basis.from_scale(Vector3.ONE * nace), global_position + x * 2.9 + Vector3.UP * 2.0 - b.y * 2.9)
+	var z := Comun.llano(lente.global_basis.z).normalized() if lente != null else Vector3.BACK
+	var x := Vector3.UP.cross(z) * _lado
+	var angulo := lerpf(-0.55, -1.02, smoothstep(0.0, 0.28, u))
+	if u > 0.32:
+		angulo = lerpf(-1.02, DA, pow(clampf((u - 0.32) / 0.14, 0.0, 1.0), 2.0))
+	if u > 0.46:
+		angulo = DA - 0.42 * sin(clampf((u - 0.46) / 0.5, 0.0, 1.0) * PI * 0.5)
+	var nace := Comun.brinca(u / 0.16) if fase == Fase.QUEDA else 1.0 - smoothstep(0.35, 1.0, t / se_va)
+	var va := x * cos(angulo) + Vector3.UP * sin(angulo)      # de la pala a la punta del mango
+	var punta := global_position + z * 1.27 + x * 0.55 + Vector3.UP * 1.12 + (x * cos(DA) + Vector3.UP * sin(DA)) * 2.5 * CUCHARA
+	_cuchara.global_transform = Transform3D(Basis(va.cross(z), va, z) * Basis.from_scale(Vector3.ONE * CUCHARA * maxf(0.001, nace)), punta - va * 2.9 * CUCHARA)
 
 
 ## Se va dando una voltereta
 func _se_va(u: float) -> void:
-	pieza.position.y = 2.2 * sin(u * PI * 0.5)
-	pieza.rotation = Vector3(0.0, 0.0, -_lado * 2.4 * u)
-	pieza.scale = Vector3.ONE * maxf(0.001, 1.0 - u * u)
+	if u > 0.15 and not presos.is_empty():      # cuando ya le pasa por encima de la cabeza
+		_suelta()
+	pieza.position.y = 3.4 * sin(minf(u * 1.5, 1.0) * PI * 0.5)
+	pieza.rotation = Vector3(0.0, 0.0, -_lado * 2.8 * maxf(0.0, u - 0.12))
+	pieza.scale = Vector3.ONE * maxf(0.001, 1.0 - u * u * u)
 
 
 func _rompe() -> void:

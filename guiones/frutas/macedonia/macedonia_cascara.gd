@@ -29,7 +29,7 @@ static func deja(quien_: Luchador, id_: String, de: Vector3, donde: Vector3) -> 
 
 func _forma() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_malla = ComunMalla.pieza(MacedoniaPiezas.cascara(), 0.0058)
+	_malla = ComunMalla.pieza(MacedoniaPiezas.cascara(), 0.0040)
 	add_child(_malla)
 	_coloca()
 

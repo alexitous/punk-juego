@@ -14,7 +14,8 @@ func _corre() -> void:
 	await _espera(20)
 	var dentro := a.preso and a._hace == Enemigo.Hace.PRESO
 	k = await _hasta(func() -> bool: return a.vida < 84.0, 120)
-	_comprueba("dentro se agacha, y a los %.2f s suena el gong: 8 mas (%.0f) y sale" % [(k + 20) / 60.0, 90.0 - a.vida], dentro and is_equal_approx(a.vida, 76.0) and not a.preso)
+	var sale := await _hasta(func() -> bool: return not a.preso, 40)
+	_comprueba("dentro se agacha, y a los %.2f s suena el gong: 8 mas (%.0f); sale %d pasos despues, aturdido" % [(k + 20) / 60.0, 90.0 - a.vida, sale], dentro and is_equal_approx(a.vida, 76.0) and sale > 4 and sale < 20 and a._hace == Enemigo.Hace.AGUANTA)
 	await _espera(200)
 	_comprueba("recupera su talla (%.2f) y anda" % a._modelo.scale.y, a._modelo.scale.is_equal_approx(Vector3.ONE) and is_inf(a.techo))
 	# apartarse a tiempo

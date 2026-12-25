@@ -1,6 +1,6 @@
 class_name TecnicaMediasandia
 extends MoldeManten
-## Media sandia: se la pone de campana y se la va comiendo por dentro. Al soltar, o cuando se la rompen, escupe las pepitas.
+## Media sandia: se la pone de sombrero y se la va comiendo por dentro. Al soltar, o cuando se la rompen, escupe las pepitas.
 
 const CURA := 4.0              ## por segundo
 const CADA := 0.5
@@ -38,7 +38,7 @@ func _mantiene(j: Jugador, dt: float) -> void:
 	if _come_t >= CADA:
 		_come_t -= CADA
 		j.cura(CURA * CADA)
-		ComunTrozos.revienta(j.get_parent(), j.global_position + Vector3.UP * 0.35, "gota", [MacedoniaPiezas.PULPA, MacedoniaPiezas.PEPITA], 3, 0.09, 2.6, Vector3.ZERO, 1.0)
+		ComunTrozos.revienta(j.get_parent(), j.global_position + Vector3.UP * 0.62, "gota", [MacedoniaPiezas.PULPA, MacedoniaPiezas.PEPITA], 3, 0.09, 2.6, Vector3.ZERO, 1.0)
 
 
 func _suelta(j: Jugador, bien: bool) -> void:
@@ -68,8 +68,8 @@ func _pepitas(j: Jugador) -> void:
 	var l := []
 	for i in PEPITAS:
 		var a := TAU * (i + randf_range(-0.2, 0.2)) / PEPITAS
-		l.append([j.global_position + Vector3(cos(a) * 0.5, 1.1, sin(a) * 0.5), Vector3(cos(a) * 8.5, randf_range(1.0, 3.2), sin(a) * 8.5), 0.20, MacedoniaPiezas.PEPITA])
-	ComunTrozos.lanza(j.get_parent(), "gota", l, 0.8)
+		l.append([j.global_position + Vector3(cos(a) * 0.5, 1.1, sin(a) * 0.5), Vector3(cos(a) * 8.5, randf_range(1.0, 3.2), sin(a) * 8.5), 0.19, MacedoniaPiezas.PEPITA])
+	ComunTrozos.lanza(j.get_parent(), "pepita", l, 0.8)
 	Efectos.aro(j.get_parent(), j.global_position + Vector3.UP * 0.02, RADIO, MacedoniaPiezas.PULPA, 0.36, 0.16)
 	Efectos.humo(j.get_parent(), j.global_position + Vector3.UP * 0.8, MacedoniaPiezas.PULPA, 8, 0.24, 4.4, 0.45, 0.3)
 	j.camara.sacude(0.03, 0.25)
