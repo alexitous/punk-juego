@@ -251,7 +251,7 @@ func _gastos() -> void:
 		var g := await _gasto() - sin_nadie
 		m.visible = false
 		var tri: int = (m.malla().mesh as ArrayMesh).surface_get_array_index_len(0) / 3
-		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], g.x == 2 and g.y == tri * 2)
+		_comprueba("%s: %d dibujos y %d triangulos en pantalla" % [m.de, g.x, g.y], (g.x == 2 or (g.x == 4 and not _vertical())) and g.y == tri * 2)      # en horizontal van tambien las sombras
 	_solo(null)
 
 

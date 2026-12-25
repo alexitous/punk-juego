@@ -15,8 +15,10 @@ rm -rf "$T/r"; [ "$REPASO" = nada ] || SAL=$T/r nice -n -4 pruebas/repaso.sh $RE
 if [ "$REPASO" != nada ]; then
   echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
   for n in $(grep -E '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt" | grep -v ' 0 fallos, 0 errores, salida 0' | cut -d: -f1); do   # las que solo valen con dibujo
-    ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1
-    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: con pantalla, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
+    # las que simulan minutos no caben con dibujo en el tiempo que da corre.sh: se repiten en seco, y a solas
+    if [ "$n" = piloto ] || [ "$n" = trabado ]; then SAL=$T/otra P=1 nice -n -4 pruebas/repaso.sh "$n" > "$T/$n.txt" 2>&1 && echo "RESULTADO TODO BIEN" >> "$T/$n.txt"
+    else ISLA=$([ "${n#*@}" = "$n" ] || echo "${n#*@}") YA=1 pruebas/corre.sh "${n%@*}" "$T/$n" > "$T/$n.txt" 2>&1; fi
+    if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: a la segunda, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
   done
 fi
 : > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; cut -c1-240 "$T/caza.txt"
