@@ -1,5 +1,5 @@
 extends Node3D
-## Lo que se mueve en Cuartilla: la rueda del molino con su espuma, los cuatro mazos que majan la pasta, el humo de la chimenea y los molinillos de las vallas. No choca nada.
+## Lo que se mueve en Cuartilla: la rueda del molino con su espuma, los cuatro mazos que majan la pasta, el humo de la chimenea, los molinillos de las vallas y las cintas del este. No choca nada.
 ## Son dos dibujos: dos mallas (rueda.glb y molinillos.glb) con un hueso por cosa, que hace islas/cuartilla/mueve.py del generador y se pintan con el sombreador de la isla.
 ## Por eso son huesos y no un MultiMesh: pediria otra version del programa, y en la web compilarla al llegar se nota.
 
@@ -16,6 +16,8 @@ var giro := 0.0
 var _reloj := 0.0
 var _molino: Skeleton3D
 var _valla: Skeleton3D
+var _rueda := 0                               ## el hueso de la rueda; detras van los mazos, la espuma y el humo
+var _primero := 0                             ## el del primer molinillo; detras, los demas y los nudos de las cintas
 var _vueltas := PackedFloat32Array()
 
 
@@ -23,7 +25,9 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var mat := _pintura()
 	_molino = _cuelga("rueda", mat, AABB(Vector3(-62.0, -1.6, 2.0), Vector3(24.0, 28.0, 21.0)))
-	_valla = _cuelga("molinillos", mat, AABB(Vector3(-32.0, 0.5, 0.0), Vector3(62.0, 3.0, 70.0)))
+	_valla = _cuelga("molinillos", mat, AABB(Vector3(-32.0, 0.5, 0.0), Vector3(116.0, 13.5, 70.0)))
+	_rueda = _molino.find_bone("rueda")
+	_primero = _valla.find_bone("m0")
 	_vueltas.resize(D.MOLINILLOS.size())
 	for i in D.MOLINILLOS.size():
 		_vueltas[i] = i * 1.1
@@ -62,7 +66,7 @@ func _process(dt: float) -> void:
 
 func _coloca(dt: float) -> void:
 	giro = fmod(giro + TAU * dt / VUELTA, TAU)
-	var h := _molino.find_bone("rueda")
+	var h := _rueda
 	_molino.set_bone_pose_rotation(h, Quaternion(Vector3.BACK, giro))
 	for i in D.MAZOS.size():      # sube despacio y cae de golpe
 		var u := fposmod(_reloj / GOLPE + i * 0.25, 1.0)
@@ -80,4 +84,11 @@ func _coloca(dt: float) -> void:
 	for i in D.MOLINILLOS.size():
 		var q := D.MOLINILLOS[i]
 		_vueltas[i] = fmod(_vueltas[i] + dt * SOPLA * (1.0 + 0.8 * sin(_reloj * 0.6 + q.x * 0.11)), TAU)
-		_valla.set_bone_pose_rotation(_valla.find_bone("m%d" % i), Quaternion(Vector3.UP, q.w) * Quaternion(Vector3.BACK, -_vueltas[i]))
+		_valla.set_bone_pose_rotation(_primero + i, Quaternion(Vector3.UP, q.w) * Quaternion(Vector3.BACK, -_vueltas[i]))
+	h = _primero + D.MOLINILLOS.size()
+	for i in D.CINTAS.size():      # la onda corre hacia la punta. La misma cuenta que onda() de mueve.py
+		var c := D.CINTAS[i]
+		for k in range(1, D.NUDOS + 1):
+			var f := float(k) / D.NUDOS
+			_valla.set_bone_pose_position(h + k, Vector3(c.x + c.w * f * 0.9, c.y - c.w * 0.4 * pow(f, 1.25) + 0.42 * sin(f * 8.0 + i - 3.4 * _reloj) * f, c.z + 0.8 * sin(f * 5.0 + i * 1.7 - 2.3 * _reloj) * f))
+		h += D.NUDOS + 1
