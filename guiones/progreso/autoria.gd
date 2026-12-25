@@ -20,6 +20,7 @@ static var rama := &""
 static var id := ""
 static var _quien: Variant = null       ## sin tipo: se puede haber borrado
 static var _paso := -1
+static var _nadie := -1                 ## paso en el que lo que pega no es de nadie: una casa que se cae
 
 
 static func pon(quien: Luchador, rama_: StringName, id_: String) -> void:
@@ -32,10 +33,21 @@ static func pon(quien: Luchador, rama_: StringName, id_: String) -> void:
 static func quita() -> void:
 	_quien = null
 	_paso = -1
+	_nadie = -1
+
+
+## Lo que pega ahora no es de nadie, y que no se busque
+static func nadie() -> void:
+	quita()
+	_nadie = Engine.get_physics_frames()
 
 
 ## Quien le pega ahora a esa victima; deja en `rama` y en `id` con que. null: no se sabe, o no es de nadie que gane experiencia
 static func busca(victima: Luchador) -> Jugador:
+	if _nadie == Engine.get_physics_frames():
+		rama = &""
+		id = ""
+		return null
 	if _paso == Engine.get_physics_frames() and is_instance_valid(_quien) and _quien.bando != victima.bando:
 		return _quien as Jugador
 	# algo que va por su cuenta y no choca: es de una fruta. Con un solo rival que tenga una, es suyo

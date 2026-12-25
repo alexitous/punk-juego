@@ -11,7 +11,7 @@ FR = 44100
 # familia -> LUFS del trozo mas fuerte: entre cuanto y cuanto. Los pasos y las voces, muy por debajo de los golpes
 ENTRE = {"golpes": (-26, -14), "rompe": (-27.5, -16), "grande": (-19, -13), "habilidad": (-28, -12.5), "armas": (-29.5, -14), "cuerpo": (-30, -25), "pasos": (-33.5, -28.5),
          "interfaz": (-30.5, -19), "voces": (-32.5, -18.5), "sitio": (-37, -29)}
-PESAN = {"golpe_fuerte": 0.5, "remate": 0.5, "mandato": 0.5, "crater": 0.5, "explosion": 0.4, "pisoton": 0.5, "idolo_palma": 0.5, "orbita_estalla": 0.5, "abismo_ballena": 0.5, "gambito_jaque": 0.5}
+PESAN = {"derrumbe": 0.4, "golpe_fuerte": 0.5, "remate": 0.5, "mandato": 0.5, "crater": 0.5, "explosion": 0.4, "pisoton": 0.5, "idolo_palma": 0.5, "orbita_estalla": 0.5, "abismo_ballena": 0.5, "gambito_jaque": 0.5}
 PIERDE = 9.5       # dB que como mucho puede perder en el altavoz de un movil (hazlo.py los deja en 8,5)
 LIGEROS = {"golpe_flojo": 0.12, "golpe_aire": 0.12, "pliego_da": 0.2, "toque": 0.2}
 
@@ -191,8 +191,8 @@ if __name__ == "__main__":
         print("%-10s %3d tomas, de %.1f a %.1f LUFS" % (k, len(v), min(v), max(v)))
     print("\n".join(fallos))
     print("%d tomas, %d bytes" % (n, peso))
-    if peso > 900000:
+    if peso > 915000:
         fallos.append("pesan de mas")
-        print("FALLO pesan mas de 900 KB")
+        print("FALLO pesan mas de 915 KB")
     print("RESULTADO %s" % ("TODO BIEN" if not fallos else "%d FALLOS" % len(fallos)))
     sys.exit(1 if fallos else 0)

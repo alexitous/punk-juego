@@ -19,6 +19,9 @@ uniform vec4 pegado = vec4(0.0);   // xyz: por donde; w: cuanto, de 0 a 1
 varying flat vec2 capa;
 varying flat float pieza;
 varying flat float suelta;         // 1 en las piezas de algo roto
+varying flat float herible;        // 1 en lo que puede tener grietas y boquetes: lo que no se rompe, y las casas que aun no han caido
+varying vec3 propia;               // de una casa que cae: su sol, su oclusion y cuanto valen frente a los del mapa de luz
+varying vec3 corrida;              // lo que se ha movido desde donde estaba
 varying vec2 canto;
 varying vec3 aire;
 varying vec3 sitio;                // en el mundo, ya aplastado
@@ -35,9 +38,12 @@ void vertex() {
 	suelta = 0.0;
 	sitio = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	highp vec3 p = sitio;
-	if (pieza > 0.5 && pieza_suelta(p, pieza - 1.0)) {
-		suelta = 1.0;
-	} else {
+	propia = vec3(0.0);
+	int como = pieza > 0.5 ? pieza_suelta(p, NORMAL, pieza - 1.0, propia) : 2;      // los trozos no estan girados: la normal ya es la del mundo
+	suelta = como == 1 || como > 2 ? 1.0 : 0.0;
+	herible = como == 2 || como == 3 ? 1.0 : 0.0;
+	corrida = p - sitio;
+	if (suelta < 0.5) {
 		float sale = dot(pared.xyz, sitio) - pared.w;
 		p -= pared.xyz * sale * pegado.w * step(-0.25, sale) * step(sale, 0.45) * (1.0 - smoothstep(5.0, 8.0, distance(sitio, pegado.xyz)));
 	}
@@ -55,7 +61,7 @@ void vertex() {
 void fragment() {
 	// --- lo sano, igual que en villa.gdshader
 	vec3 c = texture(capas, vec3(UV, capa.x)).rgb * COLOR.rgb;
-	vec2 l = texture(luz, UV2).rg;
+	vec2 l = mix(texture(luz, UV2).rg, propia.xy, propia.z);
 	vec3 bano = mix(sombra, mix(contraluz, solea, smoothstep(0.66, 0.84, l.r)), smoothstep(0.16, 0.34, l.r)) * mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	c *= bano;
 	if (!FRONT_FACING) {
@@ -67,8 +73,8 @@ void fragment() {
 	// --- las heridas
 	float pixel = lejos * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	bool queda = FRONT_FACING || suelta > 0.5;
-	if (queda && pieza < 0.5) {
-		queda = hiere(c, bano, smoothstep(0.66, 0.84, l.r), sitio, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX[0].xyz, INV_VIEW_MATRIX[1].xyz, pixel);
+	if (queda && herible > 0.5) {
+		queda = hiere(c, bano, smoothstep(0.66, 0.84, l.r), sitio - corrida, CAMERA_POSITION_WORLD - corrida, INV_VIEW_MATRIX[0].xyz, INV_VIEW_MATRIX[1].xyz, pixel);
 	}
 	if (!queda) {
 		discard;

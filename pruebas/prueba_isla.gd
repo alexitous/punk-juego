@@ -434,7 +434,7 @@ func _romper() -> void:
 			continue
 		vistos[n] = o
 		des.rompe(o, Vector3(1.0, 0.0, 0.3), 2.0)
-	await _espera(30)
+	await _espera(30 if des.derrumbes == null else 70)      # una casa entera tiembla antes de ceder
 	for n: String in vistos:
 		if des.entero(vistos[n]):
 			mal.append(n)
@@ -443,7 +443,7 @@ func _romper() -> void:
 				mal.append(n + " (choque)")
 	des.limpia()
 	await _espera(3)
-	var faltan := e._formas.filter(func(f: CollisionShape3D) -> bool: return f.disabled).size()
+	var faltan: int = e._formas.filter(func(f: CollisionShape3D) -> bool: return f.disabled).size() - (des.derrumbes.guardados() if des.derrumbes else 0)
 	_comprueba("se rompen %d clases de cosas (%s) y vuelven enteras (%d choques sin volver) %s" % [vistos.size(), ", ".join(vistos.keys()), faltan, mal], vistos.size() > 0 and mal.is_empty() and faltan == 0)
 
 

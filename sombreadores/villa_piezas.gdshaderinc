@@ -7,6 +7,20 @@ uniform highp float reloj = 0.0;
 const int PIEZAS_ANCHO = 512;
 const float REHACE = 0.9;       // segundos que tarda en recomponerse a la vista. El mismo que en Destrozos
 
+// Casas que se caen enteras (de que es: 8). Tiemblan inclinandose, cede la planta baja y lo de arriba baja casi a plomo, cada pieza a su sitio del monton. Las mismas
+// cuentas que `pose` en /root/punk-escenario/derrumbe.py, y los mismos segundos que en Derrumbes. Cada pieza tiene dos fichas, `cuantas` puestos aparte:
+// centro, objeto, cuantas, lo que tarda en salir, su sol y su oclusion en la ruina; y donde acaba, en que parte de la caida empieza a volcar y su giro
+const int CASA = 8;
+const float CASA_TIEMBLA = 0.85;
+const float CASA_FIN = 2.35;
+const float CASA_REHACE = 1.8;
+const float CASA_PESO = 11.0;
+const float CASA_INCLINA = 0.42;     // metros a CASA_ALTO de alto
+const float CASA_ALTO = 9.0;
+const float CASA_ESCONDE = 16.0;     // lo que no se ve con la casa en pie va encogido estas veces...
+const float CASA_HUNDE = 1.5;        // ...y a estos metros bajo el suelo
+const vec3 CASA_SOL = vec3(-0.3263, 0.8480, 0.4176);
+
 highp float pieza_azar(highp float n) {
 	return fract(sin(n * 12.9898 + 4.1) * 4375.85453);
 }
@@ -15,22 +29,63 @@ highp vec3 pieza_gira(highp vec3 v, highp vec3 eje, highp float a) {
 	return v * cos(a) + cross(eje, v) * sin(a) + eje * dot(eje, v) * (1.0 - cos(a));
 }
 
-// mueve `p`, que es un punto de la pieza `num`, a donde este ahora. false si su objeto sigue entero
-bool pieza_suelta(inout highp vec3 p, highp float num) {
+highp vec4 pieza_ficha(int i) {
+	return texelFetch(piezas, ivec2(i % PIEZAS_ANCHO, i / PIEZAS_ANCHO), 0);
+}
+
+// Un punto `p` con su normal, de la pieza `i` de una casa que se cae. suya: su sol y su oclusion ahora, y cuanto valen frente a las horneadas
+void casa_cae(inout highp vec3 p, vec3 normal, int i, highp vec4 a, highp vec4 b, highp vec4 r, highp vec4 q, out vec3 suya) {
+	int j = i + int(b.x + 0.5) * 2;
+	highp vec4 f = pieza_ficha(j);
+	highp vec4 g = pieza_ficha(j + 1);
+	bool dentro = p.y < -0.5;
+	if (dentro) {
+		p = vec3(q.x, 0.0, q.y) + (p - vec3(q.x, -CASA_HUNDE, q.y)) * CASA_ESCONDE;
+	}
+	highp float t = min(reloj - r.x, CASA_FIN);
+	if (q.w > 0.0) {      // vuelve por donde se fue
+		highp float u = clamp((reloj - q.w) / CASA_REHACE, 0.0, 1.0);
+		t = CASA_FIN * (1.0 - u * u * (3.0 - 2.0 * u));
+	}
+	highp float tc = clamp(t, 0.0, CASA_TIEMBLA + b.y);
+	highp float k = clamp(tc / CASA_TIEMBLA, 0.0, 1.0);
+	highp float alto = pow(clamp(p.y, 0.0, 20.0) / CASA_ALTO, 1.2);
+	highp vec2 corre = r.yw * (CASA_INCLINA * k * k * alto) + vec2(-r.w, r.y) * (0.035 * k * sin(tc * 62.0) * alto);
+	highp float dura = max(sqrt(2.0 * max(a.y - f.y, 0.0) / CASA_PESO), 0.3);
+	highp float u = clamp((t - CASA_TIEMBLA - b.y) / dura, 0.0, 1.0);
+	highp float v = smoothstep(f.w, 1.0, u);
+	highp float seno = sqrt(max(1.0 - g.w * g.w, 0.0));
+	highp vec3 eje = seno > 0.002 ? g.xyz / seno : vec3(0.0, 1.0, 0.0);
+	highp float angulo = 2.0 * acos(clamp(g.w, -1.0, 1.0)) * v;
+	highp vec3 c = vec3(mix(a.x, f.x, v), mix(a.y, f.y, u * u), mix(a.z, f.z, v));
+	p = c + pieza_gira(p - a.xyz, eje, angulo);
+	p.xz += corre * (1.0 - v);
+	float cara = dot(pieza_gira(normal, eje, angulo), CASA_SOL);
+	suya = vec3((0.5 + 0.5 * clamp(0.42 + 2.6 * cara, 0.0, 1.0)) * mix(1.0, b.z, v), mix(dentro ? 0.62 : 1.0, b.w, v), dentro ? 1.0 : smoothstep(0.0, 0.5, v));
+}
+
+// mueve `p`, que es un punto de la pieza `num`, a donde este ahora. 0, su objeto sigue entero; 1, esta suelta; 2, es de una casa en pie; 3, de una que tiembla; 4, de una
+// que cae o ya ha caido
+int pieza_suelta(inout highp vec3 p, vec3 normal, highp float num, out vec3 suya) {
+	suya = vec3(0.0);
 	int i = int(num + 0.5) * 2;
-	highp vec4 a = texelFetch(piezas, ivec2(i % PIEZAS_ANCHO, i / PIEZAS_ANCHO), 0);
+	highp vec4 a = pieza_ficha(i);
 	int o = int(a.w + 0.5) * 2;
 	highp vec4 r = texelFetch(rotos, ivec2(o % PIEZAS_ANCHO, o / PIEZAS_ANCHO), 0);
 	if (r.x <= 0.0) {
-		return false;
+		return r.w > 0.5 ? 2 : 0;
 	}
-	highp vec4 b = texelFetch(piezas, ivec2((i + 1) % PIEZAS_ANCHO, (i + 1) / PIEZAS_ANCHO), 0);
+	highp vec4 b = pieza_ficha(i + 1);
 	highp vec4 q = texelFetch(rotos, ivec2((o + 1) % PIEZAS_ANCHO, (o + 1) / PIEZAS_ANCHO), 0);
 	bool seco = q.z < 16.0;
 	int de = int(q.z + 0.5) % 16;
+	if (de == CASA) {
+		casa_cae(p, normal, i, a, b, r, q, suya);
+		return reloj - r.x < CASA_TIEMBLA ? 3 : 4;
+	}
 	if (de == 7) {      // un gato: ya no esta
 		p = vec3(a.x, -30.0, a.z);
-		return true;
+		return 1;
 	}
 	highp float n1 = pieza_azar(num);
 	highp float n2 = pieza_azar(num + 17.3);
@@ -76,5 +131,5 @@ bool pieza_suelta(inout highp vec3 p, highp float num) {
 		d *= 1.0 - smoothstep(t1 * 0.8, t1, t);
 	}
 	p = c + d;
-	return true;
+	return 1;
 }

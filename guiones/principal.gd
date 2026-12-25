@@ -164,7 +164,8 @@ func _ready() -> void:
 			_fijos[n.get_instance_id()] = true
 
 
-## En la web, ?isla=cascabel&sitio=dueno empieza a la entrada de su pista; sitio=cofre, junto al cofre; sitio=12,-30, ahi mismo. Para probar sin ir andando
+## En la web, ?isla=cascabel&sitio=dueno empieza a la entrada de su pista; sitio=cofre, junto al cofre; sitio=casa, delante de la casa que se cae (y con una fruta
+## fuerte, si no se tiene ninguna); sitio=12,-30, ahi mismo. Para probar sin ir andando
 func _al_sitio(cual: String) -> void:
 	if cual == "" or escenario == null:
 		return
@@ -180,6 +181,11 @@ func _al_sitio(cual: String) -> void:
 	elif cual == "faro" and f.has("faro"):
 		mira = f.get("linterna", f["faro"])
 		p = f["faro"]
+	elif cual == "casa" and escenario.destrozos.derrumbes != null:
+		p = escenario.destrozos.derrumbes.delante()
+		mira = escenario.destrozos.derrumbes.casas[0].centro()
+		if not jugador.repertorio.tiene_fruta() and _pedido("fruta") == "":
+			jugador.come(Frutas.TODAS.reduce(func(a: String, b: String) -> String: return b if int(Frutas.PODER[b]) > int(Frutas.PODER[a]) else a))
 	elif cual in Llave.QUE and f.has(cual):
 		p = f[cual]
 		mira = p + (p - Vector3(f.get("pista", Vector3.ZERO))).normalized()

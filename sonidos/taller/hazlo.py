@@ -1,5 +1,6 @@
 """Hace todos los sonidos: monta cada receta, la deja a su volumen, la pasa a MP3 y lo junta todo en sonidos/efectos.bin, con un indice para quien lo mezcla
-(efectos.json) y otro para el juego (guiones/sonido/indice.gd). `hazlo.py` los hace todos; `hazlo.py nombre...`, solo esos: los demas, de la ultima vez.
+(efectos.json) y otro para el juego (guiones/sonido/indice.gd). `hazlo.py` los hace todos; `hazlo.py nombre...`, solo esos: los demas, de la ultima vez y,
+si ya no estan en HECHOS, los que haya en efectos.bin.
 Hace falta tener los originales (trae.py). Luego, mide.py dice si algo se sale de lo suyo."""
 import hashlib, json, os, subprocess, sys, time
 import numpy as np
@@ -107,6 +108,18 @@ def donde_empieza(f):
     return max(0.0, (int(np.argmax(np.abs(x) > m * 0.03)) - 24) / SUENA), len(x) / SUENA
 
 
+def recupera():
+    """Los que no estan hechos aqui se sacan de lo que ya hay en el repositorio"""
+    if not os.path.exists(SALE + "/efectos.json"):
+        return
+    d, b, van = json.load(open(SALE + "/efectos.json")), open(SALE + "/efectos.bin", "rb").read(), {}
+    for de, largo, nombre, _, _ in d["tomas"]:
+        i = van[nombre] = van.get(nombre, -1) + 1
+        f = "%s/%s_%d.mp3" % (HECHOS, nombre, i)
+        if nombre in S and not os.path.exists(f):
+            open(f, "wb").write(b[de:de + largo])
+
+
 def junta():
     todo, tomas, sonidos, bucles = b"", [], {}, {}
     musica = json.load(open(SALE + "/musica/vueltas.json")) if os.path.exists(SALE + "/musica/vueltas.json") else {}
@@ -119,7 +132,9 @@ def junta():
             tomas.append([len(todo), len(b), nombre, 1 if q.get("fuerte") else 0, round(de, 4)])
             todo += b
             dura = max(dura, largo - de)
-            if "vuelta" in q:
+            if "vuelta" in q and not os.path.exists("%s/%s_%d.npy" % (HECHOS, nombre, i)):
+                bucles[nombre] = [prim] + json.load(open(SALE + "/efectos.json"))["bucles"][nombre][1:]
+            elif "vuelta" in q:
                 x = len(np.load("%s/%s_%d.npy" % (HECHOS, nombre, i))) / FR - 2 * q["vuelta"]
                 bucles[nombre] = [prim, round(q["vuelta"] * 0.8, 4), round(q["vuelta"] * 0.8 + x, 6)]
         if "vuelta" not in q:
@@ -158,7 +173,13 @@ if __name__ == "__main__":
             hace(k, i)
             lento.append((time.time() - t, k))
     print("hechos %d nombres en %.0f s; los mas lentos: %s" % (len(pedidos), time.time() - t0, " ".join("%s %.1f" % (k, t) for t, k in sorted(lento)[-5:])))
+    recupera()
     peso, n, version = junta()
+    viejos = sum(not os.path.exists("%s/%s_%d.de" % (HECHOS, k, i)) for k, q in S.items() for i in range(q["tomas"]))
+    if viejos:
+        print("%d tomas salen de efectos.bin; CREDITOS.md, como estaba: si lo nuevo lleva grabaciones hay que hacerlos todos" % viejos)
+        print("efectos.bin: %d bytes, %d tomas, %d nombres, version %s" % (peso, n, len(S), version))
+        sys.exit()
     print("grabaciones de:", ", ".join(sorted(creditos.escribe(S, HECHOS, json.load(open(AQUI + "/musicas.json")) if os.path.exists(AQUI + "/musicas.json") else {}))))
     fam = {}
     for k, q in S.items():
