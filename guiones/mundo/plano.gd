@@ -38,6 +38,7 @@ func _ready() -> void:
 	juego.jugador.a_salvo = maxf(juego.jugador.a_salvo, _dura + 1.0)
 	viaje._mandos(false)
 	juego.entrada.visible = false
+	juego.barra_dueno.visible = false      # lo ultimo que haya dicho quien manda no va encima de lo que se ensena
 	ojo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ojo.fov = juego.camara.lente.fov
 	ojo.far = juego.camara.lente.far
@@ -65,6 +66,7 @@ func _process(dt: float) -> void:
 	set_process(false)
 	juego.camara.lente.make_current()
 	juego.entrada.visible = true
+	juego.barra_dueno.visible = true
 	juego.viaje._mandos(true)
 	juego.viaje.ocupado = false
 	queue_free()
