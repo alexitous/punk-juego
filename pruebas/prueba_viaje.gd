@@ -1,7 +1,7 @@
 extends "res://pruebas/base_prueba.gd"
 ## De isla en isla: el boton sale solo en el muelle y no pisa a ningun otro, se embarca con el dedo, en el mar no queda nada de tierra ni se puede pelear, y al
 ## desembarcar todo esta como recien empezado: con cada fruta, dejando a medias lo que estuviera haciendo. Tampoco se acumula nada de un viaje a otro.
-## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula; SITIOS_SOCAIRE="x,z,guinada;...", fotos desde ahi; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
+## El mar de verdad lo mira `mar`: aqui se atraca en cuanto se sale. PARTES=boton,carta,dedo,demas,frutas,acumula,mundo; SITIOS_SOCAIRE="x,z,guinada;...", fotos desde ahi; FRUTA=<id> hace solo esa; VUELTAS=<n>, tantas para lo que se acumula.
 
 var j: Jugador
 var v: Viaje
@@ -29,7 +29,7 @@ func _corre() -> void:
 	juego.puebla()
 	await _espera(10)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["boton", _boton], ["carta", _con_la_carta], ["dedo", _con_el_dedo], ["demas", _las_demas], ["frutas", _cada_fruta], ["acumula", _nada_se_acumula]]:
+	for par: Array in [["boton", _boton], ["carta", _con_la_carta], ["dedo", _con_el_dedo], ["demas", _las_demas], ["frutas", _cada_fruta], ["acumula", _nada_se_acumula], ["mundo", _la_vuelta_al_mundo]]:
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
 	Partida.borra()
@@ -354,3 +354,29 @@ func _nada_se_acumula() -> void:
 	var a: Array = cuentas[1]
 	var b: Array = cuentas[-1]
 	_comprueba("%d viajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [vueltas, a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + vueltas * 2 and b[3] < a[3] + 2.0)
+
+
+## Tres vueltas por todas las islas: en la tercera no queda nada mas que en la segunda. Si una dejara sus mallas o sus texturas, un movil aguantaria pocos viajes.
+## La primera no cuenta: de cada isla nueva se quedan para siempre sus guiones de datos (unos 2 MB), que Godot no suelta, y los sombreadores que estrene
+func _la_vuelta_al_mundo() -> void:
+	var cuentas := {}
+	var peor := [0.0, "ninguna"]
+	var mal := []
+	for vuelta in 3:
+		for id: String in Islas.HECHAS:
+			j.come("panal")
+			if not await _viaja(id):
+				_comprueba("vuelta al mundo: se llega a %s" % id, false)
+				return
+			await _espera(20)
+			var c := [Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0]
+			print("CUENTA %d %s: %d nodos, %d sueltos, %d objetos, %d recursos, %.1f MB" % ([vuelta, id] + c))
+			if vuelta < 2:
+				cuentas[id] = c
+				continue
+			var a: Array = cuentas[id]
+			if c[0] > a[0] or c[1] > a[1] or c[3] > a[3] + 4 or c[4] > a[4] + 1.0:
+				mal.append("%s: %d nodos y %d, %d sueltos y %d, %d recursos y %d, %.1f MB y %.1f" % [id, a[0], c[0], a[1], c[1], a[3], c[3], a[4], c[4]])
+			if c[4] - a[4] > peor[0]:
+				peor = [c[4] - a[4], id]
+	_comprueba("la vuelta al mundo, %d islas: de una a otra, lo mas que crece son %.1f MB (%s) %s" % [Islas.HECHAS.size(), peor[0], peor[1], mal], mal.is_empty())
