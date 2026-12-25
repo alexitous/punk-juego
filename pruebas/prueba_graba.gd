@@ -7,6 +7,7 @@ var j: Jugador
 
 
 func _corre() -> void:
+	_con_marines()
 	j = juego.jugador
 	var que := OS.get_environment("QUE") if OS.get_environment("QUE") != "" else "pelea"
 	var segundos := int(OS.get_environment("SEGUNDOS")) if OS.get_environment("SEGUNDOS") != "" else 60

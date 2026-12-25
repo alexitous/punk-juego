@@ -1,5 +1,5 @@
 // Que en un navegador de verdad se le pueda tumbar: se le deja quieto en la plaza de Albada, los marines lo tumban, cae el telon y despierta en el muelle con toda la
-// vida y sin nadie alrededor. No se puede compilar nada ni quedar errores. Y con ?inmortal=1, no cae.
+// vida. No se puede compilar nada ni quedar errores. Y con ?inmortal=1, no cae.
 // uso: node pruebas/derrota.mjs [url] [carpeta de capturas]     Sin url (o con -) sirve salida/web
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '../salida/web')
@@ -35,7 +35,7 @@ const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTo
 const est = () => p.evaluate('window.punk && window.punk.viaje'), foto = n => p.screenshot({ path: `${dir}/${n}.png` })
 const toca = async ([x, y]) => { await T('touchStart', [1, x * w, y * h]); await espera(160); await T('touchEnd'); await espera(500) }
 const jug = () => p.evaluate('window.punk')
-await p.goto(`${url}?escala=0.5&borra=1`, { waitUntil: 'commit', timeout: 90000 })
+await p.goto(`${url}?escala=0.5&borra=1&marines=3`, { waitUntil: 'commit', timeout: 90000 })
 await p.waitForFunction('window.punk && window.punk.bots && window.punk.bots.length >= 3', null, { timeout: 400000 })
 let e = await jug(); mira(`empieza en pie, con ${e.vida} de vida`, e.vida > 50)
 // un toque en el joystick, para que los marines se den por enterados, y ya no toca nada
@@ -53,7 +53,7 @@ if (cayo) {
   mira('cae el telon', !!telon); await foto('3_telon')
   let ya = null; for (let k = 0; k < 300 && !ya; k++) { e = await jug(); if (!e.viaje.ocupado && e.vida > 50) ya = e; else await espera(200) }
   await espera(900); await foto('4_despierta')
-  mira(`despierta con ${ya?.vida} de vida, en el muelle y sin enemigos (${ya?.bots.length})`, !!ya && ya.viaje.boton.length === 2 && ya.bots.length === 0)
+  mira(`despierta con ${ya?.vida} de vida, en el muelle, y siguen los ${ya?.bots.length} que habia`, !!ya && ya.viaje.boton.length === 2 && ya.bots.length === 3)
 }
 const que = await p.evaluate('window.que'); mira(`en todo eso no se compila nada (${que.length})`, que.length === 0); for (const x of new Set(que)) console.log('    compila:', x)
 mira(`sin errores en consola ${[...new Set(errores)].slice(0, 3).join(' | ').slice(0, 400)}`, !errores.length)

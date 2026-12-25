@@ -2,13 +2,14 @@ class_name Llave
 extends Control
 ## Lo que se consigue en una isla y hace falta para cruzar a otro mar (CartaDatos.PASOS, `llaves`). En la ficha de la isla va donde se pone uno para ello, con su
 ## nombre: `carta`, la de mareas de Luna Nacar; `quilla`, la que ponen al barco en Quilla Vieja; `cadena`, la que baja en Fuerte Cerrojo; `cobre`, la rama que se corta en
-## Luna Cobre; `forro`, el que le ponen con ella al casco en Yunque; `aldaba`, la que se llama en Fuerte Aldaba. Si alguien la guarda (`dueno`), antes hay que tumbarlo; si hace
+## Luna Cobre; `forro`, el que le ponen con ella al casco en Yunque; `aldaba`, la que se llama en Fuerte Aldaba; `marcha`, la del cabrestante de La Sirga, por el que se vuelve de Tizon.
+## `remo` no abre ningun paso: es el que se deja clavado en Vispera antes de bajar. No la guarda nadie: basta con llegar. Si hace
 ## falta traer algo de otra isla (`pide`), se dice. Lo que se mueve al hacerlo (`<nombre>_mira`: donde) se ve en un Plano; si es de la isla, lo mueve su vivo.gd. Una vez por
 ## partida (Progreso.llaves); la carta se puede volver a leer. Despues se abre la carta de navegar por el paso que toca, con lo que falta.
 
 const CERCA := 2.8             ## metros a los que sale el boton
 ## nombre en la ficha -> lo que pone el boton, lo que se dice, si se puede repetir (`otra`), lo que se le pide a vivo.gd, con true si ya esta hecho (`vivo`), y la isla de la que
-## hay que traer algo antes (`pide`), con lo que se dice si falta (`falta`)
+## hay que traer algo antes (`pide`), con lo que se dice si falta (`falta`). `sin_carta`: al acabar no se abre la carta de navegar
 const QUE := {
 	"carta": {"boton": "Leer", "titulo": "¡La carta de mareas!", "dice": "Explica cómo cruzar La Bisagra", "otra": true},
 	"quilla": {"boton": "Poner quilla", "titulo": "¡Tu barco ya tiene quilla!", "dice": "La corriente ya no lo devuelve"},
@@ -17,11 +18,15 @@ const QUE := {
 	"forro": {"boton": "Forrar el casco", "titulo": "¡Tu barco va forrado de cobre!", "dice": "El agua de Tizón ya no lo quema",
 		"pide": "luna_cobre", "falta": ["Falta el cobre", "Se corta en la mina de"]},
 	"aldaba": {"boton": "Llamar", "titulo": "¡Tres aldabonazos!", "dice": "Ya te abren El Tragadero", "vivo": "llama"},
+	"marcha": {"boton": "Poner en marcha", "titulo": "¡Los cables andan!", "dice": "Ya se puede volver de Tizón", "vivo": "marcha"},
+	"remo": {"boton": "Clavar tu remo", "titulo": "¡Tu remo se queda aquí!", "dice": "Para cuando vuelvas", "vivo": "clava", "sin_carta": true},
 }
-const PLANO := {"quilla": PoneQuilla.DURA, "cadena": 5.0, "cobre": 4.0, "forro": PoneForro.DURA, "aldaba": 5.0}      ## segundos que se mira
+const SIN_PASO := ["vispera"]  ## donde se consigue algo que no hace falta para cruzar
+const PLANO := {"quilla": PoneQuilla.DURA, "cadena": 5.0, "cobre": 4.0, "forro": PoneForro.DURA, "aldaba": 5.0, "marcha": 6.0, "remo": 4.0}      ## segundos que se mira
 ## metros en horizontal y de alto desde los que se mira. En vertical se aleja lo que haga falta para que quepa ANCHO
-const DESDE := {"quilla": Vector2(7.5, 3.6), "cadena": Vector2(21.0, 9.0), "cobre": Vector2(9.0, 1.2), "forro": Vector2(7.2, 3.5), "aldaba": Vector2(25.0, 5.0)}
-const ANCHO := {"quilla": 9.0, "cadena": 16.0, "cobre": 7.0, "forro": 9.0, "aldaba": 26.0}      ## los que tienen que caber de lado a lado
+const DESDE := {"quilla": Vector2(7.5, 3.6), "cadena": Vector2(21.0, 9.0), "cobre": Vector2(9.0, 1.2), "forro": Vector2(7.2, 3.5), "aldaba": Vector2(25.0, 5.0),
+	"marcha": Vector2(24.0, 10.0), "remo": Vector2(8.0, 2.2)}
+const ANCHO := {"quilla": 9.0, "cadena": 16.0, "cobre": 7.0, "forro": 9.0, "aldaba": 26.0, "marcha": 24.0, "remo": 8.0}      ## los que tienen que caber de lado a lado
 const SOBRE := {"quilla": 1.5, "forro": 0.4}      ## metros por encima de ese sitio a los que se mira: con la quilla, el barco sube
 const DEL_MAR := ["quilla", "cadena"]      ## lo que se mira desde el agua. Lo demas, desde donde se pone uno
 const ESPERA := 2.6            ## segundos que se lee el premio antes de que se abra la carta
@@ -145,7 +150,7 @@ func _por_donde(mira: Vector3) -> Vector3:
 func _ya_es_suya() -> void:
 	if juego.jugador.progreso.consigue(_isla, QUE[_es]["titulo"], QUE[_es]["dice"]):
 		Sonido.toca("llave")
-		_abre = ESPERA
+		_abre = 0.0 if QUE[_es].get("sin_carta", false) else ESPERA
 
 
 func _mueve(si: bool) -> void:
@@ -182,6 +187,15 @@ func _pinta(l: CanvasItem, c: Vector2) -> void:
 			l.draw_arc(c + Vector2(0, -2), 13.0, PI * 0.12, PI * 0.88, 16, Color(0.93, 0.74, 0.36), 6.0, true)
 			l.draw_circle(c + Vector2(0, -14), 6.5, Color(0.78, 0.58, 0.28))
 			l.draw_circle(c + Vector2(0, 13), 8.0, Color(1.0, 0.86, 0.50))
+		"marcha":      # un cabrestante desde arriba, con sus barras
+			for k in 6:
+				l.draw_line(c, c + Vector2.from_angle(PI / 6.0 + TAU * k / 6.0) * 21.0, Color(0.93, 0.70, 0.36), 5.0, true)
+			l.draw_circle(c, 11.5, BotonSitio.CREMA)
+			l.draw_arc(c, 6.0, 0.0, TAU, 20, Color(0.62, 0.36, 0.18), 3.0, true)
+		"remo":        # un remo clavado de pie, con su trapo
+			l.draw_line(c + Vector2(-7, 21), c + Vector2(-7, -8), BotonSitio.CREMA, 4.5, true)
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -22), c + Vector2(-2, -22), c + Vector2(-4, -6), c + Vector2(-10, -6)]), BotonSitio.CREMA)
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -4), c + Vector2(17, -8), c + Vector2(12, 1), c + Vector2(18, 10), c + Vector2(-5, 8)]), Color(0.98, 0.50, 0.34))
 		_:             # un pliego con sus olas
 			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -15), c + Vector2(20, -19), c + Vector2(20, 15), c + Vector2(-20, 19)]), BotonSitio.CREMA)
 			for k in 2:

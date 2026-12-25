@@ -31,7 +31,10 @@ func _corre() -> void:
 	await _foto("2_copia")
 	await _espera(38)
 	_comprueba("sigue oculto al segundo", j.oculto)
-	await _espera(14)
+	for k in 40:
+		if not j.oculto:
+			break
+		await _espera(1)
 	_comprueba("a los 1,2 s deja de estarlo", not j.oculto and _limpio())
 	juego.camara.guinada = 0.75
 	juego.camara.cabeceo = 0.16

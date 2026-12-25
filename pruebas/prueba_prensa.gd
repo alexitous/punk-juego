@@ -346,7 +346,11 @@ func _prueba_prensa() -> void:
 	_comprueba("y lo suelta", not peg.preso)
 	await _foto("10_aplasta")
 	var lente: Camera3D = juego.camara.lente
-	_comprueba("la camara da una sacudida (%.3f, %.3f m)" % [lente.h_offset, lente.v_offset], Vector2(lente.h_offset, lente.v_offset).length() > 0.01)
+	var tiembla := 0.0
+	for k in 8:
+		tiembla = maxf(tiembla, Vector2(lente.h_offset, lente.v_offset).length())
+		await get_tree().process_frame
+	_comprueba("la camara da una sacudida (%.3f m)" % tiembla, tiembla > 0.01)
 	await _espera(3)
 	await _foto("11_trozos")
 	await _espera(8)

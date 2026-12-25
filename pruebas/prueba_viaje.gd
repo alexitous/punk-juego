@@ -219,18 +219,15 @@ func _con_el_dedo() -> void:
 	_comprueba("con sus mandos, su nivel y sus dotes", juego.botonera.visible and juego.botonera.can_process() and juego.minimapa.visible and j.progreso.talentos.nivel == tenia and j.dotes != null)
 	_comprueba("la partida guarda en que isla se esta: %s" % Partida.lee().get("isla"), Partida.lee().get("isla") == Islas.PRIMERA)
 	await _foto("de_vuelta")
-	await _espera(120)
-	_comprueba("en el muelle no espera nadie", juego.bots.is_empty())
-	var p := j.global_position
+	var hay := Islas.piratas(v.donde)
+	var de_mas: Array = juego.bots.filter(func(b: Bot) -> bool: return not juego.escenario.libre(b.global_position, b.radio * 0.8) or b.global_position.distance_to(j.global_position) < Poblacion.AL_LADO)
+	_comprueba("al desembarcar ya estan los %d piratas, ninguno encima ni dentro de una pared %s" % [juego.bots.size(), de_mas], juego.bots.size() == hay and de_mas.is_empty())
 	_toca(0, juego.entrada._reposo(), true)
 	await _mueve(0, juego.entrada._reposo(), juego.entrada._reposo() + Vector2(0.0, -150.0), 4)
-	await _hasta(func() -> bool: return not juego.bots.is_empty(), 600)
+	await _espera(300)
 	_toca(0, juego.entrada._reposo(), false)
-	await _espera(5)
-	var de_mas: Array = juego.bots.filter(func(b: Bot) -> bool: return not juego.escenario.libre(b.global_position, b.radio * 0.8))
-	_comprueba("andando %.0f m salen los %d marines, y ninguno dentro de una pared" % [p.distance_to(j.global_position), juego.bots.size()], juego.bots.size() == int(Islas.ficha(v.donde)["marines"]) and de_mas.is_empty())
 	await _espera(400)
-	_comprueba("y pelean", juego.bots.any(func(b: Bot) -> bool: return b.presa == j or b.global_position.distance_to(j.global_position) < 6.0))
+	_comprueba("y paseando por ahi, ni sale nadie mas ni va nadie a por el", juego.bots.size() == hay and juego.bots.all(func(b: Bot) -> bool: return b.tranquilo() and b.presa == null))
 
 
 ## A las otras que haya hechas, y cada una con lo suyo
@@ -246,14 +243,10 @@ func _las_demas() -> void:
 		_comprueba("   y la partida lo sabe", Partida.lee().get("isla") == id)
 		await _espera(20)
 		await _foto("en_" + id)
-		v.esperan = false      # al alejarse para las fotos saldrian solos, y luego otra vez
 		await _fotos_en(OS.get_environment("SITIOS_" + id.to_upper()))
-		juego.puebla(true)
-		v.esperan = false
-		await _espera(30)
 		var f := Islas.ficha(id)
 		var niveles: Array = juego.bots.map(func(b: Bot) -> int: return b.talentos.nivel if b.talentos != null else 1)
-		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == int(f["marines"]) + int(f.has("dueno")) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
+		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == Islas.piratas(id) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
 		await _espera(300)
 	if v.donde != Islas.PRIMERA:
 		_comprueba("y se vuelve a la primera", await _viaja(Islas.PRIMERA))
@@ -261,6 +254,9 @@ func _las_demas() -> void:
 
 ## Con cada fruta, con los punnos y con las armas: usa todas sus habilidades y embarca en medio de la ultima. Con TODAS=1, en medio de cada una
 func _cada_fruta() -> void:
+	_con_marines()
+	await juego.despeja()
+	juego.puebla(true)
 	var turno := 0
 	for id: String in _frutas():
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null, 400)      # con una habilidad en marcha no se cambia de fruta
@@ -279,8 +275,6 @@ func _cada_fruta() -> void:
 
 func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	await _al_muelle()
-	juego.puebla(true)
-	v.esperan = false
 	await _espera(5)
 	j.repertorio.modo = modo
 	var suyas: Array = j.repertorio.de_modo(modo).duplicate()
@@ -314,8 +308,6 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	await _espera(2)
 	var anda := p.distance_to(j.global_position)
 	var restos := _restos()
-	juego.puebla(true)
-	v.esperan = false
 	for b: Bot in juego.bots:
 		b.pelea = false
 	await _espera(3)

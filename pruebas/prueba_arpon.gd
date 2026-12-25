@@ -346,6 +346,9 @@ func _corre() -> void:
 
 	print("CADENA %d fotogramas: boca %.4f, punta %.4f, entre parejas %.4f, mas bajo %.3f, sin esconder %d" % [_cuadros, _en_boca, _en_punta, _entre, _bajo, _sin_esconder])
 	# el hueco del canon mide 47 mm de radio: por debajo de 40 la cadena no se sale de el
+	if _en_seco():
+		print("--    la cadena solo se mide con dibujo")
+		return
 	_comprueba("la cadena sale siempre de la boca (a %.1f mm como mucho)" % (_en_boca * 1000.0), _cuadros > 200 and _en_boca < 0.040)
 	_comprueba("y llega siempre a la argolla de la punta (%.1f mm)" % (_en_punta * 1000.0), _en_punta < 0.012)
 	_comprueba("sin huecos entre eslabones (%.1f mm)" % (_entre * 1000.0), _entre < Cadena.LARGO - Cadena.PASO - Cadena.ALAMBRE * 2.0)

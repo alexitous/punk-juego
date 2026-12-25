@@ -140,7 +140,6 @@ def isla(i):
              pisos=i['pisos'], contorno=anillos(i), vecinas=i['vecinas'], se_ve=i['emblema'], hay=i['motivo'], emblema=d['emblema'], mide=d['talla'], en=d['en'], semilla=i['semilla'],
              adornos=[[a[0], a[1], a[2]] + ([hexa(a[3])] if len(a) > 3 else []) for a in d['adornos']])
     if i.get('huecos'): q['huecos'] = anillos(i, True)
-    if e['mando']: q['manda'] = [e['mando']['quien'], e['mando'].get('fruta') or '']      # lo ensena el mapa de ese mar (Progreso.MAPAS)
     return q
 
 
