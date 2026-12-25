@@ -1,6 +1,6 @@
 extends "res://pruebas/prueba_duelo.gd"
 ## El dueno que manda a una tropa (Cabo): los suyos se quedan, cumplen cada orden y no antes de oirla, los caidos solo vuelven si los llama, y si se la cortan nadie se
-## mueve. Los barrenos avisan, y quien sale del aro se libra. PARTES=basico,ordenes,corta,barrenos,fases,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha;
+## mueve. Los barrenos avisan, y quien sale del aro se libra. PARTES=basico,ordenes,corta,barrenos,fases,pista,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha;
 ## sin ella, en la plaza de Albada.
 
 const DE_PEGA := {"dueno": {"es": "cabo", "quien": "El cabo de la excavación", "nivel": 11}, "pista": Vector3(0.0, 0.0, 4.0), "marines": 3, "nivel": Vector2i(9, 11)}
@@ -29,7 +29,7 @@ func _corre() -> void:
 	juego._empezado = true
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	for par: Array in [["basico", _al_empezar], ["ordenes", _ordenes], ["corta", _se_la_cortan], ["barrenos", _los_barrenos], ["fases", _por_fases], ["gana", _cae], ["pierde", _lo_tumba], ["embarca", _embarca_peleando],
+	for par: Array in [["basico", _al_empezar], ["ordenes", _ordenes], ["corta", _se_la_cortan], ["barrenos", _los_barrenos], ["fases", _por_fases], ["pista", _en_su_pista], ["gana", _cae], ["pierde", _lo_tumba], ["embarca", _embarca_peleando],
 		["fotos", _sus_fotos]]:
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()

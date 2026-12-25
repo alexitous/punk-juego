@@ -133,6 +133,8 @@ func _partida() -> void:
 
 
 func _se_puede(p: Dictionary, de: Progreso) -> bool:
+	if p["isla"] != "" and int(CartaDatos.ISLAS[p["isla"]]["zona"]) > 0 and de.llaves.size() < 3:
+		return false      # es de un mar al que no se puede cruzar
 	if not Encargos.PAGA.has(p["tipo"]) or p["n"] < 1 or p["va"] >= p["n"] or p["parte"] < 0.0 or p["parte"] > 0.5 or Encargos.titulo(p) == "" or Encargos.texto(p).contains("%"):
 		return false
 	match p["tipo"]:
@@ -178,6 +180,11 @@ func _sorteo() -> void:
 			var clases := otra.encargos.papeles.map(func(x: Dictionary) -> String: return x["tipo"])
 			repes += int(clases.count(p["tipo"]) > 1)
 		_comprueba("nivel %d: 200 encargos, %d imposibles, %d repetidos en el tablon; pagan %.2f niveles de media; %s; a una isla que le viene grande, %d; %s" % [nivel, mal, repes, pagan / 200.0, salen, lejos, maneras.keys()], mal == 0 and repes == 0 and lejos == 0 and maneras.has("espadas") == (nivel >= 12) and not maneras.has("fuego") and salen.size() >= 5 and (nivel >= Encargos.MANDO_DESDE or not salen.has("mando")) and pagan / 200.0 > 0.15 and pagan / 200.0 < 0.4)
+	# lo de otro mar, solo con las llaves de su paso
+	var alla := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and int(CartaDatos.ISLAS[id]["zona"]) == 1)
+	var antes := alla.filter(otra.encargos._alcanza)
+	otra.llaves.assign(["luna_nacar", "quilla_vieja", "fuerte_cerrojo"])
+	_comprueba("a las %d islas hechas de Cobre no se manda a nadie sin las tres llaves (%d), y con ellas si (%d)" % [alla.size(), antes.size(), alla.filter(otra.encargos._alcanza).size()], antes.is_empty() and alla.all(otra.encargos._alcanza))
 
 
 ## Lo siguiente del camino: ni antes del primer encargo, ni a donde ya no pinta nada, ni a repetir lo hecho

@@ -1,7 +1,7 @@
 extends "res://pruebas/prueba_duelo.gd"
 ## La pelea con la encuadernadora de Cuartilla: lo comun a todos los duenos, de prueba_duelo, y lo suyo: avisa con el dibujo y el color, nunca con palabras; el trile
 ## (Trile) no dice de ninguna manera donde esta, acertar la aturde y fallar saca un recorte (Recorte), que no es nadie.
-## PARTES=basico,avisos,trile,deja,gana,pierde,embarca,fotos. ISLA=cuartilla: en la suya; sin ella, en la plaza de Albada.
+## PARTES=basico,avisos,trile,deja,pista,gana,pierde,embarca,fotos. ISLA=cuartilla: en la suya; sin ella, en la plaza de Albada.
 
 const FICHA := {"dueno": {"es": "encuadernadora", "quien": "La encuadernadora", "fruta": "pliego", "nivel": 14}, "pista": Vector3(0.0, 0.0, 4.0)}
 
@@ -9,7 +9,7 @@ var ella: Encuadernadora
 
 
 func _partes() -> Array:
-	return [["basico", _basico], ["avisos", _avisos], ["trile", _el_trile], ["deja", _se_va], ["corta", _a_medio_trile], ["gana", _la_tumba], ["mapa", _el_mapa], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+	return [["basico", _basico], ["avisos", _avisos], ["trile", _el_trile], ["deja", _se_va], ["pista", _en_su_pista], ["corta", _a_medio_trile], ["gana", _la_tumba], ["mapa", _el_mapa], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
 
 
 func _de_mentira() -> Dictionary:

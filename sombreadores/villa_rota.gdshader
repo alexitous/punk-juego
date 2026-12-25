@@ -9,6 +9,7 @@ uniform sampler2DArray capas : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D luz : filter_linear, repeat_disable;
 uniform vec3 sombra = vec3(0.80, 0.80, 0.93);      // la que echa otra cosa
 uniform vec3 contraluz = vec3(0.90, 0.905, 0.98);   // la cara que no mira al sol
+uniform vec3 solea = vec3(1.0);                     // el color del sol: blanco en Nácar
 uniform vec3 hueco = vec3(0.70, 0.70, 0.87);
 uniform vec3 tinta = vec3(0.42, 0.42, 0.60);
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
@@ -55,7 +56,7 @@ void fragment() {
 	// --- lo sano, igual que en villa.gdshader
 	vec3 c = texture(capas, vec3(UV, capa.x)).rgb * COLOR.rgb;
 	vec2 l = texture(luz, UV2).rg;
-	vec3 bano = mix(sombra, mix(contraluz, vec3(1.0), smoothstep(0.66, 0.84, l.r)), smoothstep(0.16, 0.34, l.r)) * mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
+	vec3 bano = mix(sombra, mix(contraluz, solea, smoothstep(0.66, 0.84, l.r)), smoothstep(0.16, 0.34, l.r)) * mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	c *= bano;
 	if (!FRONT_FACING) {
 		c *= vec3(0.72, 0.70, 0.78);

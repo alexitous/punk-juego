@@ -254,8 +254,10 @@ func _tomas() -> void:
 		q.free()
 
 
-## Lo que se cuelga: que exista, que pese poco, que su hueso este y que en cada sitio quepa uno
+## Lo que se cuelga: que exista, que pese poco, que su hueso este y que en cada sitio quepa uno; y que cada vecino de Charlas tenga lo suyo
 func _complementos() -> void:
+	var faltan := Charlas.QUIENES.keys().filter(func(q: String) -> bool: return not Uniforme.CADA_UNO.has(q) or Uniforme.CADA_UNO[q].any(func(c: String) -> bool: return not Uniforme.COMPLEMENTOS.has(c)))
+	_comprueba("los %d vecinos tienen lo suyo %s" % [Charlas.QUIENES.size(), faltan], faltan.is_empty())
 	for cual: String in Uniforme.COMPLEMENTOS:
 		var de := "vecina_1" if cual in ["agujas", "tubo", "sombrero_espalda"] else "vecino_1"
 		var v := _suelto(de, Vector3(0, 0, -60))
@@ -346,18 +348,27 @@ func _los_vecinos() -> void:
 		for lejos: float in [2.0, 6.0, 20.0]:
 			_mira(fila[i].position + Vector3(0, 1.25, 0), 14.0, 2.0 * lejos * tan(deg_to_rad(campo * 0.5)), 0.0, 0.12, campo)
 			await _foto("vecino_a_%02d_m_%s" % [int(lejos), VECINOS[i]])
-	# con lo que cambia la silueta, puesto
 	for v in fila:
-		v.visible = true
-	for par: Array in [[0, "sombrero_espalda"], [1, "agujas"], [1, "tubo"], [2, "gafas"], [3, "pipa"], [4, "gorro"], [4, "cesta"], [5, "sombrero"]]:
-		Uniforme.cuelga(fila[par[0]], par[1], VECINOS[par[0]], Uniforme.TINTE[VECINOS[par[0]]])
+		v.queue_free()
+	# los once de Charlas, cada uno con lo suyo
+	fila.clear()
+	for quien: String in Charlas.QUIENES:
+		var d: Dictionary = Charlas.QUIENES[quien]
+		var piel := Uniforme.pintura(d["ropa"])
+		piel.set_shader_parameter("color_zona", d["tinte"])
+		var v := Uniforme.viste(piel, d["ropa"])
+		Uniforme.complementa(v, quien, d["ropa"], d["tinte"])
+		var i := fila.size()
+		v.position = Vector3((i % 3 - 1) * 1.15 + 30.0 * (i / 3), 0, -30)
+		juego.add_child(v)
+		fila.append(v)
 	for toma: String in ["idle", "alza", "walk", "agacha"]:
 		for v in fila:
 			_para(v, toma, TOMAS[toma])
-		for g in 2:
+		for g in (fila.size() + 2) / 3:
 			for lado: Array in [["frente", 20.0], ["espalda", 200.0]]:
-				_mira(Vector3(30.0 * g, 0.95, -30), lado[1], 2.3, 3.7)
-				await _foto("puesto_%s_%s_%s" % [toma, "ellas" if g == 0 else "ellos", lado[0]])
+				_mira(Vector3(30.0 * g, 0.95, -30), lado[1], 2.3, 3.9)
+				await _foto("once_%s_%d_%s" % [toma, g, lado[0]])
 	for v in fila:
 		v.queue_free()
 

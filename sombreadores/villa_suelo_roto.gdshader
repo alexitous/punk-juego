@@ -11,6 +11,7 @@ uniform vec4 zona = vec4(-36.0, -64.0, 64.0, 128.0);
 uniform vec2 firme = vec2(1.0, 0.0);                     // 1 si esa textura es de piedra: sus crateres levantan losas
 uniform vec3 sombra = vec3(0.82, 0.83, 0.95);
 uniform vec3 hueco = vec3(0.68, 0.69, 0.86);
+uniform vec3 solea = vec3(1.0);                     // el color del sol: blanco en Nácar
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
 uniform vec3 aire_bosque = vec3(0.90, 0.98, 0.88);
 uniform float mojada = 0.0;                              // 1 en las islas: de 0.62 a 1, la b dice lo mojada que esta la arena de la orilla
@@ -49,5 +50,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += mix(sombra, vec3(1.0), min(sol, smoothstep(0.30, 0.70, ATTENUATION))) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += mix(sombra, solea, min(sol, smoothstep(0.30, 0.70, ATTENUATION))) * LIGHT_COLOR / PI;
 }

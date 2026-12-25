@@ -1,6 +1,6 @@
 extends "res://pruebas/duelo_comun.gd"
 ## La pelea con el sereno de Modorra: lo comun a todos los duenos y lo suyo, la ronda. A la luz del farol (Farol) no hay que moverse: al que ve, lo duerme; si no ve a
-## nadie, bosteza y esta vendido. PARTES=basico,avisos,ronda,deja,gana,pierde,embarca,fotos. ISLA=modorra: en la suya; sin ella, en la plaza de Albada.
+## nadie, bosteza y esta vendido. PARTES=basico,avisos,ronda,deja,pista,gana,pierde,embarca,fotos. ISLA=modorra: en la suya; sin ella, en la plaza de Albada.
 
 const FICHA := {"dueno": {"es": "sereno", "quien": "El sereno de Modorra", "fruta": "siesta", "nivel": 10}, "pista": Vector3(0.0, 0.0, 4.0)}
 
@@ -9,7 +9,7 @@ var ronda: TecnicaRonda
 
 
 func _partes() -> Array:
-	return [["basico", _basico], ["avisos", _avisos], ["ronda", _la_ronda], ["deja", _se_va], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+	return [["basico", _basico], ["avisos", _avisos], ["ronda", _la_ronda], ["deja", _se_va], ["pista", _en_su_pista], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
 
 
 func _de_mentira() -> Dictionary:
