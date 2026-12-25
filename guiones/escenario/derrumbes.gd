@@ -321,9 +321,13 @@ func _afuera(c: Casa, p: Vector2) -> Vector3:
 
 # ---------------------------------------------------------------- la gente que no pelea
 
-## Los que andan por la isla (Paisano). En las pruebas, el escenario puede ir suelto
+## Quien lleva a la gente de la isla (principal.gd); null si el escenario va suelto
+func _poblacion() -> Poblacion:
+	return d.casa.get_parent().get("poblacion") as Poblacion if d.casa.is_inside_tree() else null
+
+
 func _paisanos() -> Array:
-	var p := d.casa.get_parent().get("poblacion") as Poblacion
+	var p := _poblacion()
 	return p.paisanos if p != null else []
 
 
@@ -372,7 +376,7 @@ func _fuera(c: Casa, p: Vector3) -> Vector3:
 
 ## Las cuadrillas que se habian parado donde ya no se cabe, o pegadas a los escombros, se van a otra parte
 func _muda(c: Casa) -> void:
-	var p := d.casa.get_parent().get("poblacion") as Poblacion
+	var p := _poblacion()
 	for k: Cuadrilla in (p.cuadrillas if p != null else []):
 		if _cerca_de(c, k.sitio, ALREDEDOR + Cuadrilla.CORRO) or _cerca_de(c, k.sitio, 4.0) and k.suyos.any(func(b: Bot) -> bool: return b.cabeza.va_a.is_finite() and not d.casa.libre(b.cabeza.va_a, 0.3)):
 			k.se_muda()
