@@ -295,7 +295,8 @@ func _medio_aviso() -> float:
 ## Arriba, donde solo hay cielo: abajo pisaba la palanca. En horizontal, en la esquina, que en medio taparia el palo
 func _pon_el_aviso() -> void:
 	var baja := (38.0 if size.x < size.y else 62.0) if _renglon.visible else 0.0      # debajo del renglon del rumbo
-	_aviso.position = Vector2(size.x * 0.5, 214.0 + baja) if size.x < size.y else Vector2(24.0 + _medio_aviso(), 140.0 + baja)
+	var medio := _medio_aviso()      # en vertical, a la derecha esta el altavoz (BotonSonido)
+	_aviso.position = Vector2(minf(size.x * 0.5, size.x - 92.0 - medio), 214.0 + baja) if size.x < size.y else Vector2(24.0 + medio, 140.0 + baja)
 
 
 ## Lo siguiente del camino principal (Rumbo.siguiente); {}, nada

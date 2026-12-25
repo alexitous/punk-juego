@@ -1069,6 +1069,7 @@ func _estrella() -> void:
 	_comprueba("y ningun texto se sale ni pisa a otro %s" % [pisan.slice(0, 6) if pisan else ""], pisan.is_empty())
 	marco.queue_free()
 	_comprueba("la estrella, a la vista al abrir la carta en %d casos %s" % [cuantas, mal.slice(0, 6) if mal else ""], mal.is_empty())
+	await _altavoz()
 	# el camino entero, con una partida
 	var antes := j.progreso
 	var p := Progreso.new(j)
@@ -1125,6 +1126,44 @@ func _estrella() -> void:
 	otra.de_datos(JSON.parse_string(JSON.stringify(p.a_datos())))
 	_comprueba("pisada una vez, ya no manda alli, ni al volver a abrir la partida %s" % [otra.pisadas], Rumbo.siguiente(p).is_empty() and Rumbo.siguiente(otra).is_empty() and otra.pisadas == ["candil", "albada"])
 	j.progreso = antes
+
+
+## El altavoz (BotonSonido) sigue puesto en el mar: ninguno de los mandos de aqui cae encima, en ninguna pantalla
+func _altavoz() -> void:
+	var marco := Control.new()
+	_capa.add_child(marco)
+	var mapa: Control = juego.minimapa
+	var medida := mapa.size
+	var mal := []
+	for talla: Vector2 in [Vector2(780, 1688), Vector2(1600, 720), Vector2(720, 1280), Vector2(2000, 900), Vector2(900, 1200), Vector2(1280, 800)]:
+		marco.size = talla
+		mapa.size = talla
+		var b := BotonSonido.new()
+		b.juego = juego
+		marco.add_child(b)
+		var m := MandosMar.new()
+		marco.add_child(m)
+		await _espera(1)
+		var suyo := b.caja().grow(4.0)
+		var cajas := {"carta": Rect2(m.centro_carta() - Vector2.ONE * MandosMar.RADIO_CARTA, Vector2.ONE * MandosMar.RADIO_CARTA * 2.0),
+			"atraca": Rect2(m.centro_atraca() - Vector2.ONE * MandosMar.RADIO_ATRACA, Vector2.ONE * MandosMar.RADIO_ATRACA * 2.0)}
+		m.pon("Fuerte Cerrojo", 5000.0, 0.0, 10.0, true, 0.0)
+		cajas["panel"] = Rect2(m._panel.position - Vector2(m._medio(), 32.0), Vector2(m._medio() * 2.0, 64.0))
+		m.pon_lo_siguiente(LO_SIGUIENTE)
+		cajas["renglon"] = Rect2(m._renglon.position - Vector2(12.0, 26.0), Vector2(60.0 + m._ancho(LO_SIGUIENTE["dice"] + " nv 13", RenglonesEncargos.LETRA), 34.0))
+		m.junto_a("ultima_taza", false)
+		cajas["aviso de isla"] = Rect2(m._aviso.position - Vector2(m._medio_aviso(), 44.0), Vector2(m._medio_aviso() * 2.0, 88.0))
+		m.junto_a("", false)
+		m.junto_a_un_paso("bisagra", [])
+		cajas["aviso de paso"] = Rect2(m._aviso.position - Vector2(m._medio_aviso(), 44.0), Vector2(m._medio_aviso() * 2.0, 88.0))
+		for que: String in cajas:
+			if cajas[que].intersects(suyo):
+				mal.append([talla, que, cajas[que], suyo])
+		b.queue_free()
+		m.queue_free()
+	mapa.size = medida
+	marco.queue_free()
+	_comprueba("el altavoz no pisa nada del mar en seis pantallas %s" % [mal if mal else ""], mal.is_empty())
 
 
 func _carta_fotos() -> void:
