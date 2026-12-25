@@ -92,8 +92,19 @@ const QUIENES := {
 		{"dice": ["¿Has visto una bolita? Roja. Así de grande. Llevo dos veranos buscándola.", "He mirado en este cubilete y en ese otro. En el de atrás no, que está lleno de cofre.", "Si la ves, avisa. Y no la pises, que es muy pequeña."]},
 	]},
 	"picador": {"nombre": "Fulgencio, picador", "ropa": "vecino_3", "tinte": Color(0.78, 0.42, 0.20), "saluda": "¡Cuidado con la cabeza!", "charlas": [
-		{"si": "dueno:luna_cobre", "dice": ["¿Que se estampó él solito? Cuéntamelo otra vez, anda.", "Coge el cobre que quieras. Por una vez, que lo ponga la casa."]},
-		{"dice": ["Aquí todos picamos con el pico. El capitán, con la cabeza.", "Cuando grita que le abran paso, embiste. Y no mira por dónde va.", "Ponte donde le quede una columna verde en el camino. Se la come. Siempre.", "Luego ve las estrellas un buen rato. Tú, a lo tuyo."]},
+		{"si": "llave:luna_cobre", "dice": ["¿La rama la cortaste tú? Buen corte. Algo torcido, pero buen corte.", "Quédate a ver los faroles. Se encienden uno a uno hasta el borde de la luna."]},
+		{"dice": ["Esta luna se cayó y se partió. Media se la tragó el mar. La otra media es esa.", "Vivimos de ella: el tejado, la cuchara y el orinal. Todo es luna.", "Sigue el camino. Dentro está la plaza del pozo y, al fondo, la veta viva."]},
+	]},
+	"minero": {"nombre": "Crispín, capitán de mina", "ropa": "minero", "tinte": Color(0.16, 0.50, 0.42), "saluda": "¡Agacha, que hay techo!", "charlas": [
+		{"si": "llave:luna_cobre", "dice": ["Ya llevas tu rama. Ni se nota: esta luna echa brotes como una higuera.", "Te la clava en el casco Engracia, la herrera de Yunque, al sudoeste. Dile que vas de mi parte."]},
+		{"dice": ["Capitán de mina, sí. Mando en el pozo. Y en el pozo no hay nadie.", "Abro las galerías con la cabeza. El médico dice que no. La galería dice que sí.", "¿Es para tu barco? Pues corta una rama, ahí al fondo. El cobre de luna no se quema."]},
+	]},
+	"cantinera": {"nombre": "Rosenda, cantinera", "ropa": "vecina_2", "tinte": Color(0.24, 0.52, 0.46), "saluda": "¡Hay sitio en el banco!", "charlas": [
+		{"dice": ["Sopa de luna. Lleva de todo menos luna, que rompe los dientes.", "Los picadores comen a las doce, a las doce y cuarto y a las doce y media.", "Si has quedado dentro, es todo recto: la plaza del pozo. No tiene pérdida, es naranja."]},
+	]},
+	"cribadora": {"nombre": "Hermelinda, cribadora", "ropa": "vecina_3", "tinte": Color(0.26, 0.60, 0.66), "saluda": "¡Aparta, que salpico!", "charlas": [
+		{"si": "cofre:luna_cobre", "dice": ["¿Dabas tú esos golpes, ahí detrás? Me lo figuraba.", "¿Y había algo bueno? No me lo digas. Sí, dímelo."]},
+		{"dice": ["Aquí se lava el mineral. El agua sale turquesa. Las manos, también.", "El tren no para nunca. Quien lo puso en marcha se jubiló sin decir dónde está el freno.", "Detrás de la luna, en la loma, hay un casco cerrado como una almeja. Yo no digo nada."]},
 	]},
 	"mulero": {"nombre": "Eladio, mulero", "ropa": "vecino_2", "tinte": Color(0.80, 0.52, 0.20), "saluda": "¡So!", "charlas": [
 		{"si": "dueno:sirga", "dice": ["¿Le cayó el piano? Ese piano ha hundido más barcos que las rocas.", "Las mulas están contentas. A una le has dado las gracias, ¿verdad? Bien hecho."]},
@@ -171,6 +182,7 @@ const DE_ALLI := {
 	"ovillo": ["No tires de ese hilo. Es la casa de mi tía.", "Las ovejas van sin abrigo. Ironías.", "Todo el mundo va conjuntado. Es la ley."],
 	"cubilete": ["Vine con zapatos. Eso es todo lo que recuerdo.", "En el dado blanco vive mi suegra. Por el punto de en medio se la oye.", "Le debo tres al que me debe cuatro. Vamos ganando."],
 	"yunque": ["Aquí se cuecen hasta las ideas. Las mías salen duras.", "El martillo grande da la hora. Cada cuatro segundos, eso sí.", "Se me cayó un anillo en la colada. Ahora es parte de un ancla."],
+	"luna_cobre": ["Esta luna ya no sale. Con lo que costó sentarla.", "Aquí todo suena a cazo. Hasta el silencio.", "Los faroles se encienden solos. Será la costumbre."],
 }
 const NOMBRES := [      ## ellos y ellas
 	["Abel", "Basilio", "Damián", "Eusebio", "Fabián", "Gonzalo", "Hilario", "Isidro", "Justo", "Leandro", "Macario", "Néstor", "Onofre", "Pascual", "Rómulo", "Severino", "Teófilo", "Valentín"],
