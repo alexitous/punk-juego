@@ -37,7 +37,8 @@ func _corre() -> void:
 	await _foto("4_arrastra")
 	await _espera(18)
 	_comprueba("avanza a 12 m/s (%.2f m en %d cuadros)" % [o.recorrido - r0, 20], o.recorrido - r0 > 3.5)
-	_comprueba("lleva al primero con ella (a %.1f m)" % (j.global_position.z - a.global_position.z), a.preso and j.global_position.z - a.global_position.z > 6.5 and absf(j.global_position.z - a.global_position.z + TintaOla.DETRAS - o.recorrido) < 1.2)
+	# en seco no pasan los cuadros de las fotos y aun va por 6,4 m; con dibujo, por 7,2. Estaba a 4,5
+	_comprueba("lleva al primero con ella (a %.1f m)" % (j.global_position.z - a.global_position.z), a.preso and j.global_position.z - a.global_position.z > 6.0 and absf(j.global_position.z - a.global_position.z + TintaOla.DETRAS - o.recorrido) < 1.2)
 	await _foto("5_lejos")
 	var k := 0
 	while is_instance_valid(o) and o._fin < 0.0 and k < 120:
