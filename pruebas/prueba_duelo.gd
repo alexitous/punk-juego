@@ -292,7 +292,7 @@ func _la_tumba() -> void:
 	_comprueba("la partida lo guarda: %s, %d de regalo" % [pr.duenos, pr.talentos.regalo], pr.duenos == ([isla] as Array[String]) and pr.talentos.regalo == 1 + pr.cofres.size())
 	duelo._dicho = false      # como al desembarcar otra vez
 	await _espera(3)
-	_comprueba("la isla se entera de que ya no manda nadie, y al volver ya lo sabe: %s" % [testigo.veces], testigo.veces == [false, false, true])
+	_comprueba("la isla se entera de que ya no manda nadie, y al volver ya lo sabe: %s" % [testigo.veces], testigo.veces == [false, true])
 	juego._de_la_isla.erase(testigo)
 	testigo.free()
 	if vivo != null:

@@ -140,9 +140,8 @@ func _gana() -> void:
 	for i in CONFETI.size():
 		Efectos.chispas(juego, dueno.global_position + Vector3.UP * (1.1 + 0.3 * i), Vector3.UP, CONFETI[i], 26)
 	var j: Jugador = juego.jugador
-	if j.progreso != null:
-		j.progreso.tumba_dueno(isla, dueno.corto)
-	_avisa_a_la_isla(false)
+	if j.progreso != null and j.progreso.tumba_dueno(isla, dueno.corto):      # solo la primera vez
+		_avisa_a_la_isla(false)
 
 
 ## Una isla puede cambiar cuando ya no manda nadie en ella: Modorra se despierta. Lo hace su vivo.gd, si tiene `libre(ya)`; `ya`, sin que se vea el cambio
