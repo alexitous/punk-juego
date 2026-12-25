@@ -32,6 +32,10 @@ const ROPA := {      ## de quien -> [malla, textura]
 	"vecino_3": ["vecino.glb", "vecino_3.png"],
 	"pirata_1a": ["pirata_1.glb", "pirata_1a.png"],
 	"pirata_1b": ["pirata_1.glb", "pirata_1b.png"],
+	"pirata_2a": ["pirata_2.glb", "pirata_2a.png"],
+	"pirata_2b": ["pirata_2.glb", "pirata_2b.png"],
+	"pirata_3a": ["pirata_3.glb", "pirata_3a.png"],
+	"pirata_3b": ["pirata_3.glb", "pirata_3b.png"],
 }
 const TINTE := {"sastra": Color(0.38, 0.30, 0.66), "herrera": Color(0.50, 0.59, 0.72), "crupier": Color(0.10, 0.46, 0.30), "minero": Color(0.16, 0.50, 0.42), "alcaide": Color(0.52, 0.11, 0.18), "capitana": Color(0.95, 0.52, 0.10), "contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70), "encuadernadora": Color(0.80, 0.25, 0.18), "cabo": Escalafon.ORO, "comandante": Color(0.70, 0.11, 0.17), "sereno": Color(0.88, 0.60, 0.18),
 	"vecina_1": Color(0.93, 0.42, 0.56), "vecina_2": Color(0.86, 0.36, 0.22), "vecina_3": Color(0.92, 0.70, 0.20), "vecino_1": Color(0.25, 0.42, 0.66), "vecino_2": Color(0.55, 0.62, 0.30), "vecino_3": Color(0.27, 0.45, 0.50)}
@@ -134,14 +138,15 @@ static func pintura(de := "marine") -> ShaderMaterial:
 
 # ---------------------------------------------------------------- piratas al azar
 ## 1, flaco y joven; 2, grande y barrigon; 3, una mujer. Con la misma talla de cabeza: todo lo que se cuelga de la cabeza vale en todos
-const PIRATAS: Array[String] = ["pirata_1a", "pirata_1b"]
+const PIRATAS: Array[String] = ["pirata_1a", "pirata_1b", "pirata_2a", "pirata_2b", "pirata_3a", "pirata_3b"]
+const CON_FUSIL := 0.6      ## de los que pueden: el grande va siempre con sable, que la panza se le come el fusil. En total, cuatro de cada diez
 const TRAPOS: Array[Color] = [Color(0.62, 0.16, 0.17), Color(0.80, 0.38, 0.18), Color(0.46, 0.50, 0.20), Color(0.13, 0.40, 0.28), Color(0.16, 0.50, 0.52), Color(0.25, 0.30, 0.56), Color(0.46, 0.20, 0.42), Color(0.80, 0.45, 0.48)]
 const TOCADOS := ["tricornio", "panuelo", "gorro"]      ## uno como mucho
 static var _dado := 0      ## el de la pandilla que se esta repartiendo
 static var _pandilla: Array[Dictionary] = []
 
 
-## Un pirata cualquiera: {"ropa": clave de ROPA, "tinte": Color, "lleva": lo que se cuelga}. Se viste asi:
+## Un pirata cualquiera: {"ropa": clave de ROPA, "tinte": Color, "lleva": lo que se cuelga, "arma": "sable" o "fusil"}. Se viste asi:
 ##     _piel = Uniforme.pintura(d.ropa); _piel.set_shader_parameter("color_zona", d.tinte); _modelo = Uniforme.viste(_piel, d.ropa)
 ##     for c: String in d.lleva: Uniforme.cuelga(_modelo, c, d.ropa, d.tinte)
 ## Los que salen seguidos del mismo dado son una pandilla, y cada uno se elige para que no se parezca a los siete de antes. Cada dado nuevo empieza pandilla,
@@ -175,7 +180,8 @@ static func _un_pirata(r: RandomNumberGenerator) -> Dictionary:
 		lleva.append("parche")
 	if r.randf() < 0.14:
 		lleva.append("pipa")
-	return {"ropa": PIRATAS[r.randi_range(0, PIRATAS.size() - 1)], "tinte": TRAPOS[r.randi_range(0, TRAPOS.size() - 1)], "lleva": lleva}
+	var ropa := PIRATAS[r.randi_range(0, PIRATAS.size() - 1)]
+	return {"ropa": ropa, "tinte": TRAPOS[r.randi_range(0, TRAPOS.size() - 1)], "lleva": lleva, "arma": "fusil" if r.randf() < CON_FUSIL and not ropa.begins_with("pirata_2") else "sable"}
 
 
 ## De 0 (nada) a 9 (el mismo)
