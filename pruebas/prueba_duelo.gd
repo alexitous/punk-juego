@@ -14,6 +14,16 @@ var _cuadro := 0
 var _hacia: Tecnica
 
 
+## En el sitio de lo que se mueve en la isla: apunta cuando le dicen que ya no manda nadie
+class Testigo:
+	extends Node3D
+
+	var veces := []
+
+	func libre(ya: bool) -> void:
+		veces.append(ya)
+
+
 func _corre() -> void:
 	j = juego.jugador
 	v = juego.viaje
@@ -257,6 +267,13 @@ func _la_tumba() -> void:
 	var pr := j.progreso
 	pr.duenos.clear()
 	pr._regala()
+	var vivo: Node = juego.get_node_or_null("Vivo")
+	if vivo != null:
+		vivo.name = "Otro"
+	var testigo := Testigo.new()
+	testigo.name = "Vivo"
+	juego.add_child(testigo)
+	juego._de_la_isla.append(testigo)      # si no, se lo lleva el que despeja
 	for vez in 2:
 		await _otra_visita()
 		_a(6.0)
@@ -276,6 +293,13 @@ func _la_tumba() -> void:
 	pr._regala()
 	pr.de_datos(d)
 	_comprueba("la partida lo guarda: %s, %d de regalo" % [pr.duenos, pr.talentos.regalo], pr.duenos == ([isla] as Array[String]) and pr.talentos.regalo == 1 + pr.cofres.size())
+	duelo._dicho = false      # como al desembarcar otra vez
+	await _espera(3)
+	_comprueba("la isla se entera de que ya no manda nadie, y al volver ya lo sabe: %s" % [testigo.veces], testigo.veces == [false, true])
+	juego._de_la_isla.erase(testigo)
+	testigo.free()
+	if vivo != null:
+		vivo.name = "Vivo"
 	pr.de_datos({"nivel": 5, "duenos": ["albada", "albada", 3, "atlantida", null]})
 	_comprueba("y no se traga una lista mal escrita: %s" % [pr.duenos], pr.duenos == (["albada"] as Array[String]))
 	pr.talentos.pon_nivel(_nivel())

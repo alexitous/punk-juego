@@ -54,6 +54,10 @@ const QUIENES := {
 		{"si": "dueno:fuerte_cerrojo", "dice": ["¿La has tumbado? ¿A ella?", "El cabrestante está en la torre. Suéltalo y la cadena baja sola."]},
 		{"dice": ["Yo era de los suyos. Me fui cuando me mandó limpiar la cadena, eslabón a eslabón.", "De frente es de bronce. Espera a que ataque ella, o búscale la espalda.", "Y cuando abra los brazos, detrás de un pilar. De uno que siga en pie."]},
 	]},
+	"tendero": {"nombre": "Gervasio, tendero", "ropa": "vecino_2", "tinte": Color(0.58, 0.46, 0.74), "saluda": "Zzz… cerrado… zzz…", "charlas": [
+		{"si": "dueno:modorra", "dice": ["¿Ya es de día? ¿De qué año?", "Me quedé frito a media venta. La clienta tampoco se ha ido: está ahí detrás.", "Al noroeste, en Luna Nácar, un cabo se ha quedado con una excavación. Tú, que estás despierto…"]},
+		{"dice": ["Zzz… a dos reales la docena… zzz…", "…el farol… si no me muevo, no me ve… zzz…", "…y cuando no ve a nadie, bosteza… entonces… zzz…"]},
+	]},
 	"farolera": {"nombre": "Amparo, farolera", "ropa": "vecina_1", "tinte": Color(0.90, 0.48, 0.16), "saluda": "¡De Nácar, seguro!", "charlas": [
 		{"dice": ["Venís todos igual: limpios y sin saber dónde os metéis.", "Aquí las islas empiezan donde acaban las vuestras. Coge encargos y no corras.", "El candil no se apaga. Si un día lo ves apagado, date la vuelta."]},
 	]},
