@@ -190,7 +190,7 @@ func _llega(isla: String) -> void:
 
 ## Espera con el telon echado a que este bajada, si aun no lo estaba
 func _trae(isla: String) -> bool:
-	if IslaDatos.hay(isla):
+	if Paquetes.completa(isla):
 		return true
 	juego.paquetes.pide(isla)
 	var esta := [false, false]

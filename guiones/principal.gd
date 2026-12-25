@@ -61,7 +61,7 @@ func _ready() -> void:
 	derrota.juego = self
 	add_child(derrota)
 	var isla := _donde_empieza()
-	if not IslaDatos.hay(isla):
+	if not Paquetes.completa(isla):
 		isla = await _espera_la_isla(isla)
 	_mundo()
 	_suelo()
@@ -301,6 +301,7 @@ func _salen_los_bots() -> void:
 	aviso.queue_free()
 	Bot.mesa = mesa
 	listo = true
+	get_tree().create_timer(5.0, true, false, true).timeout.connect(paquetes.pide_la_gente)
 	if not viaje.esperan:
 		puebla()
 
