@@ -13,7 +13,7 @@ const CIELOS := [      ## arriba, medio, el aire del horizonte, nube y su sombra
 const OLAS := [Vector3(0.18, 0.12, 0.06), Vector3(0.28, 0.18, 0.08), Vector3(0.36, 0.22, 0.10)]
 const SOL := Vector3(-0.326, 0.848, 0.418)      ## hacia el, como la luz de la escena
 
-var zona := 0
+var zona := 0.0                ## 0.4: cuatro decimas partes del camino entre el mar 0 y el 1
 var t := 0.0
 var _hermanos: Array[ShaderMaterial] = []
 
@@ -55,8 +55,10 @@ static func de(cual: int) -> ShaderMaterial:
 
 
 ## Lo que sube el agua en ese punto. La misma cuenta que ola() en el sombreador; las tres olas y sus dibujos se repiten cada 480 m, y por eso se puede cambiar el origen a saltos de eso
-static func altura(p: Vector2, reloj: float, cual: int) -> float:
-	var o: Vector3 = OLAS[cual]
+static func altura(p: Vector2, reloj: float, cual: float) -> float:
+	var o: Vector3 = OLAS[int(cual)]
+	if cual != floorf(cual):      # cruzando de uno a otro
+		o = o.lerp(OLAS[int(cual) + 1], cual - floorf(cual))
 	return o.x * sin(p.x * 0.03927 - p.y * 0.10472 + reloj * 0.95) + o.y * sin(-p.x * 0.15708 + p.y * 0.24871 + reloj * 1.45) + o.z * sin(p.x * 0.40579 + p.y * 0.26180 + reloj * 2.10)
 
 

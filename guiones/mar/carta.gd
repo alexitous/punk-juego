@@ -29,6 +29,7 @@ var esconden := {}             ## isla -> lo que se sabe de ella con un faro enc
 var llaves: Array[String] = [] ## las islas donde ya ha conseguido lo suyo para cruzar (Progreso.llaves)
 var nivel := 1
 var aqui := ""                 ## la isla en la que se esta, o de la que se ha salido
+var mar := -1                  ## el mar en que esta el barco; -1, en tierra: el de esa isla
 var destino := ""
 var barco := Vector2.INF       ## donde esta el barco, en metros del mundo; INF, en tierra
 var rumbo := 0.0
@@ -97,7 +98,7 @@ func abre(isla: String, el_nivel: int) -> void:
 	_aro.queue_redraw()
 	_camino.queue_redraw()
 	# el mar en que se esta, entero a lo ancho; y uno mismo, dentro
-	var z: Dictionary = CartaDatos.ZONAS[CartaDatos.ISLAS[aqui]["zona"]]
+	var z: Dictionary = CartaDatos.ZONAS[_mia()]
 	var ancho := 940.0
 	_zoom = clampf(size.x / ancho, _minimo(), CERCA) if _alta() else clampf(size.y / 900.0, _minimo(), CERCA)
 	_centro = Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA if _alta() else _yo().lerp(Vector2(z["centro"][0], z["centro"][1]) * CartaDibujo.ESCALA, 0.5)
@@ -195,12 +196,26 @@ func reto(id: String) -> int:
 	return 1 if sobra <= 10 else 2
 
 
+## Lo que hay hasta alli. Si esta en otro mar, pasando por donde se cruza
 func metros(id: String) -> float:
-	return (_yo() / CartaDibujo.ESCALA).distance_to(IslasMar.sitio(id))
+	var yo := _yo() / CartaDibujo.ESCALA
+	var por := por_donde(id)
+	if por == "":
+		return yo.distance_to(IslasMar.sitio(id))
+	var p := _punto(por) / CartaDibujo.ESCALA
+	return yo.distance_to(p) + p.distance_to(IslasMar.sitio(id))
 
 
 func _mia() -> int:
-	return CartaDatos.ISLAS[aqui]["zona"]
+	return CartaDatos.ISLAS[aqui]["zona"] if mar < 0 else mar
+
+
+## El paso que hay que cruzar para ir a esa isla; "" si no hace falta o no lo hay. De momento, La Bisagra: por los otros aun no se navega
+func por_donde(id: String) -> String:
+	if not CartaDatos.ISLAS.has(id) or CartaDatos.ISLAS[id]["zona"] == _mia():
+		return ""
+	var entre: Array = paso(Bisagra.ID)["entre"]
+	return Bisagra.ID if _mia() in entre and int(CartaDatos.ISLAS[id]["zona"]) in entre else ""
 
 
 func caja_cierra() -> Rect2:
@@ -225,7 +240,9 @@ func pega(id: String) -> String:
 	if id == "" or not CartaDatos.ISLAS.has(id):
 		return "nada"
 	if CartaDatos.ISLAS[id]["zona"] != _mia():
-		return "Está en otro mar"
+		var por := por_donde(id)
+		if por == "" or faltan(por) > 0:
+			return "Está en otro mar" if por == "" else "Falta abrir %s" % paso(por)["nombre"]
 	if id == aqui and barco == Vector2.INF:
 		return "Estás aquí"
 	if id == destino:
@@ -525,6 +542,11 @@ func _pinta_camino() -> void:
 		return
 	var a := _yo()
 	var b := _punto(_elegida)
+	if por_donde(_elegida) != "":      # primero hasta el paso
+		var c := _punto(por_donde(_elegida))
+		_camino.draw_dashed_line(a, c, TINTA, 4.4 / _zoom, 15.0 / _zoom)
+		_camino.draw_dashed_line(a, c, LIMA, 2.6 / _zoom, 15.0 / _zoom)
+		a = c
 	if a.distance_to(b) > 4.0:
 		_camino.draw_dashed_line(a, b, TINTA, 4.4 / _zoom, 15.0 / _zoom)
 		_camino.draw_dashed_line(a, b, LIMA, 2.6 / _zoom, 15.0 / _zoom)
@@ -612,6 +634,8 @@ func _pinta_ficha() -> void:
 	var m := metros(_elegida)
 	var minutos := m / CartaDatos.BARCO / 60.0
 	var lejos := "%s km · %s" % [String.num(m / 1000.0, 1).replace(".", ","), "menos de un minuto" if minutos < 0.8 else ("un minuto" if minutos < 1.4 else "%d minutos" % roundi(minutos))]
+	if por_donde(_elegida) != "":
+		lejos += " · por " + str(paso(por_donde(_elegida))["nombre"])
 	_pon(_ficha, Vector2(x, y + 38.0), lejos if m > 60.0 else "Estás aquí", 24, LIMA)
 	if encargos.has(_elegida):
 		var piden := "Encargo: " + " · ".join(encargos[_elegida])

@@ -9,6 +9,7 @@ var mar: Mar
 var j: Jugador
 var llegadas: Array[String] = []
 var _capa: CanvasLayer
+var _con_llaves := []
 
 
 func _corre() -> void:
@@ -41,6 +42,7 @@ func _embarca(isla: String, hasta := "") -> void:
 	mar.camara = juego.camara
 	mar.entrada = juego.entrada
 	mar.capa = _capa
+	mar.llaves.assign(_con_llaves)
 	juego.add_child(mar)
 	mar.llega.connect(func(id: String) -> void: llegadas.append(id))
 	mar.zarpa(isla, hasta)
@@ -285,6 +287,115 @@ func _de_verdad(a: String, b: String) -> void:
 		await get_tree().physics_frame
 	_comprueba("y se desembarca en %s" % b, v.mar == null and v.donde == b and not j.de_viaje and Vector2(j.global_position.x, j.global_position.z).distance_to(Vector2(v.muelle().x, v.muelle().z)) < 3.0 and _pisa == 0)
 	await _foto("real_%s_tierra" % b)
+
+
+## Por La Bisagra, de Nacar a Cobre y vuelta: solo, desde donde caiga y con cualquier rumbo
+const LLAVES := ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]
+
+
+func _suelta_en(p: Vector2, rumbo: float) -> void:
+	mar.sitio = p - mar.origen
+	mar.rumbo = rumbo
+	mar.vel = Vector2.ZERO
+	mar.arrastre = Vector2.ZERO
+	mar._salio = true
+
+
+func _cruza() -> void:
+	for ida: Array in [["albada", "candil", 1], ["candil", "albada", 0]]:
+		_con_llaves = LLAVES
+		await _embarca(ida[0])
+		mar.set_physics_process(false)
+		var r := RandomNumberGenerator.new()
+		r.seed = 5
+		var mal := []
+		var en_el_paso := Vector2(INF, 0.0)
+		for k in 16:
+			if mar.zona == ida[2]:
+				await _desembarca()
+				await _embarca(ida[0])
+				mar.set_physics_process(false)
+			_suelta_en(Bisagra.puerta(1 - ida[2]) + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.0, 60.0), r.randf_range(-PI, PI))
+			mar.pon_rumbo(ida[1])
+			mar._suelto = 9.0
+			var n := 0
+			var entra := -1
+			var sale := -1
+			while n < 60 * 90 and sale < 0:
+				mar._physics_process(1.0 / 60.0)
+				n += 1
+				var q := Bisagra.uv(mar.sitio + mar.origen)
+				if k == 0 and n % 60 == 0 and OS.get_environment("CUENTA") != "":
+					print("      %3d s  %s  propia %4.1f  corriente %s  tramo %d  mar %d" % [n / 60, q.round(), mar.vel.length(), mar.arrastre.round(), mar._tramo, mar.zona])
+				if entra < 0 and absf(q.x) < Bisagra.RIO:
+					entra = n
+				if mar.zona == ida[2] and absf(q.x) > Bisagra.RIO:
+					sale = n
+			if sale < 0:
+				mal.append([k, Bisagra.uv(mar.sitio + mar.origen).round()])
+			else:
+				en_el_paso = Vector2(minf(en_el_paso.x, (sale - entra) / 60.0), maxf(en_el_paso.y, (sale - entra) / 60.0))
+		_comprueba("de %s a %s se cruza solo 16 de 16 veces, en %.0f a %.0f s %s" % [ida[0], ida[1], en_el_paso.x, en_el_paso.y, mal if mal else ""], mal.is_empty())
+		await _desembarca()
+	_con_llaves = []
+
+
+## De Albada a una isla del Mar de Cobre con un solo toque en la carta, y vuelta
+func _otro_mar() -> void:
+	_finge_candil()
+	await _embarca("albada")
+	mar.abre_carta()
+	await _espera(2)
+	_comprueba("sin las llaves: %s" % mar.carta.pega("candil"), mar.carta.pega("candil") == "Falta abrir La Bisagra" and mar.carta.pega("rescoldo") == "Está en otro mar")
+	mar.pon_rumbo("candil")
+	_comprueba("ni se le puede poner rumbo", mar.destino == "")
+	await _desembarca()
+	_con_llaves = LLAVES
+	for ida: Array in [["albada", "candil"], ["candil", "albada"]]:
+		await _embarca(ida[0])
+		mar.abre_carta()
+		await _espera(2)
+		mar.carta._escoge(ida[1])
+		await _espera(2)
+		var a: Vector2 = IslasMar.sitio(ida[0])
+		var b: Vector2 = IslasMar.sitio(ida[1])
+		var suma := (mar.sitio + mar.origen).distance_to(Bisagra.P) + Bisagra.P.distance_to(b)
+		_comprueba("en la carta, de %s a %s: %.0f m por La Bisagra (en linea recta, %.0f)" % [ida[0], ida[1], mar.carta.metros(ida[1]), a.distance_to(b)], mar.carta.pega(ida[1]) == "" and absf(mar.carta.metros(ida[1]) - suma) < 1.0)
+		await _foto("otro_mar_carta_" + ida[0])
+		await _pincha(mar.carta.caja_rumbo().get_center())
+		await _espera(2)
+		var falta := mar._falta()
+		_comprueba("y se le pone rumbo", mar.destino == ida[1] and not mar.carta.abierta and mar.solo)
+		mar.set_physics_process(false)
+		_pisa = 0
+		var n := 0
+		var cruza := 0
+		var peor := 0.0
+		while llegadas.is_empty() and n < 60 * (falta / Mar.TOPE + 120.0):
+			var t0 := Time.get_ticks_usec()
+			mar._physics_process(1.0 / 60.0)
+			peor = maxf(peor, (Time.get_ticks_usec() - t0) / 1000.0)
+			n += 1
+			if n % 30 == 0:      # que las islas del otro mar se vayan haciendo
+				await get_tree().process_frame
+			_pisa += int(mar.islas.en_tierra(mar.sitio + mar.origen))
+			if cruza == 0 and mar.zona == CartaDatos.ISLAS[ida[1]]["zona"]:
+				cruza = n
+		_comprueba("de %s a %s solo: %.0f m en %.0f s, cruzando a los %.0f; el paso mas caro, %.0f ms" % [ida[0], ida[1], falta, n / 60.0, cruza / 60.0, peor], llegadas == [ida[1]] and _pisa == 0)
+		await _desembarca()
+	_con_llaves = []
+
+
+## Candil aun no esta hecha: se da por hecha, con el muelle en su orilla mas al oeste
+func _finge_candil() -> void:
+	if Mar.hecha("candil"):
+		return
+	var m := Vector2(INF, 0.0)
+	for a: PackedVector2Array in IslasMar.contornos("candil"):
+		for p in a:
+			if p.x < m.x:
+				m = p
+	Mar.fingidas["candil"] = {"muelle": Vector3(m.x + 4.0, 0.0, m.y), "mira": -PI * 0.5}
 
 
 ## Contra todas las orillas del mar, de frente y a toda velocidad

@@ -32,13 +32,15 @@ var _junto_al_borde := true
 static var _contornos := {}
 
 
-func _init(cual: int, el_agua: AguaMar) -> void:
+func _init(cual: int, el_agua: AguaMar, bisagra: Bisagra = null) -> void:
 	zona = cual
 	agua = el_agua
 	_mat = material(zona)
 	_mat_orilla = agua.hermano()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	limite = _mayor(Geometry2D.offset_polygon(poligono(CartaDatos.ZONAS[zona]["poligono"]), -SOMERA))
+	if bisagra != null:      # y su mitad del canal
+		limite = _mayor(Geometry2D.merge_polygons(limite, bisagra.canal(zona)))
 	for id: String in CartaDatos.ISLAS:
 		var f: Dictionary = CartaDatos.ISLAS[id]
 		if f["zona"] != zona:
