@@ -55,10 +55,14 @@ func _ready() -> void:
 	add_child(_boton)
 	var f := Islas.ficha(cual)
 	var puestos: Array = f["puestos"]
+	var habia := juego.get_children()
 	for i in puestos.size():
 		if not i in bajas:
 			var manda := i == puestos.size() - 1
 			_embarca(juego._marine("sable" if manda else "", juego.escenario.sitio_libre(puestos[i], 0.42), manda), i)
+	for q in juego.get_children():      # el humo con que aparece un bot: estos ya estaban a bordo
+		if (q is CPUParticles3D or q is MeshInstance3D) and not q in habia:
+			q.free()
 	cofre = Cofre.pon(juego, cual, f["botin"], f["botin_mira"], juego.jugador)
 	cofre.botin = _cobra
 	_bandera = Bandera.new(cual, int(f["zona"]))
@@ -72,6 +76,7 @@ func _ready() -> void:
 func _embarca(m: Marine, puesto: int) -> void:
 	m.pelea = false
 	m.vuelve = false
+	m._nace = 1.0
 	m.rumbo = atan2(muelle().x - m.global_position.x, muelle().z - m.global_position.z)
 	m.rotation.y = m.rumbo
 	gente.append(m)
@@ -154,21 +159,28 @@ func _exit_tree() -> void:
 	juego.camara.mece = 0.0
 
 
-## Uno por cada puesto; el ultimo, con galon dorado, el de quien manda
+## Una gorra por cada puesto o, si no son marines, un panuelo de pirata; el ultimo, dorado, el de quien manda
 func _pinta_la_cuenta() -> void:
 	var son := (Islas.ficha(cual)["puestos"] as Array).size()
 	var alta := size.y > size.x
+	var marina: bool = Islas.ficha(cual).get("tropa", "marine") == "marine"
+	var suyo := Color(0.30, 0.46, 0.80) if marina else Color(0.80, 0.28, 0.18)
 	_cuenta.position = Vector2(size.x * 0.5, 336.0 if alta else 40.0)
 	for i in son:
 		var cae := i in bajas
 		var c := Vector2((i - (son - 1) * 0.5) * 42.0, 0.0)
 		var a := 0.30 if cae else 1.0
+		var color := Escalafon.ORO if i == son - 1 else suyo
 		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 14.5, Color(TINTA, a))
 		_cuenta.draw_rect(Rect2(c + Vector2(-16.0, -3.0), Vector2(32.0, 14.0)), Color(TINTA, a))
+		if not marina:      # el nudo
+			_cuenta.draw_colored_polygon(PackedVector2Array([c + Vector2(13.0, 1.0), c + Vector2(26.0, -7.0), c + Vector2(24.0, 14.0)]), Color(TINTA, a))
 		if cae:
 			continue
-		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 11.5, Color(0.99, 0.98, 0.95))
-		_cuenta.draw_rect(Rect2(c + Vector2(-13.0, 0.0), Vector2(26.0, 8.0)), Escalafon.ORO if i == son - 1 else Color(0.30, 0.46, 0.80))
+		_cuenta.draw_circle(c + Vector2(0.0, -4.0), 11.5, Color(0.99, 0.98, 0.95) if marina else color)
+		_cuenta.draw_rect(Rect2(c + Vector2(-13.0, 0.0), Vector2(26.0, 8.0)), color if marina else color.darkened(0.22))
+		if not marina:
+			_cuenta.draw_colored_polygon(PackedVector2Array([c + Vector2(15.0, 1.0), c + Vector2(23.0, -3.0), c + Vector2(22.0, 9.5)]), color)
 
 
 func _notification(que: int) -> void:

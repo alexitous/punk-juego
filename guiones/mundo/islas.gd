@@ -48,14 +48,14 @@ const HECHAS := {
 ## ni en los encargos, `hecha` dice que no y en la partida no queda que se haya estado en ellas. asoma: lo que se dice al verlo de lejos; vencido: y al volver al mar despues de ganarle.
 ## puestos: donde esta cada uno de la tripulacion, por el orden en que entran a pelear; el ultimo es quien manda, que se llama `manda` y viste `viste_manda`. a_la_vez: cuantos pelean, como mucho,
 ## si no se molesta a los demas. aguanta: por cuanto se multiplica la vida de todos, que son pocos y caidos no vuelven.
-## botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: donde se pisa al abordarlo, junto a la plancha; hacia: a donde se mira entonces
+## botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: la plancha; pisa: donde se cae al abordarlo, ya dentro, y hacia: a donde se mira entonces
 const CUBIERTAS := {
-	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera de la Marina, a lo suyo", "vencido": "Se va a pique. Su gente ya rema en los botes",
-		"muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
+	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera de la Marina, a lo suyo", "vencido": "Se va a pique. Los marines, al bote",
+		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
 		"puestos": [Vector3(-2.2, 0.0, 0.4), Vector3(2.4, 0.0, -0.8), Vector3(-0.4, 0.0, -4.8), Vector3(2.4, 0.0, -7.6), Vector3(-2.6, 0.0, -9.8), Vector3(0.5, 0.0, -12.6)],
 		"manda": "Cabo", "viste_manda": "cabo", "bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
-	"pirata": {"nombre": "El barco pirata", "asoma": "Un barco pirata, a lo suyo", "vencido": "Se va a pique. Los piratas, a remar se ha dicho",
-		"muelle": Vector3(-3.9, 0.0, 9.0), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
+	"pirata": {"nombre": "El barco pirata", "asoma": "Un barco pirata, a lo suyo", "vencido": "Se va a pique. Los piratas, a remar",
+		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI, "marines": 0, "nivel": Vector2i.ZERO, "a_la_vez": 3, "aguanta": 1.7,
 		"puestos": [Vector3(-2.4, 0.0, 1.0), Vector3(2.9, 0.0, 3.0), Vector3(2.8, 0.0, -3.0), Vector3(-2.7, 0.0, -5.6), Vector3(2.4, 0.0, -8.4), Vector3(-0.8, 0.0, -12.4)],
 		"tropa": "contrabandista", "manda": "Contramaestre", "viste_manda": "contrabandista", "bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.0, 0.0, -13.4), "botin_mira": -0.35},
 }

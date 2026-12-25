@@ -30,6 +30,7 @@ func _corre() -> void:
 	juego.derrota.pon(j)
 	juego.listo = true
 	juego._empezado = true
+	juego.entrada.usado = true      # sin la ayuda de los primeros pasos
 	if Islas.CUBIERTAS.has(OS.get_environment("CUAL")):
 		cual = OS.get_environment("CUAL")
 	await _espera(10)
@@ -337,7 +338,9 @@ func _con_el_boton() -> void:
 	_comprueba("el barco vencido tiene las velas caidas: %s" % [m.mandos._entra], b.fase == BarcoAjeno.Fase.SE_HUNDE and b._piezas["caidas"].visible and not b._piezas["velas"].visible and m.mandos._entra[0] == "¡Barco vencido!")
 	var sigue := await _segundos(func() -> bool: return v.mar.solo and v.mar.vel.length() > 12.0, 20.0)
 	_comprueba("y el de quien juega sigue solo a su destino (%.1f s)" % sigue, sigue < 20.0)
+	var estaban := b.queda_su_gente(b.sitio)
 	await _segundos(func() -> bool: return b.hundido > 0.6, 60.0)
+	_comprueba("los suyos se van remando: de %.0f m de su barco a %.0f" % [estaban, b.queda_su_gente(b.sitio)], b._piezas["bote"].visible and estaban < 45.0 and b.queda_su_gente(b.sitio) > estaban + 15.0)
 	_comprueba("se va a pique (a %.0f m de hondo)" % -b.position.y, b.position.y < -6.0)
 	var tarda := await _segundos(func() -> bool: return not is_instance_valid(b), 60.0)
 	_comprueba("hasta que no queda nada", tarda < 60.0 and tr.barcos.is_empty())
@@ -531,6 +534,20 @@ func _dibuja() -> Vector2i:
 func _cuesta() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	var en_tierra: Array[Marine] = []      # con que compararla: la plaza de Albada, con los tres marines que tenia
+	j.global_position = juego.escenario.sitio_libre(Vector3(0.0, 0.0, 8.0), j.radio + 0.1)
+	for k in 3:
+		en_tierra.append(juego._marine("", juego.escenario.sitio_libre(j.global_position + Vector3(2.0 * (k - 1), 0.0, -4.0), 0.42)))
+	await _espera(40)
+	var plaza := Vector2i.ZERO
+	for k in 8:
+		juego.camara.guinada = TAU * k / 8.0
+		await _espera(3)
+		var c := await _dibuja()
+		plaza = Vector2i(maxi(plaza.x, c.x), maxi(plaza.y, c.y))
+	for q in en_tierra:
+		juego.bots.erase(q)
+		q.queue_free()
 	await _zarpa(A, cual)
 	var m := v.mar
 	var b := tr.barcos[0]
@@ -548,7 +565,7 @@ func _cuesta() -> void:
 		peor = Vector2i(maxi(peor.x, con.x), maxi(peor.y, con.y))
 		suyo = Vector2i(maxi(suyo.x, con.x - sin_el.x), maxi(suyo.y, con.y - sin_el.y))
 	_comprueba("%s: %d triangulos y %d dibujos" % [cual, suyo.x, suyo.y], suyo.x <= 4000 and suyo.y <= 2 and suyo.x > 500)
-	_comprueba("y con el encima, el mar se queda en %d triangulos y %d dibujos en lo peor" % [peor.x, peor.y], peor.x <= 90000 and peor.y <= 60)
+	print("      y con el encima, el mar dentro del juego entero: %d triangulos y %d dibujos en lo peor (los topes los mira MAR=cuesta)" % [peor.x, peor.y])
 	m.set_physics_process(true)
 	await _lo_aborda()
 	for q in v.abordaje.gente:
@@ -564,7 +581,7 @@ func _cuesta() -> void:
 		juego.escenario.visible = true
 		peor = Vector2i(maxi(peor.x, con.x), maxi(peor.y, con.y))
 		solo_ella = Vector2i(maxi(solo_ella.x, con.x - sin_ella.x), maxi(solo_ella.y, con.y - sin_ella.y))
-	_comprueba("su cubierta, %d triangulos y %d dibujos; con todos, %d y %d" % [solo_ella.x, solo_ella.y, peor.x, peor.y], solo_ella.x <= 25000)
+	_comprueba("su cubierta, %d triangulos y %d dibujos; con todos, %d y %d (en la plaza de Albada con tres marines, %d y %d)" % [solo_ella.x, solo_ella.y, peor.x, peor.y, plaza.x, plaza.y], solo_ella.x <= 25000 and peor.x <= plaza.x * 1.1)
 	v.abordaje.acaba.emit(false)
 	await _al_mar()
 	await _a_tierra()
@@ -590,14 +607,12 @@ func _fotos() -> void:
 	_miralo(b)
 	await _espera(6)
 	await _foto("1_vela")
-	m.set_physics_process(false)
 	for q: Array in [["2_lejos", 600.0, 0.9], ["2_media", 230.0, 0.7], ["2_cerca", 85.0, 1.2]]:
 		m.sitio = b.sitio + Vector2(sin(b.rumbo + q[2]), cos(b.rumbo + q[2])) * float(q[1])
-		m.barco.flota(m.sitio, m.rumbo, 0.0, 1.0, m.agua, 0.0)
+		await _espera(4)
 		_miralo(b)
 		await _espera(8)
 		await _foto(q[0])
-	m.set_physics_process(true)
 	m.sitio = b.sitio + Vector2(cos(b.rumbo), -sin(b.rumbo)) * 26.0
 	m.rumbo = b.rumbo
 	m.vel = Vector2(sin(b.rumbo), cos(b.rumbo)) * b.rapidez
@@ -652,10 +667,16 @@ func _fotos() -> void:
 		await _foto("11_" + g[0])
 	a.acaba.emit(true)
 	await _al_mar()
+	v.mar.destino = ""      # se queda a verlo
+	v.mar.solo = false
 	await _espera(10)
 	_miralo(b)
 	await _espera(4)
 	await _foto("12_vencido")
+	var a_ellos := b._bote - v.mar.sitio
+	v.mar.camara.guinada = atan2(-a_ellos.x, -a_ellos.y)
+	await _espera(4)
+	await _foto("12_los_suyos")
 	for u: float in [0.25, 0.55, 0.8]:
 		await _segundos(func() -> bool: return b.hundido > u, 40.0)
 		_miralo(b)

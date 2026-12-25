@@ -1,5 +1,6 @@
 """Los barcos que andan por el mar (Trafico): escribe mar/patrullera.glb, la de la Marina, y mar/pirata.glb. Proa hacia -Z, origen en la linea de flotacion, metros. Los lleva BarcoAjeno.
-Piezas, que son dibujos: casco (con palos, vergas y todo lo fijo), velas (las de navegar, la bandera y la gente de a bordo) y caidas (las mismas velas, vencido: se ve una cosa o la otra).
+Piezas, que son dibujos: casco (con palos, vergas y todo lo fijo), velas (las de navegar, la bandera y la gente de a bordo), caidas (las mismas velas, vencido: se ve una cosa o la otra) y
+bote (en el que se van los suyos entonces; con su propio origen, en el agua).
 La cubierta y la borda son las mismas en las que se pelea (islas/patrullera e islas/pirata, que hace el generador de las islas), vueltas del reves: alli la proa mira al sur.
 El casco es el mismo en los dos; cambian los colores, las velas y la ropa (`PINTA`).
 uso: /root/habitacion-3d/venv/bin/python mar/haz_barcos.py patrullera; .../python mar/haz_barcos.py pirata"""
@@ -110,10 +111,11 @@ def tela(p, o, largo, alto, cols, n=5, cae=0.):      # la bandera: la agita el s
         for j, col in enumerate(cols): h0, h1 = alto * (1 - j / len(cols)), alto * (1 - (j + 1) / len(cols)); p.doble(o + v3(0, h1 - cae * b * 0, a), o + v3(0, h1, b), o + v3(0, h0, b), o + v3(0, h0, a), col, .4, (int(j == len(cols) - 1), int(i == n - 1), int(j == 0), 0))
         for q in range(k, len(p.L)): x = float(p.V[q][2] - o[2]) / largo; p.L[q] = (p.L[q][0], .22 * x); p.A[q] = (1.7 * (1 - x)) % 1
 tela(v, v3(0, TOPE - 1.5, PZ + .18), 3.6, 1.5, [HONDO, ORO, HONDO] if PIRATA else [AZUL, BLANCO, AZUL])
-def gente(p, x, y, z, manda=False):      # vista desde el barco de al lado: cuerpo, cabeza y lo que lleva en ella. Va con las velas: vencido, ya no hay nadie a bordo
-    p.torno((x, y, z), [(.13, 0), (.17, .42), (.20, .80), (.24, 1.05), (.22, 1.32), (.08, 1.46)], CAMISA, 6, .4, [CALZON, CALZON, CAMISA, CAMISA, CAMISA]); p.torno((x, y + 1.42, z), [(.05, 0), (.15, .08), (.16, .22), (.10, .33)], PIEL, 6, .3)
+def gente(p, x, y, z, manda=False, sienta=False):      # vista desde el barco de al lado: cuerpo, cabeza y lo que lleva en ella. Va con las velas: vencido, ya no hay nadie a bordo
+    k = 2 if sienta else 0; p.torno((x, y, z), [(.13, 0), (.17, .42), (.20, .80), (.24, 1.05), (.22, 1.32), (.08, 1.46)][k:], CAMISA, 6, .4, [CALZON, CALZON, CAMISA, CAMISA, CAMISA][k:]); p.torno((x, y + 1.42, z), [(.05, 0), (.15, .08), (.16, .22), (.10, .33)], PIEL, 6, .3)
     p.torno((x, y + 1.62, z), [(.17, 0), (.20, .07), (.17, .16), (0, .20)] if PIRATA else [(.16, 0), (.22, .10), (.22, .16), (0, .18)], ORO if manda else GORRA, 6, .5)
     for s in (1, -1): p.tubo([(x + s * .23, y + 1.24, z), (x + s * .33, y + .98, z - .06), (x + s * .27, y + .78, z - .20)], [.07, .06, .05], CAMISA, 4, .2, cols=[CAMISA, PIEL])
+    if sienta: p.caja((x, y + .86, z - .22), (.34, .17, .52), CALZON, .3)
 for x, z in ((4.6, -.6), (-4.7, 2.4), (3.4, -9.4), (-4.3, 10.6), (1.6, 5.4)): gente(v, x, CUB, z)
 gente(v, .1, TOL, 16.2, True)      # quien manda, arriba
 
@@ -123,5 +125,18 @@ d.tubo([(-6.0, 3.6, PZ - 1.0), (-4.2, 3.7, PZ - 1.5), (-2.0, 3.5, PZ - 1.2), (.3
 cuadra(d, 12.6, 3.0, V2 - .1, 4.5, .25, .2, [RAYAS[1:]] * 3 if PIRATA else [BLANCO, AZUL, BLANCO], 6, 1.9); mesana(d, .2, [BLANCO, AZUL, BLANCO], 1.5)
 d.tubo([(.3, 3.2, -9.5), (-.5, 3.0, -12.5), (.2, 3.7, -15.6), (0, 4.6, -19.2), (0, 5.2, -22.5)], [.3, .8, .55, .42, .1], BLANCO, 6, cols=[BLANCO, AZUL2, BLANCO, BLANCO])
 
-P = [c, v, d]; glb(AQUI + '/%s.glb' % CUAL, P, 'haz_barcos.py')
+# ---------------------------------------------------------------- el bote en que se van: cinco a los remos, quien manda a popa y un pano blanco
+q = Pieza('bote'); S = [(2.8, .56, .76), (2.0, .84, .68), (.6, 1.02, .64), (-1.0, 1.00, .68), (-2.3, .74, .80), (-3.2, .08, 1.0)]      # z, medio ancho y alto de la borda
+for (z0, w0, h0), (z1, w1, h1) in zip(S, S[1:]):
+    f = lambda z, w, h, k, g=0.: v3(max(0., w * k - g), -.25 + (h + .25) * (k - .5) * 2 if k > .5 else -.25, z)
+    espejo(q, [f(z0, w0, h0, .5), f(z1, w1, h1, .5), f(z1, w1, h1, 1), f(z0, w0, h0, 1)], NATA, .6, (1, 0, 1, 0)); espejo(q, [f(z1, w1, h1, 1, .07), f(z0, w0, h0, 1, .07), f(z0, w0, h0, 1), f(z1, w1, h1, 1)][::-1], AZUL, .7, (1, 0, 1, 0))
+    a, b = v3(max(0., w0 * .62), .16, z0), v3(max(0., w1 * .62), .16, z1); espejo(q, [b, a, f(z0, w0, h0, 1, .07), f(z1, w1, h1, 1, .07)], AZUL2, .4, (1, 0, 0, 0)); q.quad(a * v3(-1, 1, 1), a, b, b * v3(-1, 1, 1), MADERA, .4, (1, 0, 1, 0))
+z, w, h = S[0]; q.quad(v3(-w * .5, -.25, z), v3(w * .5, -.25, z), v3(w, h, z), v3(-w, h, z), AZUL, .7); q.quad(v3(w * .6, .16, z - .06), v3(-w * .6, .16, z - .06), v3(-w, h, z - .06), v3(w, h, z - .06), AZUL2, .4)
+for z, l in ((-1.5, 1.2), (-.4, 1.5), (.7, 1.5), (2.1, 1.1)): q.caja((0, .40, z), (l, .07, .30), MADERA2, .5)
+for x, z in ((.30, -1.5), (-.42, -.4), (.42, -.4), (-.42, .7), (.42, .7)): gente(q, x, -.34, z, sienta=True)
+gente(q, 0, -.34, 2.1, True, True)
+for s, z in ((1, -1.5), (-1, -.4), (1, .7), (-1, .7)): q.tubo([(s * .30, .98, z - .42), (s * .95, .72, z - .60), (s * 2.55, .02, z - .95)], [.04, .04, .035], MADERA, 4, 0); q.caja((s * 2.72, -.03, z - .98), (.62, .05, .20), MADERA, .6)
+q.tubo([(-.30, .5, 2.55), (-.30, 2.75, 2.62)], [.035, .03], MADERA2, 4, 0); tela(q, v3(-.30, 2.10, 2.62), 1.05, .62, [(1., 1., .98)], 4)
+
+P = [c, v, d, q]; glb(AQUI + '/%s.glb' % CUAL, P, 'haz_barcos.py')
 print(CUAL, {p.n: len(p.V) // 3 for p in P}, 'triangulos;', os.path.getsize(AQUI + '/%s.glb' % CUAL) // 1024, 'KB')

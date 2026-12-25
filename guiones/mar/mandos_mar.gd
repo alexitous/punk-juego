@@ -247,9 +247,10 @@ func _pinta_panel() -> void:
 
 func _pinta_flecha() -> void:
 	var f := PackedVector2Array([Vector2(0.0, -19.0), Vector2(13.0, 13.0), Vector2(0.0, 6.0), Vector2(-13.0, 13.0)])
-	_flecha.draw_colored_polygon(f, LIMA)
-	f.append(f[0])
-	_flecha.draw_polyline(f, TINTA, 3.0, true)
+	var t := DibujoUnico.new()
+	t.poligono(f, LIMA)
+	t.linea(f, 3.0, TINTA, true)
+	t.pinta(_flecha)
 
 
 func _pinta_nudos() -> void:
@@ -261,17 +262,20 @@ func _pinta_nudos() -> void:
 
 ## Un mapa plegado en tres, con su ruta
 func _pinta_carta() -> void:
-	_carta.draw_circle(Vector2.ZERO, RADIO_CARTA, Color(FONDO, 0.90))
-	_carta.draw_arc(Vector2.ZERO, RADIO_CARTA, 0.0, TAU, 56, TINTA, 5.0, true)
+	var t := DibujoUnico.new()
+	t.circulo(Vector2.ZERO, RADIO_CARTA, Color(FONDO, 0.90))
+	t.arco(Vector2.ZERO, RADIO_CARTA, 0.0, TAU, 5.0, TINTA)
 	var borde := PackedVector2Array()
 	for i in 4:
 		borde.append(Vector2(-26.0 + 17.0 * i, -17.0 + (4.0 if i % 2 else -3.0)))
 	for i in 4:
 		borde.append(Vector2(25.0 - 17.0 * i, 19.0 + (-3.0 if i % 2 else 4.0)))
-	_carta.draw_colored_polygon(borde, CREMA)
-	_carta.draw_multiline(PackedVector2Array([borde[1], borde[6], borde[2], borde[5]]), Color(0.72, 0.78, 0.84), 2.5)
-	_carta.draw_multiline(PackedVector2Array([Vector2(-19, 8), Vector2(-14, 4), Vector2(-10, 1), Vector2(-4, -1), Vector2(0, 1), Vector2(6, 2)]), Color(0.33, 0.50, 0.72), 4.0)
-	_carta.draw_multiline(PackedVector2Array([Vector2(11, -8), Vector2(20, 2), Vector2(20, -8), Vector2(11, 2)]), Color(0.90, 0.35, 0.30), 4.5)
+	t.poligono(borde, CREMA)
+	for par: Array in [[[borde[1], borde[6], borde[2], borde[5]], Color(0.72, 0.78, 0.84), 2.5], [[Vector2(-19, 8), Vector2(-14, 4), Vector2(-10, 1), Vector2(-4, -1), Vector2(0, 1), Vector2(6, 2)], Color(0.33, 0.50, 0.72), 4.0],
+			[[Vector2(11, -8), Vector2(20, 2), Vector2(20, -8), Vector2(11, 2)], Color(0.90, 0.35, 0.30), 4.5]]:
+		for k in range(0, par[0].size(), 2):
+			t.linea(PackedVector2Array([par[0][k], par[0][k + 1]]), par[2], par[1])
+	t.pinta(_carta)
 
 
 func _pinta_halo() -> void:
@@ -280,17 +284,19 @@ func _pinta_halo() -> void:
 
 ## Dos sables cruzados
 func _pinta_abordar() -> void:
-	_boton.draw_circle(Vector2.ZERO, RADIO_ATRACA, Color(CORAL, 0.97))
-	_boton.draw_arc(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 64, TINTA, 5.5, true)
+	var t := DibujoUnico.new()
+	t.circulo(Vector2.ZERO, RADIO_ATRACA, Color(CORAL, 0.97))
+	t.arco(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 5.5, TINTA)
 	for s: float in [1.0, -1.0]:
 		var hoja := PackedVector2Array()
 		for i in 9:
 			var u := i / 8.0
 			hoja.append(Vector2(s * (-19.0 + 40.0 * u), 6.0 - 46.0 * u + 11.0 * sin(PI * u)))
-		_boton.draw_polyline(hoja, TINTA, 8.0, true)
-		_boton.draw_polyline(hoja, CREMA, 4.0, true)
-		_boton.draw_line(Vector2(s * -28.0, -1.0), Vector2(s * -12.0, 13.0), TINTA, 6.0, true)
-		_boton.draw_line(Vector2(s * -20.0, 6.0), Vector2(s * -27.0, 14.0), TINTA, 7.0, true)
+		t.linea(hoja, 8.0, TINTA)
+		t.linea(hoja, 4.0, CREMA)
+		t.linea(PackedVector2Array([Vector2(s * -28.0, -1.0), Vector2(s * -12.0, 13.0)]), 6.0, TINTA)
+		t.linea(PackedVector2Array([Vector2(s * -20.0, 6.0), Vector2(s * -27.0, 14.0)]), 7.0, TINTA)
+	t.pinta(_boton)
 	_boton.draw_string(_letra, Vector2(-_ancho("Abordar", 25) * 0.5, 41.0), "Abordar", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, TINTA)
 
 
@@ -299,15 +305,17 @@ func _pinta_boton() -> void:
 	if abordable:
 		_pinta_abordar()
 		return
-	_boton.draw_circle(Vector2.ZERO, RADIO_ATRACA, Color(LIMA, 0.97))
-	_boton.draw_arc(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 64, TINTA, 5.5, true)
+	var t := DibujoUnico.new()
+	t.circulo(Vector2.ZERO, RADIO_ATRACA, Color(LIMA, 0.97))
+	t.arco(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 5.5, TINTA)
 	var c := Vector2(0.0, -14.0)
-	_boton.draw_arc(c + Vector2(0.0, -21.0), 6.0, 0.0, TAU, 20, TINTA, 4.5, true)
-	_boton.draw_line(c + Vector2(0.0, -15.0), c + Vector2(0.0, 22.0), TINTA, 6.0, true)
-	_boton.draw_line(c + Vector2(-13.0, -7.0), c + Vector2(13.0, -7.0), TINTA, 5.5, true)
-	_boton.draw_arc(c + Vector2(0.0, 2.0), 20.0, 0.25, PI - 0.25, 24, TINTA, 6.0, true)
+	t.arco(c + Vector2(0.0, -21.0), 6.0, 0.0, TAU, 4.5, TINTA)
+	t.linea(PackedVector2Array([c + Vector2(0.0, -15.0), c + Vector2(0.0, 22.0)]), 6.0, TINTA)
+	t.linea(PackedVector2Array([c + Vector2(-13.0, -7.0), c + Vector2(13.0, -7.0)]), 5.5, TINTA)
+	t.arco(c + Vector2(0.0, 2.0), 20.0, 0.25, PI - 0.25, 6.0, TINTA)
 	for s: float in [1.0, -1.0]:
-		_boton.draw_colored_polygon(PackedVector2Array([c + Vector2(26.0 * s, 9.0), c + Vector2(22.0 * s, -3.0), c + Vector2(13.0 * s, 7.0)]), TINTA)
+		t.poligono(PackedVector2Array([c + Vector2(26.0 * s, 9.0), c + Vector2(22.0 * s, -3.0), c + Vector2(13.0 * s, 7.0)]), TINTA)
+	t.pinta(_boton)
 	_boton.draw_string(_letra, Vector2(-_ancho("Atracar", 25) * 0.5, 38.0), "Atracar", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, TINTA)
 
 

@@ -230,7 +230,7 @@ func _al_abordaje(cual: String) -> void:
 	guardado.duerme()
 	juego.pon_isla(cual)
 	var f := Islas.ficha(cual)
-	var p: Vector3 = juego.escenario.sitio_libre(f["muelle"], j.radio + 0.1)
+	var p: Vector3 = juego.escenario.sitio_libre(f["pisa"], j.radio + 0.1)
 	j.desembarca(p, atan2(f["hacia"].x - p.x, f["hacia"].z - p.z))
 	abordaje = Abordaje.new()
 	abordaje.juego = juego

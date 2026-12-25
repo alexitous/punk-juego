@@ -24,7 +24,8 @@ const CHOCAN := 1.0            ## segundos desde que se le aborda hasta que cae 
 const JUNTO := 8.4             ## metros de un centro al otro, ya abarloados
 const TIRADO := 300.0          ## a los que queda si lo han tirado al agua
 const VACIO := 600.0           ## segundos de juego que el hueco de un vencido se queda sin nadie
-const SE_HUNDE := Vector2(4.0, 30.0)      ## segundos que aguanta a flote, y los que tarda en irse abajo
+const SE_HUNDE := Vector2(1.5, 24.0)      ## segundos que aguanta a flote, y los que tarda en irse abajo
+const SE_PIERDEN := 260.0      ## metros a los que ya no se distingue el bote de su gente
 
 static var fuerza := ""        ## "0": ninguno. "1", o el nombre de uno: ese, nada mas salir del muelle. En la web, ?abordaje=
 static var _vacios := {}       ## hueco de cada mar -> segundo de juego hasta el que no hay nadie
@@ -98,7 +99,7 @@ func abordando() -> bool:
 
 func corre_origen(d: Vector2) -> void:
 	for b in barcos:
-		b.sitio -= d
+		b.corre(d)
 		if b.visible:
 			_ponlo(b, 0.0)
 			b.reset_physics_interpolation()
@@ -204,7 +205,7 @@ func paso(dt: float) -> void:
 			BarcoAjeno.Fase.SE_HUNDE:
 				b.hundido = clampf((b.lleva - SE_HUNDE.x) / SE_HUNDE.y, 0.0, 1.0)
 				b.rapidez = move_toward(b.rapidez, 0.0, dt)
-				if b.hundido >= 1.0:
+				if b.hundido >= 1.0 and (b.lleva > 180.0 or b.queda_su_gente(mar.sitio) > SE_PIERDEN):
 					_quita(b)
 					continue
 		if toca:
@@ -324,6 +325,7 @@ func vuelve(como: String) -> void:
 		b.sitio = mar.sitio + de_lado * (banda if banda != 0.0 else 1.0) * (JUNTO + 1.5)
 		b.rapidez = 0.0
 		b.pasa_a(BarcoAjeno.Fase.SE_HUNDE)
+		_se_van_remando(b)
 		_vacios[[mar.zona, b.hueco]] = _ahora() + VACIO
 		mar.mandos.anuncia("¡Barco vencido!", Islas.CUBIERTAS[b.cual]["vencido"], 4.4)
 	else:
@@ -334,6 +336,20 @@ func vuelve(como: String) -> void:
 	b.visible = true
 	_ponlo(b, 0.0)
 	b.reset_physics_interpolation()
+
+
+## Su gente, en el bote: de la punta que ve quien juega, y hacia donde haya agua
+func _se_van_remando(b: BarcoAjeno) -> void:
+	var va := Vector2(sin(b.rumbo), cos(b.rumbo))
+	var a_el := (mar.sitio - b.sitio).normalized()
+	var punta := va * (1.0 if va.dot(Vector2(sin(mar.rumbo), cos(mar.rumbo))) >= 0.0 else -1.0)      # por delante de su proa
+	var donde := b.sitio + punta * (BarcoAjeno.MEDIO + 5.0) + a_el * 2.0
+	var hacia := punta
+	for k in 12:
+		hacia = (punta - a_el * 0.35).normalized().rotated(0.5 * ((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
+		if mar.islas.libre(donde + mar.origen, donde + mar.origen + hacia * SE_PIERDEN, 6.0):
+			break
+	b.arria_el_bote(donde, hacia, mar.agua)
 
 
 ## Por el costado, que se le vea irse
