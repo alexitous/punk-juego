@@ -5,15 +5,15 @@ extends "res://pruebas/base_prueba.gd"
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
 ## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=sereno,sastra: a quien se retrata
 
-const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra", "crupier", "alcaide"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
-const DUENAS := ["pregonera", "encuadernadora", "sereno", "sastra", "crupier", "alcaide"]      ## pelean con su fruta: ni fusil ni sable
+const DUENAS := ["pregonera", "encuadernadora", "sereno", "sastra", "crupier", "alcaide", "herrera"]      ## pelean con su fruta: ni fusil ni sable
 const SIN_FUSIL := ["comandante"]      ## solo sable
 const SUYAS := {"cruz": ["marine", "comandante"], "estocada": ["marine", "comandante"], "tajo_2": ["marine", "comandante"]}      ## posturas que solo se miden en algunos
-const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "crupier": 7500, "alcaide": 7500, "vecina": 5000, "vecino": 5000}
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "crupier": 7500, "alcaide": 7500, "herrera": 7500, "vecina": 5000, "vecino": 5000}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "sastra": Vector2(1.88, 2.08), "crupier": Vector2(1.90, 2.04), "alcaide": Vector2(1.82, 1.96), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "sastra": Vector2(1.88, 2.08), "crupier": Vector2(1.90, 2.04), "alcaide": Vector2(1.82, 1.96), "herrera": Vector2(1.74, 1.90), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
