@@ -34,6 +34,10 @@ func _ready() -> void:
 		var b := AudioStreamPlayer.new()
 		add_child(b)
 		_sin_sitio.append(b)
+	if AudioServer.get_bus_effect_count(0) == 0:      # al final de todo, lo que impide que diez explosiones juntas saturen
+		var tope := AudioEffectHardLimiter.new()
+		tope.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0, tope)
 	_musica = AudioStreamPlayer.new()
 	_se_va = AudioStreamPlayer.new()
 	add_child(_musica)
