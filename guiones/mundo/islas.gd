@@ -46,6 +46,10 @@ const HECHAS := {
 	"cubilete": {"nombre": "Cubilete", "muelle": Vector3(-26.0, 0.0, 93.6), "mira": 0.0, "piratas": 12, "juntos": 4, "nivel": Vector2i(31, 34), "pista": Vector3(-14.0, 0.0, 14.0), "cofre": Vector3(40.6, 0.0, -57.3), "cofre_mira": 2.583,
 		"gente": [{"quien": "crupier", "donde": Vector3(-24.79, 0.0, 11.38), "mira": 1.33}, {"quien": "damista", "donde": Vector3(1.3, 0.0, 9.0), "mira": 1.88},
 			{"quien": "trilera", "donde": Vector3(31.2, 0.0, -56.4), "mira": -0.14}, {"quien": "apostador", "donde": Vector3(-23.8, 0.0, 75.4), "mira": -0.25}]},
+	"yunque": {"nombre": "Yunque", "muelle": Vector3(0.0, 0.0, 112.6), "mira": 0.0, "bote": Vector3(0.0, 0.0, 117.6), "proa": PI * 0.5, "piratas": 12, "juntos": 4, "nivel": Vector2i(33, 36), "pista": Vector3(0.0, 0.0, -22.0),
+		"forro": Vector3(45.6, 0.0, -25.4), "forro_mira": Vector3(53.6, 0.0, -21.4), "forro_proa": -2.283, "cofre": Vector3(-15.2, 0.0, -81.9), "cofre_mira": 0.35,
+		"gente": [{"quien": "herrera", "donde": Vector3(-12.6, 0.0, -27.0), "mira": PI * 0.5}, {"quien": "aprendiza", "donde": Vector3(-13.6, 0.0, 41.6), "mira": 0.5},
+			{"quien": "quincallera", "donde": Vector3(12.0, 0.0, -29.8), "mira": -1.2}, {"quien": "carbonero", "donde": Vector3(-29.4, 0.0, 9.4), "mira": 1.1}]},
 }
 
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha

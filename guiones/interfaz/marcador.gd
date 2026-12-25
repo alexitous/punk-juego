@@ -92,14 +92,14 @@ func _chapa(e: Luchador, cara: Array) -> Node2D:
 
 
 func _coloca(cam: Camera3D, dt: float) -> void:
-	for e: Variant in _vista.keys():      # los que ya no estan, tuvieran barra o no: al embarcar se borran al acabar el cuadro, y aqui se les vuelve a apuntar
+	for e: Variant in _vista.keys():      # estan todos, tambien los que van a lo suyo, que no llevan chapa
 		if not is_instance_valid(e):
+			_vista.erase(e)
 			if _chapas.has(e):
 				_chapas[e].queue_free()
-			_chapas.erase(e)
-			_caras.erase(e)
-			_vista.erase(e)
-			_sube.erase(e)
+				_chapas.erase(e)
+				_caras.erase(e)
+				_sube.erase(e)
 	_puestas.clear()
 	var barras := []
 	var ancho := minf(330.0, size.x * 0.42)

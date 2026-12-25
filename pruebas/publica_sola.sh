@@ -12,6 +12,9 @@ pruebas/compila.sh | tail -1 | grep -q "TODO BIEN" || { echo "NO COMPILA"; exit 
 if [ -n "$SEMILLAS" ]; then
   pruebas/bots_semillas.sh "$T/semillas" $SEMILLAS > "$T/bots.txt" 2>&1; cut -c1-240 "$T/bots.txt"; grep -q "^$(echo $SEMILLAS | wc -w) de .*; 0 errores" "$T/bots.txt" || PEOR="$PEOR bots"
 fi
+ya_paso() { case " $SALTA " in *" $1 "*) echo "$1: ya paso en el intento anterior"; return 0;; esac; return 1; }
+# los arranques, a la vez que el repaso: van en el procesador que sobra, y lo que falle se ve desde el principio en $T/arranca.txt
+ARR=""; ya_paso arranca || { rm -f "$T/arranca.cod"; (pruebas/arranca.sh > "$T/arranca.txt" 2>&1; echo $? > "$T/arranca.cod") & ARR=$!; }
 rm -rf "$T/r"; [ "$REPASO" = nada ] || SAL=$T/r nice -n -4 pruebas/repaso.sh $REPASO > "$T/repaso.txt" 2>&1
 if [ "$REPASO" != nada ]; then
   echo "repaso en seco: $(grep -c ' 0 fallos, 0 errores, salida 0' "$T/repaso.txt") de $(grep -cE '^[a-z_@]+: [0-9]+ bien' "$T/repaso.txt") limpias"; date +%T
@@ -22,12 +25,11 @@ if [ "$REPASO" != nada ]; then
     if grep -q "RESULTADO TODO BIEN" "$T/$n.txt" && ! grep -q "SCRIPT ERROR" "$T/$n.txt"; then echo "  $n: a la segunda, bien"; else echo "  $n: MAL"; grep -E "FALLO|SCRIPT ERROR" "$T/$n.txt" | cut -c1-220 | sort | uniq -c | head -4; PEOR="$PEOR $n"; fi
   done
 fi
-ya_paso() { case " $SALTA " in *" $1 "*) echo "$1: ya paso en el intento anterior"; return 0;; esac; return 1; }
 ya_paso caza || { : > "$T/caza.txt"; printf '%s\n' 21 22 23 24 | xargs -P 4 -I{} bash -c 'VILLA=pelea PELEA=240 SEMILLA={} pruebas/caza.sh villa 560 >> "'"$T"'/caza.txt" 2>&1; true'; }; cut -c1-240 "$T/caza.txt"
 # un rival con fruta que se queda unos segundos resbalando junto a una esquina sale una vez de cada veinte tandas: uno suelto y corto no para la publicacion
 BIEN=$(grep -c 'salida 0, .* 0 mal, 0 llamadas' "$T/caza.txt"); UNO=$(grep -c 'salida 1, .* 1 mal, 0 llamadas' "$T/caza.txt"); CORTO=$(grep -cE 'FALLO ningun bot pasa mas de 3 s atascado \(el peor, [3-5]\.[0-9] s' "$T/caza.txt")
 if [ "$BIEN$UNO$CORTO" = 311 ]; then echo "  un atasco corto en una de las cuatro: se deja pasar"; elif [ "$BIEN" != 4 ]; then PEOR="$PEOR pelea-en-la-villa"; fi
-ya_paso arranca || pruebas/arranca.sh > "$T/arranca.txt" 2>&1 || PEOR="$PEOR arranque"; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
+[ -z "$ARR" ] || { wait "$ARR"; [ "$(cat "$T/arranca.cod")" = 0 ] || PEOR="$PEOR arranque"; }; echo "arranques: $(grep -c "^OK" "$T/arranca.txt") bien"; grep "^FALLO" "$T/arranca.txt" | cut -c1-200
 date +%T; if [ -n "$PEOR" ]; then echo "NO PUBLICADO por:$PEOR"; exit 1; fi
 MES=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
 N=$(basename "$T"); VERSION="Versión ${N#p} · $(date +%-d) de ${MES[$(($(date +%-m) - 1))]}" nice -n -5 ./exporta_web.sh | tail -1
