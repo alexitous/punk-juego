@@ -2,7 +2,7 @@ class_name FrutaMacedonia
 extends RefCounted
 ## Fruta Macedonia, nivel 2: cada lanzamiento es una fruta distinta. El encargo esta en docs/FRUTAS_NUEVAS_2.md
 
-const LISTA := false      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
+const LISTA := true      ## true cuando las cinco se pueden jugar: entonces sale en la lista de frutas y la llevan los bots
 const FICHA := ["Macedonia", Color(0.78, 0.20, 0.27), Color(0.99, 0.85, 0.36)]   ## nombre, color de los botones y color con la habilidad en marcha
 const PODER := 2
 
