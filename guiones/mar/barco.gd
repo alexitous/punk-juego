@@ -11,6 +11,7 @@ const MANGA := 1.9
 const AMARRADOS := &"botes_amarrados"
 
 static var quilla := false     ## tiene la de Quilla Vieja (pon_quilla)
+static var forro := false      ## y el casco forrado de cobre en Yunque (pon_forro)
 
 var escora := 0.0              ## lo que se tumba, en radianes; a estribor, positivo
 var zarandeo := 0.0            ## lo que lo sacude el agua revuelta, de 0 a 1
@@ -44,6 +45,16 @@ func _init(mat: ShaderMaterial) -> void:
 ## Con la quilla de Quilla Vieja: forro azul, baupres y otro foque. Lo dice quien lleva la partida; los que ya haya amarrados se cambian solos
 static func pon_quilla(si: bool) -> void:
 	quilla = si
+	_cambian()
+
+
+## Con el forro de Yunque: la obra viva, de cobre. Quien lo tiene ya lleva quilla
+static func pon_forro(si: bool) -> void:
+	forro = si
+	_cambian()
+
+
+static func _cambian() -> void:
 	for n in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(AMARRADOS):
 		_viste(n, true)
 
@@ -56,7 +67,9 @@ static func _viste(n: Node, recogida: bool) -> void:
 			"recogida":
 				q.visible = recogida
 			"quilla":
-				q.visible = quilla
+				q.visible = quilla and not forro
+			"forro":      # trae dentro lo de la quilla: un dibujo en vez de dos
+				q.visible = forro
 			"petifoque":
 				q.visible = quilla and not recogida
 			"enrollado":

@@ -43,6 +43,7 @@ func pon(j: Jugador, p: PantallaTalentos) -> void:
 	visible = true
 	j.progreso.sube.connect(_sube)
 	j.progreso.premia.connect(_anuncia)
+	j.progreso.avisa.connect(_anuncia)
 	_tenia = _cuerpo()
 
 
@@ -65,6 +66,8 @@ func _cuerpo() -> Dictionary:
 ## Tres renglones grandes en medio de la pantalla
 func _anuncia(que: Array) -> void:
 	if _aviso_t > 0.0:
+		if que == _dice or que in _cola:      # ha pulsado otra vez donde se lo acaban de decir
+			return
 		if _cola.size() < 3:
 			_cola.append(que)
 		_aviso_t = minf(_aviso_t, DURA * 0.4)
