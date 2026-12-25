@@ -208,14 +208,16 @@ func _el_rumbo() -> void:
 	var vistos := []
 	for paso: Array in Rumbo.CAMINO:      # haciendo cada cosa en cuanto la manda
 		var r := Rumbo.siguiente(p)
-		vistos.append(r.get("isla", ""))
-		if r.is_empty() or r["pronto"]:
+		if r.is_empty():      # ya no queda nada
+			break
+		vistos.append(r["isla"])
+		if r["pronto"]:
 			break
 		p.talentos.nivel = maxi(p.talentos.nivel, Islas.ficha(r["isla"])["nivel"].x)
 		for q: Array in Rumbo.CAMINO:
 			if q[0] == r["isla"]:
 				(p.get(q[1]) as Array).append(q[0])
-	_comprueba("nunca manda dos veces a lo mismo: %s" % [vistos], vistos.size() > 2 and vistos.all(func(x: String) -> bool: return x != "" and vistos.count(x) == 1))
+	_comprueba("nunca manda dos veces a lo mismo: %s" % [vistos], vistos.size() > 2 and vistos.all(func(x: String) -> bool: return vistos.count(x) == 1))
 	for paso: Array in Rumbo.CAMINO:
 		(p.get(paso[1]) as Array).append(paso[0])
 	_comprueba("con todo hecho, nada", Rumbo.siguiente(p).is_empty())

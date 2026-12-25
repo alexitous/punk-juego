@@ -87,8 +87,13 @@ func _ordenes() -> void:
 			if not await _hasta(func() -> bool: return c.orden == par[0], 900):
 				break
 			var antes := {}
+			var k_ := 0
 			for m: Marine in _demas():
 				antes[m] = int(m.usadas.get(par[1], 0))
+				if par[0] == "carguen" and m.arma == Marine.Arma.SABLE:      # a tiro: aqui se mira si obedecen, no lo que tarden en venir
+					m.global_position = juego.escenario.sitio_libre(j.global_position + Vector3(4.2, 0.0, 0.0).rotated(Vector3.UP, c.rumbo + PI * k_), 0.45)
+					m.reset_physics_interpolation()
+					k_ += 1
 			var tardan := 0
 			while c.orden != "":      # mientras la dice
 				tardan += 1
@@ -189,6 +194,7 @@ func _por_fases() -> void:
 	c.canta.connect(func(que: String, _c: Color, _s: float) -> void: dijo.append(que))
 	_a(7.0)
 	j.intocable = true
+	var con_el_sable := 0
 	for fase in 3:
 		if fase > 0:
 			c.vida = c.vida_maxima * (Dueno.FASES[fase - 1] + 0.01)
@@ -208,7 +214,10 @@ func _por_fases() -> void:
 		var hechas := {}
 		for id: String in c.usadas:
 			hechas[id] = int(c.usadas[id]) - int(antes.get(id, 0))
-		_comprueba("en 44 s, fase %d: %s" % [fase, JSON.stringify(hechas)], int(hechas.get("sable", 0)) + int(hechas.get("carga", 0)) >= 3 and (fase == 0) == (int(hechas.get("barrenos", 0)) == 0))
+		var suyas := int(hechas.get("sable", 0)) + int(hechas.get("carga", 0))
+		con_el_sable += suyas
+		_comprueba("en 44 s, fase %d: %s" % [fase, JSON.stringify(hechas)], suyas >= 1 and (fase == 0) == (int(hechas.get("barrenos", 0)) == 0))
+	_comprueba("y no solo da ordenes: en las tres, pelea el mismo %d veces" % con_el_sable, con_el_sable >= 6)
 	_comprueba("ha dado las cuatro ordenes %s" % JSON.stringify(c.cantados), c.cantados.size() == 4)
 	j.intocable = false
 

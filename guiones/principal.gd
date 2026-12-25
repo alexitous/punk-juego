@@ -61,7 +61,7 @@ func _ready() -> void:
 	derrota.juego = self
 	add_child(derrota)
 	var isla := _donde_empieza()
-	if not IslaDatos.hay(isla):
+	if not Paquetes.completa(isla):
 		isla = await _espera_la_isla(isla)
 	_mundo()
 	_suelo()
@@ -217,22 +217,33 @@ func _espera_la_isla(isla: String) -> String:
 
 
 ## La experiencia y los talentos de quien juega. En la web, ?nivel=40 empieza con ese nivel y sus puntos y ?talentos=libre deja aprender y quitar sin
-## limite. ?velocidad=10 corre esas veces mas, sea cual sea el nivel. Con cualquiera de los tres no se toca la partida guardada. ?borra=1 empieza de cero
+## limite. ?velocidad=10 corre esas veces mas, sea cual sea el nivel. ?llaves=bisagra (o todas) da lo que hace falta para cruzar ese paso. Con cualquiera de los
+## cuatro no se toca la partida guardada. ?borra=1 empieza de cero
 func empieza_carrera() -> void:
 	var carrera := Progreso.new(jugador)
 	var libre := _pedido("talentos") == "libre"
 	var nivel := int(_pedido("nivel"))
 	var veces := float(_pedido("velocidad"))
+	var llaves := _pedido("llaves")
 	if nivel > 0 or libre or veces > 0.0:
 		carrera.talentos.nivel = clampi(maxi(1 if veces <= 0.0 else 2, nivel), 1, Talentos.NIVEL_MAXIMO)      # a nivel 1 y sin nada aprendido no hay estadisticas
 		carrera.talentos.libre = libre
 		carrera.talentos.cuerpo.de_prueba = clampf(veces, 1.0, 1.0 + Estadisticas.TOPE * float(Estadisticas.DA[Estadisticas.VELOCIDAD])) if veces > 0.0 else 0.0
 	else:
-		if _pedido("borra") == "1":
+		if _pedido("borra") == "1" and llaves == "":
 			Partida.borra()
 		carrera.de_datos(Partida.lee())
-		carrera.guarda = true
-		Partida.al_irse(carrera.se_va)
+		if llaves == "":
+			carrera.guarda = true
+			Partida.al_irse(carrera.se_va)
+	for p: Dictionary in CartaDatos.PASOS:
+		if llaves == p["id"] or llaves == "todas":
+			for isla: String in p["llaves"]:
+				if not carrera.llaves.has(isla):
+					carrera.llaves.append(isla)
+	var con_quilla := func(_dice := []) -> void: Barco.pon_quilla(carrera.llaves.has("quilla_vieja"))      # tambien el bote amarrado
+	con_quilla.call()
+	carrera.premia.connect(con_quilla)
 	jugador.progreso = carrera
 	jugador.pon_talentos(carrera.talentos)
 	talentos_boton.pon(jugador, talentos_pantalla)
@@ -290,6 +301,7 @@ func _salen_los_bots() -> void:
 	aviso.queue_free()
 	Bot.mesa = mesa
 	listo = true
+	get_tree().create_timer(5.0, true, false, true).timeout.connect(paquetes.pide_la_gente)
 	if not viaje.esperan:
 		puebla()
 

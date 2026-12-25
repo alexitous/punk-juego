@@ -145,6 +145,26 @@ def g(i, j):
 for j in range(N):
     for i in range(3): q.doble(g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1), MENTA if j != 1 else CREMA, .55, (1, int(i == 2), int(j < N - 1), int(i == 0)))
 
+# ---------------------------------------------------------------- lo que cambia al ponerle quilla en Quilla Vieja: forro azul con su filete de laton, tajamar, baupres y otro foque
+k = Pieza('quilla'); FORRO, FILETE = (.27, .42, .68), LATON
+for u0, u1 in zip(U, U[1:]):
+    for l in (1, -1):
+        for j, col in ((1, FORRO), (2, tono(FORRO, 1.14))): F = [punto(u0, j, l, -.025), punto(u1, j, l, -.025), punto(u1, j + 1, l, -.025), punto(u0, j + 1, l, -.025)]; k.quad(*(F if l > 0 else [F[1], F[0], F[3], F[2]]), col, .75, (1, 0, 1, 0))
+        A, D = [punto(q, 3, l, -.05) for q in (u0, u1)]; e = v3(0, .045, 0); F = [A - e, D - e, D + e, A + e]; k.quad(*(F if l > 0 else [F[1], F[0], F[3], F[2]]), FILETE, .3, (0, 0, 0, 0))
+for j in (1, 2): a, b, d, e = (punto(-1, q, l) + v3(0, 0, .02) for q, l in ((j, -1), (j, 1), (j + 1, 1), (j + 1, -1))); k.quad(a, b, d, e, FORRO, .75)
+Q = [(z, y) for z, y in ((-3.05, -.44), (-3.62, -.10), (-3.86, .45), (-3.98, 1.0), (-4.10, 1.42))]      # el tajamar
+for (z0, y0), (z1, y1) in zip(Q, Q[1:]):
+    for l in (1, -1): F = [v3(l * .06, y0, z0 + .30), v3(l * .045, y0, z0), v3(l * .045, y1, z1), v3(l * .06, y1, z1 + .30)]; k.quad(*(F if l > 0 else [F[1], F[0], F[3], F[2]]), FILETE, .5, (0, 1, 0, 0))
+    k.quad(v3(.045, y0, z0), v3(-.045, y0, z0), v3(-.045, y1, z1), v3(.045, y1, z1), tono(FILETE, 1.05), .2, (0, 0, 0, 0))
+k.caja((0, -.78, .55), (.10, .72, 4.6), FORRO, .6)      # y la quilla, que casi siempre va debajo del agua
+BP, BA = v3(0, 1.36, -3.55), v3(0, 2.34, -6.15); k.tubo([BP, BA], [.085, .045], MADERA2, 7); k.torno(BA, [(0, -.05), (.075, 0), (.075, .08), (0, .13)], LATON, 7, .4, eje=(0, .35, -.94)); k.tubo([BA, (0, 7.35, PZ)], [.012, .010], CUERDA, 3, 0, tapa=False); k.tubo([BA, (0, .25, -3.70)], [.012, .012], CUERDA, 3, 0, tapa=False)
+o2 = Pieza('petifoque', (0, 0, PZ)); a2, b2, d2 = BA + v3(0, .06, .10), v3(0, 7.10, PZ - .12), v3(0, 2.35, -3.35); N2 = 7
+def g2(i, j):
+    t = j / N2; s = i / 3; p = (a2 * (1 - s) + d2 * s) * (1 - t) + b2 * t; return p + v3(.52 * math.sin(math.pi * s * .92) * math.sin(math.pi * (.08 + .80 * t)) * (1 - t * .5), 0, 0)
+for j in range(N2):
+    for i in range(3): o2.doble(g2(i, j), g2(i + 1, j), g2(i + 1, j + 1), g2(i, j + 1), FORRO if j in (1, 2) else CREMA, .55, (1, int(i == 2), int(j < N2 - 1), int(i == 0)))
+rl = Pieza('enrollado'); rl.tubo([BP * (1 - q) + BA * q + v3(0, .15, 0) for q in np.linspace(.12, .92, 7)], [.05, .13, .11, .14, .11, .12, .04], CREMA, 7, cols=[CREMA, FORRO, CREMA, CREMA, FORRO, CREMA])      # con la vela recogida
+
 # ---------------------------------------------------------------- vela aferrada
 h = Pieza('recogida', (0, 0, PZ)); h.tubo([(0, BY - .02, PZ + .05), (0, BY + .14, PZ + LB)], [.06, .045], MADERA2, 6); z = np.linspace(.18, LB - .25, 9)
 h.tubo([(.03 * math.sin(k * 2.1), BY + .20 + .16 * a / LB, PZ + a) for k, a in enumerate(z)], [.09, .20, .17, .22, .18, .21, .16, .17, .06], CREMA, 7, cols=[CREMA, CORAL, CREMA, CREMA, CORAL, CREMA, CORAL, CREMA])
@@ -173,6 +193,6 @@ def glb(ruta, piezas):
     J = json.dumps(j, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4); b += b'\0' * (-len(b) % 4); open(ruta, 'wb').write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(J) + 8 + len(b)) + struct.pack('<II', len(J), 0x4E4F534A) + J + struct.pack('<II', len(b), 0x004E4942) + bytes(b))
 
 
-P = [c, w, q, h, r, y]
+P = [c, w, q, h, r, y, k, o2, rl]
 glb(AQUI + '/barco.glb', P)
 print({p.n: len(p.V) // 3 for p in P}, 'triangulos;', os.path.getsize(AQUI + '/barco.glb') // 1024, 'KB; timonel en z = %.2f, cubierta a %.2f' % (TZ + .62, .54))

@@ -143,6 +143,9 @@ func _basico() -> void:
 	var hacia := Vector3(sin(d.rumbo), 0.0, cos(d.rumbo))
 	_comprueba("mirando a quien juega (%.2f)" % hacia.dot((j.global_position - d.global_position).normalized()), hacia.dot((j.global_position - d.global_position).normalized()) > 0.9)
 	var puntos := d.poderio()
+	var suya: Dictionary = Islas.ficha(isla)["dueno"]
+	var lleva: String = (d._piel.get_shader_parameter("textura") as Texture2D).resource_path.get_file()
+	_comprueba("lleva su ropa (%s)" % lleva, lleva == Uniforme.ROPA[suya.get("ropa", suya["es"])][1])
 	_comprueba("puntuacion %d, vida %.0f" % [puntos, d.vida_maxima], puntos > 30 and puntos < 160 + 12 * maxi(0, _nivel() - 7) and d.vida_maxima > 150.0)
 	_a(8.0, _despejado(8.0))
 	await _espera(3)
@@ -282,6 +285,18 @@ func _se_va() -> void:
 	_a(8.0)
 	await _espera(5)
 	_comprueba("se puede volver a empezar", duelo.fase == Duelo.Fase.PELEA)
+	# al volver a su sitio se le quita lo que lleve colgado, y algo podria ser suyo (`_propios`)
+	j.intocable = true
+	var faltan := []
+	for t: Tecnica in d.repertorio.fruta:
+		var veces: int = d.usadas.get(t.id, 0)
+		d.se_repone()
+		d.cabeza.olvida()
+		d.cabeza.manda(t, j)
+		if not await _hasta(func() -> bool: return d.usadas.get(t.id, 0) > veces and not t.activa, 700):
+			faltan.append(t.id)
+	_comprueba("y sigue sabiendo hacerlo todo (%d ataques) %s" % [d.repertorio.fruta.size(), faltan], faltan.is_empty())
+	j.intocable = false
 
 
 ## Si lo sacan de ella a golpes, quien juega va detras, la pelea se deja a medias y el recupera toda la vida

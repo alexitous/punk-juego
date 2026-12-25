@@ -49,8 +49,8 @@ func _carga_modelo() -> void:
 static func farol() -> Node3D:
 	if _hierro == null:
 		var f := Forjado.new()
-		f.torno("laton_osc", PackedVector2Array([Vector2(0.0, -0.075), Vector2(0.018, -0.080), Vector2(0.095, -0.140), Vector2(0.100, -0.152), Vector2(0.0, -0.152)]), Transform3D(), 6)
-		f.torno("laton_osc", PackedVector2Array([Vector2(0.0, -0.335), Vector2(0.090, -0.335), Vector2(0.096, -0.352), Vector2(0.070, -0.372), Vector2(0.0, -0.372)]), Transform3D(), 6)
+		f.torno("laton_osc", PackedVector2Array([Vector2(0.0, -0.152), Vector2(0.100, -0.152), Vector2(0.095, -0.140), Vector2(0.018, -0.080), Vector2(0.0, -0.075)]), Transform3D(), 6)
+		f.torno("laton_osc", PackedVector2Array([Vector2(0.0, -0.372), Vector2(0.070, -0.372), Vector2(0.096, -0.352), Vector2(0.090, -0.335), Vector2(0.0, -0.335)]), Transform3D(), 6)
 		for k in 6:
 			var a := TAU * k / 6.0
 			f.caja("laton", Vector3(0.012, 0.19, 0.012), Forjado.en(Vector3(sin(a) * 0.082, -0.243, cos(a) * 0.082)), 0.002)
