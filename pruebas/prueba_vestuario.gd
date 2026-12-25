@@ -5,16 +5,16 @@ extends "res://pruebas/base_prueba.gd"
 ## QUE=juntos,solos,vuelta,gestos,cerca,lejos,vecinos,metros,bronce limita las fotos (vuelta: los ocho lados; vecinos: los seis en sus tomas y a 2, 6 y 20 metros; metros: uno a esas
 ## distancias con el campo de vision del juego; bronce: lo mismo y de cerca, con la piel de la Armadura); DE=sereno,sastra: a quien se retrata
 
-const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera", "capitana", "minero"]
+const PELEAN := ["marine", "cabo", "contrabandista", "pregonera", "encuadernadora", "comandante", "sereno", "sastra", "crupier", "alcaide", "herrera", "capitana", "minero", "pirata_1a", "pirata_1b"]
 const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "vecino_3"]
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
 const DUENAS := ["pregonera", "encuadernadora", "sereno", "sastra", "crupier", "alcaide", "herrera", "minero"]      ## pelean con su fruta: ni fusil ni sable
 const SIN_FUSIL := ["comandante", "capitana"]      ## solo sable
 const RETRATA := {"crupier": ["corre", "alza", "tira", "agacha", "suelo"], "alcaide": ["corre", "invoca", "agacha", "suelo"], "herrera": ["corre", "tajo", "agacha", "suelo"], "capitana": ["corre", "guardia", "tajo2", "cruz", "invoca", "suelo"], "minero": ["corre", "tajo", "cruz", "agacha", "suelo"]}      ## con QUE=gestos, los de su pelea y no los de todos
 const SUYAS := {"cruz": ["marine", "comandante", "capitana"], "estocada": ["marine", "comandante", "capitana"], "tajo_2": ["marine", "comandante", "capitana"]}      ## posturas que solo se miden en algunos
-const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "crupier": 7500, "alcaide": 7500, "herrera": 7500, "capitana": 7500, "minero": 7500, "vecina": 5000, "vecino": 5000}
+const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "crupier": 7500, "alcaide": 7500, "herrera": 7500, "capitana": 7500, "minero": 7500, "vecina": 5000, "vecino": 5000, "pirata": 4500}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
-const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "sastra": Vector2(1.88, 2.08), "crupier": Vector2(1.90, 2.04), "alcaide": Vector2(1.82, 1.96), "herrera": Vector2(1.74, 1.90), "capitana": Vector2(1.70, 1.86), "minero": Vector2(1.70, 1.90), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88)}      ## metros, de pie
+const ALTO := {"marine": Vector2(1.80, 1.95), "cabo": Vector2(1.70, 1.90), "contrabandista": Vector2(1.70, 1.90), "pregonera": Vector2(1.78, 2.20), "encuadernadora": Vector2(1.85, 2.00), "comandante": Vector2(1.76, 1.92), "sereno": Vector2(1.80, 1.98), "sastra": Vector2(1.88, 2.08), "crupier": Vector2(1.90, 2.04), "alcaide": Vector2(1.82, 1.96), "herrera": Vector2(1.74, 1.90), "capitana": Vector2(1.70, 1.86), "minero": Vector2(1.70, 1.90), "vecina": Vector2(1.85, 2.00), "vecino": Vector2(1.70, 1.88), "pirata": Vector2(1.70, 1.95)}      ## metros, de pie
 const SE_ESTIRA := 1.6         ## como mucho, tantas veces lo que se estira la piel de un marine en la misma postura
 const SEPARA := 1.25
 
@@ -202,7 +202,7 @@ func _cuentas() -> void:
 		for r: String in [tex.resource_path, malla.mesh.resource_path.get_slice("::", 0)]:
 			var pesa := FileAccess.get_file_as_bytes(r).size()
 			if pesa > 0:      # en el juego exportado no va el original
-				_comprueba("%s pesa %d KB" % [r.get_file(), pesa / 1000], pesa <= PESO[r.get_extension()])
+				_comprueba("%s pesa %d KB" % [r.get_file(), pesa / 1000], pesa <= (230_000 if m.de.begins_with("pirata") and r.get_extension() == "glb" else PESO[r.get_extension()]))
 
 
 func _pieles() -> void:
@@ -269,7 +269,7 @@ func _complementos() -> void:
 	var faltan := Charlas.QUIENES.keys().filter(func(q: String) -> bool: return not Uniforme.CADA_UNO.has(q) or Uniforme.CADA_UNO[q].any(func(c: String) -> bool: return not Uniforme.COMPLEMENTOS.has(c)))
 	_comprueba("los %d vecinos tienen lo suyo %s" % [Charlas.QUIENES.size(), faltan], faltan.is_empty())
 	for cual: String in Uniforme.COMPLEMENTOS:
-		var de := "vecina_1" if cual in ["agujas", "tubo", "sombrero_espalda"] else "vecino_1"
+		var de := "vecina_1" if cual in ["agujas", "tubo", "sombrero_espalda"] else ("pirata_1a" if Uniforme.COMPLEMENTOS[cual].size() > 3 else "vecino_1")
 		var v := _suelto(de, Vector3(0, 0, -60))
 		var esq: Skeleton3D = v.find_children("*", "Skeleton3D", true, false)[0]
 		var m := Uniforme.cuelga(v, cual, de, Color.RED)
@@ -279,6 +279,78 @@ func _complementos() -> void:
 		var caja := esq.get_bone_global_rest(esq.find_bone(Uniforme.COMPLEMENTOS[cual][0])) * otra.transform * otra.mesh.get_aabb()
 		_comprueba("%s: %d triangulos, en %s, y uno solo en ese sitio; a %.2f m del suelo" % [cual, tri, Uniforme.COMPLEMENTOS[cual][0], caja.get_center().y], not is_instance_valid(m) and tri <= 300 and esq.find_bone(Uniforme.COMPLEMENTOS[cual][0]) >= 0 and esq.find_children("Lleva_%s*" % sitio, "BoneAttachment3D", false, false).size() == 1 and caja.get_center().y > 0.5 and caja.get_center().y < 1.95)
 		v.free()
+
+
+## Los piratas al azar: con lo suyo puesto, la misma semilla da los mismos y en una pandilla de cinco no hay dos que parezcan el mismo
+func _los_piratas() -> void:
+	var mal := []
+	var bailan := 0
+	var peor := 0
+	var salen := {}
+	for semilla in 80:
+		var pandilla := _pandilla(semilla, 8)
+		if pandilla != _pandilla(semilla, 8):
+			bailan += 1
+		for i in pandilla.size():
+			var p := pandilla[i]
+			salen[p.ropa] = salen.get(p.ropa, 0) + 1
+			var sitios: Array = p.lleva.map(func(c: String) -> String: return Uniforme.COMPLEMENTOS[c][1])
+			if not Uniforme.ROPA.has(p.ropa) or sitios.any(func(q: String) -> bool: return sitios.count(q) > 1):
+				mal.append(p)
+			for j in range(maxi(0, i - 4), i):
+				peor = maxi(peor, Uniforme.se_parecen(p, pandilla[j]))
+	_comprueba("piratas al azar: nadie lleva dos cosas en el mismo sitio %s" % [mal.slice(0, 2)], mal.is_empty())
+	_comprueba("la misma semilla da siempre los mismos", bailan == 0)
+	_comprueba("en cinco seguidos no hay dos que parezcan el mismo (como mucho, %d de 9)" % peor, peor <= (4 if Uniforme.PIRATAS.size() > 5 else 7))
+	_comprueba("salen todos: %s" % [salen], salen.size() == Uniforme.PIRATAS.size())
+	for d in _pandilla(3, 6):
+		var piel := Uniforme.pintura(d.ropa)
+		var v := Uniforme.viste(piel, d.ropa)
+		add_child(v)
+		for c: String in d.lleva:
+			Uniforme.cuelga(v, c, d.ropa, d.tinte)
+		_comprueba("%s con %s" % [d.ropa, d.lleva], v.find_children("Lleva_*", "BoneAttachment3D", true, false).size() == d.lleva.size())
+		v.free()
+
+
+func _pandilla(semilla: int, cuantos: int) -> Array[Dictionary]:
+	var r := RandomNumberGenerator.new()
+	r.seed = semilla
+	var o: Array[Dictionary] = []
+	for k in cuantos:
+		o.append(Uniforme.pirata_al_azar(r))
+	return o
+
+
+## QUE=pandilla: cinco al azar juntos, con el sable o el fusil en la mano; SEMILLAS=1,2,3
+func _retrata_pandilla() -> void:
+	for m in _todos:
+		m.visible = false
+	for semilla: String in (OS.get_environment("SEMILLAS") if OS.has_environment("SEMILLAS") else "1,2,3").split(","):
+		var fila: Array[Maniqui] = []
+		var k := 0
+		for d in _pandilla(int(semilla), 5):
+			var m := _pon(d.ropa, Vector3([-1.5, -0.72, 0.0, 0.78, 1.55][k], 0, [-0.5, 0.35, -0.7, 0.30, -0.45][k]))
+			m._piel.set_shader_parameter("color_zona", d.tinte)
+			for c: String in d.lleva:
+				Uniforme.cuelga(m._modelo, c, d.ropa, d.tinte)
+			m.rotation.y = [0.25, 0.10, 0.0, -0.12, -0.28][k]
+			m.set_physics_process(false)
+			m.arsenal.empunna(Arsenal.FUSIL if k % 2 == 1 else Arsenal.SABLE)
+			if k % 2 == 0:
+				m.postura(true, 0.0, "sable/sable_guardia")
+			fila.append(m)
+			k += 1
+		for i in 60:
+			for m in fila:
+				m._anima(1.0 / 60.0)
+			await get_tree().process_frame
+		for v: Array in [["frente", 0.0], ["sesgo", 32.0], ["espalda", 180.0]]:
+			_mira(Vector3(0, 0.95, 0), v[1], 2.2, 4.3, 0.35)
+			await _foto("pandilla_%s_%s" % [semilla, v[0]])
+		for m in fila:
+			juego.bots.erase(m)
+			m.queue_free()
 
 
 # ---------------------------------------------------------------- las fotos
@@ -402,6 +474,7 @@ func _corre() -> void:
 		m.rotation.y = 0.0
 	_cuentas()
 	_complementos()
+	_los_piratas()
 	await _pieles()
 	await _tomas()
 	if DisplayServer.get_name() == "headless":
@@ -415,6 +488,8 @@ func _corre() -> void:
 	await _gastos()
 	var que := OS.get_environment("QUE").split(",", false)
 	var de := OS.get_environment("DE")
+	if "pandilla" in que:
+		await _retrata_pandilla()
 	var c := Vector3(0, 0.98, 0)
 	var ancho := SEPARA * (PELEAN.size() - 1) + 1.3
 	if que.is_empty() or "juntos" in que:
