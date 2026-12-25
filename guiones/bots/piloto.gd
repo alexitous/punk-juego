@@ -188,6 +188,9 @@ func paso(dt: float) -> void:
 	elif not Minero.embisten.is_empty() and Minero.refugio(quien).is_finite():      # el capitan de la mina va a embestir: detras de una columna
 		_suelta_boton()
 		_ve_a(Minero.refugio(quien))
+	elif not Alcaide.enrocan.is_empty() and Alcaide.espera_en(quien).is_finite():      # el capitan de la Aldaba va a cambiarse por una torre: a esperarlo alli
+		_suelta_boton()
+		_ve_a(Alcaide.espera_en(quien))
 	else:
 		super(dt)
 	if presa == null or not quien.puede_actuar():

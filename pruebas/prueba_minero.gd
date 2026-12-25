@@ -73,8 +73,10 @@ func _embiste(hace := Callable()) -> Dictionary:
 		van = maxi(van, tec.van)
 		await get_tree().physics_frame
 		k += 1
+	var r := {"van": van, "dan": el.topetazos - antes[0], "estampa": el.estampados - antes[1], "quita": (vida - j.vida) / j.vida_maxima, "dura": k / 60.0}
+	await _espera(2)      # al acabar elige otra pausa
 	el.cabeza._pausa = 90.0
-	return {"van": van, "dan": el.topetazos - antes[0], "estampa": el.estampados - antes[1], "quita": (vida - j.vida) / j.vida_maxima, "dura": k / 60.0}
+	return r
 
 
 func _el_topetazo() -> void:

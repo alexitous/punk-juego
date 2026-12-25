@@ -23,6 +23,7 @@ const PLAN := {
 	"alagua": {"hasta": 60.0, "mueve": "quieto", "hace": "defiende"},      # la herrera, a templarse: no le hace falta ver a nadie
 	"envite": {"hasta": 60.0, "mueve": "quieto", "hace": "defiende"},      # el del crupier: echa el dado y ya
 	"topetazo": {"desde": 3.0, "hasta": 12.0, "peso": 2.0, "mueve": "quieto"},      # el del capitan de la mina
+	"enroque": {"hasta": 14.0, "peso": 2.0, "mueve": "quieto"},      # el del capitan de la Aldaba
 	"derodillas": {"hasta": 12.0, "peso": 2.0, "mueve": "quieto"},
 	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
 	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},

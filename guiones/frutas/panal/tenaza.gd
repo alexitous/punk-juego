@@ -54,7 +54,7 @@ func _ready() -> void:
 			var e := n as Luchador
 			if not entra:
 				break
-			if e == presa or (e.bando != quien.bando and e.en_pie() and not e.preso and _entre(e.global_position)):
+			if not e.intocable and (e == presa or (e.bando != quien.bando and e.en_pie() and not e.preso and _entre(e.global_position))):
 				_presos.append(e)
 				e.preso = true
 	for s: float in [-1.0, 1.0]:

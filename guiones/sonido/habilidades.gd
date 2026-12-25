@@ -139,6 +139,7 @@ const TODAS := {
 	"monedas": {"da": "azar_da"},
 	"cargado": {"da": "golpe_fuerte"},
 	"topetazo": {"pulsa": "geoda_crece", "sale": "carga", "da": "golpe_fuerte"},      # el del capitan de la mina de Luna Cobre
+	"enroque": {"da": "golpe_fuerte"},      # el del capitan de la Aldaba: lo demas lo hacen sonar sus torres
 	"afondo": {"sale": "carga", "da": "sable_da"},
 	"derodillas": {"pulsa": "mandato_carga", "corta": true},
 	"lunas": {"sale": "media_luna", "da": "sable_da", "hueco": 0.2},
