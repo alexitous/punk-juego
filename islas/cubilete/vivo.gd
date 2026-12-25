@@ -75,7 +75,7 @@ func libre(ya: bool) -> void:
 	_libre = true
 	if ya:
 		_marcha = 600.0
-		_suenan = D.FICHAS.size()
+		_suenan = D.FICHAS.size() + 1
 		_cae(D.FICHAS.size() - 1, D.FICHAS.size())      # de golpe hay que pasar por todas
 	_todo()
 
@@ -93,6 +93,10 @@ func _todo() -> void:
 		_suenan = mini(floori(u) + 1, n)
 		if _suenan % 2 == 1:
 			_suena(_suenan - 1)
+	if _suenan == n and t >= 0.0:
+		_suenan = n + 1
+		Sonido.toca("rompe_madera", D.CAJA + Vector3.UP * 1.6, 0.8)
+		Sonido.toca("rompe_papel", D.CAJA + Vector3.UP * 1.6)
 
 
 ## Segundos que tarda en llegar a la caja
@@ -150,7 +154,7 @@ func _vuela(k: int, t: float) -> void:
 	_huesos.set_bone_pose_scale(b, Vector3.ONE * (1.0 + 1.5 * smoothstep(0.1, 3.0, t)) * (1.0 - smoothstep(VUELO - 1.6, VUELO, t) * 0.98))
 
 
-## Una de cada dos, que siete por segundo ya son muchas: el tac de la madera, donde cae
+## Una de cada dos, que siete por segundo ya son muchas: el tac de la madera, donde cae, y cada vez algo más agudo
 func _suena(i: int) -> void:
 	var o := D.FICHAS[i]
-	Sonido.toca("golpe_madera", Vector3(o.x, o.y + 0.8, o.z), 0.35)
+	Sonido.toca("golpe_madera", Vector3(o.x, o.y + 0.8, o.z), 0.4, lerpf(0.92, 1.25, float(i) / D.FICHAS.size()))
