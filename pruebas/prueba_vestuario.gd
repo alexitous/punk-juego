@@ -288,6 +288,7 @@ func _los_piratas() -> void:
 	var peor := 0
 	var salen := {}
 	var fusiles := 0
+	var loros := 0
 	for semilla in 80:
 		var pandilla := _pandilla(semilla, 8)
 		if pandilla != _pandilla(semilla, 8):
@@ -296,18 +297,29 @@ func _los_piratas() -> void:
 			var p := pandilla[i]
 			salen[p.ropa] = salen.get(p.ropa, 0) + 1
 			fusiles += int(p.arma == "fusil")
-			if p.arma == "fusil" and p.ropa in SIN_FUSIL:
+			loros += int("loro" in p.lleva)
+			if p.arma == "fusil" and (p.ropa in SIN_FUSIL or "loro" in p.lleva):
 				mal.append(p)
 			var sitios: Array = p.lleva.map(func(c: String) -> String: return Uniforme.COMPLEMENTOS[c][1])
 			if not Uniforme.ROPA.has(p.ropa) or sitios.any(func(q: String) -> bool: return sitios.count(q) > 1):
 				mal.append(p)
 			for j in range(maxi(0, i - 4), i):
 				peor = maxi(peor, Uniforme.se_parecen(p, pandilla[j]))
-	_comprueba("piratas al azar: nadie lleva dos cosas en el mismo sitio, ni el grande fusil %s" % [mal.slice(0, 2)], mal.is_empty())
-	_comprueba("cuatro de cada diez, con fusil (%d de 640)" % fusiles, absi(fusiles - 256) < 50)
+	_comprueba("piratas al azar: nadie lleva dos cosas en el mismo sitio, ni el grande fusil, ni loro el que apunta %s" % [mal.slice(0, 2)], mal.is_empty())
+	_comprueba("cuatro de cada diez, con fusil (%d de 640); y algun loro (%d)" % [fusiles, loros], absi(fusiles - 256) < 50 and loros > 20 and loros < 110)
 	_comprueba("la misma semilla da siempre los mismos", bailan == 0)
 	_comprueba("en cinco seguidos no hay dos que parezcan el mismo (como mucho, %d de 9)" % peor, peor <= (4 if Uniforme.PIRATAS.size() > 5 else 7))
 	_comprueba("salen todos: %s" % [salen], salen.size() == Uniforme.PIRATAS.size())
+	for con: String in ["fusil", "sable"]:      # donde llevan todos lo mismo
+		var bien := true
+		peor = 0
+		for semilla in 40:
+			var pandilla := _pandilla(semilla, 8, con)
+			for i in pandilla.size():
+				bien = bien and pandilla[i].arma == con and not (con == "fusil" and (pandilla[i].ropa in SIN_FUSIL or "loro" in pandilla[i].lleva))
+				for j in range(maxi(0, i - 4), i):
+					peor = maxi(peor, Uniforme.se_parecen(pandilla[i], pandilla[j]))
+		_comprueba("todos con %s, quien puede llevarlo, y sin dos que parezcan el mismo (como mucho, %d de 9)" % [con, peor], bien and peor <= 4)
 	for d in _pandilla(3, 6):
 		var piel := Uniforme.pintura(d.ropa)
 		var v := Uniforme.viste(piel, d.ropa)
@@ -318,13 +330,63 @@ func _los_piratas() -> void:
 		v.free()
 
 
-func _pandilla(semilla: int, cuantos: int) -> Array[Dictionary]:
+func _pandilla(semilla: int, cuantos: int, con := "") -> Array[Dictionary]:
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla
 	var o: Array[Dictionary] = []
 	for k in cuantos:
-		o.append(Uniforme.pirata_al_azar(r))
+		o.append(Uniforme.pirata_al_azar(r, con))
 	return o
+
+
+## Cinco al azar, posando juntos alrededor de `centro` y mirando a `giro` (grados), cada uno a la altura del suelo que pise
+func _posan(semilla: int, centro := Vector3.ZERO, giro := 0.0, en_guardia := true) -> Array[Maniqui]:
+	var fila: Array[Maniqui] = []
+	var k := 0
+	for d in _pandilla(semilla, 5):
+		var p := centro + Basis(Vector3.UP, deg_to_rad(giro)) * Vector3([-1.5, -0.72, 0.0, 0.78, 1.55][k], 0, [-0.5, 0.35, -0.7, 0.30, -0.45][k])
+		var rayo := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 12.0, p + Vector3.DOWN * 6.0)
+		var da := get_viewport().world_3d.direct_space_state.intersect_ray(rayo)
+		if not da.is_empty():
+			p.y = da.position.y
+		var m := _pon(d.ropa, p)
+		m._piel.set_shader_parameter("color_zona", d.tinte)
+		for c: String in d.lleva:
+			Uniforme.cuelga(m._modelo, c, d.ropa, d.tinte)
+		m.rotation.y = deg_to_rad(giro) + [0.25, 0.10, 0.0, -0.12, -0.28][k]
+		m.set_physics_process(false)
+		m.arsenal.empunna(Arsenal.FUSIL if d.arma == "fusil" else Arsenal.SABLE)
+		if en_guardia and d.arma == "sable" and k % 2 == 0:
+			m.postura(true, 0.0, "sable/sable_guardia")
+		fila.append(m)
+		k += 1
+	for i in 60:
+		for m in fila:
+			m._anima(1.0 / 60.0)
+		await get_tree().process_frame
+	return fila
+
+
+## QUE=muelle: los cinco en Albada. SITIOS=x,z,giro;x,z,giro: donde
+func _retrata_muelle() -> void:
+	for m in _todos:
+		m.visible = false
+	juego.pon_villa()
+	await _espera(30)
+	var semillas := (OS.get_environment("SEMILLAS") if OS.has_environment("SEMILLAS") else "1").split(",")
+	var n := 0
+	for sitio: String in (OS.get_environment("SITIOS") if OS.has_environment("SITIOS") else "-61,-7.4,90").split(";"):
+		var q := sitio.split_floats(",")
+		var fila := await _posan(int(semillas[n % semillas.size()]), Vector3(q[0], 0.0, q[1]), q[2], false)
+		var alto := fila[2].global_position.y
+		_mira(Vector3(q[0], alto + 0.95, q[1]), q[2], 2.2, 4.3, 0.16)
+		await _foto("muelle_%d" % n)
+		_mira(Vector3(q[0], alto + 1.05, q[1]), q[2] + 14.0, 2.6, 5.6, 0.10)
+		await _foto("muelle_%d_ancha" % n)
+		for m in fila:
+			juego.bots.erase(m)
+			m.queue_free()
+		n += 1
 
 
 ## QUE=pandilla: cinco al azar juntos, con el sable o el fusil en la mano; SEMILLAS=1,2,3
@@ -332,24 +394,7 @@ func _retrata_pandilla() -> void:
 	for m in _todos:
 		m.visible = false
 	for semilla: String in (OS.get_environment("SEMILLAS") if OS.has_environment("SEMILLAS") else "1,2,3").split(","):
-		var fila: Array[Maniqui] = []
-		var k := 0
-		for d in _pandilla(int(semilla), 5):
-			var m := _pon(d.ropa, Vector3([-1.5, -0.72, 0.0, 0.78, 1.55][k], 0, [-0.5, 0.35, -0.7, 0.30, -0.45][k]))
-			m._piel.set_shader_parameter("color_zona", d.tinte)
-			for c: String in d.lleva:
-				Uniforme.cuelga(m._modelo, c, d.ropa, d.tinte)
-			m.rotation.y = [0.25, 0.10, 0.0, -0.12, -0.28][k]
-			m.set_physics_process(false)
-			m.arsenal.empunna(Arsenal.FUSIL if d.arma == "fusil" else Arsenal.SABLE)
-			if d.arma == "sable" and k % 2 == 0:
-				m.postura(true, 0.0, "sable/sable_guardia")
-			fila.append(m)
-			k += 1
-		for i in 60:
-			for m in fila:
-				m._anima(1.0 / 60.0)
-			await get_tree().process_frame
+		var fila := await _posan(int(semilla))
 		for v: Array in [["frente", 0.0], ["sesgo", 32.0], ["espalda", 180.0]]:
 			_mira(Vector3(0, 0.95, 0), v[1], 2.2, 4.3, 0.35)
 			await _foto("pandilla_%s_%s" % [semilla, v[0]])
@@ -434,8 +479,8 @@ func _vuelca() -> void:
 
 ## QUE=retratos: los seis, de uno en uno y grandes, sobre una tarima y con el fondo liso; de cuerpo entero y de medio
 const RETRATOS := {      ## [tinte, lo que lleva, arma, postura, giro]
-	"pirata_1a": [0, ["tricornio"], "sable", "guardia", 24.0], "pirata_1b": [4, ["panuelo"], "fusil", "quieto", -28.0],
-	"pirata_2a": [6, ["parche"], "sable", "quieto", 22.0], "pirata_2b": [1, ["gorro", "pipa"], "sable", "quieto", -24.0],
+	"pirata_1a": [0, ["tricornio"], "sable", "quieto", 24.0], "pirata_1b": [4, ["panuelo"], "fusil", "quieto", -28.0],
+	"pirata_2a": [6, ["parche", "loro"], "sable", "quieto", 22.0], "pirata_2b": [1, ["gorro", "pipa"], "sable", "quieto", -24.0],
 	"pirata_3a": [6, ["panuelo"], "sable", "quieto", 26.0], "pirata_3b": [3, ["tricornio"], "fusil", "quieto", -26.0],
 }
 func _retrata_piratas() -> void:
@@ -456,6 +501,8 @@ func _retrata_piratas() -> void:
 	tarima.position.y = -0.045
 	juego.add_child(tarima)
 	for de: String in RETRATOS:
+		if OS.get_environment("DE") != "" and not de in OS.get_environment("DE").split(","):
+			continue
 		var r: Array = RETRATOS[de]
 		var tinte: Color = Uniforme.TRAPOS[r[0]]
 		var m := _pon(de, Vector3.ZERO)
@@ -623,6 +670,9 @@ func _corre() -> void:
 		await _retrata_pandilla()
 	if "retratos" in que:
 		await _retrata_piratas()
+	if "muelle" in que:
+		await _retrata_muelle()
+		return
 	var c := Vector3(0, 0.98, 0)
 	var ancho := SEPARA * (PELEAN.size() - 1) + 1.3
 	if que.is_empty() or "juntos" in que:
