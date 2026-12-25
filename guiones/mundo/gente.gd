@@ -124,8 +124,9 @@ func _process(dt: float) -> void:
 			for b: Bot in vienen:
 				if b.global_position.distance_to(v.global_position) < minf(v.teme, cual.distance_to(v.global_position)):
 					cual = b.global_position
-			v.jaleo = cual
-			v.asustado = cual.is_finite()
+			if v.susto <= 0.0:
+				v.jaleo = cual
+				v.asustado = cual.is_finite()
 			if not v is Paisano:
 				_nuevos[v] = juego.jugador.progreso.oidas.get(v.quien, 0) != Charlas.numero(v.quien, Charlas.toca(v.quien, juego.jugador.progreso))
 	var mejor: Vecino = null

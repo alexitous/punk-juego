@@ -31,7 +31,16 @@ func _corre() -> void:
 		ojo.fov = float(p[6])
 		ojo.current = true
 		await _espera(40)
+		_aparta()
 		if p.size() > 7:
 			j.gesto(p[7])
 			await _espera(int(p[8]) if p.size() > 8 else 24)
+		_aparta()
 		await _foto(p[0])
+
+
+## La gente que pasee por alli no sale: aparece cortada por el borde o detras de el
+func _aparta() -> void:
+	for n: Node in juego.find_children("*", "Node3D", true, false):
+		if (n is Luchador or n is Vecino) and n != j:
+			(n as Node3D).visible = (n as Node3D).global_position.distance_to(j.global_position) > 26.0

@@ -145,6 +145,8 @@ func _barre(j: Jugador, antes: float) -> void:
 		j.camara.sacude(0.045, 0.28)
 	if _t >= IdoloManotazo.SALE + IdoloManotazo.BARRE:
 		_dado = true
+		if _dados.is_empty():
+			_ficha.ahora()      # sin nadie delante, se lleva lo que haya
 		_ficha.vivo = false
 		j.camara.sacude(0.02, 0.2)
 

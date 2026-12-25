@@ -17,8 +17,11 @@ const TERCIO := 0.4            ## los pasos de los demas, al lado de los de quie
 const VOCES := {
 	"encargado": ["voz_grave", 0.98, 0.18], "pregonera": ["voz_aguda", 1.16, 0.15], "cabo": ["voz_grave", 1.08, 0.14], "encuadernadora": ["voz_media", 1.02, 0.17], "comandante": ["voz_grave", 0.84, 0.21], "sereno": ["voz_grave", 0.94, 0.30],
 	"barquero": ["voz_grave", 1.0, 0.16], "posadera": ["voz_media", 1.06, 0.13], "pescador": ["voz_grave", 0.9, 0.2], "mariscador": ["voz_grave", 1.12, 0.14], "globera": ["voz_aguda", 1.08, 0.12],
+	"quincallera": ["voz_aguda", 0.94, 0.12], "carbonero": ["voz_grave", 1.02, 0.22],
 	"farera": ["voz_media", 0.9, 0.17], "arqueologa": ["voz_media", 1.14, 0.14], "cartero": ["voz_grave", 1.18, 0.13], "maestra": ["voz_media", 0.86, 0.17], "desertor": ["voz_grave", 1.04, 0.19], "farolera": ["voz_aguda", 0.92, 0.15],
-	"sastra": ["voz_media", 0.95, 0.14], "herrera": ["voz_media", 0.78, 0.16], "aprendiza": ["voz_aguda", 1.02, 0.12], "crupier": ["voz_grave", 1.10, 0.10], "apostador": ["voz_grave", 0.92, 0.26], "minero": ["voz_grave", 0.78, 0.18], "alcaide": ["voz_grave", 0.90, 0.08], "capitan": ["voz_grave", 0.90, 0.08], "centinela": ["voz_grave", 1.12, 0.22], "artillera": ["voz_media", 0.96, 0.20], "capitana": ["voz_media", 0.90, 0.22], "cocinera": ["voz_media", 1.06, 0.18], "picador": ["voz_grave", 1.04, 0.28], "tendero": ["voz_grave", 0.87, 0.32],
+	"sastra": ["voz_media", 0.95, 0.14], "herrera": ["voz_media", 0.78, 0.16], "aprendiza": ["voz_aguda", 1.02, 0.12], "crupier": ["voz_grave", 1.10, 0.10], "apostador": ["voz_grave", 0.92, 0.26], "damista": ["voz_media", 0.84, 0.19], "trilera": ["voz_aguda", 0.98, 0.13],
+	"minero": ["voz_grave", 0.78, 0.18], "alcaide": ["voz_grave", 0.90, 0.08], "capitan": ["voz_grave", 0.90, 0.08], "centinela": ["voz_grave", 1.12, 0.22], "artillera": ["voz_media", 0.96, 0.20], "capitana": ["voz_media", 0.90, 0.22], "cocinera": ["voz_media", 1.06, 0.18], "picador": ["voz_grave", 1.04, 0.28], "tendero": ["voz_grave", 0.87, 0.32], "cantinera": ["voz_media", 1.0, 0.14],
+	"cribadora": ["voz_aguda", 0.90, 0.16],
 }
 const AVISOS := 5              ## colores de los que avisa un dueno, y su golpe de atencion
 

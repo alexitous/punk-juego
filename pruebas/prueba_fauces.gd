@@ -53,8 +53,9 @@ func _corre() -> void:
 			alto = maxf(alto, a.global_position.y)
 		if fotos.has(k):
 			await _foto(fotos[k])
-			k += 1
-			masca += 1 if a.preso else 0
+			if not _en_seco():      # la foto gasta un cuadro; en seco no hay foto
+				k += 1
+				masca += 1 if a.preso else 0
 	_comprueba("muerde %.2f s despues de soltar" % (tarda / 60.0), tarda / 60.0 > 0.55 and tarda / 60.0 < 0.95)
 	_comprueba("34 de dano y 8 mas al escupir (%.0f y %.0f)" % [a.vida_maxima - a.vida, c.vida_maxima - c.vida], is_equal_approx(a.vida, 38.0) and is_equal_approx(c.vida, 38.0))
 	_comprueba("lo sube %.1f m y lo mastica (%.2f s preso)" % [alto, masca / 60.0], alto > 1.5 and masca / 60.0 > 0.95 and masca / 60.0 < 1.35)

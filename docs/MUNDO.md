@@ -121,7 +121,7 @@ Bases seguras: Socaire (Nácar), Candil y Víspera (Cobre), Rescoldo y Penúltim
 | **Hojarasca** | 27–29 | 250 x 222 | Una colina de árboles rojos que nunca se quedan sin hojas | sin mando | Emboscadas bajo las hojas: aquí se aprende que en este mar vienen de cuatro en cuatro. |
 | **Ovillo** | 28–31 | 205 x 205 | Un ovillo de hilo rojo más alto que las casas, con su aguja clavada | La sastra mayor, Hilván 4 | La fruta Hilván sujeta: aquí se aprende a soltarse. De premio, velas que aguantan el temporal. |
 | **Lagar** | 30–32 | 225 x 205 | Un tonel tan grande que dentro hay una taberna | El recaudador del vino | Quien limpia la bodega se cura gratis en todas las tabernas de este mar. |
-| **Cubilete** | 31–34 | 205 x 210 | Un cubilete volcado y dos dados del tamaño de casas | El crupier, Azar 5 | Se juega y se pelea: el dueño lleva la fruta Azar y nadie sabe qué le va a salir. |
+| **Cubilete** | 31–34 | 205 x 210 | Un cubilete volcado y dos dados del tamaño de casas | sin mando | Aquí se pierden los zapatos. En la plaza hay una fila de dominó, y la primera ficha es roja: a ver quién no le da. |
 | **Costillar** | 32–35 | 250 x 145 | El costillar de una bestia marina, con arcos de treinta metros | El raquero viejo | Dentro de la calavera hay un cofre, y todos los raqueros lo saben. |
 | **Yunque** | 33–36 | 280 x 215 | Una meseta con forma de yunque y cuatro chimeneas encendidas | La herrera, Forja 5 | Vencida, la herrera acepta forrar tu casco. Falta traerle el metal de Luna Cobre. |
 | **Campana Ahogada** | 35–37 | 165 x 150 | Un campanario torcido que sale del agua y toca solo cuando va a haber temporal | La campanera | Arreglar la campana marca los temporales en la carta antes de que lleguen. |
