@@ -30,6 +30,11 @@ func _escucha() -> void:
 			oidos.pop_back())
 
 
+## Bajo tierra no le llega ningun golpe: que el que lo cambia de fase lo pille fuera
+func _sin_guardia() -> void:
+	(duelo.dueno as Alcaide)._recoge()
+
+
 ## Sin nada a medias, en el centro, con sus torres en su esquina y quien juega en ese sitio
 func _de_nuevo(fase := 0, donde := Vector3(0.0, 0.0, 2.0)) -> void:
 	el._recoge()
