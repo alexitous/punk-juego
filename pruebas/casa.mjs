@@ -29,6 +29,8 @@ await p.addInitScript(() => {
 })
 await p.goto(`${url}?sitio=casa&puntos=900&fruta=nimbo&inmortal=1&bots=0&escala=0.6`, { waitUntil: 'commit', timeout: 90000 })
 await p.waitForFunction('window.punk && window.punk.casa', null, { timeout: 300000 }); await espera(4000)
+// al empezar, el juego prepara de fondo las frutas de los rivales, habilidad por habilidad: hasta que no lleva un rato callado, lo que se compile no es de la casa
+{ let van = -1, quieto = Date.now(); const fin = Date.now() + 300000; while (Date.now() < fin && Date.now() - quieto < 25000) { const k = await p.evaluate('window.que.length'); if (k !== van) { van = k; quieto = Date.now() } await espera(1000) } }
 const est = () => p.evaluate('window.punk'), s = await c.newCDPSession(p), foto = n => p.screenshot({ path: `${dir}/${n}.png`, timeout: 90000 })
 const T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
 let e = await est(); mira(`empieza delante de la casa, en pie: ${JSON.stringify(e.casa)}`, e.casa[0] === 0); await foto('0_antes'); const antes = [e.dibujos, e.triangulos]
