@@ -103,7 +103,13 @@
 		const p = c.decodeAudioData(b, si, no); if (p && p.catch) p.catch(no)
 	})
 	// Segun el navegador, el codificador deja o no unos milisegundos en blanco delante: se busca donde empieza de verdad
-	const empieza = b => { const d = b.getChannelData(0), n = Math.min(d.length, FR * .08 | 0); for (let i = 0; i < n; i++) if (d[i] > .004 || d[i] < -.004) return Math.max(0, i - 40) / b.sampleRate; return 0 }
+	const empieza = b => {
+		const d = b.getChannelData(0), n = Math.min(d.length, FR * .13 | 0); let m = 0
+		for (let i = 0; i < d.length; i += 3) { const a = Math.abs(d[i]); if (a > m) m = a }
+		m *= .03; for (let i = 0; i < n; i++) if (d[i] > m || d[i] < -m) return Math.max(0, i - 32) / b.sampleRate
+		return 0
+	}
+	S.empieza = empieza
 	async function baja() {
 		try {
 			indice = await fetch('sonidos/efectos.json?v=' + version).then(r => { if (!r.ok) throw new Error('indice ' + r.status); return r.json() })

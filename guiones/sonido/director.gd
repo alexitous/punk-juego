@@ -163,9 +163,8 @@ func _pon(nombre: String) -> void:
 	puesta = nombre
 	if Sonido.apunta:
 		Sonido.apuntes.append([s._reloj, "@" + nombre, 1.0, 0.0, 1.0, -1])
-	if s.salida == Sonido.WEB:
-		s._cuadro.append("m" + nombre)
-	elif s.salida == Sonido.MOTOR:
+	s._manda("m" + nombre)
+	if s.salida == Sonido.MOTOR:
 		s._altavoz.musica(nombre)
 
 

@@ -110,8 +110,8 @@ def _organillo(i):
     return e[m:2 * m]
 
 
-B("mar_orilla", -31, 0.12, _orilla, calidad=24, suena=24000)
-B("mar_abierto", -32, 0.12, _abierto, calidad=16, suena=16000)
-B("barco_agua", -32, 0.12, _casco, calidad=16, suena=16000)
-B("viento", -31, 0.12, _viento, calidad=16, suena=16000)
-B("organillo", -35, 0.12, _organillo, calidad=16, suena=16000)
+B("mar_orilla", -31, 0.25, _orilla, calidad=24, suena=24000)
+B("mar_abierto", -32, 0.25, _abierto, calidad=16, suena=16000)
+B("barco_agua", -32, 0.25, _casco, calidad=16, suena=16000)
+B("viento", -31, 0.25, _viento, calidad=16, suena=16000)
+B("organillo", -35, 0.25, _organillo, calidad=16, suena=16000)

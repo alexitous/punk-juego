@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys, time
 import numpy as np
 import piezas
 from base import FR, _k, lee, lufs, lufs_medio
-from piezas import altos, siembra
+from piezas import altos, bajos, siembra
 import creditos, recetas, recetas_frutas, recetas_sitio
 from recetas import S
 
@@ -29,9 +29,9 @@ def tope(x, techo=TECHO):
 
 def remata(x, q):
     """Sin continua ni lo que no se oye, empezando ya, con la cola justa y a su volumen"""
-    x = altos(x - x.mean(), 30, 2)
+    x = bajos(altos(x - x.mean(), 30, 2), 11000, 6)
     m = np.abs(x).max()
-    x = x[max(0, int(np.argmax(np.abs(x) > m * 0.02)) - 60):].copy()
+    x = x[max(0, int(np.argmax(np.abs(x) > m * 0.06)) - 60):].copy()
     x[:60] *= np.linspace(0, 1, 60)
     k = int(0.006 * FR)
     e = np.sqrt((x[:len(x) // k * k].reshape(-1, k) ** 2).mean(axis=1))
@@ -85,7 +85,7 @@ def donde_empieza(f):
     """Lo que el MP3 lleva en blanco delante"""
     x = lee(f, SUENA)
     m = np.abs(x).max()
-    return max(0.0, (int(np.argmax(np.abs(x) > m * 0.012)) - 24) / SUENA), len(x) / SUENA
+    return max(0.0, (int(np.argmax(np.abs(x) > m * 0.03)) - 24) / SUENA), len(x) / SUENA
 
 
 def junta():
@@ -102,7 +102,7 @@ def junta():
             dura = max(dura, largo - de)
             if "vuelta" in q:
                 x = len(np.load("%s/%s_%d.npy" % (HECHOS, nombre, i))) / FR - 2 * q["vuelta"]
-                bucles[nombre] = [prim, round(q["vuelta"] * 0.6, 4), round(q["vuelta"] * 0.6 + x, 6)]
+                bucles[nombre] = [prim, round(q["vuelta"] * 0.8, 4), round(q["vuelta"] * 0.8 + x, 6)]
         if "vuelta" not in q:
             sonidos[nombre] = [prim, q["tomas"], q["familia"], round(dura, 2), round(10 ** ((q["lufs"] + 20) / 20), 3)]
     version = hashlib.sha1(todo).hexdigest()[:8]

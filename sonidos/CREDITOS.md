@@ -2,6 +2,15 @@
 
 Lo escribe `sonidos/taller/creditos.py`: no se toca a mano. Todo lo grabado es de dominio público (CC0 1.0), comprobado en la página de cada paquete. Ninguno suena tal cual: van recortados, cambiados de tono, mezclados unos con otros y con sonidos hechos por ordenador (`sonidos/taller/recetas*.py`). ¡Gracias a quienes los dejaron para todos!
 
+## Música
+
+| Dónde suena | Título | Autor | Página | Licencia |
+|---|---|---|---|---|
+| en tierra | La ville aux ponts suspendus | Komiku (Loyalty Freak Music) | https://opengameart.org/content/la-ville-aux-ponts-suspendus | CC0 |
+| navegando | Barque sur le lac | Komiku (Loyalty Freak Music) | https://opengameart.org/content/barque-sur-le-lac | CC0 |
+| peleando | Battle Theme | Komiku (Loyalty Freak Music) | https://opengameart.org/content/battle-theme-3 | CC0 |
+| contra el dueño de una isla | Fight, run, breath deeply | Komiku (Loyalty Freak Music) | https://opengameart.org/content/fight-run-breath-deeply | CC0 |
+
 ## Efectos
 
 ### 100 CC0 metal and wood SFX, de rubberduck

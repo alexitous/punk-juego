@@ -51,9 +51,14 @@ def _k(x, fr=FR):
     return _biquad(x, b, a)
 
 
+def _fuerza(x, fr):
+    """Con dos canales se suman: es lo que llega al oido. Uno solo que suena por los dos a la vez ya se reparte al mezclarlo"""
+    return _k(x, fr) ** 2 if x.ndim == 1 else sum(_k(x[:, c], fr) ** 2 for c in range(x.shape[1]))
+
+
 def lufs(x, fr=FR, ventana=0.1):
     """Volumen del trozo mas fuerte de una decima: en un golpe, el medio de todo el archivo no dice nada. En lo largo, `ventana` de 0.4 y con puerta"""
-    y = _k(x if x.ndim == 1 else x.mean(axis=1), fr) ** 2
+    y = _fuerza(x, fr)
     n = max(1, int(ventana * fr))
     if len(y) < n:
         y = np.pad(y, (0, n - len(y)))
@@ -64,7 +69,7 @@ def lufs(x, fr=FR, ventana=0.1):
 
 def lufs_medio(x, fr=FR):
     """El de todo el trozo, con la puerta de -10 (musica y ambiente)"""
-    y = _k(x if x.ndim == 1 else x.mean(axis=1), fr) ** 2
+    y = _fuerza(x, fr)
     n, p = int(0.4 * fr), int(0.1 * fr)
     m = np.array([y[i:i + n].mean() for i in range(0, max(1, len(y) - n), p)])
     m = m[m > 10 ** (-6.93)]

@@ -162,7 +162,7 @@ R("hilvan_corta", "habilidad", -16.5, 1, lambda i: satura(capas((tijera(1250), 1
 # ---------------------------------------------------------------- Pliego: papel
 R("pliego_dobla", "habilidad", -24, 2, lambda i: capas((orig(de("paper_sound_-_1", "paper_sound_-_2")(i), 1.0, 0.4), 1.0), (banda(ruido(0.05), 1800, 7000) * cae(0.05, 0.05, 0.004), 0.6, 0.12)))
 R("pliego_avion", "habilidad", -24, 2, lambda i: capas((orig(de("bookFlip3", "bookFlip2")(i), 1.25, 0.24), 0.9), (soplo(0.26, 1300, 3400, 0.3, 0.5), 0.6)))
-R("pliego_da", "habilidad", -21, 3, lambda i: capas((orig(de("card-place-1", "bookPlace3", "card-place-2")(i), 1.0, 0.22), 1.0), (orig(de("paper_01", "paper_03", "paper_04")(i), 1.2, 0.25), 0.7), (altos(orig(_flojos(i), 1.2, 0.13), 250), 0.5)))
+R("pliego_da", "habilidad", -21, 3, lambda i: altos(capas((orig(de("card-place-1", "bookPlace3", "card-place-2")(i), 1.0, 0.22), 1.0), (orig(de("paper_01", "paper_03", "paper_04")(i), 1.2, 0.25), 0.7), (altos(orig(_flojos(i), 1.2, 0.13), 250), 0.5)), 160, 3))
 R("pliego_abanico", "habilidad", -20, 1, lambda i: capas((granos(0.2, 16, lambda k, u: orig("card-place-2", az(1.1, 1.6), 0.05) * az(.5, 1)), 0.9), (soplido(0.4, 1700, 0.4, 0.8), 0.9), (orig("card-fan-1", 1.0, 0.6), 0.7)))
 R("pliego_caja", "habilidad", -21, 1, lambda i: capas((orig("bookPlace1", 0.6, 0.4), 1.0), (orig("card-shove-2", 0.8, 0.5), 0.6), (pum(0.2, 150, 90, 0.16), 0.5)))
 R("pliego_grulla", "habilidad", -23, 1, lambda i: capas((orig("paper_sound_-_4", 1.0, 0.8), 0.6), *[(barre(ruido(0.17, 0.5), 700, 1900, 0.8) * cuerpo(0.17, 0.06, 0.1), 0.9, 0.12 + 0.24 * k) for k in range(3)]))

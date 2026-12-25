@@ -30,9 +30,9 @@ R("golpe_fuerte", "golpes", -15, 4, lambda i: satura(capas(
 R("remate", "golpes", -15.5, 2, lambda i: satura(capas(
     (orig(de("hit21", "hit35")(i), 0.72, 0.9, baja=0.6), 1.0), (pum(1.0, 110, 33, 0.95), 1.2), (modos(0.9, [(71, .8, .8), (113, .5, .6), (168, .4, .45), (251, .25, .3)]), 0.6),
     (orig(de("crack07", "crack08")(i), 0.8, 0.25), 0.4), (barre(ruido(0.8, 1), 900, 140, 0.8) * cae(0.8, 0.7, 0.03), 0.5, 0.05)), 2.0), fuerte=1)
-R("parado", "golpes", -19, 3, lambda i: capas(
-    (orig(de("wood_hit_09", "wood_hammer_02", "wood_hit_08")(i), 0.9, 0.22), 0.9), (metal(0.34, [540, 610, 575][i], 0.20, 7), 0.32), (banda(ruido(0.05), 500, 2600) * cae(0.05, 0.05), 0.7),
-    (pum(0.18, 210, 120, 0.12), 0.6)))
+R("parado", "golpes", -19, 3, lambda i: capas(      # seco y con un timbre corto, de hoja contra hoja: que no se confunda con dar en una pared
+    (orig(de("wood_hit_09", "wood_hammer_02", "wood_hit_08")(i), 1.1, 0.12), 0.5), (metal(0.42, [1180, 1320, 1240][i], 0.32, 8), 0.9), (modos(0.42, [([590, 660, 620][i], 1, 0.3)]), 0.35),
+    (banda(ruido(0.03), 1200, 5200) * cae(0.03, 0.03), 0.8), (pum(0.14, 240, 130, 0.10), 0.5)))
 R("golpe_bronce", "golpes", -18, 3, lambda i: capas(
     (campana(0.95, [352, 396, 330][i], 0.85, 1.05), 0.8), (orig(de("hammer_04", "metal_hit_03", "hammer_04")(i), 0.8, 0.2), 0.5), (pum(0.2, 190, 90, 0.16), 0.5)))
 R("golpe_cristal", "golpes", -20, 3, lambda i: capas(
@@ -114,12 +114,12 @@ R("mandato", "armas", -15, 1, lambda i: satura(capas(      # un vacio hacia dent
 R("instante", "armas", -20, 1, lambda i: capas((soplo(0.9, 3800, 160, 0.08, 0.6), 0.9), (tono(1.0, 620, 150) * cae(1.0, 0.95, 0.02), 0.25), *[(pum(0.35, 74, 40, 0.3), 0.8, t) for t in (0.45, 0.66)]))
 
 # ================================================================ moverse
-R("paso_piedra", "pasos", -33, 4, lambda i: capas((orig(de("Fantozzi-StoneL1", "Fantozzi-StoneR1", "Fantozzi-StoneL3", "Fantozzi-StoneR2")(i), 1.0, 0.2), 1.0), (pum(0.08, 170, 90, 0.07), 0.25)))
-R("paso_arena", "pasos", -35, 4, lambda i: orig(de("Fantozzi-SandL1", "Fantozzi-SandR1", "Fantozzi-SandL2", "Fantozzi-SandR3")(i), 0.95, 0.24))
-R("paso_tierra", "pasos", -34, 4, lambda i: capas((bajos(orig(de("Fantozzi-SandL3", "Fantozzi-SandR2", "Fantozzi-SandL2", "Fantozzi-SandR3")(i), 0.75, 0.2), 2400), 0.8), (orig(de("footstep05", "footstep09", "footstep06", "footstep04")(i), 0.95, 0.16), 0.8)))
-R("paso_hierba", "pasos", -35, 4, lambda i: capas(
+R("paso_piedra", "pasos", -30, 4, lambda i: capas((orig(de("Fantozzi-StoneL1", "Fantozzi-StoneR1", "Fantozzi-StoneL3", "Fantozzi-StoneR2")(i), 1.0, 0.2), 1.0), (pum(0.08, 170, 90, 0.07), 0.25)))
+R("paso_arena", "pasos", -32, 4, lambda i: orig(de("Fantozzi-SandL1", "Fantozzi-SandR1", "Fantozzi-SandL2", "Fantozzi-SandR3")(i), 0.95, 0.24))
+R("paso_tierra", "pasos", -31, 4, lambda i: capas((bajos(orig(de("Fantozzi-SandL3", "Fantozzi-SandR2", "Fantozzi-SandL2", "Fantozzi-SandR3")(i), 0.75, 0.2), 2400), 0.8), (orig(de("footstep05", "footstep09", "footstep06", "footstep04")(i), 0.95, 0.16), 0.8)))
+R("paso_hierba", "pasos", -32, 4, lambda i: capas(
     (granos(0.17, 26, lambda k, u: banda(ruido(0.022, 0.5), 2200, 6500) * cae(0.022, 0.022, 0.004) * az(.2, 1) * np.sin(np.pi * min(1, u + .15))), 1.0), (bajos(orig(de("footstep05", "footstep09", "footstep06", "footstep04")(i), 0.85, 0.14), 420), 0.55)))
-R("paso_madera", "pasos", -33, 4, lambda i: orig(de("sfx100v2_footstep_wood_01", "sfx100v2_footstep_wood_02", "sfx100v2_footstep_wood_03", "sfx100v2_footstep_wood_04")(i), 1.0, 0.22))
+R("paso_madera", "pasos", -30, 4, lambda i: orig(de("sfx100v2_footstep_wood_01", "sfx100v2_footstep_wood_02", "sfx100v2_footstep_wood_03", "sfx100v2_footstep_wood_04")(i), 1.0, 0.22))
 R("voltereta", "cuerpo", -27, 2, lambda i: capas((orig(de("cloth2", "cloth4")(i), 1.0, 0.4), 0.9), (soplido(0.42, 900, 0.4, 0.9), 0.7), (orig(de("Fantozzi-SandL1", "Fantozzi-SandR1")(i), 0.8, 0.3), 0.6, 0.16)))
 R("salto", "cuerpo", -29, 2, lambda i: capas((soplo(0.24, 400, 1300, 0.6, 0.8), 0.9), (orig(de("cloth4", "cloth2")(i), 1.1, 0.2), 0.6)))
 R("aterriza", "cuerpo", -26, 2, lambda i: capas((orig(de("bfh1_wood_hit_02", "misc_03")(i), 0.95, 0.22), 1.0), (orig(de("Fantozzi-SandL2", "Fantozzi-SandR2")(i), 0.9, 0.25), 0.7)))
@@ -149,7 +149,7 @@ R("aviso_0", "voces", -20, 1, lambda i: capas((madera(0.2, 760, 0.16), 1.0), (ma
 R("aviso_1", "voces", -20, 1, lambda i: capas((campana(0.7, 988, 0.65), 1.0), (campana(0.7, 1318, 0.6), 0.7, 0.09)))                                                       # campanita que sube
 R("aviso_2", "voces", -20, 1, lambda i: satura(capas((pum(0.35, 240, 120, 0.3), 1.0), (pum(0.4, 240, 120, 0.34), 1.0, 0.15), (banda(ruido(0.05), 800, 3000) * cae(.05, .05), 0.4)), 1.8))      # tambor doble
 R("aviso_3", "voces", -20, 1, lambda i: bajos(tono(0.42, curva(0.42, [(0, 380), (.2, 440), (1, 446)]), forma="sierra"), 1900) * cuerpo(0.42, 0.03, 0.16))                  # trompa
-R("aviso_4", "voces", -20, 1, lambda i: capas((gong(1.0, 150, 0.95), 1.0), (metal(0.3, 520, 0.25), 0.2)))                                                                  # chapa grave
+R("aviso_4", "voces", -20, 1, lambda i: capas((gong(0.8, 150, 0.7), 0.9), (metal(0.2, 520, 0.16), 0.25), (gong(1.0, 112, 0.95), 1.0, 0.16), (metal(0.2, 390, 0.16), 0.25, 0.16)))                      # chapa grave, dos golpes que bajan
 
 # ================================================================ las voces: silabas sin sentido
 _BOCA = {"a": (760, 1250, 2550), "e": (500, 1800, 2500), "i": (300, 2250, 2950), "o": (520, 880, 2450), "u": (330, 760, 2250)}

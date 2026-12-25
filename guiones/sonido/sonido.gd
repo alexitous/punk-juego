@@ -13,9 +13,14 @@ const FLOJO := 0.03            ## lo que llega con menos volumen que esto ni se 
 const CERCA := 3.0             ## metros a los que todo suena entero
 const TONO := 0.06             ## lo que cambia el tono de una vez a otra
 const LADO := 0.75             ## lo mas que se va a un lado
+const A_POR_MI := 0.85         ## lo que hace quien viene a por quien juega, al lado de lo suyo...
+const AJENO := 0.42            ## ...y lo que hacen los demas entre ellos: se oye que se pelean, pero no tapa
+const MEDIO := 0.09            ## parte de la vida a partir de la que un golpe ya no es flojo...
+const FUERTE := 0.24           ## ...y a partir de la que es de los que pesan
+const CRATERES := 0.3          ## segundos entre un crater y otro, si no es bastante mayor
 ## familia -> [metros a los que suena la mitad, por cuanto se multiplica]. La familia de cada nombre la dice el indice
 const FAMILIAS := {
-	"golpes": [11.0, 1.0], "rompe": [12.0, 1.0], "grande": [26.0, 1.0], "habilidad": [13.0, 1.0], "armas": [15.0, 1.0], "pasos": [5.0, 1.0], "cuerpo": [8.0, 1.0],
+	"golpes": [11.0, 1.0], "rompe": [12.0, 1.0], "grande": [26.0, 1.0], "habilidad": [11.0, 0.8], "armas": [15.0, 1.0], "pasos": [5.0, 1.0], "cuerpo": [8.0, 1.0],
 	"interfaz": [99.0, 1.0], "voces": [9.0, 1.0], "sitio": [20.0, 1.0],
 }
 
@@ -26,6 +31,7 @@ static var vibra := true
 static var apunta := false     ## las pruebas: guarda en `apuntes` todo lo que se pide
 static var apuntes: Array = []
 static var faltan := {}        ## nombres que se han pedido y no existen
+static var cinta: Variant = null       ## las pruebas: con una lista aqui, [segundo, lo que se le mandaria a la pagina] de cada cuadro (prueba_graba)
 
 var juego: Node3D
 var salida := NADIE
@@ -93,9 +99,10 @@ func _ready() -> void:
 	add_child(_director)
 
 
-## Hay quien lo mezcle, o se esta probando
-func _oye() -> bool:
-	return salida != NADIE or not OS.has_feature("web")
+## Para la pagina: todo lo de un cuadro va junto, en un solo mensaje
+func _manda(que: String) -> void:
+	if salida == WEB or cinta != null:
+		_cuadro.append(que)
 
 
 # ---------------------------------------------------------------- pedir
@@ -170,9 +177,8 @@ func _pide(nombre: String, donde: Vector3, fuerza: float, tono: float) -> bool:
 	pedidos += 1
 	if apunta:
 		apuntes.append([_reloj, nombre, vol, lado, tono, voz])
-	if salida == WEB:
-		_cuadro.append("t%d,%d,%d,%d,%d" % [int(f[0]) + toma, voz, vol * 1000.0, lado * 100.0, tono * 1000.0])
-	elif salida == MOTOR:
+	_manda("t%d,%d,%d,%d,%d" % [int(f[0]) + toma, voz, vol * 1000.0, lado * 100.0, tono * 1000.0])
+	if salida == MOTOR:
 		_altavoz.toca(int(f[0]) + toma, voz, vol, tono, donde)
 	return true
 
@@ -184,9 +190,8 @@ static func corta(nombre: String) -> void:
 	for i in VOCES:
 		if uno._dice[i] == nombre and uno._fin[i] > uno._reloj:
 			uno._fin[i] = uno._reloj
-			if uno.salida == WEB:
-				uno._cuadro.append("x%d" % i)
-			elif uno.salida == MOTOR:
+			uno._manda("x%d" % i)
+			if uno.salida == MOTOR:
 				uno._altavoz.calla(i)
 
 
@@ -216,9 +221,8 @@ func _donde_esta() -> void:
 func _ambiente(nombre: String, volumen: float, tono: float) -> void:
 	if apunta:
 		apuntes.append([_reloj, "~" + nombre, volumen, 0.0, tono, -1])
-	if salida == WEB:
-		_cuadro.append("a%s,%d,%d" % [nombre, volumen * 1000.0, tono * 1000.0])
-	elif salida == MOTOR:
+	_manda("a%s,%d,%d" % [nombre, volumen * 1000.0, tono * 1000.0])
+	if salida == MOTOR:
 		_altavoz.ambiente(nombre, volumen, tono)
 
 
@@ -226,9 +230,8 @@ func _tiembla(milisegundos: int) -> void:
 	if _reloj < _vibro:
 		return
 	_vibro = _reloj + 0.25
-	if salida == WEB:
-		_cuadro.append("v%d" % milisegundos)
-	elif salida == MOTOR and OS.has_feature("mobile"):
+	_manda("v%d" % milisegundos)
+	if salida == MOTOR and OS.has_feature("mobile"):
 		Input.vibrate_handheld(milisegundos)
 
 
@@ -239,17 +242,15 @@ func _aparta(cuanto: float, segundos: float) -> void:
 	_callo = _reloj + 0.33
 	if apunta:
 		apuntes.append([_reloj, "!", cuanto, 0.0, segundos, -1])
-	if salida == WEB:
-		_cuadro.append("c%d,%d" % [cuanto * 100.0, segundos * 1000.0])
+	_manda("c%d,%d" % [cuanto * 100.0, segundos * 1000.0])
 
 
 ## Los volumenes que ha elegido quien juega
 static func volumenes() -> void:
 	if uno == null:
 		return
-	if uno.salida == WEB:
-		uno._cuadro.append("o%d,%d" % [100 if efectos else 0, 100 if con_musica else 0])
-	elif uno.salida == MOTOR:
+	uno._manda("o%d,%d" % [100 if efectos else 0, 100 if con_musica else 0])
+	if uno.salida == MOTOR:
 		uno._altavoz.volumenes(efectos, con_musica)
 	uno._director.han_cambiado()
 
@@ -263,7 +264,10 @@ func _process(dt: float) -> void:
 		_js.arranca(IndiceSonidos.VERSION)
 	if not _cuadro.is_empty():
 		mensajes += 1
-		_js.cuadro(";".join(_cuadro))
+		if salida == WEB:
+			_js.cuadro(";".join(_cuadro))
+		else:
+			cinta.append([snappedf(_reloj, 0.001), ";".join(_cuadro)])
 		_cuadro.clear()
 
 
@@ -277,7 +281,7 @@ static func lanza(quien: Luchador, t: Tecnica) -> void:
 	if apunta:
 		apuntes.append([uno._reloj, "#lanza " + t.id, 0.0, 0.0, 0.0, -1])
 	if suyo.has("pulsa"):
-		toca(suyo["pulsa"], quien.pecho(), 1.0 if quien == uno.juego.jugador else 0.85)
+		toca(suyo["pulsa"], quien.pecho(), uno._importa(quien))
 	if t.activa and (suyo.has("acaba") or suyo.has("cada") or suyo.has("corta")):
 		uno._marchan.append([t, quien, suyo, uno._reloj + float(suyo.get("cada", [0.0, 99.0])[1])])
 
@@ -290,7 +294,7 @@ static func sale(x: Choque.Ataque) -> void:
 		apuntes.append([uno._reloj, "#sale " + x.id, 0.0, 0.0, 0.0, -1])
 	var suyo: Dictionary = SonidoHabilidades.TODAS.get(x.id, {})
 	if suyo.has("sale") and is_instance_valid(x.quien):
-		toca(uno._cual(suyo, "sale", x), x.quien.pecho(), 1.0 if x.quien == uno.juego.jugador else 0.85)
+		toca(uno._cual(suyo, "sale", x), x.quien.pecho(), uno._importa(x.quien))
 
 
 ## Choque.Ataque.ahora: va a herir en este instante, de o no de en alguien
@@ -302,7 +306,7 @@ static func cae(x: Choque.Ataque) -> void:
 	var suyo: Dictionary = SonidoHabilidades.TODAS.get(x.id, {})
 	if suyo.has("cae"):
 		var c := (x.a + x.b) * 0.5 if x.forma == Choque.TRAMO else x.a
-		toca(uno._cual(suyo, "cae", x), Vector3(c.x, x.bajo + 0.5, c.y))
+		toca(uno._cual(suyo, "cae", x), Vector3(c.x, x.bajo + 0.5, c.y), uno._importa(x.quien) if is_instance_valid(x.quien) else 1.0)
 
 
 ## El que toca de esa habilidad en ese momento; "", ninguno: acaba de sonar (cinco fichas de una vez, una por oveja, son un solo ruido)
@@ -317,6 +321,12 @@ func _cual(suyo: Dictionary, cuando: String, x: Choque.Ataque) -> String:
 	return que if que is String else que[mini(van, (que as Array).size() - 1)]
 
 
+## Cuanto se oye lo que hace ese, segun lo que le vaya en ello a quien juega
+func _importa(quien: Luchador) -> float:
+	var j: Jugador = juego.jugador
+	return 1.0 if quien == j else (A_POR_MI if not quien is Bot or (quien as Bot).presa == j else AJENO)
+
+
 ## Las que siguen en marcha: lo que se repite y, al soltarlas, como acaban
 func _siguen() -> void:
 	for i in range(_marchan.size() - 1, -1, -1):
@@ -328,10 +338,10 @@ func _siguen() -> void:
 			if m[2].has("corta"):
 				corta(m[2]["pulsa"])
 			if m[2].has("acaba") and (m[1] as Luchador).is_inside_tree():
-				toca(m[2]["acaba"], (m[1] as Luchador).pecho())
+				toca(m[2]["acaba"], (m[1] as Luchador).pecho(), _importa(m[1]))
 		elif _reloj >= m[3]:
 			m[3] = _reloj + float(m[2]["cada"][1])
-			toca(m[2]["cada"][0], (m[1] as Luchador).pecho())
+			toca(m[2]["cada"][0], (m[1] as Luchador).pecho(), _importa(m[1]))
 
 
 ## Luchador.recibe. Lo que pesa sale de la parte de la vida que quita, a quien lo recibe o a quien lo da: a un dueno, un mazazo le quita poco y suena igual
@@ -345,24 +355,25 @@ static func golpe(a: Luchador, de: Luchador, cuanto: float, empuja: float, id: S
 	var p := a.pecho()
 	var mio: bool = a == uno.juego.jugador or de == uno.juego.jugador
 	var suyo: Dictionary = SonidoHabilidades.TODAS.get(id, {})
+	var k := 1.0 if mio else AJENO
 	if apunta:
 		apuntes.append([uno._reloj, "#da " + id, cuanto, parte, 0.0, -1])
 	if suyo.has("da"):
-		toca(suyo["da"], p)
+		toca(suyo["da"], p, k)
 	var tumba := a.vida <= cuanto and not a.retiene
 	if a.encaja < 0.7:
-		toca(SonidoHabilidades.CUBRE.get((a as Jugador).repertorio.id_fruta if a is Jugador else "", "golpe_bronce"), p)
-	elif parte < 0.09 and not tumba:
-		toca("golpe_flojo", p, 0.8 + 2.0 * parte)
-	elif parte < 0.2 and not tumba:
-		toca("golpe_medio", p, 0.75 + 1.25 * parte)
+		toca(SonidoHabilidades.CUBRE.get((a as Jugador).repertorio.id_fruta if a is Jugador else "", "golpe_bronce"), p, k)
+	elif parte < MEDIO and not tumba:
+		toca("golpe_flojo", p, k * (0.8 + 2.0 * parte))
+	elif parte < FUERTE and not tumba:
+		toca("golpe_medio", p, k * (0.75 + 1.1 * parte))
 	else:
-		if toca("golpe_fuerte", p, clampf(0.72 + 0.7 * parte, 0.8, 1.0)) and mio:
+		if toca("golpe_fuerte", p, k * clampf(0.7 + 0.7 * parte, 0.8, 1.0)) and mio:
 			uno._aparta(0.22, 0.09 + 0.12 * minf(parte, 0.5))
 			if a == uno.juego.jugador:
-				tiembla(28 if parte < 0.35 else 40)
+				tiembla(28 if parte < 0.4 else 40)
 	if tumba:
-		toca("remate", p)
+		toca("remate", p, k)
 		if de == uno.juego.jugador:
 			tiembla(22)
 
@@ -419,7 +430,13 @@ static func rompe(de: int, nombre: String, donde: Vector3, talla: float) -> void
 
 ## Destrozos._retumba: algo cae o revienta en el suelo y lo hunde esos metros
 static func crater(donde: Vector3, r: float) -> void:
-	if r > 0.5 and toca("crater", donde, clampf(0.35 + 0.16 * r, 0.4, 1.0), clampf(1.15 - 0.07 * r, 0.75, 1.1)) and r > 2.5 and uno._oido.distance_to(donde) < 12.0:
+	if uno == null or r <= 0.5:
+		return
+	var u: Array = uno._topo.get("crater", [-9.0, 0.0])
+	if uno._reloj - u[0] < CRATERES and r < u[1] + 0.8:
+		return
+	uno._topo["crater"] = [uno._reloj, r]
+	if toca("crater", donde, clampf(0.2 + 0.17 * r, 0.3, 1.0), clampf(1.15 - 0.07 * r, 0.75, 1.1)) and r > 2.5 and uno._oido.distance_to(donde) < 12.0:
 		tiembla(32)
 
 
