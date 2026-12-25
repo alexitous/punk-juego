@@ -80,6 +80,27 @@ func _a(metros: float, angulo := 0.0) -> void:
 	j.camara.coloca()
 
 
+## A esos metros, por el primer lado en el que haya donde ponerse: de una pista cerrada (el patio de Fuerte Cerrojo) no se sale por cualquiera
+func _lejos(metros: float) -> void:
+	var c := duelo.global_position
+	for k in 16:
+		var p := c + Vector3(sin(k * TAU / 16.0), 0.0, cos(k * TAU / 16.0)) * metros
+		if juego.escenario.sitio_libre(p, 0.5).distance_to(p) < 1.0:
+			_a(metros, k * TAU / 16.0)
+			return
+	_a(metros)
+
+
+## El primer lado en el que, a esos metros, no hay nada detras que le quite sitio a la camara: en el patio de Fuerte Cerrojo estan los pilares
+func _despejado(metros: float) -> float:
+	var c := duelo.global_position
+	for k in 16:
+		var d := Vector3(sin(k * TAU / 16.0), 0.0, cos(k * TAU / 16.0))
+		if not juego.escenario.tapa(c + d * metros + Vector3.UP * 1.4, c + d * (metros + 6.5) + Vector3.UP * 2.6, 0.4):
+			return k * TAU / 16.0
+	return 0.0
+
+
 func _otra_visita() -> void:
 	await juego.despeja()
 	duelo.fase = Duelo.Fase.NADIE
@@ -110,7 +131,7 @@ func _basico() -> void:
 	_comprueba("mirando a quien juega (%.2f)" % hacia.dot((j.global_position - d.global_position).normalized()), hacia.dot((j.global_position - d.global_position).normalized()) > 0.9)
 	var puntos := d.poderio()
 	_comprueba("puntuacion %d, vida %.0f" % [puntos, d.vida_maxima], puntos > 30 and puntos < 160 + 12 * maxi(0, _nivel() - 7) and d.vida_maxima > 150.0)
-	_a(8.0)
+	_a(8.0, _despejado(8.0))
 	await _espera(3)
 	_comprueba("al entrar en la pista empieza, los demas se apartan y sale su barra", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()) and juego.barra_dueno.abierta)
 	j.intocable = true
@@ -240,7 +261,7 @@ func _se_va() -> void:
 	await _espera(200)
 	var d := duelo.dueno
 	d.recibe(60.0, Vector3.FORWARD, 0.0)
-	_a(29.0)
+	_lejos(29.0)
 	await _espera(4)
 	_comprueba("si se va lejos lo deja: en su sitio (%.1f m), con toda la vida (%.0f) y sin barra" % [d.global_position.distance_to(duelo.global_position), d.vida], duelo.fase == Duelo.Fase.ESPERA and d.vida == d.vida_maxima and d.fase == 0 and d.espera and d.global_position.distance_to(duelo.global_position) < 0.2 and not juego.barra_dueno.abierta)
 	await _espera(200)

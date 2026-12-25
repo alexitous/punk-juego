@@ -230,7 +230,7 @@ func _la_onda() -> void:
 	ella.cabeza.manda(onda, j)
 	await _hasta(func() -> bool: return onda.activa, 300)
 	await _espera(20)
-	_a(29.0)
+	_lejos(29.0)
 	await _espera(6)
 	var sellos := juego.get_children().filter(func(n: Node) -> bool: return n is SelloTemple and not n.is_queued_for_deletion())
 	_comprueba("si quien juega se va a media carga, no se queda el sello en el suelo ni ella con los brazos abiertos", sellos.is_empty() and not onda.activa and duelo.fase == Duelo.Fase.ESPERA)
