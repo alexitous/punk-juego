@@ -288,7 +288,8 @@ func _corre() -> void:
 			await _postura(par[1])
 			var en_suelo: bool = par[1] in ["suelo", "bruces"]
 			for v: Array in ([["frente", 15.0], ["espalda", 195.0]] if par[1] != "quieto" else [["frente", 0.0], ["espalda", 180.0], ["sesgo", 40.0], ["lado", 90.0]]):
-				_mira(Vector3(0, 0.3 if en_suelo else 0.98, 0), v[1], 2.3, ancho if v[0] != "lado" else 1.2, 0.75 if en_suelo else 0.10, 40.0)
+				var cabe := 1.2 if v[0] == "lado" else ancho * (1.0 if v[1] in [0.0, 180.0] else (1.65 if v[0] == "sesgo" or en_suelo else 1.3))      # de lado, el mas cercano se sale antes
+				_mira(Vector3(0, 0.3 if en_suelo else 0.98, 0), v[1], 2.3, cabe, 0.75 if en_suelo else 0.10, 40.0)
 				await _foto("juntos_%s_%s" % [par[0], v[0]])
 			_endereza()
 	for m in _todos:
