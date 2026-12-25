@@ -32,7 +32,8 @@ func _init() -> void:
 	nombre = "La encuadernadora"
 	corto = nombre
 	primera = "pliego"
-	pesa = {"avion": 1.6, "abanico": 2.6, "grulla": 2.4, "tigre": 1.9}
+	salud = 400.0
+	pesa = {"avion": 3.6, "abanico": 6.2, "grulla": 5.4, "tigre": 3.3}
 
 
 func _ready() -> void:

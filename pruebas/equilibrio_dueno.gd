@@ -8,6 +8,7 @@ const CON := [4, 5, 6, 7, 8, 10]
 const DEMASIADO := 180.0       ## segundos
 
 var _quita := {}               ## con que le han quitado vida a quien juega: cuanta, en partes de la suya
+var _golpes := {}              ## y cada golpe suelto: cuantos y el mayor
 
 
 func _corre(_carpeta: String, cuantos: int, parte: int, partes: int, _solo: String) -> void:
@@ -31,7 +32,10 @@ func _corre(_carpeta: String, cuantos: int, parte: int, partes: int, _solo: Stri
 	b.position = Vector3(0, 0, 4)
 	b.pelea = false
 	juego.add_child(b)
-	b.golpeado.connect(func(c: float, _d: Vector3) -> void: _quita[Autoria.id] = _quita.get(Autoria.id, 0.0) + c / b.vida_maxima)
+	b.golpeado.connect(func(c: float, _d: Vector3) -> void:
+		_quita[Autoria.id] = _quita.get(Autoria.id, 0.0) + c / b.vida_maxima
+		var g: Array = _golpes.get(Autoria.id, [0, 0.0])
+		_golpes[Autoria.id] = [g[0] + 1, maxf(g[1], snappedf(c / b.vida_maxima, 0.001))])
 	juego.bots.append(b)
 	_dos.append(b)
 	for k in 10:
@@ -89,6 +93,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 	await process_frame
 	b.pelea = true
 	_quita = {}
+	_golpes = {}
 	var s := 0
 	var menos := 1.0
 	while b.en_pie() and d.en_pie() and s < DEMASIADO * 60.0:
@@ -96,7 +101,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 		s += 1
 		menos = minf(menos, b.vida / b.vida_maxima)
 	print("DUELO ", JSON.stringify({"nivel": nivel, "fruta": fruta, "gana": 1 if not d.en_pie() else 0, "s": snappedf(s / 60.0, 0.1), "queda": snappedf(b.vida / b.vida_maxima, 0.01), "menos": snappedf(menos, 0.01),
-		"ella": snappedf(d.vida / d.vida_maxima, 0.01), "pb": b.poderio(), "pd": d.poderio(), "usa": d.usadas, "quita": _quita}))
+		"ella": snappedf(d.vida / d.vida_maxima, 0.01), "pb": b.poderio(), "pd": d.poderio(), "usa": d.usadas, "quita": _quita, "golpes": _golpes}))
 	_calla(b)
 	for i in 3:
 		await process_frame

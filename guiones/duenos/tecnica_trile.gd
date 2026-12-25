@@ -2,7 +2,7 @@ class_name TecnicaTrile
 extends Tecnica
 ## Lo que la encuadernadora hace con la caja de su fruta: en vez de esconderse y andar, el trile (Trile). Mientras dura, ella va dentro de una.
 
-const CADA := 17.0             ## segundos entre uno y otro
+const CADA := 23.0             ## segundos entre uno y otro
 
 var trile: Trile
 

@@ -179,7 +179,7 @@ func _pega(a: Luchador) -> void:
 
 
 func _cajas() -> Array:
-	return juego.get_children().filter(func(n: Node) -> bool: return (n is Trile or n is Trile.Caja) and not n.is_queued_for_deletion())
+	return juego.get_children().filter(func(n: Node) -> bool: return (n is Trile and not n.is_queued_for_deletion()) or (n is Trile.Caja and (n as Trile.Caja).en_pie()))
 
 
 ## Se acaba la pelea con ella dentro de la caja

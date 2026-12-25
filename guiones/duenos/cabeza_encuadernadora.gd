@@ -2,7 +2,9 @@ class_name CabezaEncuadernadora
 extends CabezaDueno
 ## La cabeza de la encuadernadora: la de cualquier dueno, pero el trile lo hace en cuanto lo tiene listo, porque es lo suyo, y mientras dura no decide nada.
 
-const GUSTA := 2.4             ## lo que le apetece el trile en cuanto puede
+const GUSTA := 1.5             ## lo que le apetece el trile en cuanto puede
+const SUYOS: Array[Vector2] = [Vector2(0.60, 1.00), Vector2(0.35, 0.70), Vector2(0.15, 0.40)]      ## no pierde el tiempo: descansa menos que otros, que para eso esta el trile
+const SALE := 0.35             ## y al salir de la caja sin que la pillen, casi nada
 
 
 func _cuanto_apetece(t: Tecnica, p: Dictionary, lejos: float) -> float:
@@ -20,6 +22,11 @@ func _sigue(dt: float, lejos: float) -> void:
 	_pon(Vector2.ZERO)
 	if not _usa.activa:
 		_acaba()
+		_pausa = minf(_pausa, SALE)
+
+
+func _respiros() -> Array[Vector2]:
+	return SUYOS
 
 
 ## Lo siguiente que hace, despues de ese rato

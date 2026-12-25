@@ -23,11 +23,15 @@ func _fase(de: Array) -> Variant:
 
 
 func _piensa(dt: float) -> void:
-	respiro = _fase(RESPIROS)
+	respiro = _fase(_respiros())
 	_aviso -= dt
 	if _cantada != null and (not quien.puede_actuar() or _idea != _cantada):
 		_se_calla()
 	super(dt)
+
+
+func _respiros() -> Array[Vector2]:
+	return RESPIROS
 
 
 ## Deja lo que iba a hacer y descansa ese rato: va a decir otra cosa, y un ataque sin aviso seria trampa

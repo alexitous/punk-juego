@@ -67,6 +67,14 @@ class Caja extends Luchador:
 	func _al_recibir(_cantidad: float) -> void:
 		trile.rompe(self)
 
+	## Rota o abierta no se borra enseguida: puede llevar clavado algo que aun la mire, como los remaches de Forja
+	func se_va() -> void:
+		vida = 0.0
+		intocable = true
+		sin_senas = true
+		collision_layer = 0
+		get_tree().create_timer(4.0).timeout.connect(queue_free)
+
 
 ## El carton de una de ellas
 class Carton extends PliegoCaja:
@@ -264,7 +272,7 @@ func rompe(c: Caja) -> void:
 		_termina(true)
 	else:
 		ella.suelta_un_recorte(c.global_position)
-		c.queue_free()
+		c.se_va()
 
 
 ## Nadie ha elegido, o no la suya: sale ella, y un recorte de cada una de las que quedan
@@ -296,12 +304,12 @@ func recoge() -> void:
 
 func _quita_las_cajas() -> void:
 	if is_instance_valid(buena) and not buena in cajas:
-		buena.queue_free()
+		buena.se_va()
 	for c in cajas:
 		if is_instance_valid(c):
 			if is_instance_valid(c.carton):
 				c.carton.abre()
-			c.queue_free()
+			c.se_va()
 	cajas.clear()
 	if is_instance_valid(_mirada):
 		_mirada.suelta()

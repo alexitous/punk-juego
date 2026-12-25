@@ -19,7 +19,7 @@ func _init() -> void:
 	primera = "pliego"
 	vuelve = false
 	de_papel = true
-	pesa = {"avion": 0.55, "golpe": 0.5}
+	pesa = {"avion": 2.0, "golpe": 1.0}
 
 
 func _ready() -> void:
