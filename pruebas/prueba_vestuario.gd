@@ -10,6 +10,7 @@ const VECINOS := ["vecina_1", "vecina_2", "vecina_3", "vecino_1", "vecino_2", "v
 const TOMAS := {"idle": 0.3, "agacha": 0.5, "alza": 0.45, "cruz": 0.5, "walk": 0.25}      ## las de los vecinos, y por donde se retratan
 const DUENAS := ["pregonera", "encuadernadora", "sereno", "sastra", "crupier", "alcaide", "herrera", "minero"]      ## pelean con su fruta: ni fusil ni sable
 const SIN_FUSIL := ["comandante", "capitana"]      ## solo sable
+const RETRATA := {"crupier": ["corre", "alza", "tira", "agacha", "suelo"], "alcaide": ["corre", "invoca", "agacha", "suelo"], "herrera": ["corre", "tajo", "agacha", "suelo"], "capitana": ["corre", "guardia", "tajo2", "cruz", "invoca", "suelo"], "minero": ["corre", "tajo", "cruz", "agacha", "suelo"]}      ## con QUE=gestos, los de su pelea y no los de todos
 const SUYAS := {"cruz": ["marine", "comandante", "capitana"], "estocada": ["marine", "comandante", "capitana"], "tajo_2": ["marine", "comandante", "capitana"]}      ## posturas que solo se miden en algunos
 const TRIANGULOS := {"marine": 6500, "cabo": 6500, "contrabandista": 6500, "pregonera": 7500, "encuadernadora": 7500, "comandante": 7500, "sereno": 7500, "sastra": 7500, "crupier": 7500, "alcaide": 7500, "herrera": 7500, "capitana": 7500, "minero": 7500, "vecina": 5000, "vecino": 5000}
 const PESO := {"glb": 300_000, "png": 500_000}      ## bytes, como mucho
@@ -108,7 +109,7 @@ func _postura(que: String) -> void:
 			for m in _todos:
 				m.gesto("tajo2" if que == "tajo_2" else "carga")
 			await _avanza(14 if que == "tajo_2" else 24)
-		"cruz", "invoca", "agacha":
+		"cruz", "invoca", "agacha", "alza", "tira":
 			for m in _todos:
 				m.en_aire(true, que)
 			await _avanza(40)
@@ -454,10 +455,12 @@ func _corre() -> void:
 				await _foto("%s_vuelta_%03d" % [m.de, k * 45])
 		if "gestos" in que:
 			var cuales := ["corre", "corre2", "tajo", "tajo2", "invoca", "suelo", "bruces"]
-			if m.de == "comandante":
+			if m.de in SIN_FUSIL:
 				cuales = ["corre", "corre2", "guardia", "tajo", "tajo_2", "tajo2", "estocada", "cruz", "invoca", "suelo", "bruces"]
 			elif m.de in DUENAS:
 				cuales = ["corre", "corre2", "tajo", "invoca", "agacha", "suelo", "bruces"]
+			if m.de in RETRATA:
+				cuales.assign(RETRATA[m.de])
 			for par: String in cuales:
 				await _postura(par)
 				var tumbada := par in ["suelo", "bruces"]
