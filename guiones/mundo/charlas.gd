@@ -90,10 +90,17 @@ const QUIENES := {
 		{"si": "llave:luna_cobre", "dice": ["¡Traes cobre de luna! Llévalo al dique, que la maestra ya ha sacado los clavos.", "Es todo recto y, pasado el patio de la fragua, a la derecha."]},
 		{"dice": ["Cada poco se abren las compuertas y el metal llena los moldes. No metas el pie. Yo lo metí.", "La maestra está en el patio de la fragua, dándole al yunque. Pregúntale por tu barco."]},
 	]},
-	"herrera": {"nombre": "Engracia, herrera", "ropa": "herrera", "tinte": Color(0.44, 0.25, 0.16), "saluda": "¡Ojo con las chispas!", "charlas": [
+	"herrera": {"nombre": "Engracia, herrera", "ropa": "herrera", "tinte": Color(0.38, 0.46, 0.58), "saluda": "¡Ojo con las chispas!", "charlas": [
 		{"si": "llave:yunque", "dice": ["¿Aguanta el forro? Claro que aguanta. Lo he puesto yo.", "Si oyes que algo chisporrotea, es el agua de Tizón, que se queja. Tú, ni caso."]},
 		{"si": "llave:luna_cobre", "dice": ["Eso es cobre de luna. Huele a tormenta, ¿a que sí?", "Vete al dique, al este del patio. Un rato de martillo y tu barco no se quema."]},
 		{"dice": ["Aquí se cuela hierro desde siempre. El martillo grande lo colgó mi abuela.", "¿Vas a bajar por El Tragadero? El agua de Tizón quema la madera. Hay que forrar el casco.", "Con cobre de luna, que ese no arde. Lo cortan en Luna Cobre, al nordeste. Tráelo y te lo clavo."]},
+	]},
+	"quincallera": {"nombre": "Obdulia, quincallera", "ropa": "vecina_3", "tinte": Color(0.72, 0.42, 0.20), "saluda": "¡Campanas, cazos, faroles!", "charlas": [
+		{"dice": ["Todo lo que ves en el mostrador era un clavo la semana pasada.", "Esa campana suena a cazo y ese cazo suena a campana. Por eso van rebajados.", "¿Lo del barco? Eso, con Engracia. Yo solo vendo lo que no flota."]},
+	]},
+	"carbonero": {"nombre": "Saturio, carbonero", "ropa": "vecino_1", "tinte": Color(0.34, 0.33, 0.42), "saluda": "¡No te arrimes, que tizno!", "charlas": [
+		{"si": "cofre:yunque", "dice": ["¿Así que había algo en el ramal? Doce años pasando por delante. Doce.", "Bueno. Yo ya tengo mi carbón."]},
+		{"dice": ["De la mina al patio, del patio al horno y del horno a mi camisa. Así viaja el carbón.", "Ese golpe de cada poco es el martillo de la fragua. Al segundo día ni lo oyes.", "En la mina hay un ramal que no lleva a nada. Eso dicen los que no han mirado bien."]},
 	]},
 }
 
