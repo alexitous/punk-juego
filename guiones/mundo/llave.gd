@@ -21,6 +21,7 @@ const QUE := {
 	"marcha": {"boton": "Poner en marcha", "titulo": "¡Los cables andan!", "dice": "Ya se puede volver de Tizón", "vivo": "marcha"},
 	"remo": {"boton": "Clavar tu remo", "titulo": "¡Tu remo se queda aquí!", "dice": "Para cuando vuelvas", "vivo": "clava", "sin_carta": true},
 }
+const SIN_PASO := ["vispera"]  ## donde se consigue algo que no hace falta para cruzar
 const PLANO := {"quilla": PoneQuilla.DURA, "cadena": 5.0, "cobre": 4.0, "forro": PoneForro.DURA, "aldaba": 5.0, "marcha": 6.0, "remo": 4.0}      ## segundos que se mira
 ## metros en horizontal y de alto desde los que se mira. En vertical se aleja lo que haga falta para que quepa ANCHO
 const DESDE := {"quilla": Vector2(7.5, 3.6), "cadena": Vector2(21.0, 9.0), "cobre": Vector2(9.0, 1.2), "forro": Vector2(7.2, 3.5), "aldaba": Vector2(25.0, 5.0),
