@@ -51,7 +51,7 @@ func _corre() -> void:
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
 	var de: String = Islas.ficha(isla)["dueno"]["es"]
-	if SUYA.has(de) and partes.is_empty():
+	if SUYA.has(de) and partes.is_empty() and get_script().resource_path.ends_with("/prueba_duelo.gd"):      # las que salen de esta (prueba_sereno) lo hacen todo
 		print("OK    quien manda en %s tiene su prueba: aqui, lo que hacen todos; lo suyo, en prueba_%s" % [isla, de])
 		partes = PackedStringArray(SUYA[de])
 	for par: Array in _partes():
