@@ -46,6 +46,21 @@ static func alza(quien: Luchador, mira: Vector3) -> GambitoTorre:
 	return g
 
 
+## Una que ya estaba de pie: sale hacia alli sin que nadie se haya subido (Torreon)
+static func suelta(quien: Luchador, donde: Vector3, mira: Vector3, claro: float, talla: float) -> GambitoTorre:
+	var g := GambitoTorre.new()
+	g.duenno = quien
+	g.position = GambitoMano.llano(donde)
+	g.fase = Fase.EN_PIE
+	g._y = 0.0
+	g._pieza = GambitoPieza.crea("torre", claro, true)
+	g._pieza.scale = Vector3.ONE * talla
+	g.add_child(g._pieza)
+	quien.get_parent().add_child(g)
+	g.embiste(mira)
+	return g
+
+
 ## Altura a la que tiene los pies quien va encima
 func piso() -> float:
 	return maxf(0.0, _y + GambitoTalla.PISO)

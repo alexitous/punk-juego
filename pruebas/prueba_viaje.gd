@@ -219,18 +219,15 @@ func _con_el_dedo() -> void:
 	_comprueba("con sus mandos, su nivel y sus dotes", juego.botonera.visible and juego.botonera.can_process() and juego.minimapa.visible and j.progreso.talentos.nivel == tenia and j.dotes != null)
 	_comprueba("la partida guarda en que isla se esta: %s" % Partida.lee().get("isla"), Partida.lee().get("isla") == Islas.PRIMERA)
 	await _foto("de_vuelta")
-	await _espera(120)
-	_comprueba("en el muelle no espera nadie", juego.bots.is_empty())
-	var p := j.global_position
+	var hay := Islas.piratas(v.donde)
+	var de_mas: Array = juego.bots.filter(func(b: Bot) -> bool: return not juego.escenario.libre(b.global_position, b.radio * 0.8) or b.global_position.distance_to(j.global_position) < Poblacion.AL_LADO)
+	_comprueba("al desembarcar ya estan los %d piratas, ninguno encima ni dentro de una pared %s" % [juego.bots.size(), de_mas], juego.bots.size() == hay and de_mas.is_empty())
 	_toca(0, juego.entrada._reposo(), true)
 	await _mueve(0, juego.entrada._reposo(), juego.entrada._reposo() + Vector2(0.0, -150.0), 4)
-	await _hasta(func() -> bool: return not juego.bots.is_empty(), 600)
+	await _espera(300)
 	_toca(0, juego.entrada._reposo(), false)
-	await _espera(5)
-	var de_mas: Array = juego.bots.filter(func(b: Bot) -> bool: return not juego.escenario.libre(b.global_position, b.radio * 0.8))
-	_comprueba("andando %.0f m salen los %d marines, y ninguno dentro de una pared" % [p.distance_to(j.global_position), juego.bots.size()], juego.bots.size() == int(Islas.ficha(v.donde)["marines"]) and de_mas.is_empty())
 	await _espera(400)
-	_comprueba("y pelean", juego.bots.any(func(b: Bot) -> bool: return b.presa == j or b.global_position.distance_to(j.global_position) < 6.0))
+	_comprueba("y paseando por ahi, ni sale nadie mas ni va nadie a por el", juego.bots.size() == hay and juego.bots.all(func(b: Bot) -> bool: return b.tranquilo() and b.presa == null))
 
 
 ## A las otras que haya hechas, y cada una con lo suyo
@@ -246,14 +243,10 @@ func _las_demas() -> void:
 		_comprueba("   y la partida lo sabe", Partida.lee().get("isla") == id)
 		await _espera(20)
 		await _foto("en_" + id)
-		v.esperan = false      # al alejarse para las fotos saldrian solos, y luego otra vez
 		await _fotos_en(OS.get_environment("SITIOS_" + id.to_upper()))
-		juego.puebla(true)
-		v.esperan = false
-		await _espera(30)
 		var f := Islas.ficha(id)
 		var niveles: Array = juego.bots.map(func(b: Bot) -> int: return b.talentos.nivel if b.talentos != null else 1)
-		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == int(f["marines"]) + int(f.has("dueno")) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
+		_comprueba("   con %d enemigos de nivel %s" % [juego.bots.size(), niveles], juego.bots.size() == Islas.piratas(id) and niveles.all(func(n: int) -> bool: return f["nivel"] == Vector2i.ZERO or (n >= f["nivel"].x and n <= f["nivel"].y)))
 		await _espera(300)
 	if v.donde != Islas.PRIMERA:
 		_comprueba("y se vuelve a la primera", await _viaja(Islas.PRIMERA))
@@ -261,6 +254,8 @@ func _las_demas() -> void:
 
 ## Con cada fruta, con los punnos y con las armas: usa todas sus habilidades y embarca en medio de la ultima. Con TODAS=1, en medio de cada una
 func _cada_fruta() -> void:
+	_con_marines()      # los del proximo desembarco: de los que atacan
+	_comprueba("se vuelve a desembarcar, ahora con marines", await _viaja(Islas.PRIMERA) and juego.bots.size() == 3)
 	var turno := 0
 	for id: String in _frutas():
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null, 400)      # con una habilidad en marcha no se cambia de fruta
@@ -279,8 +274,8 @@ func _cada_fruta() -> void:
 
 func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	await _al_muelle()
-	juego.puebla(true)
-	v.esperan = false
+	for b: Bot in juego.bots:
+		b.pelea = true
 	await _espera(5)
 	j.repertorio.modo = modo
 	var suyas: Array = j.repertorio.de_modo(modo).duplicate()
@@ -302,6 +297,8 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	if bien:
 		v.mar.llega.emit(Islas.PRIMERA)
 		bien = await _hasta(func() -> bool: return v.mar == null and not v.ocupado)
+	for b: Bot in juego.bots:      # ya estan al desembarcar: que no llenen esto de chispas mientras se mira
+		b.pelea = false
 	await _espera(3)
 	var raro := _raro()
 	# y sigue pudiendo pelear: anda y lanza
@@ -313,12 +310,8 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 	_toca(0, palanca, false)
 	await _espera(2)
 	var anda := p.distance_to(j.global_position)
+	await _hasta(func() -> bool: return _restos().is_empty(), 240)      # el humo de un disparo, mientras se abria el telon, se apaga solo
 	var restos := _restos()
-	juego.puebla(true)
-	v.esperan = false
-	for b: Bot in juego.bots:
-		b.pelea = false
-	await _espera(3)
 	j.repertorio.modo = modo
 	for t: Tecnica in suyas:
 		await _hasta(func() -> bool: return j.repertorio.en_marcha() == null and j.puede_actuar(), 300)
@@ -342,7 +335,9 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 
 
 ## Diez viajes seguidos: ni nodos, ni objetos, ni memoria
+## Los piratas salen al azar y unos llevan mas cosas encima que otros: aqui, siempre los mismos, o no se sabria si algo crece
 func _nada_se_acumula() -> void:
+	juego.poblacion.semilla = 5
 	var vueltas := int(OS.get_environment("VUELTAS")) if OS.get_environment("VUELTAS") != "" else 10
 	var cuentas := []
 	for k in vueltas:
@@ -361,6 +356,7 @@ func _nada_se_acumula() -> void:
 ## Tres vueltas por todas las islas: en la tercera no queda nada mas que en la segunda. Si una dejara sus mallas o sus texturas, un movil aguantaria pocos viajes.
 ## La primera no cuenta: de cada isla nueva se quedan para siempre sus guiones de datos (unos 2 MB), que Godot no suelta, y los sombreadores que estrene
 func _la_vuelta_al_mundo() -> void:
+	juego.poblacion.semilla = 5
 	var cuentas := {}
 	var peor := [0.0, "ninguna"]
 	var mal := []
@@ -381,4 +377,5 @@ func _la_vuelta_al_mundo() -> void:
 				mal.append("%s: %d nodos y %d, %d sueltos y %d, %d recursos y %d, %.1f MB y %.1f" % [id, a[0], c[0], a[1], c[1], a[3], c[3], a[4], c[4]])
 			if c[4] - a[4] > peor[0]:
 				peor = [c[4] - a[4], id]
+	juego.poblacion.semilla = -1
 	_comprueba("la vuelta al mundo, %d islas: de una a otra, lo mas que crece son %.1f MB (%s) %s" % [Islas.HECHAS.size(), peor[0], peor[1], mal], mal.is_empty())

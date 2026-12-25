@@ -20,6 +20,13 @@ const PLAN := {
 	"lunas": {"desde": 3.5, "hasta": 12.0, "peso": 1.4, "mueve": "quieto"},
 	"ronda": {"hasta": 13.0, "peso": 2.0, "mueve": "quieto"},      # la del sereno
 	"hebra": {"desde": 2.0, "hasta": 10.0, "peso": 2.0, "mueve": "quieto"},      # el hilo largo de la sastra
+	"alagua": {"hasta": 60.0, "mueve": "quieto", "hace": "defiende"},      # la herrera, a templarse: no le hace falta ver a nadie
+	"envite": {"hasta": 60.0, "mueve": "quieto", "hace": "defiende"},      # el del crupier: echa el dado y ya
+	"topetazo": {"desde": 3.0, "hasta": 12.0, "peso": 2.0, "mueve": "quieto"},      # el del capitan de la mina
+	"enroque": {"hasta": 14.0, "peso": 2.0, "mueve": "quieto"},      # el del capitan de la Aldaba
+	"arria": {"hasta": 18.0, "peso": 2.0, "mueve": "persigue"},      # las de la capitana de los cables
+	"tensa": {"hasta": 12.0, "peso": 1.6, "mueve": "quieto"},
+	"garfio": {"desde": 3.0, "hasta": 9.5, "peso": 2.2, "mueve": "quieto"},
 	"derodillas": {"hasta": 12.0, "peso": 2.0, "mueve": "quieto"},
 	"fusil": {"desde": 4.5, "hasta": 15.0, "peso": 2.0, "mueve": "quieto"},
 	"culatazo": {"hasta": 1.5, "peso": 3.0, "mueve": "quieto"},

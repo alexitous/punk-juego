@@ -66,7 +66,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 	var quien := OS.get_environment("QUIEN") if OS.get_environment("QUIEN") != "" else "pregonera"
 	var con_tropa := quien == "cabo"
 	var d: Dueno = load(Duelo.CLASES[quien]).new()
-	d.nivel = {"pregonera": 7, "cabo": 11, "encuadernadora": 14, "comandante": 20, "sereno": 10, "sastra": 31}[quien]
+	d.nivel = {"pregonera": 7, "cabo": 11, "encuadernadora": 14, "comandante": 20, "sereno": 10, "sastra": 31, "herrera": 36, "crupier": 34, "minero": 43, "alcaide": 49, "capitana": 50}[quien]
 	d.humano = b
 	if OS.get_environment("PESA") != "":
 		for id: String in d.pesa:
@@ -85,7 +85,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 			m.humano = b
 			m.position = Vector3(-4.0 + 4.0 * i, 0, -6)
 			juego.add_child(m)
-			Escalafon._pon(m, randi_range(9, 11))
+			Escalafon.pon(m, randi_range(9, 11))
 			m.vida = m.vida_maxima
 			m.vuelve = false
 			suyos.append(m)
@@ -101,7 +101,7 @@ func _contra_ella(nivel: int, k: int) -> void:
 		s += 1
 		menos = minf(menos, b.vida / b.vida_maxima)
 	print("DUELO ", JSON.stringify({"nivel": nivel, "fruta": fruta, "gana": 1 if not d.en_pie() else 0, "s": snappedf(s / 60.0, 0.1), "queda": snappedf(b.vida / b.vida_maxima, 0.01), "menos": snappedf(menos, 0.01),
-		"ella": snappedf(d.vida / d.vida_maxima, 0.01), "pb": b.poderio(), "pd": d.poderio(), "usa": d.usadas, "quita": _quita, "golpes": _golpes}))
+		"ella": snappedf(d.vida / d.vida_maxima, 0.01), "pb": b.poderio(), "pd": d.poderio(), "usa": d.usadas, "vendidas": d.vendidas, "quita": _quita, "golpes": _golpes}))
 	_calla(b)
 	for i in 3:
 		await process_frame

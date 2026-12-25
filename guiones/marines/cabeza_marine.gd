@@ -31,6 +31,9 @@ func _piensa(dt: float) -> void:
 	super(dt)
 	if not quien.puede_actuar():
 		return
+	if paz and presa == null:      # va a lo suyo, con el arma guardada
+		quien.postura(false)
+		return
 	var d := presa.global_position - quien.global_position if presa != null else Vector3.ZERO
 	d.y = 0.0
 	if _con_fusil():
@@ -66,3 +69,8 @@ func _anda(lejos: float) -> void:
 	super(lejos)
 	if _con_fusil() and lejos < VIGILA:
 		_pon(_palanca().limit_length(CALMA))
+
+
+## En paz lleva el arma guardada; al enfadarse, la saca
+func _de_humor(enfadado: bool) -> void:
+	_marine.desenvaina(enfadado)

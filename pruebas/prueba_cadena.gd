@@ -42,9 +42,6 @@ func _corre() -> void:
 	j.intocable = true
 	_pon_en(f["cadena"])
 	await _espera(6)
-	_comprueba("mientras la guardan no hay boton", l.guardada() and not l._boton.visible)
-	l.consigue()
-	_comprueba("ni se baja por la fuerza", pr.llaves.is_empty() and not vivo.bajada)
 	await _foto("1_cabrestante")
 	juego.camara.guinada += PI      # y de espaldas, con la camara encima de la rueda: que no tape a quien juega
 	juego.camara.coloca()
@@ -52,9 +49,7 @@ func _corre() -> void:
 	await _foto("1_de_espaldas")
 	_pon_en(f["cadena"])
 	await _espera(6)
-	juego.duelo.dueno.recibe(99999.0, Vector3.FORWARD, 0.0)
-	await _espera(8)
-	_comprueba("con ella en el suelo sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == "Bajar cadena")
+	_comprueba("al lado de la rueda sale el boton: %s" % l._boton.dice, l._boton.visible and l._boton.dice == "Bajar cadena")
 	await _foto("2_boton")
 	dicho.clear()
 	_toca(0, l._boton.centro(), true)

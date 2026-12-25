@@ -6,6 +6,7 @@ extends RefCounted
 signal sube(nivel: int)        ## ha subido de nivel
 signal gana                    ## ha ganado experiencia
 signal premia(dice: Array)     ## le han dado algo: titular, que es y de donde
+signal avisa(dice: Array)      ## no le han dado nada, pero hay algo que decirle, en los mismos tres renglones
 
 const GUARDA_CADA := 12.0      ## segundos entre dos guardados si solo ha cambiado la experiencia
 # lo que cuenta cada cosa para repartir las estadisticas al subir de nivel. Medido con `equilibrio ritmo`: en una pelea corriente, las tres parecido
@@ -13,7 +14,8 @@ const PEGAR := 0.5             ## por quitarle toda la vida a un rival
 const ENCAJAR := 6.0           ## por perder la vida entera
 const CORRER := 0.05           ## por metro andado con un rival cerca; quien corre diez veces mas, por cada diez metros
 const RIVAL_CERCA := 14.0      ## metros
-const MAPAS := {"cuartilla": 1}      ## isla -> el mar (CartaDatos.ZONAS) cuyo mapa guarda quien manda en ella: con el, la carta dice quien espera en cada isla de alli
+const MAPAS := {"cuartilla": [1, "encuadernadora"]}      ## isla -> el mar (CartaDatos.ZONAS) cuyo mapa dan en ella, y el vecino que lo da al hablarle: con el, la carta
+                                                        ## dice donde hay cofres en ese mar
 const POR_FARO := 0.5          ## la que da encender un faro
 const POR_LLAVE := 0.5         ## y conseguir algo de lo que hace falta para cruzar a otro mar
 const POR_DUENO := 0.5         ## parte de un nivel que da tumbar al dueno de una isla la primera vez, ademas de lo que valga la pelea
@@ -33,6 +35,13 @@ var duenos: Array[String] = [] ## y aquellas a cuyo dueno ha tumbado
 var faros: Array[String] = []  ## y las que tienen el faro encendido
 var oidas := {}                 ## vecino -> la ultima charla suya que ha oido entera (Charlas.numero)
 var llaves: Array[String] = [] ## y donde ha conseguido algo de lo que hace falta para cruzar a otro mar (Llave, CartaDatos.PASOS)
+var mapas: Array[String]:       ## las islas en las que le han dado el mapa de otro mar (MAPAS)
+	get:
+		var l: Array[String] = []
+		for id: String in MAPAS:
+			if duenos.has(id) or oidas.has(MAPAS[id][1]):      # a quien ya habia tumbado a quien lo guardaba, tambien
+				l.append(id)
+		return l
 var encargos: Encargos
 var uso := {}                  ## lo que ha hecho desde que subio de nivel: estadistica -> cuanto
 var _en_pelea := false         ## hay un rival cerca
@@ -59,7 +68,7 @@ func por_dano(e: Luchador, quita: float, rama := &"") -> void:
 		return
 	var parte := Experiencia.POR_DANO * quita / e.vida_maxima + (0.0 if e.en_pie() else 1.0 - Experiencia.POR_DANO)
 	_usa(Estadisticas.FUERZA, PEGAR * quita / e.vida_maxima)
-	suma(Experiencia.vale(e.poderio(), quien.poderio()) * parte)
+	suma(Experiencia.vale(e.poderio(), quien.poderio()) * parte * e.premia)
 	if not e.en_pie():
 		encargos.tumba(e, rama)
 
@@ -126,7 +135,7 @@ func paso(dt: float) -> void:
 
 func _hay_rival() -> bool:
 	for n in quien.get_tree().get_nodes_in_group(Luchador.GRUPO):
-		if n is Bot and n != quien and n.bando != quien.bando and n.en_pie() and n.global_position.distance_squared_to(quien.global_position) < RIVAL_CERCA * RIVAL_CERCA:
+		if n is Bot and n != quien and n.bando != quien.bando and n.en_pie() and not (n as Bot).tranquilo() and n.global_position.distance_squared_to(quien.global_position) < RIVAL_CERCA * RIVAL_CERCA:
 			return true
 	return false
 
@@ -158,10 +167,9 @@ func tumba_dueno(cual: String, quien_es: String) -> bool:
 		duenos.append(cual)
 		_regala()
 		premia.emit(["¡Has tumbado %s!" % a_quien(quien_es), "+1 punto de talento",
-			"Y el mapa del %s" % CartaDatos.ZONAS[MAPAS[cual]]["nombre"] if MAPAS.has(cual) else str(CartaDatos.ISLAS[cual]["nombre"])])
+			"Y el mapa del %s" % CartaDatos.ZONAS[MAPAS[cual][0]]["nombre"] if MAPAS.has(cual) else str(CartaDatos.ISLAS[cual]["nombre"])])
 		if talentos.nivel < Talentos.NIVEL_MAXIMO:
 			suma(roundf(POR_DUENO * Experiencia.pide(talentos.nivel)))
-	encargos.tumba_dueno(cual)
 	_sucio = true
 	escribe()
 	return nuevo
@@ -207,17 +215,23 @@ func apunta_sonido() -> void:
 
 ## Ha oido entera esa charla de ese vecino: no la vuelve a anunciar
 func oye(quien_es: String, cual: int) -> void:
-	if oidas.get(quien_es, 0) != cual:
-		oidas[quien_es] = cual
-		_sucio = true
+	if oidas.get(quien_es, 0) == cual:
+		return
+	var tenia := mapas.size()
+	oidas[quien_es] = cual
+	_sucio = true
+	if mapas.size() > tenia:
+		for donde: String in MAPAS:
+			if MAPAS[donde][1] == quien_es:
+				premia.emit(["¡Te han dado un mapa!", "El %s, entero" % CartaDatos.ZONAS[MAPAS[donde][0]]["nombre"], "Míralo en la carta de navegar"])
+		escribe()
 
 
 ## Isla -> lo que hay en ella, si se ha encendido algun faro: `cofre` y `dueno`, si aun quedan, y `dice`, para leerlo
 func esconden() -> Dictionary:
 	var d := {}
-	for cual: String in MAPAS:
-		if duenos.has(cual):
-			_mapa_de(MAPAS[cual], d)
+	for cual in mapas:
+		_mapa_de(MAPAS[cual][0], d)
 	if faros.is_empty():
 		return d
 	for id: String in Islas.HECHAS:
@@ -237,19 +251,11 @@ func esconden() -> Dictionary:
 	return d
 
 
-## Quien manda en cada isla de ese mar
+## Donde hay cofres en ese mar
 func _mapa_de(zona: int, d: Dictionary) -> void:
-	for id: String in CartaDatos.ISLAS:
-		var f: Dictionary = CartaDatos.ISLAS[id]
-		if f["zona"] != zona or not f.has("manda"):
-			continue
-		var quien_es: String = f["manda"][0]
-		var fruta: String = f["manda"][1]
-		var lleva := ""
-		if fruta != "":
-			lleva = ", con la fruta %s" % Frutas.FICHAS[fruta][0] if Frutas.FICHAS.has(fruta) else ", con una fruta"
-		d[id] = {"cofre": false, "dueno": fruta != "" and not duenos.has(id), "de": "En el mapa",
-			"dice": "has tumbado " + a_quien(quien_es) if duenos.has(id) else "manda %s%s" % [quien_es.left(1).to_lower() + quien_es.substr(1), lleva]}
+	for id: String in Islas.HECHAS:
+		if int(CartaDatos.ISLAS[id]["zona"]) == zona and Islas.hecha(id) and Islas.ficha(id).has("cofre"):
+			d[id] = {"cofre": not cofres.has(id), "dueno": false, "de": "En el mapa", "dice": "cofre ya abierto" if cofres.has(id) else "un cofre sin abrir"}
 
 
 ## Los puntos que no vienen del nivel: uno por cofre y otro por dueno

@@ -1,9 +1,12 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La pelea con el dueno de una isla (Duelo, Dueno, Pregonera): espera en su pista, los demas se apartan, canta cada ataque antes de hacerlo, a media pelea miente con
 ## la palabra y nunca con el color, y el premio se da una vez. PARTES=basico,avisos,deja,pista,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha; sin ella, en
-## la plaza de Albada, que no tiene dueno. Si el de esa isla es un cabo, solo deja, pierde y embarca: lo demas, en prueba_cabo.
+## la plaza de Albada, que no tiene dueno. Si el de esa isla tiene su propia prueba (SUYA), solo lo que hacen todos.
 
 const DE_MENTIRA := {"dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "pista": Vector3(0.0, 0.0, 4.0)}
+
+## quien tiene la suya, y lo que de esta hace como todos. Ni miente con la palabra ni se sienta al caer: el cabo no aparta a los suyos y al sereno lo tumba el sueno
+const SUYA := {"cabo": ["deja", "pierde", "embarca"], "sereno": ["deja", "pista", "pierde", "embarca"]}
 
 var isla := Islas.PRIMERA
 var duelo: Duelo
@@ -47,9 +50,10 @@ func _corre() -> void:
 	juego._empezado = true
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
-	if Islas.ficha(isla)["dueno"]["es"] == "cabo" and partes.is_empty():      # ni miente con la palabra, ni se sienta al caer, ni se apartan los suyos: eso lo mira prueba_cabo
-		print("OK    quien manda en %s es un cabo: aqui, lo que hacen todos; lo suyo, en prueba_cabo" % isla)
-		partes = ["deja", "pierde", "embarca"]
+	var de: String = Islas.ficha(isla)["dueno"]["es"]
+	if SUYA.has(de) and partes.is_empty() and get_script().resource_path.ends_with("/prueba_duelo.gd"):      # las que salen de esta (prueba_sereno) lo hacen todo
+		print("OK    quien manda en %s tiene su prueba: aqui, lo que hacen todos; lo suyo, en prueba_%s" % [isla, de])
+		partes = PackedStringArray(SUYA[de])
 	for par: Array in _partes():
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()

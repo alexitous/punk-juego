@@ -1112,7 +1112,8 @@ func _estrella() -> void:
 	# y lo ultimo: Candil, que cuenta como hecho en cuanto se pisa
 	for id: String in ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]:
 		p.llaves.append(id)
-	p.duenos.append_array(["cascabel", "cuartilla"])
+	p.cofres.append_array(["cascabel", "modorra"])
+	p.oidas[Progreso.MAPAS["cuartilla"][1]] = 1      # quien da el mapa
 	var r := Rumbo.siguiente(p)
 	_comprueba("con las tres llaves: %s" % r["dice"], r["isla"] == "candil" and r["pronto"] == not Islas.hecha("candil"))
 	r = {"isla": "candil", "dice": "Candil: cruza La Bisagra", "pide": 25, "aqui": false, "pronto": false}
@@ -1133,7 +1134,7 @@ func _estrella() -> void:
 	p.llega_a("albada")
 	var otra := Progreso.new(j)
 	otra.de_datos(JSON.parse_string(JSON.stringify(p.a_datos())))
-	_comprueba("pisada una vez, ya no manda alli, ni al volver a abrir la partida %s" % [otra.pisadas], Rumbo.siguiente(p).is_empty() and Rumbo.siguiente(otra).is_empty() and otra.pisadas == ["candil", "albada"])
+	_comprueba("pisada una vez, ya no manda alli, ni al volver a abrir la partida %s" % [otra.pisadas], Rumbo.siguiente(p).get("isla", "") == "ovillo" and Rumbo.siguiente(otra) == Rumbo.siguiente(p) and otra.pisadas == ["candil", "albada"])
 	j.progreso = antes
 
 

@@ -8,6 +8,8 @@ extends Node3D
 ## Avisan Choque (lo que vuela, en cada paso, y lo que hiere de golpe), Muralla (lo que da en una pared) y Explosion.
 
 signal roto(objeto: int)
+## Por donde pasa cada ataque, rompa algo o no: en planta, con su alcance y de quien es (identificador). Para lo que se mueve al darle y no se rompe: la campana de Modorra
+signal alcanza(a: Vector2, b: Vector2, radio: float, de: int)
 
 enum De { BARRO, MADERA, TELA, HIERRO, PIEDRA, PLANTA, SACO, HUYE }
 enum { ENTERO, ROTO, REHACIENDO }
@@ -240,6 +242,10 @@ func hiere(x: Choque.Ataque, cae := false) -> void:
 	var f := fuerza(x.poder, x.poderio)
 	var clave := x.get_instance_id()
 	var disco := x.forma == Choque.ARCO or x.a.distance_squared_to(x.b) < 0.0004
+	if x.forma == Choque.ARCO:
+		alcanza.emit(x.a, x.a + x.b * x.radio, 0.3, de_quien)
+	else:
+		alcanza.emit(x.a, x.a if disco else x.b, x.radio, de_quien)
 	var hunde: float = HUNDE.get(x.id, 0.0) if cae and disco and x.bajo < SOBRE_SUELO else 0.0
 	var radio := maxf(x.radio, _hoyo(f * hunde, x.radio))
 	for o in _cerca(x.a, x.a if disco else x.b, radio, x.bajo - 0.2, x.alto + 0.2):
@@ -269,6 +275,7 @@ func estalla(punto: Vector3, radio: float, de: Luchador, hunde := 1.0, f := -1.0
 	if f < 0.0:
 		f = fuerza_de(de) * 1.15
 	var p := Vector2(punto.x, punto.z)
+	alcanza.emit(p, p, radio, de_quien)
 	var r := maxf(radio, _hoyo(f * hunde, radio))
 	for o in _cerca(p, p, r, punto.y - r, punto.y + r):
 		if _tapado(o, punto + Vector3.UP * 0.6):
@@ -307,6 +314,8 @@ func cede(cual: int, v: float) -> bool:
 func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque.Ataque) -> bool:
 	var f := fuerza_de(de, ficha)
 	de_quien = de.get_instance_id() if is_instance_valid(de) else 0
+	var ahi := Vector2(c["punto"].x, c["punto"].z)
+	alcanza.emit(ahi, ahi, 0.3, de_quien)
 	if not _duenos.has(cual):
 		_marca(c, f, hacia, ficha.get_instance_id(), ficha.radio if ficha.forma == Choque.TRAMO else 0.3)
 		return false

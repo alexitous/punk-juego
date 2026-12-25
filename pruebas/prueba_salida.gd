@@ -16,6 +16,7 @@ func _dentro(p: Vector3) -> bool:
 
 
 func _corre() -> void:
+	_con_marines()
 	var j: Jugador = juego.jugador
 	for e: Enemigo in juego.enemigos:
 		e.queue_free()
@@ -24,7 +25,7 @@ func _corre() -> void:
 	await _espera(40)
 	var vistos: int = juego.bots.filter(func(b: Bot) -> bool: return _dentro(b.pecho())).size()
 	await _foto("1_salen")
-	var todos: int = juego.RIVALES + int(Islas.ficha(Islas.PRIMERA)["marines"])
+	var todos: int = juego.RIVALES + 3
 	_comprueba("salen %d rivales y se ven %d" % [juego.bots.size(), vistos], juego.bots.size() == todos and vistos == todos)
 	_comprueba("ninguno avisado en el borde (%d)" % juego.marcador.fuera, juego.marcador.fuera == 0)
 	j.camara.guinada = PI

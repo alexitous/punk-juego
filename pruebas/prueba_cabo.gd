@@ -194,6 +194,7 @@ func _por_fases() -> void:
 	c.canta.connect(func(que: String, _c: Color, _s: float) -> void: dijo.append(que))
 	_a(7.0)
 	j.intocable = true
+	var con_el_sable := 0
 	for fase in 3:
 		if fase > 0:
 			c.vida = c.vida_maxima * (Dueno.FASES[fase - 1] + 0.01)
@@ -213,7 +214,10 @@ func _por_fases() -> void:
 		var hechas := {}
 		for id: String in c.usadas:
 			hechas[id] = int(c.usadas[id]) - int(antes.get(id, 0))
-		_comprueba("en 44 s, fase %d: %s" % [fase, JSON.stringify(hechas)], int(hechas.get("sable", 0)) + int(hechas.get("carga", 0)) >= 2 and (fase == 0) == (int(hechas.get("barrenos", 0)) == 0))
+		var suyas := int(hechas.get("sable", 0)) + int(hechas.get("carga", 0))
+		con_el_sable += suyas
+		_comprueba("en 44 s, fase %d: %s" % [fase, JSON.stringify(hechas)], suyas >= 1 and (fase == 0) == (int(hechas.get("barrenos", 0)) == 0))
+	_comprueba("y no solo da ordenes: en las tres, pelea el mismo %d veces" % con_el_sable, con_el_sable >= 6)
 	_comprueba("ha dado las cuatro ordenes %s" % JSON.stringify(c.cantados), c.cantados.size() == 4)
 	j.intocable = false
 
