@@ -9,6 +9,7 @@ const SUBE := 0.55             ## metros que suben y bajan
 const VUELTA := 95.0           ## segundos en dar una vuelta la mas lenta
 const PETALOS := 28
 const VIENTO := Vector3(1.15, -0.16, -0.62)      ## metros por segundo
+const CERCA := 6.0             ## a menos metros de la camara no se ven: taparian a quien pelea
 const CAJA := Vector3(46.0, 7.5, 46.0)           ## alrededor de la camara: el petalo que sale por un lado entra por el otro
 
 var _reloj := 0.0
@@ -71,6 +72,7 @@ func _coloca() -> void:
 		var z := fposmod(p.z - c.z + medio.z, CAJA.z) - medio.z
 		var y := fposmod(p.y, CAJA.y)
 		var borde := minf(minf(medio.x - absf(x), medio.z - absf(z)) * 0.35, minf(y, CAJA.y - y) * 1.4)      # en los bordes de la caja, encoge
+		borde = minf(borde, (Vector3(x, y + 0.15 - c.y, z).length() - CERCA) * 0.4)      # y pegado a la camara, tambien: a un metro tapaba media pantalla
 		_huesos.set_bone_pose_position(_pe[i], Vector3(c.x + x, y + 0.15, c.z + z))
 		_huesos.set_bone_pose_rotation(_pe[i], Quaternion(Vector3(0.3, 0.9, 0.3).normalized(), _reloj * (0.6 + 0.05 * (i % 7)) + i) * Quaternion(Vector3.RIGHT, _reloj * (1.1 + 0.08 * (i % 5)) + i * 1.7))
 		_huesos.set_bone_pose_scale(_pe[i], Vector3.ONE * clampf(borde, 0.01, 1.0))
