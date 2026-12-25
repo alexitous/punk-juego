@@ -185,6 +185,9 @@ func paso(dt: float) -> void:
 	elif not Hebra.tendidas.is_empty() and Hebra.sujeta(quien) != null:      # lo ha cosido la sastra: a pasar el hilo por las tijeras
 		_suelta_boton()
 		_ve_a(Hebra.sujeta(quien).salida())
+	elif not Minero.embisten.is_empty() and Minero.refugio(quien).is_finite():      # el capitan de la mina va a embestir: detras de una columna
+		_suelta_boton()
+		_ve_a(Minero.refugio(quien))
 	else:
 		super(dt)
 	if presa == null or not quien.puede_actuar():
