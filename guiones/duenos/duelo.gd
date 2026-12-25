@@ -7,7 +7,7 @@ extends Node3D
 enum Fase { NADIE, ESPERA, PELEA, HECHO }
 
 const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd", "cabo": "res://guiones/duenos/cabo.gd", "encuadernadora": "res://guiones/duenos/encuadernadora.gd",
-	"comandante": "res://guiones/duenos/comandante.gd", "sereno": "res://guiones/duenos/sereno.gd", "sastra": "res://guiones/duenos/sastra.gd"}
+	"comandante": "res://guiones/duenos/comandante.gd", "sereno": "res://guiones/duenos/sereno.gd", "sastra": "res://guiones/duenos/sastra.gd", "herrera": "res://guiones/duenos/herrera.gd", "crupier": "res://guiones/duenos/crupier.gd"}
 const ENTRA := 9.5             ## metros al centro a los que empieza
 const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista...
 const AL_LADO := 10.0          ## ...si no lo tiene a menos de estos
