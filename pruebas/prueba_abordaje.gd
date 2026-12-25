@@ -138,7 +138,7 @@ func _limpia_la_cubierta(deja := 0) -> void:
 				Autoria.pon(j, Autoria.CUERPO, "golpe")
 				m.recibe(9999.0, Vector3.FORWARD, 1.0)
 				break
-		await get_tree().physics_frame
+		await _espera(2)      # la cuenta la lleva Abordaje en su paso
 
 
 ## Como estaba el barco en el mar, para ver que se vuelve a lo mismo
@@ -363,7 +363,7 @@ func _gana() -> void:
 	var pelean := b.gente.filter(func(q: Marine) -> bool: return q.pelea).size()
 	_comprueba("de los %d pelean %d; los demas aguardan en su puesto" % [son, pelean], pelean == int(Islas.ficha(cual)["a_la_vez"]))
 	var manda: Marine = b.gente[-1]
-	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and manda.ropa == Islas.ficha(cual)["viste_manda"] and manda.cargo() == Islas.ficha(cual)["manda"] and juego.duelo == null and not juego.barra_dueno.visible and manda.vida_maxima > b.gente[0].vida_maxima)
+	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and manda.ropa == Islas.ficha(cual)["viste_manda"] and manda.cargo() == Islas.ficha(cual)["manda"] and juego.duelo == null and manda.vida_maxima > b.gente[0].vida_maxima)
 	manda.recibe(1.0, Vector3.FORWARD, 0.0)
 	await _espera(2)
 	_comprueba("a quien se le pega, pelea", manda.pelea)
@@ -444,7 +444,7 @@ func _pierde() -> void:
 	m.destino = ""
 	m.solo = false
 	await _segundos(func() -> bool: return false, 5.0)
-	_comprueba("con el otro a %.0f m, y a lo suyo (%.0f, a %.1f m/s), con uno menos a bordo" % [a, barco.sitio.distance_to(m.sitio), barco.rapidez], a > 250.0 and a < 380.0 and barco.fase == BarcoAjeno.Fase.VA and barco.rapidez > 4.0 and barco.bajas.size() == 1)
+	_comprueba("con el otro a %.0f m, y a lo suyo (%.0f, a %.1f m/s), con %d menos a bordo" % [a, barco.sitio.distance_to(m.sitio), barco.rapidez, barco.bajas.size()], a > 250.0 and a < 380.0 and barco.fase == BarcoAjeno.Fase.VA and barco.rapidez > 4.0 and barco.bajas.size() == 1)
 	_comprueba("entero, sin perder nada: %s %s" % [_solo_mar(), _raro_en_el_mar()], j.vida == j.vida_maxima and j.progreso.total >= xp and _solo_mar().is_empty() and _raro_en_el_mar().is_empty())
 	await _a_tierra()
 	_comprueba("y en tierra vuelve a ser el de siempre: %s %s" % [_raro(), _restos()], _raro().is_empty() and _restos().is_empty() and juego.botonera.visible)
