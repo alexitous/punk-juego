@@ -521,9 +521,11 @@ func _se_cierra() -> void:
 
 
 ## Varios abordajes seguidos no dejan nada. Cada marine que sale, aqui o en tierra, si: cuatro objetos menudos, porque sus Dotes y su Voluntad se guardan la una a la otra
+## Medido con VUELTAS=30: la memoria va y viene 1,5 MB, segun que ropa este cargada, y de cada ida y vuelta quedan unos cuatro objetos, 18 KB
 func _nada_se_acumula() -> void:
 	var cuentas := []
-	for k in 4:
+	var veces := int(OS.get_environment("VUELTAS")) if OS.get_environment("VUELTAS") != "" else 5
+	for k in veces:
 		if not await _hasta_la_cubierta():
 			_comprueba("abordaje %d" % k, false)
 			return
@@ -532,9 +534,10 @@ func _nada_se_acumula() -> void:
 		await _a_tierra()
 		await _espera(5)
 		cuentas.append([Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
+	print("      nodos, sueltos, objetos y MB: ", cuentas.map(func(c: Array) -> String: return "%d %d %d %.2f" % c))
 	var a: Array = cuentas[1]
 	var b: Array = cuentas[-1]
-	_comprueba("cuatro abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + 8 and b[3] < a[3] + 1.0)
+	_comprueba("%d abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [veces, a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] - b[0] <= a[2] - a[0] + 12 + 6 * (veces - 2) and b[3] < a[3] + 2.0)
 
 
 # ---------------------------------------------------------------- con pantalla
