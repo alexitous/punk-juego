@@ -41,8 +41,8 @@ func _init() -> void:
 	nombre = "La herrera de Yunque"
 	corto = "La herrera"
 	primera = "forja"
-	salud = 340.0
-	pesa = {"filo": 0.7, "bombarda": 0.75, "torbellino": 0.62, "arpon": 0.75, "alagua": 1.1, "ascua": 1.0}
+	salud = 370.0
+	pesa = {"filo": 0.85, "bombarda": 0.92, "torbellino": 0.78, "arpon": 0.95, "alagua": 1.2, "ascua": 1.1}      # equilibrio_dueno, 16 duelos: quien no lee nada le gana el 81 % a nivel 36, en 46 s
 
 
 func _ready() -> void:
