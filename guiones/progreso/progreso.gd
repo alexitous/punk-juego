@@ -13,6 +13,7 @@ const PEGAR := 0.5             ## por quitarle toda la vida a un rival
 const ENCAJAR := 6.0           ## por perder la vida entera
 const CORRER := 0.05           ## por metro andado con un rival cerca; quien corre diez veces mas, por cada diez metros
 const RIVAL_CERCA := 14.0      ## metros
+const MAPAS := {"cuartilla": 1}      ## isla -> el mar (CartaDatos.ZONAS) cuyo mapa guarda quien manda en ella: con el, la carta dice quien espera en cada isla de alli
 const POR_FARO := 0.5          ## la que da encender un faro
 const POR_LLAVE := 0.5         ## y conseguir algo de lo que hace falta para cruzar a otro mar
 const POR_DUENO := 0.5         ## parte de un nivel que da tumbar al dueno de una isla la primera vez, ademas de lo que valga la pelea
@@ -156,7 +157,8 @@ func tumba_dueno(cual: String, quien_es: String) -> bool:
 	if nuevo:
 		duenos.append(cual)
 		_regala()
-		premia.emit(["¡Has tumbado %s!" % a_quien(quien_es), "+1 punto de talento", str(CartaDatos.ISLAS[cual]["nombre"])])
+		premia.emit(["¡Has tumbado %s!" % a_quien(quien_es), "+1 punto de talento",
+			"Y el mapa del %s" % CartaDatos.ZONAS[MAPAS[cual]]["nombre"] if MAPAS.has(cual) else str(CartaDatos.ISLAS[cual]["nombre"])])
 		if talentos.nivel < Talentos.NIVEL_MAXIMO:
 			suma(roundf(POR_DUENO * Experiencia.pide(talentos.nivel)))
 	encargos.tumba_dueno(cual)
@@ -200,6 +202,9 @@ func consigue(cual: String, titulo: String, dice: String) -> bool:
 ## Isla -> lo que hay en ella, si se ha encendido algun faro: `cofre` y `dueno`, si aun quedan, y `dice`, para leerlo
 func esconden() -> Dictionary:
 	var d := {}
+	for cual: String in MAPAS:
+		if duenos.has(cual):
+			_mapa_de(MAPAS[cual], d)
 	if faros.is_empty():
 		return d
 	for id: String in Islas.HECHAS:
@@ -217,6 +222,21 @@ func esconden() -> Dictionary:
 		if not l.is_empty():
 			d[id] = {"cofre": f.has("cofre") and not cofres.has(id), "dueno": f.has("dueno") and not duenos.has(id), "dice": " · ".join(l)}
 	return d
+
+
+## Quien manda en cada isla de ese mar
+func _mapa_de(zona: int, d: Dictionary) -> void:
+	for id: String in CartaDatos.ISLAS:
+		var f: Dictionary = CartaDatos.ISLAS[id]
+		if f["zona"] != zona or not f.has("manda"):
+			continue
+		var quien_es: String = f["manda"][0]
+		var fruta: String = f["manda"][1]
+		var lleva := ""
+		if fruta != "":
+			lleva = ", con la fruta %s" % Frutas.FICHAS[fruta][0] if Frutas.FICHAS.has(fruta) else ", con una fruta"
+		d[id] = {"cofre": false, "dueno": fruta != "" and not duenos.has(id), "de": "En el mapa",
+			"dice": "has tumbado " + a_quien(quien_es) if duenos.has(id) else "manda %s%s" % [quien_es.left(1).to_lower() + quien_es.substr(1), lleva]}
 
 
 ## Los puntos que no vienen del nivel: uno por cofre y otro por dueno

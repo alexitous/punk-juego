@@ -9,7 +9,7 @@ var ella: Encuadernadora
 
 
 func _partes() -> Array:
-	return [["basico", _basico], ["avisos", _avisos], ["trile", _el_trile], ["deja", _se_va], ["corta", _a_medio_trile], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+	return [["basico", _basico], ["avisos", _avisos], ["trile", _el_trile], ["deja", _se_va], ["corta", _a_medio_trile], ["gana", _la_tumba], ["mapa", _el_mapa], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
 
 
 func _de_mentira() -> Dictionary:
@@ -197,6 +197,33 @@ func _a_medio_trile() -> void:
 		_a(8.0)
 		await _espera(5)
 		_comprueba("y se puede volver a empezar", duelo.fase == Duelo.Fase.PELEA)
+
+
+## Lo que se gana en Cuartilla y en ninguna otra: el mapa del Mar de Cobre
+func _el_mapa() -> void:
+	var pr := j.progreso
+	pr.duenos.clear()
+	pr.faros.clear()
+	_comprueba("sin el mapa no se sabe nada de Cobre", pr.esconden().is_empty())
+	var dicho := []
+	var oye := func(que: Array) -> void: dicho.append(que)
+	pr.premia.connect(oye)
+	pr.tumba_dueno("cuartilla", "La encuadernadora")
+	pr.premia.disconnect(oye)
+	_comprueba("vencerla lo da: %s" % [dicho], dicho.size() == 1 and dicho[0] == ["¡Has tumbado a la encuadernadora!", "+1 punto de talento", "Y el mapa del Mar de Cobre"])
+	var sabe := pr.esconden()
+	var otras := sabe.keys().filter(func(id: String) -> bool: return CartaDatos.ISLAS[id]["zona"] != 1)
+	_comprueba("dice quien manda en las %d de Cobre que tienen a alguien, y en ninguna mas %s" % [sabe.size(), otras], sabe.size() == 16 and otras.is_empty())
+	_comprueba("con su fruta: %s · %s" % [sabe["yunque"]["dice"], sabe["luna_cobre"]["dice"]], sabe["yunque"]["dice"] == "manda la herrera, con la fruta Forja" and sabe["luna_cobre"]["dice"] == "manda el capitán de la mina, con una fruta" and sabe["lagar"]["dice"] == "manda el recaudador del vino")
+	v.abre_carta()
+	await _espera(6)
+	v.carta.ensena("yunque")
+	await _espera(12)
+	await _foto("9_mapa")
+	v.carta.cierra()
+	await _espera(4)
+	pr.duenos.clear()
+	pr._regala()
 
 
 # ---------------------------------------------------------------- fotos

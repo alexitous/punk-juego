@@ -25,7 +25,7 @@ enum { NADA, CIERRA, YO, RUMBO, FICHA }
 var para := true               ## el juego se detiene mientras esta abierta. En el mar no: el barco sigue su camino
 var abierta := false
 var encargos := {}             ## isla -> renglones de lo que se lleva entre manos en ella (Encargos.por_islas)
-var esconden := {}             ## isla -> lo que se sabe de ella con un faro encendido (Progreso.esconden)
+var esconden := {}             ## isla -> lo que se sabe de ella con un faro encendido, o con el mapa de su mar (Progreso.esconden)
 var llaves: Array[String] = [] ## las islas donde ya ha conseguido lo suyo para cruzar (Progreso.llaves)
 var nivel := 1
 var aqui := ""                 ## la isla en la que se esta, o de la que se ha salido
@@ -621,7 +621,7 @@ func _pinta_ficha() -> void:
 			y += 30.0
 			_pon(_ficha, Vector2(x, y + 38.0), piden, 22, ORO)
 	if esconden.has(_elegida):
-		y = _lineas(_ficha, "A la luz del faro: %s." % esconden[_elegida]["dice"], Vector2(x, y + 74.0), ancho, ORO, 2) - 72.0
+		y = _lineas(_ficha, "%s: %s." % [esconden[_elegida].get("de", "A la luz del faro"), esconden[_elegida]["dice"]], Vector2(x, y + 74.0), ancho, ORO, 2) - 72.0
 	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, 3 if _alta() else 5) + 6.0
 	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), 3 if _alta() else 7) + 6.0
 	var b := caja_rumbo()
