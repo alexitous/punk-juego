@@ -31,6 +31,9 @@ const HECHAS := {
 	"cuartilla": {"nombre": "Cuartilla", "muelle": Vector3(0.0, 0.0, 91.0), "mira": 0.0, "marines": 3, "nivel": Vector2i(12, 14), "pista": Vector3(0.0, 0.0, 25.0), "cofre": Vector3(-60.4, 0.0, 1.6), "cofre_mira": 0.0,
 		"dueno": {"es": "encuadernadora", "quien": "La encuadernadora", "fruta": "pliego", "nivel": 14},
 		"gente": [{"quien": "cartero", "donde": Vector3(2.9, 0.0, 65.2), "mira": -0.39}]},
+	"candil": {"nombre": "Candil", "muelle": Vector3(-41.1, 0.0, 18.1), "mira": -0.749, "marines": 0, "nivel": Vector2i(25, 27), "tablon": Vector3(-13.9, 0.0, 15.0), "tablon_ante": Vector3(-16.3, 0.0, 15.8),
+		"taller": Vector3(-15.5, 0.0, 57.5), "cofre": Vector3(-97.6, 0.0, -41.4), "cofre_mira": 0.0,
+		"gente": [{"quien": "farolera", "donde": Vector3(-25.3, 0.0, 7.9), "mira": -1.0}]},
 }
 
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha

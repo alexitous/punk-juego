@@ -239,6 +239,7 @@ func material_herido(b: String) -> ShaderMaterial:
 		if casa:
 			mat.set_shader_parameter("pared", casa._pared)
 			mat.set_shader_parameter("pegado", casa._pegado)
+			casa._de_isla(mat)          # la luz de su mar
 			casa._mats.append(mat)      # para que Escenario.aplasta() tambien le llegue
 			if casa.destrozos:          # las piezas de lo que se rompe van en el mismo material
 				casa.destrozos.prepara(mat)
@@ -255,7 +256,7 @@ func material_suelo(b: String) -> ShaderMaterial:
 		mat.set_shader_parameter("tierra", load(IslaDatos.COMUN + "tierra.png"))
 		var i := _trozo_suelo(b)
 		var sano: ShaderMaterial = _sanos.get(i, casa._trozos[i].material_override) if i >= 0 else casa._mat_suelo(b)
-		for q: String in ["suelo_a", "suelo_b", "metros", "luz", "zona", "mojada", "aire_bosque"]:
+		for q: String in ["suelo_a", "suelo_b", "metros", "luz", "zona", "mojada", "aire_calle", "aire_bosque", "solea", "sombra", "hueco"]:
 			mat.set_shader_parameter(q, sano.get_shader_parameter(q))
 		var d: Array = casa.datos.barrios.get(b, ["", 0.0, 0.0, 1.0, 1.0, "adoquin", "adoquin"])
 		mat.set_shader_parameter("firme", Vector2(0.0 if d[5] in DE_TIERRA else 1.0, 0.0 if d[6] in DE_TIERRA else 1.0))
