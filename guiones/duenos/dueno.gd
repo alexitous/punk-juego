@@ -13,6 +13,8 @@ const VIDA_DUENO := 440.0      ## antes de lo que da el nivel. Con la de rival y
 const CORPULENCIA := 2.2       ## para su puntuacion: pega mas o menos como quien juega, y aguanta el cuadruple
 const FASES := [0.5, 0.2]      ## partes de la vida en las que cambia de fase, si no dice otra cosa (`fases`)
 const SE_QUEDA := 3.6          ## segundos que sigue en la pista despues de caer
+const SE_PLANTA := 12.0        ## metros al centro de su pista de los que no lo saca ningun golpe...
+const VUELVE := Vector2(14.0, 9.0)      ## ...a los que da media vuelta si ha salido detras de quien juega, y hasta donde vuelve
 const NEUTRO := Color(1.0, 0.98, 0.93)      ## el bocadillo de lo que no es un ataque: en blanco. Con color, siempre es que viene uno
 ## Uno por habilidad de la fruta, en su orden. Se distinguen tambien sin ver bien el rojo o el verde: cambia mucho lo claros que son
 const TINTES: Array[Color] = [Color(0.10, 0.58, 0.32), Color(0.88, 0.16, 0.50), Color(0.12, 0.44, 0.84), Color(0.93, 0.58, 0.05), Color(0.34, 0.18, 0.12)]
@@ -32,6 +34,9 @@ var cantados := {}             ## id de habilidad -> veces que la ha cantado (pr
 
 var _tonto := 0.0              ## segundos que le quedan vendido (`atonta`)
 var _tierno := 1.0
+var _de_vuelta := false        ## ha salido de su pista y vuelve a ella
+var _casa := Vector3.ZERO      ## por donde: la siguiente esquina
+var _casa_en := 0
 
 
 func _init() -> void:
@@ -78,11 +83,52 @@ func _physics_process(dt: float) -> void:
 	if espera and en_pie() and humano != null:
 		var d := humano.global_position - global_position
 		apunta = atan2(d.x, d.z)
+	_aguanta_en_la_pista()
 	super(dt)
 	if _tonto > 0.0:
 		_tonto -= dt * tempo
 		if _tonto <= 0.0:
 			_se_repone()
+
+
+# ---------------------------------------------------------------- su pista
+
+## Del centro a el, por el suelo
+func _de_la_pista() -> Vector3:
+	return Vector3(global_position.x - pista.x, 0.0, global_position.z - pista.z) if pista.is_finite() else Vector3.ZERO
+
+
+## A golpes no se lo saca de ella: el empujon lo lleva hasta el borde y ahi se planta. Fuera, quien juega iria detras de el y se acabaria la pelea (Duelo.SE_VA)
+func _aguanta_en_la_pista() -> void:
+	var d := _de_la_pista()
+	var lejos := d.length()
+	if lejos < 0.1:
+		return
+	var fuera := d / lejos
+	var sobra := empuje.dot(fuera) - sqrt(2.0 * FRENA_EMPUJE * maxf(0.0, SE_PLANTA - lejos))
+	if sobra > 0.0:
+		empuje -= fuera * sobra
+
+
+func se_planta(hacia: Vector3) -> bool:
+	var d := _de_la_pista()
+	return d.length() > SE_PLANTA and d.dot(hacia) > 0.0
+
+
+## Si ha salido de ella, hacia donde anda para volver; si no, nada
+func a_casa() -> Vector3:
+	var lejos := _de_la_pista().length()
+	_de_vuelta = lejos > (VUELVE.y if _de_vuelta else VUELVE.x)
+	if not _de_vuelta:
+		_casa_en = 0
+		return Vector3.ZERO
+	var ya := Engine.get_physics_frames()
+	if ya >= _casa_en:
+		_casa_en = ya + 15
+		_casa = Escenario.actual.camino(global_position, pista) if Escenario.actual else pista
+	var d := _casa - global_position
+	d.y = 0.0
+	return d.normalized()
 
 
 ## Se queda vendido ese rato: ni se mueve ni se defiende, y lo que reciba se multiplica. Es el premio por hacer bien lo suyo de cada uno

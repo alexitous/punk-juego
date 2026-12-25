@@ -9,7 +9,8 @@ enum Fase { NADIE, ESPERA, PELEA, HECHO }
 const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd", "cabo": "res://guiones/duenos/cabo.gd", "encuadernadora": "res://guiones/duenos/encuadernadora.gd",
 	"comandante": "res://guiones/duenos/comandante.gd", "sereno": "res://guiones/duenos/sereno.gd"}
 const ENTRA := 9.5             ## metros al centro a los que empieza
-const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista
+const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista...
+const AL_LADO := 10.0          ## ...si no lo tiene a menos de estos
 const OYE := 26.0              ## desde donde se le oye llamar
 const LLAMA := 7.0             ## segundos entre dos llamadas
 const VUELVEN := 5.0           ## segundos despues de acabar hasta que vuelven los demas
@@ -100,7 +101,7 @@ func _physics_process(dt: float) -> void:
 				dueno.pelea = false
 				dueno.espera = true
 				fase = Fase.NADIE
-			elif _lejos() > SE_VA:
+			elif _lejos() > SE_VA and j.global_position.distance_to(dueno.global_position) > AL_LADO:
 				_lo_deja()
 
 

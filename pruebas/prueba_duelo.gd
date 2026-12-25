@@ -1,6 +1,6 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La pelea con el dueno de una isla (Duelo, Dueno, Pregonera): espera en su pista, los demas se apartan, canta cada ataque antes de hacerlo, a media pelea miente con
-## la palabra y nunca con el color, y el premio se da una vez. PARTES=basico,avisos,deja,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha; sin ella, en
+## la palabra y nunca con el color, y el premio se da una vez. PARTES=basico,avisos,deja,pista,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha; sin ella, en
 ## la plaza de Albada, que no tiene dueno.
 
 const DE_MENTIRA := {"dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "pista": Vector3(0.0, 0.0, 4.0)}
@@ -55,7 +55,7 @@ func _corre() -> void:
 
 # lo que cambia de un dueno a otro (prueba_encuadernadora)
 func _partes() -> Array:
-	return [["basico", _basico], ["avisos", _avisos], ["deja", _se_va], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+	return [["basico", _basico], ["avisos", _avisos], ["deja", _se_va], ["pista", _en_su_pista], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
 
 
 func _de_mentira() -> Dictionary:
@@ -258,6 +258,57 @@ func _se_va() -> void:
 	_a(8.0)
 	await _espera(5)
 	_comprueba("se puede volver a empezar", duelo.fase == Duelo.Fase.PELEA)
+
+
+## Si lo sacan de ella a golpes, quien juega va detras, la pelea se deja a medias y el recupera toda la vida
+func _en_su_pista() -> void:
+	await _otra_visita()
+	_a(6.0)
+	await _espera(5)
+	var d := duelo.dueno
+	j.intocable = true
+	var lejos := 0.0
+	for k in 10:
+		if d.dotes != null:
+			d.dotes._cascara = 0.0
+		d.vida = d.vida_maxima
+		d.recibe(1.0, _del_centro(d) + Vector3(0.01, 0.0, 0.0), 22.0)
+		for q in 24:
+			await get_tree().physics_frame
+			lejos = maxf(lejos, _del_centro(d).length())
+	_comprueba("a golpes no sale de su pista: lo mas lejos, a %.1f m del centro" % lejos, lejos > 6.0 and lejos < Dueno.VUELVE.x + 0.5)
+	await _hasta(func() -> bool: return d.repertorio.en_marcha() == null, 900)
+	d.cabeza._pausa = 60.0      # sin atacar: algunos ataques se lo llevan lejos a el
+	_a(23.0)
+	d.global_position = juego.escenario.sitio_libre(duelo.global_position + Vector3(0.0, 0.0, 17.0), 0.5)
+	d.reset_physics_interpolation()
+	_comprueba("y si ha salido detras de quien juega, vuelve", await _hasta(func() -> bool: return _del_centro(d).length() < Dueno.VUELVE.y + 0.5, 600) and duelo.fase == Duelo.Fase.PELEA)
+	j.intocable = false
+	# el boton Auto se sabe ganar la pelea, o por lo menos no la pierde por irse
+	var como := []
+	lejos = 0.0
+	for vez in 2:
+		await _otra_visita()
+		_a(8.0)
+		await _espera(3)
+		d = duelo.dueno
+		_toca(3, juego.auto_boton.centro(), true)
+		var k := 0
+		while k < 4800 and duelo.fase == Duelo.Fase.PELEA:
+			await get_tree().physics_frame
+			k += 1
+			j.vida = j.vida_maxima
+			lejos = maxf(lejos, duelo._lejos())
+		_toca(3, juego.auto_boton.centro(), false)
+		como.append("%s a los %.0f s, con %.0f %%" % [Duelo.Fase.keys()[duelo.fase], k / 60.0, d.vida / d.vida_maxima * 100.0])
+		if duelo.fase == Duelo.Fase.ESPERA or d.vida > d.vida_maxima * 0.6:
+			como.append("MAL")
+		await _espera(5)
+	_comprueba("con Auto no se deja a medias: %s; quien juega, a %.1f m como mucho" % [como, lejos], not "MAL" in como and lejos < 22.0)
+
+
+func _del_centro(d: Dueno) -> Vector3:
+	return Vector3(d.global_position.x - duelo.global_position.x, 0.0, d.global_position.z - duelo.global_position.z)
 
 
 func _la_tumba() -> void:

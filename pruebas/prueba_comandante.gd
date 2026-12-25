@@ -1,6 +1,6 @@
 extends "res://pruebas/duelo_comun.gd"
 ## La pelea con la comandante del Cerrojo: lo comun a todos los duenos, de prueba_duelo, y lo suyo. En cada fase ensena una rama de Temple: de bronce por delante, se aparta
-## del primer golpe, y una onda de la que se sale detras de algo o pegado a ella. PARTES=basico,avisos,ramas,ataques,onda,deja,gana,pierde,embarca,fotos.
+## del primer golpe, y una onda de la que se sale detras de algo o pegado a ella. PARTES=basico,avisos,ramas,ataques,onda,deja,pista,gana,pierde,embarca,fotos.
 ## ISLA=fuerte_cerrojo: en la suya; sin ella, en la plaza de Albada.
 
 const FICHA := {"dueno": {"es": "comandante", "quien": "La comandante del Cerrojo", "nivel": 20}, "pista": Vector3(0.0, 0.0, 4.0)}
@@ -20,7 +20,7 @@ class Paciente extends CabezaComandante:
 
 
 func _partes() -> Array:
-	return [["basico", _basico], ["avisos", _avisos], ["ramas", _las_ramas], ["ataques", _los_ataques], ["onda", _la_onda], ["deja", _se_va], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
+	return [["basico", _basico], ["avisos", _avisos], ["ramas", _las_ramas], ["ataques", _los_ataques], ["onda", _la_onda], ["deja", _se_va], ["pista", _en_su_pista], ["gana", _la_tumba], ["pierde", _lo_tumba], ["embarca", _embarca_peleando], ["fotos", _fotos]]
 
 
 func _de_mentira() -> Dictionary:
