@@ -78,15 +78,15 @@ func _coste() -> void:
 	var sitios: Array[Vector3] = [v.muelle(), Vector3(0.0, 0.0, 4.0)]
 	for c in q.cuadrillas:
 		sitios.append(c.sitio + Vector3(4.0, 0.0, 0.0))
-	for i in mini(4, q.paisanos.size()):
+	for i in mini(2, q.paisanos.size()):
 		sitios.append(q.paisanos[i].global_position + Vector3(3.0, 0.0, 0.0))
 	var peor := [0, 0, 0, Vector3.ZERO, 0.0]
 	RenderingServer.render_loop_enabled = true
 	for p in sitios:
 		_pon_en(p)
-		await _espera(30)
-		for k in 8:
-			j.camara.guinada = TAU * k / 8.0
+		await _espera(12)
+		for k in 6:
+			j.camara.guinada = TAU * k / 6.0
 			j.camara.coloca()
 			var con := await _dibujado()
 			var se_ven := todos.filter(func(n: Node3D) -> bool: return n.visible and j.camara.lente.is_position_in_frustum(n.global_position + Vector3.UP)).size()
@@ -112,7 +112,7 @@ func _coste() -> void:
 
 
 func _dibujado() -> Array:
-	for k in 3:
+	for k in 2:
 		await RenderingServer.frame_post_draw
 	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
 

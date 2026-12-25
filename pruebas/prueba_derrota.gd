@@ -157,7 +157,10 @@ func _cae_en_medio(id: String, modo: int, turno: int) -> void:
 	t.suelta(j)
 	await _espera(4)
 	var raro := _raro()
+	await _hasta(func() -> bool: return _restos().is_empty(), 240)      # las chispas de los que siguen en pie se apagan solas
 	var restos := _restos()
+	juego.bots.erase(m)
+	m.queue_free()
 	_comprueba("%s, tumbado en medio de %s: despierta como nuevo %s %s" % [id, en_medio, raro, restos], bien and raro.is_empty() and restos.is_empty() and v._lejos() < 1.6)
 
 

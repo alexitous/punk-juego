@@ -71,7 +71,7 @@ func _draw() -> void:
 		y += ALTO
 	for e in quien.progreso.encargos.cogidos():
 		var c := Encargos.corto(e)
-		var vale: bool = quien.progreso.encargos._vale_aqui(e) or e["tipo"] == "llega"
+		var vale: bool = e["isla"] == "" or e["isla"] == Encargos.aqui() or e["tipo"] == "llega"
 		var u: float = _late.get(c, 0.0) / LATE
 		var a := 1.0 if vale else 0.62
 		var p := Vector2(X, y)

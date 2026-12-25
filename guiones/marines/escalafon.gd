@@ -26,10 +26,10 @@ static func prepara(m: Marine) -> void:
 	var de_aqui: Vector2i = ficha.get("nivel", Vector2i.ZERO)
 	m.nombre = ""
 	if de_aqui != Vector2i.ZERO:      # fuera de Albada la tropa es la del sitio, llegue quien llegue. Si alguien la manda, viene de vez en cuando
-		m.mando = m.manda or ficha.has("cabo") and not _hay_mando(m) and randf() < TOCA
+		m.mando = ficha.has("cabo") and not _hay_mando(m) and randf() < TOCA
 		if m.mando:
-			m.nombre = ficha["manda" if m.manda else "cabo"]
-		pon(m, de_aqui.y if m.mando else randi_range(de_aqui.x, de_aqui.y), ficha.get("aguanta", 1.0))
+			m.nombre = ficha["cabo"]
+		pon(m, de_aqui.y if m.mando else randi_range(de_aqui.x, de_aqui.y))
 		return
 	if suyo <= 1 and m.talentos == null:
 		return

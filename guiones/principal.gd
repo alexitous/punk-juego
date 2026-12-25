@@ -397,10 +397,9 @@ func _bot(fruta := "", donde := Vector3.ZERO) -> Bot:
 	return b
 
 
-## Marine raso con esa arma ("sable" o "fusil"), o con la que le toque. Entre ellos no se pegan. manda: es quien manda en un barco (Abordaje)
-func _marine(arma := "", donde := Vector3.ZERO, manda := false) -> Marine:
+## Marine raso con esa arma ("sable" o "fusil"), o con la que le toque. Entre ellos no se pegan
+func _marine(arma := "", donde := Vector3.ZERO) -> Marine:
 	var m := Marine.new()
-	m.manda = manda
 	m.humano = jugador
 	m.marcador = marcador
 	m.primera = arma

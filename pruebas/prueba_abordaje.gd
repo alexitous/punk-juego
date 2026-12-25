@@ -324,9 +324,8 @@ func _con_el_boton() -> void:
 		return
 	var a := v.abordaje
 	var n := Islas.ficha(cual)["nivel"] as Vector2i
-	var puestos: Array = Islas.ficha(cual)["puestos"]
 	var suyos: Array = a.gente.map(func(q: Marine) -> int: return q.talentos.nivel if q.talentos != null else 1)
-	_comprueba("la tripulacion esta entera en cubierta: %d, de nivel %s (el barco va a %s y quien juega tiene %d)" % [a.gente.size(), suyos, b.hacia, j.progreso.talentos.nivel], a.gente.size() == puestos.size() and a.gente.size() in [6, 7, 8] and suyos.all(func(q: int) -> bool: return q >= n.x and q <= n.y) and n.y <= j.progreso.talentos.nivel + Abordaje.PASAN)
+	_comprueba("la tripulacion esta entera en cubierta: %d, de nivel %s (el barco va a %s y quien juega tiene %d)" % [a.gente.size(), suyos, b.hacia, j.progreso.talentos.nivel], a.gente.size() == Abordaje.son(cual) and a.gente.size() == 6 and suyos.all(func(q: int) -> bool: return q >= n.x and q <= n.y) and n.y <= j.progreso.talentos.nivel + Abordaje.PASAN)
 	_comprueba("de tierra solo esta la cubierta, con sus mandos: %s" % [_raro()], Escenario.actual.datos.id == cual and juego.botonera.visible and juego.minimapa.visible and _raro().is_empty() and v.mar == null and not m.is_inside_tree())
 	_comprueba("la partida no se entera: sigue en %s" % Partida.lee().get("isla"), Partida.lee().get("isla") == DE and not j.progreso.pisadas.has(cual) and v.donde == DE)
 	v.abre_carta()
@@ -364,23 +363,31 @@ func _gana() -> void:
 	var b := v.abordaje
 	var son := b.gente.size()
 	var e := j.progreso.encargos
-	var piratas: bool = Islas.ficha(cual).get("tropa") == "pirata"
+	var piratas := cual == "pirata"
 	e.papeles[0] = {"tipo": "tumba", "isla": "albada", "rama": "", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
 	e.papeles[1] = {"tipo": "manera", "isla": "", "rama": "cuerpo", "n": 9, "va": 0, "cogido": true, "parte": 0.3}
 	e.papeles[2] = {"tipo": "mando", "isla": "", "rama": "", "n": 2, "va": 0, "cogido": true, "parte": 0.3}
 	_comprueba("el boton de volver no sale nada mas llegar", not b._boton.visible)
 	j.mortal = false
 	await _espera(30)
-	var pelean := b.gente.filter(func(q: Marine) -> bool: return q.pelea).size()
-	_comprueba("de los %d pelean %d; los demas aguardan en su puesto" % [son, pelean], pelean == int(Islas.ficha(cual)["a_la_vez"]))
+	var pelean: Array = b.gente.map(func(q: Pirata) -> bool: return not q.tranquilo())
+	_comprueba("los de en medio defienden el barco y los de popa siguen a lo suyo: %s" % [pelean], b.cuadrillas.size() == 2 and pelean == [true, true, true, false, false, false])
+	j.global_position = juego.escenario.sitio_libre(Vector3(0.0, 0.0, 9.0), j.radio + 0.1)
+	var pasa := await _segundos(func() -> bool: return b.gente.all(func(q: Pirata) -> bool: return q.tranquilo()), 20.0)
+	_comprueba("si no se les da, se les pasa (a los %.0f s)" % pasa, pasa < 16.0)
+	await _espera(4)
+	j.global_position = juego.escenario.sitio_libre(b.muelle(), j.radio + 0.1)
+	await _espera(4)
+	_comprueba("y entonces se puede volver por la plancha sin mas", b._boton.visible)
 	var manda: Marine = b.gente[-1]
-	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and juego.duelo == null and manda.vida_maxima > b.gente[0].vida_maxima and (manda is Pirata and manda.cargo() == manda.nombre if piratas else manda.ropa == Islas.ficha(cual)["viste_manda"] and manda.cargo() == Islas.ficha(cual)["manda"]))
-	var van := b.gente.map(func(q: Marine) -> String: return "%s (%s)" % [q.nombre, q.ropa] if q is Pirata else q.ropa)
-	_comprueba("la tripulacion es la suya: %s" % [van], b.gente.all(func(q: Marine) -> bool: return (q is Pirata) == piratas) and b.gente.slice(0, -1).all(func(q: Marine) -> bool: return not q.mando))
-	_comprueba("y nadie mas a bordo: ni vecinos ni gente paseando", juego.gente.vecinos.is_empty() and juego.poblacion.paisanos.is_empty() and juego.poblacion.quedan() == 0)
+	_comprueba("quien manda es uno mas, algo mas fuerte: %s, de nivel %d, vestido de %s, con %.0f de vida y ellos %.0f; sin barra de jefe" % [manda.cargo(), manda.talentos.nivel, manda.ropa, manda.vida_maxima, b.gente[0].vida_maxima], manda.mando and juego.duelo == null and manda.vida_maxima > b.gente[0].vida_maxima and manda.cargo() == manda.nombre and (piratas or manda.ropa == "cabo" and manda.nombre.begins_with("Cabo ")))
+	var van := b.gente.map(func(q: Pirata) -> String: return "%s (%s, %s)" % [q.nombre, q.ropa, "fusil" if q.arma == Marine.Arma.FUSIL else "sable"])
+	_comprueba("la tripulacion es la suya: %s" % [van], b.gente.slice(0, -1).all(func(q: Pirata) -> bool: return not q.mando and (q.ropa.begins_with("pirata_") if piratas else q.ropa == "marine")))
+	_comprueba("y nadie mas a bordo: ni vecinos ni gente paseando", juego.gente.vecinos.is_empty() and juego.poblacion.paisanos.is_empty() and juego.poblacion.quedan() == son)
+	Autoria.pon(j, Autoria.CUERPO, "golpe")
 	manda.recibe(1.0, Vector3.FORWARD, 0.0)
 	await _espera(2)
-	_comprueba("a quien se le pega, pelea", manda.pelea)
+	_comprueba("a quien se le pega se defiende, con los suyos: %s" % [b.gente.map(func(q: Pirata) -> bool: return not q.tranquilo())], b.cuadrillas[1].suyos.all(func(q: Pirata) -> bool: return not q.tranquilo()))
 	await _limpia_la_cubierta(son - 2)
 	var caidos: Array = b.gente.filter(func(q: Marine) -> bool: return not q.en_pie())
 	await _segundos(func() -> bool: return false, 6.0)
@@ -527,7 +534,7 @@ func _nada_se_acumula() -> void:
 		cuentas.append([Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	var a: Array = cuentas[1]
 	var b: Array = cuentas[-1]
-	var son := (Islas.ficha(cual)["puestos"] as Array).size()
+	var son := Abordaje.son(cual)
 	_comprueba("cuatro abordajes: %d nodos y al final %d, %d sueltos y %d, %d objetos y %d, %.1f MB y %.1f" % [a[0], b[0], a[1], b[1], a[2], b[2], a[3], b[3]], b[0] <= a[0] and b[1] <= a[1] and b[2] <= a[2] + 2 * son * 4 + 8 and b[3] < a[3] + 1.0)
 
 

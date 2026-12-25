@@ -5,8 +5,8 @@ extends Node
 ## Islas: `piratas`, cuantos hay; `juntos`, los que van como mucho en una cuadrilla; `paisanos`, si no son los que salen de lo grande que es.
 
 const CADA := 0.2                    ## segundos entre un repaso y el siguiente
-const DESPIERTA := 46.0              ## metros a los que un pirata que va a lo suyo empieza a moverse...
-const SE_VE := 58.0                  ## ...y a los que se le dibuja
+const DESPIERTA := 42.0              ## metros a los que un pirata que va a lo suyo empieza a moverse...
+const SE_VE := 50.0                  ## ...y a los que se le dibuja
 const AL_LADO := 13.0                ## metros del muelle, y de quien juega, a los que nadie se pone de entrada
 const LA_PRIMERA: Array[Vector2] = [Vector2(15.0, 27.0), Vector2(27.0, 42.0), Vector2(42.0, 60.0)]      ## y a los que esta la cuadrilla mas a mano: si no cabe, algo mas lejos
 const SEPARADAS := 30.0              ## metros entre dos cuadrillas con los que ya no se busca mejor sitio
