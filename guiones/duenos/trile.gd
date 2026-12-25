@@ -228,6 +228,7 @@ func _han_caido() -> void:
 
 ## Dos cualesquiera, pero no las mismas que acaban de cambiarse
 func _otro_cambio() -> void:
+	Sonido.toca("pliego_caja", cajas[0].global_position)
 	_pasa(Fase.BARAJA)
 	var antes := _par
 	for vez in 12:

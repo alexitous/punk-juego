@@ -66,6 +66,13 @@ static func _con_enemigos() -> Array:
 	return Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and int(Islas.ficha(id)["marines"]) > 0)
 
 
+## Si puede llegar a esa isla: es del primer mar, o ya tiene todo lo que pide algun paso al suyo
+func _alcanza(isla: String) -> bool:
+	var mar := int(CartaDatos.ISLAS[isla]["zona"])
+	var llaves := (_de.get_ref() as Progreso).llaves
+	return mar == 0 or CartaDatos.PASOS.any(func(p: Dictionary) -> bool: return int(p["entre"][1]) == mar and p["llaves"].all(func(id: String) -> bool: return llaves.has(id)))
+
+
 ## Una isla muy por debajo de su nivel paga menos: alli los marines no suben con el
 func _merece(isla: String) -> float:
 	var suyo: Vector2i = Islas.ficha(isla)["nivel"] if isla != "" else Vector2i.ZERO
@@ -75,6 +82,10 @@ func _merece(isla: String) -> float:
 ## A quien empieza no se le manda a donde lo van a tumbar: Cuartilla pide nivel 12
 func _a_su_alcance(isla: String) -> bool:
 	return (Islas.ficha(isla)["nivel"] as Vector2i).x <= _nivel() + SE_ATREVE
+
+
+func _se_le_manda(isla: String) -> bool:
+	return _alcanza(isla) and _a_su_alcance(isla)
 
 
 ## "A espada" y "A tiros", solo a quien lleva esa arma
@@ -89,18 +100,19 @@ func _nuevo(hueco: int) -> Dictionary:
 	var tipos := ["tumba", "seguidos", "manera", "deprisa", "rompe"]
 	if _nivel() >= MANDO_DESDE:
 		tipos.append("mando")
-	var cerrados := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("cofre") and not _cofres().has(id) and _a_su_alcance(id))
+	var hechas := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and _se_le_manda(id))
+	var cerrados := hechas.filter(func(id: String) -> bool: return Islas.ficha(id).has("cofre") and not _cofres().has(id))
 	if not cerrados.is_empty():
 		tipos.append_array(["cofre", "cofre"])
-	var en_pie := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("dueno") and not _duenos().has(id) and _nivel() >= Islas.ficha(id)["nivel"].x - 1)
+	var en_pie := hechas.filter(func(id: String) -> bool: return Islas.ficha(id).has("dueno") and not _duenos().has(id) and _nivel() >= Islas.ficha(id)["nivel"].x - 1)
 	if not en_pie.is_empty():
 		tipos.append_array(["dueno", "dueno"])
-	var apagados := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("faro") and not _faros().has(id) and _a_su_alcance(id))
+	var apagados := hechas.filter(func(id: String) -> bool: return Islas.ficha(id).has("faro") and not _faros().has(id))
 	if not apagados.is_empty():
 		tipos.append_array(["faro", "faro"])
 	tipos = tipos.filter(func(t: String) -> bool: return not otros.any(func(p: Dictionary) -> bool: return p["tipo"] == t))
 	var tipo: String = tipos[r.randi() % tipos.size()]
-	var islas := _con_enemigos().filter(_a_su_alcance)
+	var islas := _con_enemigos().filter(_se_le_manda)
 	var buenas := islas.filter(func(id: String) -> bool: return _merece(id) >= 0.5)
 	if not buenas.is_empty():
 		islas = buenas

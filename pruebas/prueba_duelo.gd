@@ -1,7 +1,7 @@
 extends "res://pruebas/prueba_viaje.gd"
 ## La pelea con el dueno de una isla (Duelo, Dueno, Pregonera): espera en su pista, los demas se apartan, canta cada ataque antes de hacerlo, a media pelea miente con
 ## la palabra y nunca con el color, y el premio se da una vez. PARTES=basico,avisos,deja,pista,gana,pierde,embarca,fotos. ISLA=<id>: en esa y con su ficha; sin ella, en
-## la plaza de Albada, que no tiene dueno.
+## la plaza de Albada, que no tiene dueno. Si el de esa isla es un cabo, solo deja, pierde y embarca: lo demas, en prueba_cabo.
 
 const DE_MENTIRA := {"dueno": {"es": "pregonera", "quien": "La pregonera de la feria", "fruta": "verbena", "nivel": 7}, "pista": Vector3(0.0, 0.0, 4.0)}
 
@@ -47,6 +47,9 @@ func _corre() -> void:
 	juego._empezado = true
 	await _espera(6)
 	var partes := OS.get_environment("PARTES").split(",", false)
+	if Islas.ficha(isla)["dueno"]["es"] == "cabo" and partes.is_empty():      # ni miente con la palabra, ni se sienta al caer, ni se apartan los suyos: eso lo mira prueba_cabo
+		print("OK    quien manda en %s es un cabo: aqui, lo que hacen todos; lo suyo, en prueba_cabo" % isla)
+		partes = ["deja", "pierde", "embarca"]
 	for par: Array in _partes():
 		if partes.is_empty() or par[0] in partes:
 			await par[1].call()
@@ -90,6 +93,27 @@ func _a(metros: float, angulo := 0.0) -> void:
 	j.camara.coloca()
 
 
+## A esos metros, por el primer lado en el que haya donde ponerse: de una pista cerrada (el patio de Fuerte Cerrojo) no se sale por cualquiera
+func _lejos(metros: float) -> void:
+	var c := duelo.global_position
+	for k in 16:
+		var p := c + Vector3(sin(k * TAU / 16.0), 0.0, cos(k * TAU / 16.0)) * metros
+		if juego.escenario.sitio_libre(p, 0.5).distance_to(p) < 1.0:
+			_a(metros, k * TAU / 16.0)
+			return
+	_a(metros)
+
+
+## El primer lado en el que, a esos metros, no hay nada detras que le quite sitio a la camara: en el patio de Fuerte Cerrojo estan los pilares
+func _despejado(metros: float) -> float:
+	var c := duelo.global_position
+	for k in 16:
+		var d := Vector3(sin(k * TAU / 16.0), 0.0, cos(k * TAU / 16.0))
+		if not juego.escenario.tapa(c + d * metros + Vector3.UP * 1.4, c + d * (metros + 6.5) + Vector3.UP * 2.6, 0.4):
+			return k * TAU / 16.0
+	return 0.0
+
+
 func _otra_visita() -> void:
 	await juego.despeja()
 	duelo.fase = Duelo.Fase.NADIE
@@ -119,8 +143,11 @@ func _basico() -> void:
 	var hacia := Vector3(sin(d.rumbo), 0.0, cos(d.rumbo))
 	_comprueba("mirando a quien juega (%.2f)" % hacia.dot((j.global_position - d.global_position).normalized()), hacia.dot((j.global_position - d.global_position).normalized()) > 0.9)
 	var puntos := d.poderio()
+	var suya: Dictionary = Islas.ficha(isla)["dueno"]
+	var lleva: String = (d._piel.get_shader_parameter("textura") as Texture2D).resource_path.get_file()
+	_comprueba("lleva su ropa (%s)" % lleva, lleva == Uniforme.ROPA[suya.get("ropa", suya["es"])][1])
 	_comprueba("puntuacion %d, vida %.0f" % [puntos, d.vida_maxima], puntos > 30 and puntos < 160 + 12 * maxi(0, _nivel() - 7) and d.vida_maxima > 150.0)
-	_a(8.0)
+	_a(8.0, _despejado(8.0))
 	await _espera(3)
 	_comprueba("al entrar en la pista empieza, los demas se apartan y sale su barra", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return not b.en_pie()) and juego.barra_dueno.abierta)
 	j.intocable = true
@@ -250,7 +277,7 @@ func _se_va() -> void:
 	await _espera(200)
 	var d := duelo.dueno
 	d.recibe(60.0, Vector3.FORWARD, 0.0)
-	_a(29.0)
+	_lejos(29.0)
 	await _espera(4)
 	_comprueba("si se va lejos lo deja: en su sitio (%.1f m), con toda la vida (%.0f) y sin barra" % [d.global_position.distance_to(duelo.global_position), d.vida], duelo.fase == Duelo.Fase.ESPERA and d.vida == d.vida_maxima and d.fase == 0 and d.espera and d.global_position.distance_to(duelo.global_position) < 0.2 and not juego.barra_dueno.abierta)
 	await _espera(200)
@@ -258,6 +285,69 @@ func _se_va() -> void:
 	_a(8.0)
 	await _espera(5)
 	_comprueba("se puede volver a empezar", duelo.fase == Duelo.Fase.PELEA)
+	# al volver a su sitio se le quita lo que lleve colgado, y algo podria ser suyo (`_propios`)
+	j.intocable = true
+	var faltan := []
+	for t: Tecnica in d.repertorio.fruta:
+		var veces: int = d.usadas.get(t.id, 0)
+		d.se_repone()
+		d.cabeza.olvida()
+		d.cabeza.manda(t, j)
+		if not await _hasta(func() -> bool: return d.usadas.get(t.id, 0) > veces and not t.activa, 700):
+			faltan.append(t.id)
+	_comprueba("y sigue sabiendo hacerlo todo (%d ataques) %s" % [d.repertorio.fruta.size(), faltan], faltan.is_empty())
+	j.intocable = false
+
+
+## Si lo sacan de ella a golpes, quien juega va detras, la pelea se deja a medias y el recupera toda la vida
+func _en_su_pista() -> void:
+	await _otra_visita()
+	_a(6.0)
+	await _espera(5)
+	var d := duelo.dueno
+	j.intocable = true
+	var lejos := 0.0
+	for k in 10:
+		if d.dotes != null:
+			d.dotes._cascara = 0.0
+		d.vida = d.vida_maxima
+		d.recibe(1.0, _del_centro(d) + Vector3(0.01, 0.0, 0.0), 22.0)
+		for q in 24:
+			await get_tree().physics_frame
+			lejos = maxf(lejos, _del_centro(d).length())
+	_comprueba("a golpes no sale de su pista: lo mas lejos, a %.1f m del centro" % lejos, lejos > 6.0 and lejos < Dueno.VUELVE.x + 0.5)
+	await _hasta(func() -> bool: return d.repertorio.en_marcha() == null, 900)
+	d.cabeza._pausa = 60.0      # sin atacar: algunos ataques se lo llevan lejos a el
+	_a(23.0)
+	d.global_position = juego.escenario.sitio_libre(duelo.global_position + Vector3(0.0, 0.0, 17.0), 0.5)
+	d.reset_physics_interpolation()
+	_comprueba("y si ha salido detras de quien juega, vuelve", await _hasta(func() -> bool: return _del_centro(d).length() < Dueno.VUELVE.y + 0.5, 600) and duelo.fase == Duelo.Fase.PELEA)
+	j.intocable = false
+	# el boton Auto se sabe ganar la pelea, o por lo menos no la pierde por irse
+	var como := []
+	lejos = 0.0
+	for vez in 2:
+		await _otra_visita()
+		_a(8.0)
+		await _espera(3)
+		d = duelo.dueno
+		_toca(3, juego.auto_boton.centro(), true)
+		var k := 0
+		while k < 4800 and duelo.fase == Duelo.Fase.PELEA:
+			await get_tree().physics_frame
+			k += 1
+			j.vida = j.vida_maxima
+			lejos = maxf(lejos, duelo._lejos())
+		_toca(3, juego.auto_boton.centro(), false)
+		como.append("%s a los %.0f s, con %.0f %%" % [Duelo.Fase.keys()[duelo.fase], k / 60.0, d.vida / d.vida_maxima * 100.0])
+		if duelo.fase == Duelo.Fase.ESPERA or d.vida > d.vida_maxima * 0.6:
+			como.append("MAL")
+		await _espera(5)
+	_comprueba("con Auto no se deja a medias: %s; quien juega, a %.1f m como mucho" % [como, lejos], not "MAL" in como and lejos < 22.0)
+
+
+func _del_centro(d: Dueno) -> Vector3:
+	return Vector3(d.global_position.x - duelo.global_position.x, 0.0, d.global_position.z - duelo.global_position.z)
 
 
 ## Si lo sacan de ella a golpes, quien juega va detras, la pelea se deja a medias y el recupera toda la vida

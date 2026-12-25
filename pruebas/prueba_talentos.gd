@@ -353,6 +353,16 @@ func _partidas() -> void:
 	var sigue: int = Partida.lee().get("vez", 0)
 	Partida.guarda(p.a_datos())
 	_comprueba("cada guardado cuenta uno mas: %d, %d" % [sigue, int(Partida.lee()["vez"])], sigue > va and int(Partida.lee()["vez"]) == sigue + 1)
+	var r := Progreso.new(j)
+	r.guarda = true
+	r.suma(5.0)
+	var sitio := Partida.archivo
+	Partida.archivo = "user://no_hay_tal_carpeta/partida.json"
+	r.escribe()
+	var pendiente: bool = r._sucio
+	Partida.archivo = sitio
+	r.escribe()
+	_comprueba("si no se puede guardar no se da por guardado, y a la siguiente se guarda: %s, %.0f de experiencia" % [pendiente, float(Partida.lee().get("total", -1.0))], pendiente and not r._sucio and is_equal_approx(float(Partida.lee().get("total", -1.0)), r.total))
 	var d := p.a_datos()
 	d["talentos"]["desaparecido"] = 3
 	q = Progreso.new(j)

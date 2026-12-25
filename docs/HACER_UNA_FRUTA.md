@@ -64,6 +64,9 @@ Los barriles, puestos, farolas y árboles saltan en pedazos, y las paredes y el 
 - Si busca la pared por su cuenta, con un rayo, avisa al dar en ella: `Destrozos.topa(desde, hasta, quien, ficha)`. Si no, rebota en un barril sin tocarlo.
 - Pasa `FRUTA=<fruta> pruebas/seco.sh rompen`: dice qué rompe cada una. La que no tenga por qué romper va en su lista `NADA`, con el porqué.
 
+## Lo que suena
+Una línea por habilidad en `SonidoHabilidades.TODAS`, con un timbre que sea solo de tu fruta (`docs/SONIDO.md`). `FRUTA=<fruta> pruebas/seco.sh momentos` escribe qué pasa y qué suena en cada una, con sus segundos.
+
 ## Trampas conocidas
 - Una habilidad guarda en variables cosas que pueden borrarse antes de que acabe (el rival, tu propio efecto, una barrera): pregunta `is_instance_valid(...)` antes de usarlas.
 - El tiempo se cuenta con `dt` o con `Engine.get_physics_frames()`, nunca con el reloj: las pruebas corren aceleradas.

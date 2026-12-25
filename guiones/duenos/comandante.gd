@@ -31,6 +31,7 @@ func _init() -> void:
 	super()
 	nombre = "La comandante del Cerrojo"
 	corto = "La comandante"
+	ropa = "comandante"
 	salud = 520.0
 	pesa = {"sable": 2.0, "afondo": 3.0, "lunas": 2.4, "derodillas": 3.4}      # equilibrio_dueno: quien no lee nada gana tres de cada cuatro a nivel 20, en 45 s, y poco mas de una de cada tres a nivel 18
 
@@ -38,6 +39,7 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	add_child(_carril)
+	_propios.append(_carril)      # al volver a su sitio se borra lo que no lo sea
 
 
 func _nueva_cabeza() -> Cabeza:
@@ -102,6 +104,7 @@ func _de_frente(direccion: Vector3, de: Luchador) -> bool:
 
 
 func _suena(direccion: Vector3) -> void:
+	Sonido.toca("golpe_bronce", pecho())
 	Efectos.chispas(get_parent(), pecho() + Vector3(sin(rumbo), 0.0, cos(rumbo)) * 0.35, (Vector3.UP * 0.5 - direccion).normalized(), BRONCE.lightened(0.3), 8)
 	if marcador != null and _clanc <= 0.0:
 		_clanc = 0.6

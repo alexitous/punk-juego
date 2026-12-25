@@ -7,7 +7,7 @@ extends Node3D
 enum Fase { NADIE, ESPERA, PELEA, HECHO }
 
 const CLASES := {"pregonera": "res://guiones/duenos/pregonera.gd", "cabo": "res://guiones/duenos/cabo.gd", "encuadernadora": "res://guiones/duenos/encuadernadora.gd",
-	"comandante": "res://guiones/duenos/comandante.gd", "sereno": "res://guiones/duenos/sereno.gd"}
+	"comandante": "res://guiones/duenos/comandante.gd", "sereno": "res://guiones/duenos/sereno.gd", "sastra": "res://guiones/duenos/sastra.gd"}
 const ENTRA := 9.5             ## metros al centro a los que empieza
 const SE_VA := 27.0            ## y a los que lo deja: el doble de la pista...
 const AL_LADO := 10.0          ## ...si no lo tiene a menos de estos
@@ -47,6 +47,7 @@ func prepara() -> void:
 	dueno.pista = global_position
 	if dueno is Cabo:      # hay muchos: cada uno se llama, viste y habla como el de su isla
 		dueno.nombre = suya["quien"]
+		dueno.corto = " ".join(dueno.nombre.split(" ").slice(0, 2))      # «El encargado de la grada»: «¡Has tumbado al encargado!»
 		dueno.ropa = suya.get("ropa", "marine")
 		dueno.llamadas = suya.get("llama", Cabo.LLAMADAS)
 	dueno.humano = juego.jugador

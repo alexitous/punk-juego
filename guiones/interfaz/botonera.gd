@@ -203,6 +203,7 @@ func avisa(que: String) -> void:
 
 func _elige(m: int) -> void:
 	if quien.piloto.elige(m) if quien.piloto != null and quien.piloto.puesto else _rep().cambia(m):
+		Sonido.toca("cambia")
 		_salto = 1.0
 
 
@@ -216,6 +217,8 @@ func _pulsa(i: int) -> void:
 		quien.piloto.pide(t)
 	elif quien.puede_actuar() and _rep().lanza(t, quien):
 		lanzadas += 1
+	elif not t.activa:
+		Sonido.toca("no")
 
 
 func _suelta(i: int) -> void:

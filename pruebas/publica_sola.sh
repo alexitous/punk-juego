@@ -49,8 +49,10 @@ juega partida 900 "partida guardada" pruebas/partida.mjs -
 juega auto 900 "boton Auto a diez veces" pruebas/auto.mjs - 100; grep 'tumba a' "$T/auto.txt" | cut -c1-140
 juega derrota 900 "derrota" pruebas/derrota.mjs -
 # las islas que tienen quien las mande; DUELOS="cuartilla" para repetir solo esa
-for i in ${DUELOS:-cascabel luna_nacar cuartilla}; do [ -d islas/$i ] && ISLA=$i juega duelo_$i 1300 "quien manda en $i" pruebas/duelo.mjs -; done
+for i in ${DUELOS:-cascabel luna_nacar cuartilla quilla_vieja fuerte_cerrojo}; do [ -d islas/$i ] && ISLA=$i juega duelo_$i 1300 "quien manda en $i" pruebas/duelo.mjs -; done
 juega viaje 1700 "viaje entre islas" pruebas/viaje.mjs -
+CRUZA=1 juega cruza 1300 "de un mar a otro" pruebas/viaje.mjs -
+juega sonido 900 "sonido" pruebas/sonido.mjs -
 ya_paso programas || for m in "" "--enable-angle-features=enableParallelCompileAndLink"; do CHROME_ARGS="$m" timeout 600 node pruebas/programas.mjs - "$T/programas" > "$T/programas.txt" 2>&1; echo "programas${m:+ en paralelo}: $(tail -2 "$T/programas.txt" | tr '\n' ' ' | cut -c1-240)"; grep -q "TODO BIEN" "$T/programas.txt" || PEOR="$PEOR programas"; done
 # media pantalla en negro no es de ningun ataque; lo oscuro de verdad (la estatua de Idolo encima) no pasa del 15 %
 ya_paso negro || {

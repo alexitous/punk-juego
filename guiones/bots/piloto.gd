@@ -27,6 +27,7 @@ const CUERPO_A_CUERPO := 1.6           ## y lo que le gustan de mas entonces los
 const FINO := 0.07                     ## radianes a los que deja a su presa del centro cuando la habilidad va hacia donde mira la camara
 const MALHERIDO := 0.35                ## parte de la vida por debajo de la cual mira primero por si mismo
 const ESPERA := 0.9                    ## segundos que espera como mucho a que la camara llegue a verla
+const PUERTA := Vector2(24.0, 16.0)    ## a menos de estos metros del dueno que espera en su pista, lo ve estos otros mas cerca: quien se planta ahi con Auto quiere esa pelea, y su tropa no se acaba
 const GIRAN := ["cambiazo"]            ## las que mueven ellas la camara: se les deja
 const DE_FRENTE := ["ballena", "medusas", "enhebra", "capilla", "ovejas"]      ## las que van hacia donde se mira, sin buscar a nadie
 
@@ -182,12 +183,26 @@ func paso(dt: float) -> void:
 	if not Farol.encendidos.is_empty() and Farol.da_en(quien):      # le da la luz del sereno: quieto hasta que pase
 		_suelta_boton()
 		_pon(Vector2.ZERO)
+	elif not Hebra.tendidas.is_empty() and Hebra.sujeta(quien) != null:      # lo ha cosido la sastra: a pasar el hilo por las tijeras
+		_suelta_boton()
+		_ve_a(Hebra.sujeta(quien).salida())
 	else:
 		super(dt)
 	if presa == null or not quien.puede_actuar():
 		quien.camara.busca = NAN
 	else:
 		_encuadra()
+
+
+## Derecho a ese sitio, mire hacia donde mire, y sin pasarse
+func _ve_a(p: Vector3) -> void:
+	var d := p - quien.global_position
+	d.y = 0.0
+	if not p.is_finite() or d.length() < 0.12:
+		_pon(Vector2.ZERO)
+		return
+	var g := _angulo()
+	_ve(Vector2(d.x * cos(g) - d.z * sin(g), d.x * sin(g) + d.z * cos(g)), maxf(1.5, _que_pueda_parar(d.length())))
 
 
 ## Acaba el paso del personaje: la camara vuelve a ser la de verdad. Lo que la haya girado una habilidad se le queda
@@ -311,6 +326,8 @@ func _elige_presa() -> void:
 			v += 5.0
 		if e.preso:      # ya tiene bastante
 			v += 6.0
+		if e is Dueno and (e as Dueno).espera and d.length() < PUERTA.x and quien.vida > quien.vida_maxima * HERIDO:
+			v -= PUERTA.y
 		if e == presa:
 			v += -2.0 if _recien == null else 0.0
 		if e == _recien:

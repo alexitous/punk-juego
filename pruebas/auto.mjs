@@ -44,6 +44,9 @@ while (Date.now() < fin || (Date.now() < fin + segundos * 3000 && e.reloj - r0 <
 mira(`con el dedo puesto tumba a ${cae(e) - antes} en ${((Date.now() - fin) / 1000 + segundos).toFixed(0)} s de reloj y ${(e.reloj - r0).toFixed(0)} de juego (aqui va a ${Math.round(fps.reduce((a, b) => a + b, 0) / fps.length)} fps)`, cae(e) - antes >= 2 && puesto > n * .8)
 mira(`corre hasta a ${rapido.toFixed(1)} m/s, pasa por ${sitios.size} sitios y usa ${[...usa].join(', ')}`, (veces < 3 || rapido > 12) && sitios.size > 5 && usa.size > 1)
 const que = await p.evaluate('window.que'); mira(`en plena pelea no se compila nada (${que.length})`, que.length === 0); for (const x of new Set(que)) console.log('    compila:', x)
-await T('touchEnd'); await espera(3500); e = await est(); mira(`al soltarlo se para (${e.rapidez} m/s) y se apaga`, !e.auto[2] && e.rapidez < .3)
+// a 1 fps, tres segundos y medio de reloj son tres cuadros: se espera a que pasen de juego
+await T('touchEnd'); const r1 = e.reloj, tope = Date.now() + 60000
+do { await espera(700); e = await est() } while ((e.auto[2] || e.rapidez >= .3) && e.reloj - r1 < 2 && Date.now() < tope)
+mira(`al soltarlo se para en ${(e.reloj - r1).toFixed(1)} s de juego (${e.rapidez} m/s) y se apaga`, !e.auto[2] && e.rapidez < .3)
 mira(`sin errores en consola ${[...new Set(errores)].slice(0, 3).join(' | ').slice(0, 400)}`, !errores.length)
 console.log(fallos ? `RESULTADO ${fallos} FALLOS` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(fallos ? 1 : 0)

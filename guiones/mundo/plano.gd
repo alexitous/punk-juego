@@ -38,6 +38,7 @@ func _ready() -> void:
 	juego.jugador.a_salvo = maxf(juego.jugador.a_salvo, _dura + 1.0)
 	viaje._mandos(false)
 	juego.entrada.visible = false
+	juego.barra_dueno.visible = false      # lo ultimo que haya dicho quien manda no va encima de lo que se ensena
 	ojo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ojo.fov = juego.camara.lente.fov
 	ojo.far = juego.camara.lente.far
@@ -50,6 +51,8 @@ func _ready() -> void:
 func _coloca() -> void:
 	var v := get_viewport().get_visible_rect().size
 	var cabe := _ancho * 0.5 / (tan(deg_to_rad(ojo.fov * 0.5)) * v.x / maxf(1.0, v.y))
+	if _ancho > 0.0:      # y que siga cabiendo cuando se haya arrimado
+		cabe += ARRIMA * _dura
 	var desde := _desde * maxf(1.0, cabe / _desde.length())
 	var plano := Vector3(desde.x, 0.0, desde.z)
 	ojo.look_at_from_position(_mira + plano.normalized().rotated(Vector3.UP, RODEA * _t) * maxf(2.0, plano.length() - ARRIMA * _t) + Vector3.UP * desde.y, _mira)
@@ -63,6 +66,7 @@ func _process(dt: float) -> void:
 	set_process(false)
 	juego.camara.lente.make_current()
 	juego.entrada.visible = true
+	juego.barra_dueno.visible = true
 	juego.viaje._mandos(true)
 	juego.viaje.ocupado = false
 	queue_free()

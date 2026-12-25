@@ -7,6 +7,7 @@ uniform sampler2DArray capas : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D luz : filter_linear, repeat_disable;
 uniform vec3 sombra = vec3(0.80, 0.80, 0.93);      // la que echa otra cosa
 uniform vec3 contraluz = vec3(0.90, 0.905, 0.98);   // la cara que no mira al sol
+uniform vec3 solea = vec3(1.0);                     // el color del sol: blanco en Nácar
 uniform vec3 hueco = vec3(0.70, 0.70, 0.87);
 uniform vec3 tinta = vec3(0.42, 0.42, 0.60);
 uniform vec3 aire_calle = vec3(0.74, 0.88, 0.97);
@@ -38,7 +39,7 @@ void vertex() {
 void fragment() {
 	vec3 c = texture(capas, vec3(UV, capa.x)).rgb * COLOR.rgb;
 	vec2 l = texture(luz, UV2).rg;
-	c *= mix(sombra, mix(contraluz, vec3(1.0), smoothstep(0.66, 0.84, l.r)), smoothstep(0.16, 0.34, l.r)) * mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
+	c *= mix(sombra, mix(contraluz, solea, smoothstep(0.66, 0.84, l.r)), smoothstep(0.16, 0.34, l.r)) * mix(hueco, vec3(1.0), smoothstep(0.05, 0.95, l.g));
 	// linea a mano: grosor casi fijo en pantalla y mas suave cuanto mas lejos
 	vec2 b = min(canto, 1.0 - canto) / max(fwidth(canto), vec2(1e-5));
 	float g = clamp(7.0 / lejos, 0.35, 1.3);

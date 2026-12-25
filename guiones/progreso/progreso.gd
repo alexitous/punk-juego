@@ -27,6 +27,7 @@ var _sucio := false
 var _hace := 0.0
 var _choque_t := 0.0
 var isla := ""                 ## la ultima en la que ha desembarcado
+var pisadas: Array[String] = [] ## y todas en las que ha desembarcado alguna vez
 var cofres: Array[String] = [] ## las islas cuyo cofre ha abierto
 var duenos: Array[String] = [] ## y aquellas a cuyo dueno ha tumbado
 var faros: Array[String] = []  ## y las que tienen el faro encendido
@@ -134,9 +135,7 @@ func _hay_rival() -> bool:
 
 func escribe() -> void:
 	_hace = 0.0
-	if guarda and _sucio:
-		Partida.guarda(a_datos())
-	_sucio = false
+	_sucio = guarda and _sucio and not Partida.guarda(a_datos())      # si no se ha podido, se vuelve a intentar dentro de GUARDA_CADA
 
 
 ## Un punto de talento por el cofre de esa isla, una sola vez
@@ -200,6 +199,12 @@ func consigue(cual: String, titulo: String, dice: String) -> bool:
 	return true
 
 
+## Ha cambiado lo que quiere oir (BotonSonido)
+func apunta_sonido() -> void:
+	_sucio = true
+	escribe()
+
+
 ## Ha oido entera esa charla de ese vecino: no la vuelve a anunciar
 func oye(quien_es: String, cual: int) -> void:
 	if oidas.get(quien_es, 0) != cual:
@@ -256,6 +261,8 @@ func _regala() -> void:
 ## Ha desembarcado ahi: si se cierra el juego, volvera a esa isla
 func llega_a(cual: String) -> void:
 	isla = cual
+	if not pisadas.has(cual):
+		pisadas.append(cual)
 	encargos.llega(cual)
 	_sucio = true
 	escribe()
@@ -273,6 +280,8 @@ func a_datos() -> Dictionary:
 	d["total"] = snappedf(total, 0.01)
 	if isla != "":
 		d["isla"] = isla
+	if not pisadas.is_empty():
+		d["pisadas"] = pisadas.duplicate()
 	if not cofres.is_empty():
 		d["cofres"] = cofres.duplicate()
 	if not duenos.is_empty():
@@ -284,6 +293,7 @@ func a_datos() -> Dictionary:
 	if not oidas.is_empty():
 		d["oidas"] = oidas.duplicate()
 	d["encargos"] = encargos.a_datos()
+	d["sonido"] = Sonido.a_datos()
 	return d
 
 
@@ -302,6 +312,10 @@ func de_datos(d: Dictionary) -> void:
 	xp = _numero(d.get("xp", 0.0))
 	total = _numero(d.get("total", 0.0))
 	isla = str(d.get("isla", ""))
+	_islas_de(d.get("pisadas"), pisadas)
+	if CartaDatos.ISLAS.has(isla) and not pisadas.has(isla):      # una partida de antes de que se apuntaran
+		pisadas.append(isla)
+	Sonido.de_datos(d.get("sonido"))
 	encargos.de_datos(d.get("encargos"))      # despues del nivel y de los cofres: de ellos sale lo que se pide
 	if talentos.nivel >= Talentos.NIVEL_MAXIMO:
 		xp = 0.0

@@ -151,6 +151,8 @@ func _notification(que: int) -> void:
 
 
 func abre(si: bool) -> void:
+	if si != abierto:
+		Sonido.toca("toque")
 	abierto = si
 	_hoja.visible = si
 	_redondo.visible = not si

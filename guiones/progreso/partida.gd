@@ -46,10 +46,10 @@ static func guarda(datos: Dictionary) -> bool:
 	var f := FileAccess.open(nuevo, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(d))
+	var entera := f.store_string(JSON.stringify(d))      # sin sitio en el disco se queda a medias: entonces no se toca la de antes
 	f.close()
 	var dir := DirAccess.open("user://")
-	return dir != null and dir.rename(nuevo, archivo) == OK
+	return entera and dir != null and dir.rename(nuevo, archivo) == OK
 
 
 static func lee() -> Dictionary:

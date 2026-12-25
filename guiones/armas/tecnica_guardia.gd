@@ -49,6 +49,7 @@ func para(dotes: Dotes, cantidad: float, de: Luchador, direccion: Vector3) -> fl
 	if not activa or viene.length() > 0.05 and viene.normalized().dot(j.global_basis.z) > -float(d["coseno"]):      # por la espalda no vale
 		return cantidad
 	parados += 1
+	Sonido.para(j)
 	Efectos.chispas(j.get_parent(), j.pecho() + j.global_basis.z * 0.45, j.global_basis.z, d["color"].lightened(0.3), 12)
 	j.camara.sacude(0.03, 0.15)
 	if j.marcador:

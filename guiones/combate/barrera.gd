@@ -86,5 +86,6 @@ static func detiene(arbol: SceneTree, a: Vector3, b: Vector3, radio_: float, de:
 			c = (q as Muralla).encaja(c, a, b, de, ficha)
 		if not c.is_empty():
 			q.impacto(c["punto"], fuerza)
+			Sonido.topa(q, c["punto"], fuerza, ficha)
 			return q
 	return null

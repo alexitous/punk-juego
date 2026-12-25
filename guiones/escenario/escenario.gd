@@ -20,7 +20,14 @@ const TODO := -1              ## lo que da _ve_desde donde no se ha calculado: s
 const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0, "arena": 8.0}      ## lo que mide cada textura del suelo antes de repetirse
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 const ABARCA := 10.0          ## en las islas, metros de mar en los que el agua pasa de baja a honda: ABARCA en costa.py, del generador
-const BRUMA := Vector3(1.0, 0.95, 0.84)      ## y hacia el sol, en vez de la arboleda verde de Albada, luz de tarde
+## La luz de las islas de cada mar (`zona` en CartaDatos): el cielo, y lo que cambia en los sombreadores de las casas, el suelo y el agua. Lo que no se dice se queda como esta en ellos, que es lo de Albada.
+## Nácar: hacia el sol, en vez de la arboleda verde de Albada, luz de tarde. Cobre: otoño perpetuo, sol bajo y naranja; casa con lo que se ve desde el barco (AguaMar.CIELOS y el agua de CartaDatos.ZONAS)
+const MARES: Array[Dictionary] = [
+	{"cielo": {"claro": Color(1.0, 0.95, 0.84), "tronco": Color(1.0, 0.95, 0.84), "copa": Color(0.50, 0.78, 0.98)}, "fondo": "cielo", "tierra": {"aire_bosque": Vector3(1.0, 0.95, 0.84)}, "agua": {}},
+	{"cielo": {"arriba": Color(0.40, 0.66, 0.78), "abajo": Color(0.99, 0.87, 0.70), "nube": Color(1.0, 0.95, 0.86), "nube_sombra": Color(0.96, 0.75, 0.60), "claro": Color(1.0, 0.83, 0.58), "tronco": Color(1.0, 0.78, 0.54), "copa": Color(0.58, 0.72, 0.76)}, "fondo": "cielo_cobre",
+		"tierra": {"solea": Vector3(1.0, 0.90, 0.74), "contraluz": Vector3(0.89, 0.76, 0.79), "sombra": Vector3(0.74, 0.63, 0.78), "hueco": Vector3(0.70, 0.58, 0.72), "tinta": Vector3(0.52, 0.36, 0.44), "aire_calle": Vector3(0.93, 0.78, 0.62), "aire_bosque": Vector3(1.0, 0.78, 0.50)},
+		"agua": {"hondo": Vector3(0.19, 0.50, 0.49), "bajo": Vector3(0.45, 0.72, 0.58), "sombra": Vector3(0.74, 0.68, 0.74), "aire": Vector3(0.95, 0.86, 0.745), "orilla": Vector3(0.90, 0.84, 0.58), "veta": Vector3(0.94, 0.627, 0.40), "fuerza": 0.62}},
+]
 
 var datos: IslaDatos
 var _cajas: Array[PackedFloat32Array] = []       ## x, z, media anchura, medio fondo, coseno, seno, alto
@@ -158,10 +165,17 @@ func _capas() -> TextureLayered:
 	return load(suya if ResourceLoader.exists(suya) else IslaDatos.COMUN + "capas.png")
 
 
+## En que mar esta: por su numero en MARES
+func mar() -> int:
+	return mini(CartaDatos.ISLAS[datos.id]["zona"], MARES.size() - 1) if CartaDatos.ISLAS.has(datos.id) else 0
+
+
 ## Lo que cambia en los materiales fuera de Albada
 func _de_isla(mat: ShaderMaterial) -> void:
 	if datos.id != Islas.PRIMERA:
-		mat.set_shader_parameter("aire_bosque", BRUMA)
+		var luz: Dictionary = MARES[mar()]["tierra"]
+		for q: String in luz:
+			mat.set_shader_parameter(q, luz[q])
 		mat.set_shader_parameter("mojada", 1.0)
 		mat.set_shader_parameter("playa", ABARCA)
 
@@ -275,6 +289,9 @@ func _mat_agua(b: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_agua.gdshader")
 	_de_isla(mat)
+	var agua: Dictionary = MARES[mar()]["agua"]
+	for q: String in agua:
+		mat.set_shader_parameter(q, agua[q])
 	var d := datos.ficha(b)
 	if b != "":
 		mat.set_shader_parameter("luz", load(datos.carpeta + b + "_suelo.png"))
@@ -362,10 +379,10 @@ static func cielo() -> ShaderMaterial:
 		mat.set_shader_parameter("fondo", load(IslaDatos.COMUN + "fondo.png"))
 		return mat
 	# en las islas no hay arboleda al sur: con troncos y copas lisos, ese lado es luz de tarde sobre el mar
-	mat.set_shader_parameter("fondo", load("res://islas/cielo.png"))
-	mat.set_shader_parameter("claro", Color(1.0, 0.95, 0.84))
-	mat.set_shader_parameter("tronco", Color(1.0, 0.95, 0.84))
-	mat.set_shader_parameter("copa", Color(0.50, 0.78, 0.98))
+	var m := MARES[actual.mar()]
+	mat.set_shader_parameter("fondo", load("res://islas/%s.png" % m["fondo"]))
+	for q: String in m["cielo"]:
+		mat.set_shader_parameter(q, m["cielo"][q])
 	return mat
 
 

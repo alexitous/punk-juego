@@ -372,6 +372,7 @@ func rompe(o: int, hacia: Vector3, sobra := 1.0) -> void:
 				_por_mirar.append(Vector2i(o, k))
 	_aparta(int(_d[b + TROZO]))
 	_polvareda(o, v)
+	Sonido.rompe(int(_d[b + DE]), nombre(o), centro(o), _d[b + ALTO] - _d[b + BASE] + _d[b + RADIO])
 	roto.emit(o)
 	for q: int in _encima.get(o, PackedInt32Array()):
 		rompe(q, hacia, sobra * 0.7)
@@ -559,6 +560,7 @@ func _hoyo(f: float, radio: float) -> float:
 ## Algo cae o revienta ahi: hunde el suelo y agrieta las paredes que tenga alrededor
 func _retumba(punto: Vector3, radio: float, f: float) -> void:
 	var r := _hoyo(f, radio)
+	Sonido.crater(punto, r)
 	if punto.y < SOBRE_SUELO:
 		casa.heridas.suelo(punto, r)
 	var llega := maxf(radio, r)

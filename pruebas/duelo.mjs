@@ -31,13 +31,22 @@ await p.addInitScript(() => {
   }
 })
 const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
-const est = () => p.evaluate('window.punk && { d: window.punk.duelo, auto: window.punk.auto, isla: window.punk.viaje?.isla, vida: window.punk.vida }'), foto = n => p.screenshot({ path: `${dir}/${n}.png` })
-async function hasta(que, ms) { const fin = Date.now() + ms; while (Date.now() < fin) { const v = await est(); if (v && que(v)) return v; await espera(300) } return null }
+const est = () => p.evaluate('window.punk && { d: window.punk.duelo, auto: window.punk.auto, isla: window.punk.viaje?.isla, vida: window.punk.vida, reloj: window.punk.reloj }'), foto = n => p.screenshot({ path: `${dir}/${n}.png` })
+// ms: de reloj de pared; juego: segundos de los del juego, que con la maquina cargada van hasta ocho veces mas despacio
+async function hasta(que, ms, juego = Infinity) {
+  const fin = Date.now() + ms; let desde = null
+  while (Date.now() < fin) {
+    const v = await est(); if (v && que(v)) return v
+    desde ??= v?.reloj; if (v && v.reloj - desde > juego) return null
+    await espera(300)
+  }
+  return null
+}
 await p.goto(`${url}?escala=0.5&isla=${isla}&nivel=${process.env.NIVEL || 14}&sitio=dueno&inmortal=1`, { waitUntil: 'commit', timeout: 90000 })
 let v = await hasta(v => v.d?.fase === 'ESPERA' && v.auto, 400000); mira(`en ${v?.isla}, la duena espera en su pista con ${v?.d?.vida} de vida`, v?.isla === isla && v.d.vida > 100)
 if (v) {
   await espera(4000); await foto('1_espera'); await p.evaluate('window.que.length = 0')
-  await T('touchStart', [1, v.auto[0] * w, v.auto[1] * h]); v = await hasta(v => v.d.fase === 'PELEA', 120000); mira('con el dedo en Auto se va a por ella y empieza', !!v)
+  await T('touchStart', [1, v.auto[0] * w, v.auto[1] * h]); const antes = (await est())?.reloj; v = await hasta(v => v.d.fase === 'PELEA', 600000, 90); mira(`con el dedo en Auto se va a por ella y empieza, a los ${(((await est())?.reloj ?? 0) - antes).toFixed(0)} s de juego`, !!v)
   let k = 0; const fin = Date.now() + 420000; let u = v
   while (v && Date.now() < fin) {
     u = await est(); if (!u.d || u.d.fase !== 'PELEA') break
@@ -46,7 +55,7 @@ if (v) {
     await espera(500)
   }
   await foto('3_fin'); await T('touchEnd')
-  mira(`canta ${JSON.stringify(u.d?.cantados)} y hace ${JSON.stringify(u.d?.usadas)}; le quedan ${u.d?.vida} de ${u.d?.de}`, Object.keys(u.d?.usadas || {}).length >= Math.min(clases, 2) && u.d.vida < u.d.de)
+  mira(`canta ${JSON.stringify(u?.d?.cantados)} y hace ${JSON.stringify(u?.d?.usadas)}; le quedan ${u?.d?.vida} de ${u?.d?.de}`, Object.keys(u?.d?.usadas || {}).length >= Math.min(clases, 2) && u.d.vida < u.d.de)
   const que = await p.evaluate('window.que'); mira(`en toda la pelea no se compila nada (${que.length})`, que.length === 0); for (const x of new Set(que)) console.log('    compila:', x)
 }
 mira(`sin errores en consola ${[...new Set(errores)].slice(0, 3).join(' | ').slice(0, 500)}`, !errores.length)
