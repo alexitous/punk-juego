@@ -44,10 +44,11 @@ let v = await hasta(v => v.viaje?.boton.length, 300000); mira('en el muelle de A
 await espera(6000); await p.evaluate('window.que.length = 0')      // que acabe de pedir la gente
 await toca((await est()).viaje.boton); v = await hasta(v => v.viaje.carta, 60000); mira('se sale al mar y se abre la carta', !!v); if (!v) await fin()
 await toca(v.viaje.carta[destino]); v = await hasta(v => v.viaje.carta?.elegida === destino, 8000); mira(`se elige ${destino}`, !!v); if (!v) await fin()
-await toca(v.viaje.carta.pon); v = await hasta(v => !v.viaje.carta && v.viaje.mar.destino === destino, 8000); mira('y se pone rumbo', !!v); if (!v) await fin()
+const sin_rumbo = [...bajadas]; await toca(v.viaje.carta.pon); v = await hasta(v => !v.viaje.carta && v.viaje.mar.destino === destino, 8000); mira('y se pone rumbo', !!v); if (!v) await fin()
 const suyo = v => v?.viaje.mar?.barcos?.[0]
 v = await est(); mira(`hay un barco a ${suyo(v)?.metros} m: ${suyo(v)?.cual}, y nadie aborda a nadie`, suyo(v)?.cual === cual && suyo(v).fase === 'VA' && !v.viaje.mar.se_aborda); await foto('1_vela')
-if (sueltas) { for (const t = Date.now(); Date.now() - t < 240000 && !bajadas.includes(cual);) await espera(500); mira(`su cubierta se baja detras de la isla a la que se va (${bajadas})`, bajadas[0] === destino && bajadas[1] === cual) }
+// la cubierta no le quita sitio a la isla: o se baja detras, o antes de tener rumbo, mientras se mira la carta
+if (sueltas) { for (const t = Date.now(); Date.now() - t < 240000 && !(bajadas.includes(cual) && bajadas.includes(destino));) await espera(500); mira(`se bajan la isla a la que se va y su cubierta, que no se le adelanta con el rumbo ya puesto (${bajadas}; sin rumbo, ${sin_rumbo.length ? sin_rumbo : 'nada'})`, bajadas.includes(cual) && bajadas.includes(destino) && (bajadas.indexOf(destino) < bajadas.indexOf(cual) || sin_rumbo.includes(cual))) }
 // a por el, corrigiendo como un pulgar: empujar hacia arriba es ir hacia donde mira la camara
 const timon = [0.24, 0.80]; await T('touchStart', [1, ...timon])
 for (const t = Date.now(); Date.now() - t < 400000;) {
