@@ -53,6 +53,7 @@ func caja(metal: String, tam: Vector3, donde := Transform3D(), bisel := 0.008) -
 
 ## Gira un perfil alrededor de Y. perfil: (radio, altura) de abajo arriba por fuera; si sigue por dentro hacia abajo, queda hueco.
 ## Para cerrar un extremo, que el perfil empiece o acabe en radio 0.
+## El perfil, de abajo arriba y por fuera: al reves sale entero del color de la tinta
 func torno(metal: String, perfil: PackedVector2Array, donde := Transform3D(), lados := 16) -> Forjado:
 	var t := PackedVector3Array()
 	for i in perfil.size() - 1:

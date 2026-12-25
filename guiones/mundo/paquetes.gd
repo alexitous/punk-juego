@@ -4,8 +4,10 @@ extends Node
 ## ella. Lo hace exporta_web.sh, que deja en islas/paquetes.json cuales hay, lo que pesan y su huella. En las pruebas y en el APK no hay paquetes: todo va dentro.
 ##   await paquetes.trae("socaire")      true cuando ya se puede poner la isla
 ##   paquetes.pide("socaire")            lo mismo, sin esperar
+## Los cuerpos y la ropa de quien no sale en Albada (Uniforme.APARTE) van en otro, GENTE, que hace falta para cualquier otra isla: se pide al rato de empezar a jugar.
 
 const LISTA := "res://islas/paquetes.json"
+const GENTE := "gente"
 const INTENTOS := 3
 const PACIENCIA := 45.0        ## segundos sin que llegue nada antes de volver a intentarlo
 
@@ -27,25 +29,52 @@ static func existe(isla: String) -> bool:
 	return IslaDatos.hay(isla) or lista().has(isla)
 
 
+## Ese paquete ya esta puesto, o venia dentro
+static func esta(cual: String) -> bool:
+	return ResourceLoader.exists("res://personaje/%s.glb" % Uniforme.APARTE[0]) if cual == GENTE else IslaDatos.hay(cual)
+
+
+## Todo lo que hace falta para pisar esa isla
+static func suyos(isla: String) -> Array[String]:
+	return [isla] if isla == Islas.PRIMERA else [isla, GENTE]
+
+
+static func completa(isla: String) -> bool:
+	return suyos(isla).all(esta)
+
+
 ## Parte bajada, de 0 a 1
 func lleva(isla: String) -> float:
-	if IslaDatos.hay(isla):
-		return 1.0
-	var q: HTTPRequest = _bajando.get(isla)
-	return clampf(q.get_downloaded_bytes() / maxf(1.0, float(lista()[isla]["bytes"])), 0.0, 1.0) if q != null else 0.0
+	var van := 0.0
+	var son := 0.0
+	for cual in suyos(isla):
+		if lista().has(cual):
+			var b := float(lista()[cual]["bytes"])
+			var q: HTTPRequest = _bajando.get(cual)
+			son += b
+			van += b if esta(cual) else float(q.get_downloaded_bytes()) if q != null else 0.0
+	return clampf(van / son, 0.0, 1.0) if son > 0.0 else 1.0
 
 
 func pide(isla: String) -> void:
-	if not IslaDatos.hay(isla) and lista().has(isla) and not _bajando.has(isla):
-		_baja(isla)
+	for cual in suyos(isla):
+		if not esta(cual) and lista().has(cual) and not _bajando.has(cual):
+			_baja(cual)
+
+
+## La gente, por adelantado: con el juego ya en marcha
+func pide_la_gente() -> void:
+	if not esta(GENTE) and lista().has(GENTE) and not _bajando.has(GENTE):
+		_baja(GENTE)
 
 
 func trae(isla: String) -> bool:
-	_fallo.erase(isla)
+	for cual in suyos(isla):
+		_fallo.erase(cual)
 	pide(isla)
-	while not IslaDatos.hay(isla) and not _fallo.has(isla) and _bajando.has(isla):
+	while suyos(isla).any(func(cual: String) -> bool: return not esta(cual) and not _fallo.has(cual) and _bajando.has(cual)):
 		await get_tree().process_frame
-	return IslaDatos.hay(isla)
+	return completa(isla)
 
 
 func _baja(isla: String) -> void:
@@ -93,4 +122,4 @@ func _pon(isla: String, datos: PackedByteArray) -> bool:
 		return false
 	a.store_buffer(datos)
 	a.close()
-	return ProjectSettings.load_resource_pack(sitio) and IslaDatos.hay(isla)
+	return ProjectSettings.load_resource_pack(sitio) and esta(isla)

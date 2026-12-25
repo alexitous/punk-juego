@@ -8,7 +8,12 @@ const VIENTO := Vector2(0.50, 0.866)           ## hacia donde sopla (x, z)
 const ESLORA := 5.4                            ## entre los dos puntos en que se apoya en el agua
 const MANGA := 1.9
 
+const AMARRADOS := &"botes_amarrados"
+
+static var quilla := false     ## tiene la de Quilla Vieja (pon_quilla)
+
 var escora := 0.0              ## lo que se tumba, en radianes; a estribor, positivo
+var zarandeo := 0.0            ## lo que lo sacude el agua revuelta, de 0 a 1
 var _cabeceo := 0.0
 var _lado := 1.0               ## a que banda cae la vela, de -1 a 1
 var _abre := 0.6
@@ -19,12 +24,11 @@ var _bigotes: Array[MeshInstance3D] = []
 var _gotas: CPUParticles3D
 
 
-func _init(zona := 0) -> void:
-	var f := figura(false, zona)
+func _init(mat: ShaderMaterial) -> void:
+	var f := figura(false, mat)
 	add_child(f)
 	for n in f.get_children():
 		_piezas[String(n.name)] = n
-	var mat: Material = (_piezas["casco"] as MeshInstance3D).material_override
 	for l: float in [1.0, -1.0]:
 		var b := MeshInstance3D.new()
 		b.mesh = _bigote(l)
@@ -37,14 +41,37 @@ func _init(zona := 0) -> void:
 	add_child(_gotas)
 
 
+## Con la quilla de Quilla Vieja: forro azul, baupres y otro foque. Lo dice quien lleva la partida; los que ya haya amarrados se cambian solos
+static func pon_quilla(si: bool) -> void:
+	quilla = si
+	for n in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(AMARRADOS):
+		_viste(n, true)
+
+
+static func _viste(n: Node, recogida: bool) -> void:
+	for q in n.find_children("*", "MeshInstance3D", true, false):
+		match String(q.name):
+			"vela", "foque":
+				q.visible = not recogida
+			"recogida":
+				q.visible = recogida
+			"quilla":
+				q.visible = quilla
+			"petifoque":
+				q.visible = quilla and not recogida
+			"enrollado":
+				q.visible = quilla and recogida
+
+
 ## El barco sin nada que lo mueva. recogida: con la vela aferrada, para tenerlo amarrado
-static func figura(recogida: bool, zona := 0) -> Node3D:
+static func figura(recogida: bool, mat: ShaderMaterial) -> Node3D:
 	var n: Node3D = (load("res://mar/barco.glb") as PackedScene).instantiate()
-	var mat := IslasMar.material(zona)
 	for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		q.material_override = mat
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		q.visible = String(q.name) not in (["vela", "foque"] if recogida else ["recogida"])
+	_viste(n, recogida)
+	if recogida:
+		n.add_to_group(AMARRADOS)
 	return n
 
 
@@ -111,9 +138,9 @@ func flota(p: Vector2, rumbo: float, giro: float, corre: float, agua: AguaMar, d
 	_abre = lerpf(_abre, remap(popero, -1.0, 1.0, 0.16, 1.22), 1.0 - exp(-1.6 * dt)) if dt > 0.0 else remap(popero, -1.0, 1.0, 0.16, 1.22)
 	escora = lerpf(escora, clampf(giro * (0.10 + 0.24 * corre), -0.26, 0.26) + _lado * 0.05 * (0.3 + corre), 1.0 - exp(-3.0 * dt)) if dt > 0.0 else 0.0
 	_cabeceo = lerpf(_cabeceo, atan2(proa - popa, ESLORA) * 0.9 + 0.055 * corre * corre + 0.012 * sin(_reloj * 5.3) * corre, ajusta)
-	var tumba := atan2(bab - est, MANGA) * 0.55 - escora
+	var tumba := atan2(bab - est, MANGA) * 0.55 - escora + sin(_reloj * 6.7) * 0.13 * zarandeo
 	position = Vector3(p.x, (proa + popa + est + bab) * 0.25 - 0.02, p.y)
-	basis = Basis(Vector3.UP, rumbo + PI) * Basis(Vector3.RIGHT, _cabeceo) * Basis(Vector3.BACK, tumba)
+	basis = Basis(Vector3.UP, rumbo + PI) * Basis(Vector3.RIGHT, _cabeceo + sin(_reloj * 5.1 + 1.0) * 0.10 * zarandeo) * Basis(Vector3.BACK, tumba)
 	var tiembla := sin(_reloj * 9.0) * 0.03 + sin(_reloj * 3.1) * 0.05
 	var suelta := 1.0 - absf(_lado)      # a medio cambiar, flamea
 	var vela: Node3D = _piezas["vela"]
@@ -121,6 +148,7 @@ func flota(p: Vector2, rumbo: float, giro: float, corre: float, agua: AguaMar, d
 	vela.scale.x = _no_nulo(_lado * (0.72 + 0.28 * corre) + tiembla * (0.6 + 3.0 * suelta))
 	var foque: Node3D = _piezas["foque"]
 	foque.scale.x = _no_nulo(_lado * (0.8 + 0.3 * corre) + tiembla * 1.2)
+	(_piezas["petifoque"] as Node3D).scale.x = _no_nulo(_lado * (0.8 + 0.3 * corre) + sin(_reloj * 8.1 + 1.0) * 0.05)
 	var g: Node3D = _piezas["gallardete"]
 	g.rotation.y = wrapf(atan2(VIENTO.x, VIENTO.y) - rumbo - PI, -PI, PI) + sin(_reloj * 4.2) * 0.18
 	g.scale.x = 1.0 + sin(_reloj * 7.0) * 0.5
@@ -131,7 +159,7 @@ func flota(p: Vector2, rumbo: float, giro: float, corre: float, agua: AguaMar, d
 		var s := smoothstep(0.12, 1.0, corre) * (1.0 + 0.12 * sin(_reloj * 11.0 + i * 1.7)) + maxf(0.0, _cabeceo) * 0.4
 		b.visible = s > 0.05
 		b.scale = Vector3(0.55 + 0.45 * s, maxf(0.05, s), 0.7 + 0.3 * s)
-	_gotas.emitting = corre > 0.45
+	_gotas.emitting = corre > 0.45 or zarandeo > 0.25
 
 
 ## A que banda cae la vela, de -1 a 1

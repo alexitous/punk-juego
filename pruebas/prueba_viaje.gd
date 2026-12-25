@@ -325,7 +325,9 @@ func _embarca_en_medio(id: String, modo: int, turno: int) -> void:
 		if not t.puede():
 			raro.append(t.id + " no se puede lanzar")
 		var blanco: Bot = juego.bots[0]      # con alguien delante: hay habilidades que sin blanco no salen
-		blanco._limpia()
+		for b: Bot in juego.bots:      # y suelto: al que tienen preso las Fauces no lo agarra el Cepo
+			b._limpia()
+			b.preso = false
 		blanco.vida = blanco.vida_maxima
 		blanco.global_position = juego.escenario.sitio_libre(j.global_position - Vector3(sin(juego.camara.guinada), 0.0, cos(juego.camara.guinada)) * 2.6, 0.4)
 		await _espera(2)

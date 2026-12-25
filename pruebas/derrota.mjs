@@ -20,7 +20,7 @@ const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/r
 const [w, h] = [296, 640], prisa = +(process.env.PRISA || 6)
 const c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = []
 p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
-const bajadas = []; p.on('request', r => { const m = r.url().match(/islas\/(\w+)\.pck/); if (m) bajadas.push(m[1]) })
+const bajadas = []; p.on('request', r => { const m = r.url().match(/islas\/(\w+)\.pck/); if (m && m[1] !== 'gente') bajadas.push(m[1]) })
 const sueltas = fs.existsSync(path.join(raiz, 'islas/socaire.pck'))
 await p.addInitScript(() => {
   const que = window.que = [], fuente = new WeakMap(), G = WebGL2RenderingContext.prototype, pone = G.shaderSource, compila = G.compileShader

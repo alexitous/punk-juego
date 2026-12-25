@@ -65,6 +65,14 @@ const QUIENES := {
 		{"si": "dueno:ovillo", "dice": ["¡Le cortaste el hilo con sus propias tijeras! Años llevaba yo queriendo verlo.", "La lana vuelve a ser nuestra. Te debemos un jersey. De los que no pican."]},
 		{"dice": ["Toda la lana de la isla acaba en ese ovillo. La mía también.", "Manda la sastra mayor. Te cose a un hilo y lo va recogiendo, despacito.", "¿Soltarse? Clava las tijeras al lado para que no te acerques. Pues son tijeras: cortan."]},
 	]},
+	"apostador": {"nombre": "Ramiro, sin blanca", "ropa": "vecino_2", "tinte": Color(0.42, 0.56, 0.34), "saluda": "Me quedan los calcetines.", "charlas": [
+		{"si": "dueno:cubilete", "dice": ["¡Un uno! ¡Le sacaste un uno! He recuperado los zapatos.", "La gorra no. La gorra la perdí a las damas."]},
+		{"dice": ["Vine a cambiar un billete. De eso hace tres años.", "El crupier echa un dado como un armario. Si lo dejas caer solo, sale seis. Siempre.", "Yo le di sin querer y salió un uno. Pagó él. ¡Se quedó sin blanca un buen rato!", "Y si echa uno rojo, ni te acerques: está cargado. De pólvora."]},
+	]},
+	"aprendiza": {"nombre": "Remedios, aprendiza", "ropa": "vecina_1", "tinte": Color(0.90, 0.45, 0.14), "saluda": "¡Quieto, que está caliente!", "charlas": [
+		{"si": "dueno:yunque", "dice": ["¡La doblaste! A la maestra. ¡Doblada! Lo he apuntado en la pared.", "Dice que te forra el barco. Pero el cobre lo traes tú, y solo lo hay en Luna Cobre."]},
+		{"dice": ["Busco a alguien que doble a la maestra. A mí me sale fatal.", "Fría no hay manera: le das y suena a campana. Pero trabajando se pone al rojo.", "Entonces corre a la pila a templarse. Si no la dejas llegar… se dobla ella."]},
+	]},
 }
 
 

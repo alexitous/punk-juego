@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://y7qrcltd6aq"
-path="res://.godot/imported/complementos.png-a18b7afb311588456776ba1e3e6692cc.ctex"
+path.bptc="res://.godot/imported/complementos.png-a18b7afb311588456776ba1e3e6692cc.bptc.ctex"
+path.astc="res://.godot/imported/complementos.png-a18b7afb311588456776ba1e3e6692cc.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://personaje/complementos.png"
-dest_files=["res://.godot/imported/complementos.png-a18b7afb311588456776ba1e3e6692cc.ctex"]
+dest_files=["res://.godot/imported/complementos.png-a18b7afb311588456776ba1e3e6692cc.bptc.ctex", "res://.godot/imported/complementos.png-a18b7afb311588456776ba1e3e6692cc.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
