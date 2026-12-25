@@ -141,7 +141,7 @@ func _se_puede(p: Dictionary, de: Progreso) -> bool:
 		"cofre":
 			return Islas.ficha(p["isla"]).has("cofre") and not de.cofres.has(p["isla"])
 		"manera":
-			return p["isla"] == "" and Encargos.RAMAS.has(p["rama"])
+			return p["isla"] == "" and Encargos.RAMAS.has(p["rama"]) and (p["cogido"] or de.encargos._lleva(p["rama"]))
 		"mando":
 			return p["isla"] == ""
 	return Islas.hecha(p["isla"]) and int(Islas.ficha(p["isla"])["marines"]) > 0
@@ -150,13 +150,17 @@ func _se_puede(p: Dictionary, de: Progreso) -> bool:
 ## Mil encargos seguidos, a varios niveles
 func _sorteo() -> void:
 	var otra := Progreso.new(j)
-	for nivel: int in [1, 6, 12, 40, 100]:
+	for nivel: int in [1, 3, 6, 12, 40, 100]:
 		otra.talentos.nivel = nivel
+		if nivel == 12:      # desde aqui, con sable
+			otra.talentos.rangos["sable"] = 1
 		otra.cofres.assign(["migas"] if nivel > 6 else [])
 		otra.encargos.empieza()
 		var salen := {}
 		var mal := 0
 		var repes := 0
+		var lejos := 0
+		var maneras := {}
 		var pagan := 0.0
 		for k in 200:
 			var i := k % 3
@@ -167,10 +171,13 @@ func _sorteo() -> void:
 			var p: Dictionary = otra.encargos.papeles[i]
 			mal += int(not _se_puede(p, otra))
 			salen[p["tipo"]] = salen.get(p["tipo"], 0) + 1
+			lejos += int(p["isla"] != "" and Islas.ficha(p["isla"])["nivel"].x > nivel + Encargos.SE_ATREVE)
+			if p["tipo"] == "manera":
+				maneras[p["rama"]] = true
 			pagan += p["parte"]
 			var clases := otra.encargos.papeles.map(func(x: Dictionary) -> String: return x["tipo"])
 			repes += int(clases.count(p["tipo"]) > 1)
-		_comprueba("nivel %d: 200 encargos, %d imposibles, %d repetidos en el tablon; pagan %.2f niveles de media; %s" % [nivel, mal, repes, pagan / 200.0, salen], mal == 0 and repes == 0 and salen.size() >= 5 and (nivel >= Encargos.MANDO_DESDE or not salen.has("mando")) and pagan / 200.0 > 0.15 and pagan / 200.0 < 0.4)
+		_comprueba("nivel %d: 200 encargos, %d imposibles, %d repetidos en el tablon; pagan %.2f niveles de media; %s; a una isla que le viene grande, %d; %s" % [nivel, mal, repes, pagan / 200.0, salen, lejos, maneras.keys()], mal == 0 and repes == 0 and lejos == 0 and maneras.has("espadas") == (nivel >= 12) and not maneras.has("fuego") and salen.size() >= 5 and (nivel >= Encargos.MANDO_DESDE or not salen.has("mando")) and pagan / 200.0 > 0.15 and pagan / 200.0 < 0.4)
 
 
 ## Peleando de verdad en Albada

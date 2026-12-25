@@ -15,7 +15,9 @@ const MANDO_DESDE := 8         ## nivel desde el que se piden mandos. Salen a pa
 const PRIMERO := {"tipo": "llega", "isla": "socaire", "rama": "", "n": 1, "va": 0, "cogido": true, "parte": 0.35}
 const PAGA := {"llega": 0.35, "tumba": 0.30, "seguidos": 0.35, "manera": 0.30, "deprisa": 0.35, "rompe": 0.20, "mando": 0.35, "cofre": 0.25, "dueno": 0.45, "faro": 0.30}
 const RAMAS := {"cuerpo": ["A puñetazos", "a golpes, sin armas ni fruta"], "fruta": ["Con la fruta", "con la fruta"], "espadas": ["A espada", "con la espada"], "fuego": ["A tiros", "con el fusil"]}
+const ARMAS := {"espadas": "sable", "fuego": "fusil"}      ## el talento que pone cada arma en la mano
 const DE_MAS := 4.0            ## niveles por debajo del suyo en los que una isla aun le paga entero
+const SE_ATREVE := 2           ## y los que puede llevarle de ventaja una isla para mandarlo a ella
 
 var hechos := 0
 var papeles: Array[Dictionary] = []
@@ -70,6 +72,16 @@ func _merece(isla: String) -> float:
 	return 1.0 if suyo == Vector2i.ZERO else clampf((suyo.y + DE_MAS) / _nivel(), 0.08, 1.0)
 
 
+## A quien empieza no se le manda a donde lo van a tumbar: Cuartilla pide nivel 12
+func _a_su_alcance(isla: String) -> bool:
+	return (Islas.ficha(isla)["nivel"] as Vector2i).x <= _nivel() + SE_ATREVE
+
+
+## "A espada" y "A tiros", solo a quien lleva esa arma
+func _lleva(rama: String) -> bool:
+	return not ARMAS.has(rama) or (_de.get_ref() as Progreso).talentos.rango(ARMAS[rama]) > 0
+
+
 func _nuevo(hueco: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([hechos, hueco, 57])
@@ -77,18 +89,18 @@ func _nuevo(hueco: int) -> Dictionary:
 	var tipos := ["tumba", "seguidos", "manera", "deprisa", "rompe"]
 	if _nivel() >= MANDO_DESDE:
 		tipos.append("mando")
-	var cerrados := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("cofre") and not _cofres().has(id))
+	var cerrados := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("cofre") and not _cofres().has(id) and _a_su_alcance(id))
 	if not cerrados.is_empty():
 		tipos.append_array(["cofre", "cofre"])
 	var en_pie := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("dueno") and not _duenos().has(id) and _nivel() >= Islas.ficha(id)["nivel"].x - 1)
 	if not en_pie.is_empty():
 		tipos.append_array(["dueno", "dueno"])
-	var apagados := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("faro") and not _faros().has(id))
+	var apagados := Islas.HECHAS.keys().filter(func(id: String) -> bool: return Islas.hecha(id) and Islas.ficha(id).has("faro") and not _faros().has(id) and _a_su_alcance(id))
 	if not apagados.is_empty():
 		tipos.append_array(["faro", "faro"])
 	tipos = tipos.filter(func(t: String) -> bool: return not otros.any(func(p: Dictionary) -> bool: return p["tipo"] == t))
 	var tipo: String = tipos[r.randi() % tipos.size()]
-	var islas := _con_enemigos()
+	var islas := _con_enemigos().filter(_a_su_alcance)
 	var buenas := islas.filter(func(id: String) -> bool: return _merece(id) >= 0.5)
 	if not buenas.is_empty():
 		islas = buenas
@@ -105,7 +117,8 @@ func _nuevo(hueco: int) -> Dictionary:
 			e["n"] = (5 if pocos else 6) + r.randi() % 4
 		"manera":
 			e["isla"] = ""
-			e["rama"] = RAMAS.keys()[r.randi() % RAMAS.size()]
+			var suyas := RAMAS.keys().filter(_lleva)
+			e["rama"] = suyas[r.randi() % suyas.size()]
 			e["n"] = 5 + r.randi() % 4
 		"deprisa":
 			e["n"] = 3 if pocos else 4
@@ -364,7 +377,7 @@ func _entiende(x: Variant) -> Dictionary:
 		return {}
 	var e := {"tipo": x["tipo"], "isla": x["isla"], "rama": str(x.get("rama", "")), "n": int(clampf(_numero(x.get("n", 0)), 0.0, 999.0)), "va": 0, "cogido": x.get("cogido") == true,
 		"parte": clampf(_numero(x.get("parte", 0.0)), 0.0, 0.5)}
-	if e["n"] < 1 or (e["isla"] != "" and not Islas.hecha(e["isla"])) or (e["isla"] == "" and not e["tipo"] in ["manera", "mando"]) or (e["tipo"] == "manera" and not RAMAS.has(e["rama"])):
+	if e["n"] < 1 or (e["isla"] != "" and not Islas.hecha(e["isla"])) or (e["isla"] == "" and not e["tipo"] in ["manera", "mando"]) or (e["tipo"] == "manera" and (not RAMAS.has(e["rama"]) or not e["cogido"] and not _lleva(e["rama"]))):
 		return {}
 	if e["tipo"] == "cofre" and _cofres().has(e["isla"]) or e["tipo"] == "dueno" and (_duenos().has(e["isla"]) or not Islas.ficha(e["isla"]).has("dueno")) \
 			or e["tipo"] == "faro" and (_faros().has(e["isla"]) or not Islas.ficha(e["isla"]).has("faro")):
