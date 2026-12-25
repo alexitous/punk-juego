@@ -397,7 +397,7 @@ func _recoloca() -> void:
 		r.visible = (_zoom > 0.66 or f["clave"] > 1 and _zoom > 0.44 or id == _elegida) and Rect2(-120.0, -60.0, size.x + 240.0, size.y + 90.0).has_point(r.position)
 	for id: String in _pasos:
 		var r: Node2D = _pasos[id]
-		r.position = sitio(id) + Vector2(0.0, 7.5 * _zoom + 20.0 * talla)
+		r.position = sitio(id) + Vector2(7.5 * _zoom + 8.0, 1.0)      # a su derecha: debajo cae el nivel de la isla de al lado
 		r.scale = Vector2.ONE * talla
 		r.visible = _zoom > 0.66 or id == _elegida
 	for i in _mares.size():
@@ -507,9 +507,8 @@ func _pinta_rotulo(l: Node2D, id: String) -> void:
 
 
 func _pinta_paso(l: Node2D, p: Dictionary) -> void:
-	var w := _ancho(p["nombre"], 22)
-	l.draw_string_outline(_letra, Vector2(-w * 0.5, 6.0), p["nombre"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 9, Color(1.0, 1.0, 0.97, 0.9))
-	_pon(l, Vector2(-w * 0.5, 6.0), p["nombre"], 22, Color(0.45, 0.20, 0.10))
+	l.draw_string_outline(_letra, Vector2(0.0, 6.0), p["nombre"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 9, Color(1.0, 1.0, 0.97, 0.9))
+	_pon(l, Vector2(0.0, 6.0), p["nombre"], 22, Color(0.45, 0.20, 0.10))
 
 
 func _pinta_mar(l: Node2D, i: int) -> void:

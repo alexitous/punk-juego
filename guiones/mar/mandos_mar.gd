@@ -242,7 +242,7 @@ func _pinta_aviso() -> void:
 	var nombre: String = CartaDatos.ISLAS[isla]["nombre"] if paso == "" else Carta.paso(paso)["nombre"]
 	var que := "Aún no se puede desembarcar"
 	if paso != "":
-		que = "La corriente te devuelve: te %s. Míralo en la carta" % ("falta una cosa" if _faltan == 1 else "faltan %d cosas" % _faltan)
+		que = "Te %s para cruzar: míralo en la carta" % ("falta una cosa" if _faltan == 1 else "faltan %d cosas" % _faltan) if _faltan > 0 else "Ya puedes cruzar"
 	var w := maxf(_ancho(nombre, 32), _ancho(que, 24)) * 0.5 + 28.0
 	_pastilla(_aviso, Rect2(-w, -44.0, w * 2.0, 88.0), Color(FONDO, 0.88), TINTA, 26)
 	_aviso.draw_string(_letra, Vector2(-_ancho(nombre, 32) * 0.5, -7.0), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, CREMA)
