@@ -266,7 +266,11 @@ func _real() -> void:
 		await _de_verdad("migas", "albada")
 	if Islas.hecha("candil"):      # por La Bisagra, con las tres llaves en la partida
 		var p := j.progreso
-		p.llaves.assign(LLAVES)
+		var con_quilla := func() -> bool: return get_tree().get_nodes_in_group(Barco.AMARRADOS).any(func(n: Node) -> bool: return (n.find_child("quilla", true, false) as MeshInstance3D).visible)
+		var sin_ella: bool = not con_quilla.call()
+		for id: String in LLAVES:
+			p.consigue(id, "", "")
+		_comprueba("al conseguir la de Quilla Vieja, el barco que ya esta amarrado la lleva puesta", sin_ella and con_quilla.call())
 		await _de_verdad("albada", "candil")
 		_comprueba("con el barco de la quilla amarrado alli, y la partida sabe que se ha pisado", Barco.quilla and p.isla == "candil" and p.pisadas.has("candil") and Partida.lee().get("pisadas", []).has("candil"))
 		await _de_verdad("candil", "albada")
