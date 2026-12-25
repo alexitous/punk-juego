@@ -209,7 +209,9 @@ func _orilla() -> void:
 	var sitios: Array[Vector3] = []
 	for c: Array in d.cajas:
 		if absf(c[5] - 0.9) < 0.001 and absf(c[3] - 0.35) < 0.001:
-			for s: float in [-0.6, 0.0, 0.6]:
+			var n_s := maxi(3, roundi(c[2] * 0.5))      # una caja larga (un acantilado, el borde de La Sirga) se prueba cada cuatro metros
+			for i_s in n_s:
+				var s := lerpf(-0.6 if n_s == 3 else -0.9, 0.6 if n_s == 3 else 0.9, i_s / float(n_s - 1))
 				var u := Vector3(cos(c[4]), 0.0, -sin(c[4]))
 				var n := Vector3(sin(c[4]), 0.0, cos(c[4]))
 				for lado: float in [1.0, -1.0]:
