@@ -15,7 +15,7 @@ const float CASA_TIEMBLA = 0.85;
 const float CASA_FIN = 2.35;
 const float CASA_REHACE = 1.8;
 const float CASA_PESO = 11.0;
-const float CASA_INCLINA = 0.42;     // metros a CASA_ALTO de alto
+const float CASA_INCLINA = 0.60;     // metros a CASA_ALTO de alto
 const float CASA_ALTO = 9.0;
 const float CASA_ESCONDE = 16.0;     // lo que no se ve con la casa en pie va encogido estas veces...
 const float CASA_HUNDE = 1.5;        // ...y a estos metros bajo el suelo
@@ -50,7 +50,7 @@ void casa_cae(inout highp vec3 p, vec3 normal, int i, highp vec4 a, highp vec4 b
 	highp float tc = clamp(t, 0.0, CASA_TIEMBLA + b.y);
 	highp float k = clamp(tc / CASA_TIEMBLA, 0.0, 1.0);
 	highp float alto = pow(clamp(p.y, 0.0, 20.0) / CASA_ALTO, 1.2);
-	highp vec2 corre = r.yw * (CASA_INCLINA * k * k * alto) + vec2(-r.w, r.y) * (0.035 * k * sin(tc * 62.0) * alto);
+	highp vec2 corre = r.yw * (CASA_INCLINA * k * k * alto) + vec2(-r.w, r.y) * (0.05 * k * sin(tc * 62.0) * alto);
 	highp float dura = max(sqrt(2.0 * max(a.y - f.y, 0.0) / CASA_PESO), 0.3);
 	highp float u = clamp((t - CASA_TIEMBLA - b.y) / dura, 0.0, 1.0);
 	highp float v = smoothstep(f.w, 1.0, u);

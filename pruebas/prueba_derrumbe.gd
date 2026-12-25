@@ -1,9 +1,9 @@
 extends "res://pruebas/base_prueba.gd"
 ## La casa que se cae entera: cuanto aguanta, que cae una sola vez, el paso que abre y quien lo cruza, a quien pilla debajo, los disparos por encima, cuando vuelve, y que
 ## irse de la isla, caer derrotado o cambiar de fruta a mitad no rompe nada.
-## PARTES=cuentas,golpes,aviso,cae,debajo,paso,disparos,vuelve,irse,fotos elige partes. TIRA=<x,z>: en las fotos, desde donde se mira
+## PARTES=cuentas,golpes,aviso,cae,debajo,paso,disparos,vuelve,irse,jugando,fotos elige partes. PARTES=jugando FRUTA=todas dice con cuantos ataques la tira cada fruta
 
-const TODAS := ["cuentas", "golpes", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "fotos"]
+const TODAS := ["cuentas", "golpes", "aviso", "cae", "debajo", "paso", "disparos", "vuelve", "irse", "jugando", "fotos"]
 const CUADROS := [0, 10, 20, 35, 60, 75, 90, 120, 160, 420]
 
 var casa: Escenario
@@ -410,6 +410,67 @@ func _irse() -> void:
 	_comprueba("y al volver esta en pie", c.fase == Derrumbes.Fase.EN_PIE and _choque_suyo(c.choque))
 
 
+## Como la tira quien juega: con sus botones, a tres metros de la pared (LEJOS=), soltando lo que tenga listo. Lo que no le llega no cuenta: lo que protege, lo que busca a
+## un enemigo, los tajos que sin nadie delante no hieren
+func _jugando() -> void:
+	var cual := OS.get_environment("FRUTA")
+	var fuerte: String = Frutas.TODAS.reduce(func(a: String, b: String) -> String: return b if int(Frutas.PODER[b]) > int(Frutas.PODER[a]) else a)
+	for q: Array in ([[fuerte, 900, 2, 4], ["azar", 50, 6, 12]] if cual == "" else (Frutas.TODAS if cual == "todas" else [cual]).map(func(f: String) -> Array: return [f, 900, 1, 99])):
+		var van := await _tira_jugando(q[0], q[1])
+		if cual == "":
+			_comprueba("con %s y %d puntos la tiran %d ataques que le lleguen" % [q[0], q[1], van], van >= q[2] and van <= q[3])
+	des.limpia()
+
+
+func _tira_jugando(fruta: String, puntos: int) -> int:
+	var j: Jugador = juego.jugador
+	des.limpia()
+	j.puntos_fijos = puntos
+	await _come("panal" if fruta != "panal" else "geoda")
+	await _come(fruta)
+	j.repertorio.cambia(Repertorio.Modo.FRUTA)
+	var fuera := der.delante()
+	var hacia := (c.centro() - fuera).normalized()
+	var pared: Vector3 = casa.corta(fuera + Vector3.UP, c.centro() + Vector3.UP, 0.0)["punto"]
+	var usos := 0
+	var dice := []
+	var lejos := float(OS.get_environment("LEJOS")) if OS.get_environment("LEJOS") != "" else 3.0
+	var llegan := 0
+	while c.fase == Derrumbes.Fase.EN_PIE and usos < 40:
+		for i in j.repertorio.fruta.size():
+			var t: Tecnica = j.repertorio.fruta[i]
+			for k in 900:
+				if j.repertorio.en_marcha() == null and t.recarga <= 0.0:
+					break
+				t.recarga = 0.0
+				await _espera(1)
+			j.global_position = casa.sitio_libre(Vector3(pared.x, 0.05, pared.z) - hacia * lejos, 0.4)
+			j.velocity = Vector3.ZERO
+			j.vida = j.vida_maxima
+			j.rumbo = atan2(hacia.x, hacia.z)
+			j.rotation.y = j.rumbo
+			juego.camara.guinada = j.rumbo + PI
+			await _espera(6)
+			var antes := c.lleva
+			var marcas := casa.heridas.paredes.filter(func(h: Heridas.Herida) -> bool: return h.cara / 4 == c.choque).size()
+			juego.botonera._pulsa(i)
+			await _espera(40)
+			juego.botonera._suelta(i)
+			for k in 420:
+				await _espera(1)
+				if c.fase != Derrumbes.Fase.EN_PIE or k > 100 and j.repertorio.en_marcha() == null:
+					break
+			usos += 1
+			llegan += int(c.lleva > antes or c.fase != Derrumbes.Fase.EN_PIE)
+			marcas = casa.heridas.paredes.filter(func(h: Heridas.Herida) -> bool: return h.cara / 4 == c.choque).size() - marcas
+			dice.append("%s %s%s" % [t.id, "la tira" if c.fase != Derrumbes.Fase.EN_PIE else "%.0f" % (c.lleva - antes), " (marca la pared y no cuenta)" if marcas > 0 and c.lleva <= antes and c.fase == Derrumbes.Fase.EN_PIE else ""])
+			if c.fase != Derrumbes.Fase.EN_PIE:
+				break
+	print("     %s, %d puntos: %d ataques, y le llegan %d: %s" % [fruta, puntos, usos, llegan, ", ".join(dice)])
+	await _hasta_fase(Derrumbes.Fase.RUINA)
+	return llegan
+
+
 func _fotos() -> void:
 	var j: Jugador = juego.jugador
 	j.global_position = der.delante()
@@ -419,8 +480,22 @@ func _fotos() -> void:
 	juego.camara.guinada = atan2(-hacia.x, -hacia.z)
 	juego.camara.coloca()
 	await _espera(30)
+	await _retrata("casa_antes")
 	var antes: Vector2i = await _retrata("casa_antes")
 	var mas := Vector2i.ZERO
+	# para comparar: lo que cuesta una explosion de las grandes en el mismo sitio
+	if OS.get_environment("COMPARA") != "":
+		var x := Explosion.new()
+		x.de = j
+		x.radio = 4.0
+		x.position = c.centro() - hacia.normalized() * 7.0
+		juego.add_child(x)
+		x.estalla()
+		for k in 4:
+			await _espera(8)
+			await _retrata("explosion_%d" % (k * 8 + 8))
+		await _espera(150)
+		des.limpia()
 	# tocada: a la mitad del aguante, con dos boquetes
 	var pared := casa.corta(j.global_position + Vector3.UP * 1.3, c.centro() + Vector3.UP * 1.3, 0.0)
 	for y: float in [1.4, 2.2]:
@@ -450,15 +525,34 @@ func _fotos() -> void:
 		ojo.look_at(ojo.global_position + Vector3(sin(a), -0.1, -cos(a)))
 		await _espera(12)
 		await _retrata("ruina_" + String(v[0]))
+	# y vuelve a la vista
+	ojo.global_position = Vector3(6.2, 2.9, -3.4)
+	ojo.look_at(ojo.global_position + Vector3(0.99, -0.1, -0.12))
+	j.global_position = Vector3(9.0, 0.05, -1.0)
+	der._vuelve(c)
+	van = 0
+	for k: int in [25, 60, 95, 130]:
+		await _espera(k - van)
+		van = k
+		await _retrata("vuelve_%03d" % k)
 	ojo.queue_free()
 	juego.camara.set_process(true)
 	juego.camara.set_physics_process(true)
 	des.limpia()
 
 
-## La foto, y lo que ha costado: dibujos y triangulos
+## La foto, y lo que ha costado: dibujos, triangulos y milisegundos. Sin tarjeta grafica el tiempo es casi todo de pintar pixeles: sirve para comparar unas con otras
 func _retrata(nombre: String) -> Vector2i:
-	await _foto(nombre)
+	if DisplayServer.get_name() == "headless":
+		return Vector2i.ZERO
+	var ms := INF
+	var im: Image
+	for vez in 2:
+		var t := Time.get_ticks_usec()
+		RenderingServer.force_draw(false, 0.0)
+		im = get_viewport().get_texture().get_image()
+		ms = minf(ms, (Time.get_ticks_usec() - t) / 1000.0)
+	im.save_png("%s/%s.png" % [_dir, nombre])
 	var r := Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-	print("     %s: %d dibujos, %d triangulos" % [nombre, r.x, r.y])
+	print("     %s: %d dibujos, %d triangulos, %.0f ms" % [nombre, r.x, r.y, ms])
 	return r

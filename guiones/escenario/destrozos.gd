@@ -214,6 +214,10 @@ func _cerca(a: Vector2, b: Vector2, r: float, bajo: float, alto: float) -> Array
 				var q := o * _n
 				if _estado[o] != ENTERO or _d[q + BASE] > alto or _d[q + ALTO] < bajo or o in l:
 					continue
+				if _es_casa(o):
+					if derrumbes.pasa(o, a, b) < r:
+						l.append(o)
+					continue
 				var c := Vector2(_d[q], _d[q + Z])
 				var e := Vector2(_d[q + EX], _d[q + EZ])
 				var par := Geometry2D.get_closest_points_between_segments(a, b, c - e, c + e)
@@ -348,7 +352,7 @@ func da_en(cual: int, c: Dictionary, hacia: Vector3, de: Luchador, ficha: Choque
 ## A ese objeto le llega un golpe de esa fuerza. `clave`: de que ataque es, para no contar dos veces el mismo. Devuelve si se ha roto
 func golpea(o: int, f: float, hacia: Vector3, clave := 0) -> bool:
 	if _es_casa(o):
-		return derrumbes.golpea(o, f, hacia, clave)
+		return derrumbes.golpea(o, f, hacia)
 	var aguanta := _d[o * _n + AGUANTE]
 	if _estado[o] != ENTERO or f < aguanta * NI_CASO:
 		return false

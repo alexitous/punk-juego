@@ -11,9 +11,9 @@ enum Fase { EN_PIE, TIEMBLA, CAE, RUINA, VUELVE }
 
 const TIPO := 8               ## el de estas casas en IslaDatos.objetos (Destrozos.DE)
 const FLOJO := 3.0            ## por debajo de esta fuerza (Destrozos.fuerza) no le hace nada: punetazos de raso, balas
-const MANTIENE := 0.4         ## parte que cuenta de lo que sigue dando sin parar: un chorro, un rayo
 const VENTANA := 12           ## pasos en los que lo de un mismo atacante es un solo golpe: lo que vuela da en la pared y, ademas, revienta
-const SEGUIDO := 40           ## y en los que el mismo ataque sigue siendo el mismo
+const RACHA := 80             ## y en los que, de todo lo que de (una rafaga, ocho tentaculos, un rayo), no cuenta mas que...
+const DE_RACHA := 1.5         ## ...estas veces su golpe mas fuerte
 const OLVIDA := 45.0          ## segundos sin golpes tras los que esta como nueva: lo que tardan en curarse sus grietas
 const AVISA := 0.5            ## parte del aguante a la que cruje
 const TIEMBLA := 0.85         ## segundos desde que se decide hasta que cede. El mismo que en el sombreador, y que en derrumbe.py
@@ -46,7 +46,7 @@ class Casa:
 	var cuando := 0.0             ## en el reloj de Destrozos: empezo a temblar
 	var lleva := 0.0              ## lo encajado
 	var ultimo := -99.0           ## cuando fue el ultimo golpe
-	var golpes := {}              ## atacante -> [paso en que empezo, lo mas fuerte desde entonces, de que ataque]
+	var golpes := {}              ## atacante -> [paso del golpe, lo que vale; paso en que empezo la racha, su golpe mas fuerte, lo que lleva contado]
 	var avisada := false
 	var hacia := Vector3.RIGHT    ## por donde iba el ultimo golpe
 	var de := 0                   ## identificador de quien la ha tirado
@@ -133,6 +133,20 @@ func hasta(o: int, p: Vector2) -> float:
 	return Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
 
 
+## Y lo mas cerca que pasa de ella lo que va de `a` a `b`: a lo largo de un tramo, la distancia a un rectangulo baja y luego sube
+func pasa(o: int, a: Vector2, b: Vector2) -> float:
+	var x := 0.0
+	var y := 1.0
+	for k in 0 if a.is_equal_approx(b) else 14:
+		var m := lerpf(x, y, 1.0 / 3.0)
+		var n := lerpf(x, y, 2.0 / 3.0)
+		if hasta(o, a.lerp(b, m)) <= hasta(o, a.lerp(b, n)):
+			y = n
+		else:
+			x = m
+	return hasta(o, a.lerp(b, (x + y) * 0.5))
+
+
 ## En ese sitio hay ahora una ruina: ni grietas ni crateres
 func en_ruina(p: Vector3, margen := 0.3) -> bool:
 	for c in casas:
@@ -144,7 +158,7 @@ func en_ruina(p: Vector3, margen := 0.3) -> bool:
 # ---------------------------------------------------------------- lo que encaja
 
 ## Un golpe de esa fuerza. Devuelve si la ha tirado. Lo llama Destrozos.golpea
-func golpea(o: int, f: float, hacia: Vector3, clave := 0) -> bool:
+func golpea(o: int, f: float, hacia: Vector3) -> bool:
 	var c: Casa = _por_objeto[o]
 	if c.fase != Fase.EN_PIE or f < FLOJO:
 		return false
@@ -154,15 +168,21 @@ func golpea(o: int, f: float, hacia: Vector3, clave := 0) -> bool:
 		c.golpes.clear()
 	c.ultimo = d._reloj
 	var paso := Engine.get_physics_frames()
-	var g: Array = c.golpes.get(d.de_quien, [-999, 0.0, 0])
+	var g: Array = c.golpes.get(d.de_quien, [-999, 0.0, -999, 0.0, 0.0])
 	var suma := f
 	if paso - int(g[0]) < VENTANA:
 		suma = maxf(0.0, f - float(g[1]))
 		g[1] = maxf(g[1], f)
 	else:
-		if clave != 0 and clave == int(g[2]) and paso - int(g[0]) < SEGUIDO:
-			suma *= MANTIENE
-		g = [paso, f, clave]
+		g[0] = paso
+		g[1] = f
+	if paso - int(g[2]) >= RACHA:
+		g[2] = paso
+		g[3] = 0.0
+		g[4] = 0.0
+	g[3] = maxf(g[3], f)
+	suma = minf(suma, float(g[3]) * DE_RACHA - float(g[4]))
+	g[4] += maxf(suma, 0.0)
 	c.golpes[d.de_quien] = g
 	if suma <= 0.0:
 		return false

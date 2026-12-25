@@ -61,7 +61,8 @@ func _cercanas(p: Vector3) -> Array:
 		var cabe := func(c: Array, r: float) -> bool: return absf(c[0] - m.x) < 10.0 + r and absf(c[1] - m.y) < 10.0 + r
 		var ca := range(VillaDatos.CAJAS.size()).filter(func(i: int) -> bool: return cabe.call(VillaDatos.CAJAS[i], Vector2(VillaDatos.CAJAS[i][2], VillaDatos.CAJAS[i][3]).length()))
 		var ci := range(VillaDatos.CILINDROS.size()).filter(func(i: int) -> bool: return cabe.call(VillaDatos.CILINDROS[i], VillaDatos.CILINDROS[i][2]))
-		_mapa[k] = [ca.map(func(i: int) -> Array: return VillaDatos.CAJAS[i]), ci.map(func(i: int) -> Array: return VillaDatos.CILINDROS[i]), ca, ci]
+		var en_pie := ca.filter(func(i: int) -> bool: return e.destrozos.derrumbes == null or not e.destrozos.derrumbes.es_ruina(i))      # los de una ruina no estan hasta que cae
+		_mapa[k] = [en_pie.map(func(i: int) -> Array: return VillaDatos.CAJAS[i]), ci.map(func(i: int) -> Array: return VillaDatos.CILINDROS[i]), ca, ci]
 	var l: Array = _mapa[k]
 	if e.destrozos.rotos.is_empty():
 		return l

@@ -40,5 +40,21 @@ Por dónde entrar, sin tocar las habilidades una a una:
 - Con dibujo: `ROMPE=fotos COSAS=barril,puesto pruebas/corre.sh romper <carpeta>` (cada cosa, en cinco momentos) y `QUE=menhir,palma PUNTOS=900 pruebas/corre.sh escena <carpeta> 960x540` (la habilidad entera, vista por quien juega).
 - En la web, `?puntos=900` da al jugador esa puntuación de poder: para ver lo que rompe un almirante o un dios sin tener los talentos.
 
-## Parte 2: edificios que se derrumban
-Unos pocos, elegidos. Cada uno necesita su versión en ruinas. Al caer cambian las sombras, el paso y lo que se ve detrás: la tabla de `villa_vistas.gd` hay que calcularla también sin él. Es lo que más puede bajar los fps: medir en el móvil antes de hacer más.
+## Parte 2: casas que se caen enteras
+Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, tiembla 0,85 s, cae en segundo y medio y deja una ruina por la que se pasa de la plaza al callejón. Vuelve a los 90 s si nadie la mira ni hay nadie dentro; a los 150, a la vista. Para verla: `?sitio=casa&puntos=900`.
+
+**Cómo está hecho**
+- **Es un objeto más de `villa_rompible.gd`,** de tipo 8, con dos fichas por pieza: dónde está y dónde acaba. La parte en piezas `/root/punk-escenario/derrumbe.py`: paños de pared con su grueso, ventanas, tejado en doce cascos, forjados, vigas, tabiques, muebles y cascotes. De pie no cambia ni el dibujo ni la luz.
+- **Lo que no se ve con la casa en pie** (cantos, forros, muebles, cascotes, y el suelo y las medianeras que tapaba) va en un trozo aparte, encogido bajo el suelo, que no se dibuja hasta que cae. De pie no cuesta ni un dibujo más.
+- **La caída** es una fórmula cerrada en `villa_piezas.gdshaderinc` (`casa_cae`): tiembla inclinándose, sale primero la planta baja y lo de arriba baja casi a plomo, cada pieza a su sitio del montón. **Las mismas cuentas están en `pose`, en `derrumbe.py`:** si se cambia una, se cambia la otra.
+- **La luz:** no se hornea dos veces el mapa. Cada pieza lleva el sol y la oclusión del sitio donde acaba, y el suelo y las medianeras, los suyos. La sombra de la casa cae casi toda en su propio solar y en las dos medianeras, que se tapan con paredes nuevas: con otra casa hay que mirarlo.
+- **`Derrumbes`** (`derrumbes.gd`) lleva lo demás: lo encajado, el aviso, los choques de la casa y los de la ruina, los caminos, a quién pilla debajo, el polvo y la vuelta. `Destrozos` le pasa los golpes. Por debajo de 3 de fuerza, nada. Lo de un mismo atacante en 12 pasos es un solo golpe, y de todo lo que dé en 80 (una ráfaga, ocho tentáculos, un rayo) cuenta como mucho 1,5 veces lo más fuerte: así la tiran tres ataques buenos con 900 puntos y unos ocho con una fruta mediana a nivel 10. `PARTES=jugando FRUTA=todas pruebas/seco.sh derrumbe` lo dice fruta a fruta.
+
+**Hacer otra**
+1. **Elegirla.** Sin girar, de dos aguas, en esquina o exenta, y que al caer se gane un paso. `candidatas`: mirar cuántos triángulos se verían de más sin ella; la del sureste de la plaza se descartó por eso (un 5,7 % más en la peor vista).
+2. **Su ficha en `CAEN`,** en el módulo del barrio (`barrios/villa.py`, la florista es el ejemplo): qué paredes dan a la calle, los muñones, qué hay dentro (`dentro`), qué tapaba (`detras`), la forma del montón (`monton`), el paso (`paso`), dónde acaba cada trozo de tejado (`tejado`), los choques de la ruina (`ruinas`) y los huecos entre casas que hay que tapar para no abrir el pueblo por donde no se anda (`tapones`).
+3. **Mirarla sin abrir el juego:** `python objetos.py villa` y `python derrumbe.py villa florista t=0.8,1.4,9 en:6.2,-3.4,83,2.9,-1`. Son segundos: aquí se arregla casi todo.
+4. `python junta.py conserva=<los otros cuatro barrios>`: así solo cambia la malla del suyo. Unos 20 minutos la primera vez; si después solo se tocan las piezas, con `reusa` son 25 segundos. Con `rapido` salen menos triángulos en la peor vista de los que son: vale para probar, no para medir.
+5. Importar y `pruebas/seco.sh derrumbe`. Con dibujo, `PARTES=fotos pruebas/corre.sh derrumbe <carpeta> 780x1688`: la caída cuadro a cuadro, la ruina desde cuatro sitios y lo que cuesta cada foto.
+
+**Lo que costó esta:** @@COSTE@@
