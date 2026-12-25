@@ -29,7 +29,9 @@ func _corre() -> void:
 	var pide := OS.get_environment("MAR")
 	for que: String in (pide.split(",") if pide != "" else PackedStringArray(["datos", "saltos", "bordes", "viaje", "mano", "idas", "rumbos", "todas", "choca", "carta", "estrella", "deriva", "cruza", "cruza_a_mano", "cerrada", "avisos", "otro_mar", "llueve", "cuesta", "fotos", "bisagra", "real"])):
 		print("--- ", que)
+		var t0 := _gastado()
 		await call("_" + que)
+		print("      %s: %.0f s de procesador" % [que, (_gastado() - t0) / 1000.0])
 	Mar.fingidas.clear()
 
 
@@ -259,6 +261,12 @@ func _real() -> void:
 	if Islas.hecha("migas"):
 		await _de_verdad("albada", "migas")
 		await _de_verdad("migas", "albada")
+	if Islas.hecha("candil"):      # por La Bisagra, con las tres llaves en la partida
+		var p := j.progreso
+		p.llaves.assign(LLAVES)
+		await _de_verdad("albada", "candil")
+		_comprueba("con el barco de la quilla amarrado alli, y la partida sabe que se ha pisado", Barco.quilla and p.isla == "candil" and p.pisadas.has("candil") and Partida.lee().get("pisadas", []).has("candil"))
+		await _de_verdad("candil", "albada")
 	Partida.borra()
 
 
@@ -275,13 +283,24 @@ func _de_verdad(a: String, b: String) -> void:
 	await _espera(4)
 	_comprueba("al zarpar de %s sin rumbo se abre la carta sola" % a, mar != null and mar.carta.abierta)
 	await _foto("real_%s_carta" % a)
-	await _pincha(mar.carta.sitio(b))
+	if Rect2(Vector2.ZERO, mar.carta.size).grow(-60.0).has_point(mar.carta.sitio(b)):
+		await _pincha(mar.carta.sitio(b))
+	else:
+		mar.carta.ensena(b)
+		await _espera(2)
 	await _pincha(mar.carta.caja_rumbo().get_center())
 	_pisa = 0
 	await _hasta(func() -> bool: return false, 1.0)
 	await _foto("real_%s_zarpa" % a)
 	await _hasta(func() -> bool: return false, 3.0)
 	await _foto("real_%s_sale" % a)
+	var otro := int(CartaDatos.ISLAS[b]["zona"])
+	if mar.zona != otro:      # a otro mar: el viaje entero ya lo mide otro_mar. Aqui, desde un poco antes de cruzar, y si queda lejos, hasta cerca de la isla
+		_adelanta(Bisagra.P, 1900.0)
+		await _hasta(func() -> bool: return mar.zona == otro, 240.0)
+		_comprueba("cruza La Bisagra, y Viaje sigue como si nada", mar.zona == otro and v.mar == mar and mar.destino == b)
+		await _hasta(func() -> bool: return mar.solo and mar._falta() < 900.0, 20.0)
+		_adelanta(IslasMar.sitio(b), 900.0)
 	await _hasta(func() -> bool: return mar._falta() < 70.0, 200.0)
 	await _foto("real_%s_entra" % b)
 	await _hasta(func() -> bool: return mar._falta() < 5.0, 60.0)
@@ -294,7 +313,6 @@ func _de_verdad(a: String, b: String) -> void:
 	await _foto("real_%s_tierra" % b)
 
 
-## Por La Bisagra, de Nacar a Cobre y vuelta: solo, desde donde caiga y con cualquier rumbo
 const LO_SIGUIENTE := {"isla": "quilla_vieja", "dice": "Quilla Vieja: una quilla para el barco", "pide": 13, "aqui": false, "pronto": false}      ## el renglon mas largo
 const LLAVES := ["luna_nacar", "quilla_vieja", "fuerte_cerrojo"]
 
@@ -307,6 +325,21 @@ func _suelta_en(p: Vector2, rumbo: float) -> void:
 	mar._salio = true
 
 
+## Lleva el barco de un salto por el camino que ya tiene trazado, hasta que le quede eso para llegar a ese punto
+func _adelanta(a: Vector2, queda: float) -> void:
+	var p: Vector2 = mar.sitio + mar.origen
+	if p.distance_to(a) <= queda:
+		return
+	for q: Vector2 in mar._ruta.slice(mar._tramo):
+		while p.distance_to(q) > 20.0:
+			if p.distance_to(a) <= queda:
+				_suelta_en(p, atan2(q.x - p.x, q.y - p.y))
+				mar._traza()
+				return
+			p = p.move_toward(q, 20.0)
+
+
+## Por La Bisagra, de Nacar a Cobre y vuelta: solo, desde donde caiga y con cualquier rumbo
 func _cruza() -> void:
 	for ida: Array in [["albada", "candil", 1], ["candil", "albada", 0]]:
 		_con_llaves = LLAVES
