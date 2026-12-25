@@ -10,6 +10,7 @@ const SE_CALMA := 9.0          ## ...y los segundos sin nadie tras los que se qu
 const ORILLA := 26.0           ## metros de tierra adentro a los que ya no se oye el mar
 const ALTO := 3.0              ## a partir de esta altura se oye el viento
 const CORRE_VIENTO := 1.7      ## y corriendo, a partir de tantas veces lo que corre cualquiera
+const ORGANILLO := Vector2(31.0, 16.0)      ## el tiovivo de Cascabel
 const TERCIO := 0.4            ## los pasos de los demas, al lado de los de quien juega
 
 ## La voz de cada uno: [timbre, tono, segundos por palabra]. Quien no esta aqui, la de en medio
@@ -17,6 +18,7 @@ const VOCES := {
 	"pregonera": ["voz_aguda", 1.16, 0.15], "cabo": ["voz_grave", 1.08, 0.14], "encuadernadora": ["voz_media", 1.02, 0.17], "comandante": ["voz_grave", 0.84, 0.21], "sereno": ["voz_grave", 0.94, 0.30],
 	"barquero": ["voz_grave", 1.0, 0.16], "posadera": ["voz_media", 1.06, 0.13], "pescador": ["voz_grave", 0.9, 0.2], "mariscador": ["voz_grave", 1.12, 0.14], "globera": ["voz_aguda", 1.08, 0.12],
 	"farera": ["voz_media", 0.9, 0.17], "arqueologa": ["voz_media", 1.14, 0.14], "cartero": ["voz_grave", 1.18, 0.13], "maestra": ["voz_media", 0.86, 0.17], "desertor": ["voz_grave", 1.04, 0.19], "farolera": ["voz_aguda", 0.92, 0.15],
+	"sastra": ["voz_media", 0.95, 0.14], "tendero": ["voz_grave", 0.87, 0.32],
 }
 const AVISOS := 5              ## colores de los que avisa un dueno, y su golpe de atencion
 
@@ -113,7 +115,7 @@ func habla(quien: String, que: String, donde: Vector3) -> void:
 	var t := _reloj + 0.05
 	for i in n:
 		var u := float(i) / maxf(1.0, n - 1.0)
-		var tono: float = v[1] * (1.0 + (0.10 * u if sube else -0.08 * u) + randf_range(-0.05, 0.05))
+		var tono: float = v[1] * (1.0 + (0.10 * u if sube else -0.08 * u) + Sonido.azar.randf_range(-0.05, 0.05))
 		_frase.append([t, v[0], tono, donde, 0.9 if i == 0 else 0.75])
 		t += float(v[2]) * (0.75 + 0.07 * minf(palabras[i].length(), 9.0))
 
@@ -178,12 +180,12 @@ func _ambiente() -> void:
 	var p := j.global_position
 	if mar != null and mar.barco != null:
 		var corre := clampf(mar.vel.length() / Mar.TOPE, 0.0, 1.0)
-		quiere["mar_abierto"] = [0.55, 1.0]
-		quiere["barco_agua"] = [0.25 + 0.6 * corre, 0.85 + 0.3 * corre]
+		quiere["mar_abierto"] = [0.36, 1.0]      # el agua es ruido seguido: algo por debajo de la musica
+		quiere["barco_agua"] = [0.18 + 0.36 * corre, 0.85 + 0.3 * corre]
 		_cruje -= CADA
 		if _cruje <= 0.0:
-			_cruje = randf_range(3.0, 8.0)
-			Sonido.toca("barco_cruje" if randf() < 0.65 else "vela", Vector3.INF, 0.5 + 0.5 * corre)
+			_cruje = Sonido.azar.randf_range(3.0, 8.0)
+			Sonido.toca("barco_cruje" if Sonido.azar.randf() < 0.65 else "vela", Vector3.INF, 0.5 + 0.5 * corre)
 		if not _en_mar:
 			Sonido.toca("campana_barco", Vector3.INF, 0.8)
 	elif g.escenario != null:
@@ -193,16 +195,16 @@ func _ambiente() -> void:
 		if p.y > ALTO:
 			quiere["viento"] = [clampf((p.y - ALTO) / 9.0, 0.15, 0.9), 1.0]
 		if g.viaje.donde == "cascabel":
-			quiere["organillo"] = [clampf(1.0 - Vector2(p.x - 39.0, p.z + 21.0).length() / 75.0, 0.12, 0.7), 1.0]
+			quiere["organillo"] = [clampf(1.0 - Vector2(p.x, p.z).distance_to(ORGANILLO) / 75.0, 0.12, 0.7), 1.0]
 	_en_mar = mar != null
 	var veces := j.rapidez / Jugador.CORRE
 	if veces > CORRE_VIENTO:
 		quiere["viento"] = [clampf(0.18 + 0.35 * log(veces / CORRE_VIENTO), 0.15, 0.85), clampf(0.85 + 0.05 * veces, 0.85, 1.35)]
 	_gaviota -= CADA
 	if _gaviota <= 0.0:
-		_gaviota = randf_range(9.0, 24.0)
+		_gaviota = Sonido.azar.randf_range(9.0, 24.0)
 		if _en_mar or quiere.has("mar_orilla") and quiere["mar_orilla"][0] > 0.12:
-			var a := randf() * TAU
+			var a := Sonido.azar.randf() * TAU
 			Sonido.toca("gaviota", p + Vector3(cos(a) * 16.0, 9.0, sin(a) * 16.0), 0.9)
 	for n: String in IndiceSonidos.BUCLES:
 		var v: Array = quiere.get(n, [0.0, 1.0])

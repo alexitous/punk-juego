@@ -155,6 +155,52 @@ https://opengameart.org/content/40-cc0-water-splash-slime-sfx · CC0
 - `splash_12.ogg`: abismo_azota
 - `splash_13.ogg`: abismo_azota
 
+### 50 RPG sound effects, de Kenney
+https://opengameart.org/content/50-rpg-sound-effects · CC0
+
+- `bookFlip2.ogg`: pagina, pliego_avion
+- `bookFlip3.ogg`: pagina, pliego_avion
+- `bookPlace1.ogg`: encargo, golpe_papel, pliego_caja
+- `bookPlace2.ogg`: rumbo
+- `bookPlace3.ogg`: golpe_papel, pliego_da
+- `chop.ogg`: zarza_muerde
+- `cloth1.ogg`: cae, rompe_saco, siesta_da, siesta_manta, vela
+- `cloth2.ogg`: golpe_tela, hilvan_da, hilvan_parche, rompe_tela, salto, voltereta
+- `cloth3.ogg`: cae, rompe_saco, siesta_almohada, siesta_da, vela
+- `cloth4.ogg`: golpe_tela, hilvan_da, hilvan_puntada, rompe_tela, salto, voltereta
+- `creak1.ogg`: barco_cruje
+- `creak2.ogg`: barco_cruje, cofre, ronda
+- `creak3.ogg`: barco_cruje, zarza_abre
+- `drawKnife2.ogg`: hilvan_abre
+- `drawKnife3.ogg`: tajofinal_aviso
+- `dropLeather.ogg`: cae
+- `footstep04.ogg`: paso_hierba, paso_tierra
+- `footstep05.ogg`: paso_hierba, paso_tierra
+- `footstep06.ogg`: paso_hierba, paso_tierra
+- `footstep09.ogg`: paso_hierba, paso_tierra
+- `handleCoins.ogg`: cofre
+- `knifeSlice.ogg`: sable_da
+- `knifeSlice2.ogg`: sable_da
+- `metalClick.ogg`: fusil_apunta
+- `metalLatch.ogg`: cofre, fusil_apunta
+
+### 54 Casino sound effects (cards, dice, chips), de Kenney
+https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips · CC0
+
+- `card-fan-1.ogg`: pliego_abanico, verbena_pinata
+- `card-fan-2.ogg`: azar_cambiazo
+- `card-place-1.ogg`: pliego_da
+- `card-place-2.ogg`: pliego_abanico, pliego_da
+- `card-shove-2.ogg`: pliego_caja
+- `card-slide-1.ogg`: azar_naipe
+- `card-slide-3.ogg`: azar_naipe
+- `card-slide-5.ogg`: azar_naipe
+- `chips-collide-1.ogg`: azar_bola
+- `dice-throw-1.ogg`: azar_dado
+- `dice-throw-2.ogg`: azar_dado
+- `die-throw-1.ogg`: azar_da
+- `die-throw-3.ogg`: azar_da
+
 ### 75 CC0 breaking / falling / hit sfx, de rubberduck
 https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx · CC0
 
@@ -221,52 +267,6 @@ https://opengameart.org/content/fantozzis-footsteps-grasssand-stone · CC0
 - `Fantozzi-StoneL3.flac`: paso_piedra
 - `Fantozzi-StoneR1.flac`: paso_piedra
 - `Fantozzi-StoneR2.flac`: paso_piedra
-
-### 50 RPG sound effects, de Kenney
-https://opengameart.org/content/50-rpg-sound-effects · CC0
-
-- `bookFlip2.ogg`: pagina, pliego_avion
-- `bookFlip3.ogg`: pagina, pliego_avion
-- `bookPlace1.ogg`: encargo, golpe_papel, pliego_caja
-- `bookPlace2.ogg`: rumbo
-- `bookPlace3.ogg`: golpe_papel, pliego_da
-- `chop.ogg`: zarza_muerde
-- `cloth1.ogg`: cae, rompe_saco, siesta_da, siesta_manta, vela
-- `cloth2.ogg`: golpe_tela, hilvan_da, hilvan_parche, rompe_tela, salto, voltereta
-- `cloth3.ogg`: cae, rompe_saco, siesta_almohada, siesta_da, vela
-- `cloth4.ogg`: golpe_tela, hilvan_da, hilvan_puntada, rompe_tela, salto, voltereta
-- `creak1.ogg`: barco_cruje
-- `creak2.ogg`: barco_cruje, cofre, ronda
-- `creak3.ogg`: barco_cruje, zarza_abre
-- `drawKnife2.ogg`: hilvan_abre
-- `drawKnife3.ogg`: tajofinal_aviso
-- `dropLeather.ogg`: cae
-- `footstep04.ogg`: paso_hierba, paso_tierra
-- `footstep05.ogg`: paso_hierba, paso_tierra
-- `footstep06.ogg`: paso_hierba, paso_tierra
-- `footstep09.ogg`: paso_hierba, paso_tierra
-- `handleCoins.ogg`: cofre
-- `knifeSlice.ogg`: sable_da
-- `knifeSlice2.ogg`: sable_da
-- `metalClick.ogg`: fusil_apunta
-- `metalLatch.ogg`: cofre, fusil_apunta
-
-### 54 Casino sound effects (cards, dice, chips), de Kenney
-https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips · CC0
-
-- `card-fan-1.ogg`: pliego_abanico, verbena_pinata
-- `card-fan-2.ogg`: azar_cambiazo
-- `card-place-1.ogg`: pliego_da
-- `card-place-2.ogg`: pliego_abanico, pliego_da
-- `card-shove-2.ogg`: pliego_caja
-- `card-slide-1.ogg`: azar_naipe
-- `card-slide-3.ogg`: azar_naipe
-- `card-slide-5.ogg`: azar_naipe
-- `chips-collide-1.ogg`: azar_bola
-- `dice-throw-1.ogg`: azar_dado
-- `dice-throw-2.ogg`: azar_dado
-- `die-throw-1.ogg`: azar_da
-- `die-throw-3.ogg`: azar_da
 
 ### Interface Sounds, de Kenney
 https://opengameart.org/content/interface-sounds · CC0

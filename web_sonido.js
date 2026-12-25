@@ -98,8 +98,9 @@
 
 	// ---------------------------------------------------------------- bajar y descodificar
 	const trae = (f, prioridad) => fetch('sonidos/' + f + '?v=' + version, prioridad ? { priority: prioridad } : undefined).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer() })
-	const abre = (b, canales) => new Promise((si, no) => {      // con las dos maneras: Safari solo tuvo mucho tiempo la de llamadas
-		let c; try { c = new OC(canales, 1, FR) } catch (e) { c = ctx || new OC(canales, 1, 44100) }
+	const quien = {}                            // quien descodifica: uno por cada ritmo, siempre el mismo
+	const abre = (b, canales, fr = FR) => new Promise((si, no) => {      // con las dos maneras: Safari solo tuvo mucho tiempo la de llamadas
+		let c = quien[fr]; if (!c) { try { c = new OC(canales, 1, fr) } catch (e) { c = ctx || new OC(canales, 1, 44100) } quien[fr] = c }
 		const p = c.decodeAudioData(b, si, no); if (p && p.catch) p.catch(no)
 	})
 	// Segun el navegador, el codificador deja o no unos milisegundos en blanco delante: se busca donde empieza de verdad
@@ -110,13 +111,16 @@
 		return 0
 	}
 	S.empieza = empieza
+	let veces = 0
 	async function baja() {
 		try {
-			indice = await fetch('sonidos/efectos.json?v=' + version).then(r => { if (!r.ok) throw new Error('indice ' + r.status); return r.json() })
+			const i = await fetch('sonidos/efectos.json?v=' + version).then(r => { if (!r.ok) throw new Error('indice ' + r.status); return r.json() })
 			datos = await trae('efectos.bin', 'low'); S.bajado = datos.byteLength
-			tomas = indice.tomas.map(q => ({ de: q[0], n: q[1], nombre: q[2], fuerte: q[3], b: null, desde: 0, pide: null }))
+			tomas = i.tomas.map(q => ({ de: q[0], n: q[1], nombre: q[2], fuerte: q[3], b: null, desde: 0, pide: null }))
+			indice = i                              // lo ultimo: con el puesto ya se puede tocar
 			cola = tomas.map((q, i) => i); ratos()
-		} catch (e) { falla('bajar', e); indice = null }
+			if (M) { pon_musica(); for (const n in quiere.bucles) pon_bucle(n) }
+		} catch (e) { falla('bajar', e); if (++veces < 5) setTimeout(baja, 20000) }      // un corte de la red: otra vez, sin prisa
 	}
 	function saca(i) {
 		const q = tomas[i]
@@ -137,12 +141,12 @@
 		const f = indice && indice.musica[nombre]
 		if (!f) return null
 		const q = musicas[nombre] || (musicas[nombre] = { b: null, va: 0, pide: null, cuando: 0 })
-		if (!q.b && !q.pide) q.pide = trae('musica/' + nombre + '.mp3').then(b => abre(b, 2)).then(b => { q.b = b }).catch(e => { falla('musica', e); q.cuando = Date.now() + 30000 }).finally(() => { q.pide = null })
+		if (!q.b && !q.pide) q.pide = trae('musica/' + nombre + '.mp3').then(b => abre(b, 2, 24000)).then(b => { q.b = b }).catch(e => { falla('musica', e); q.cuando = Date.now() + 30000 }).finally(() => { q.pide = null })
 		if (q.pide) await q.pide
 		return q.b ? q : null
 	}
-	// Dos como mucho: descodificada, una musica ocupa veinte megas
-	const olvida = () => { const l = Object.keys(musicas).filter(k => musicas[k].b && k !== quiere.musica && k !== puesta); while (l.length > 0) musicas[l.shift()].b = null }
+	// Dos como mucho, la que suena y la de antes: abierta, una musica ocupa entre doce y diecisiete megas, y entre pelea y pelea se vuelve siempre a la misma
+	const olvida = () => { const l = Object.keys(musicas).filter(k => musicas[k].b && k !== quiere.musica && k !== puesta).sort((a, b) => musicas[a].usada - musicas[b].usada); while (l.length > 1) musicas[l.shift()].b = null }
 
 	async function pon_musica() {
 		const n = quiere.musica
@@ -156,6 +160,7 @@
 		const f = n ? indice.musica[n] : [0, 0]
 		const antes = M.pon(n, q && q.b, f[0], f[1], q ? q.va : 0)
 		if (antes && musicas[antes.nombre]) musicas[antes.nombre].va = antes.va
+		if (musicas[puesta]) musicas[puesta].usada = Date.now()
 		puesta = n; if (n) S.oidas['musica ' + n] = (S.oidas['musica ' + n] || 0) + 1
 		setTimeout(olvida, FUNDE * 3000)
 	}
@@ -227,9 +232,9 @@
 		for (const t of TOQUES) addEventListener(t, despierta, { capture: true, passive: true })
 		const mira = () => {
 			escondida = document.hidden
+			if (!escondida) ratos()
 			if (!ctx) return
 			const p = escondida ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {})
-			if (!escondida) ratos()
 		}
 		document.addEventListener('visibilitychange', mira); addEventListener('pagehide', mira); addEventListener('pageshow', mira)
 	}

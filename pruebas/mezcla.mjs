@@ -1,9 +1,12 @@
 // Mezcla lo que ha grabado prueba_graba (<carpeta>/cinta.json) con el mezclador de la pagina, web_sonido.js, y los sonidos de verdad, a toda prisa y sin perder un cuadro:
 // es como sonaria en un movil. Lo deja en <carpeta>/<nombre>.wav, y aparte los golpes solos y la musica sola para medirlos. Luego, sonidos/taller/mezcla.py lo mide.
+// `aprieta` en vez de la cinta: diez explosiones y diez remates de una vez, tres veces, con la musica puesta: no puede saturar.
 // uso: [SOLO='^paso_'] node pruebas/mezcla.mjs <carpeta> [nombre]     con SOLO, unicamente los sonidos que se llamen asi, para ver quien ocupa el sitio
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'
 const pw = createRequire((process.env.PW || '/root/malagar-juego') + '/package.json')('playwright-core'), raiz = path.resolve(import.meta.dirname, '..')
-const dir = process.argv[2], nombre = process.argv[3] || 'mezcla', cinta = JSON.parse(fs.readFileSync(`${dir}/cinta.json`)), nombres = JSON.parse(fs.readFileSync(raiz + '/sonidos/efectos.json')).tomas.map(t => t[2])
+const dir = process.argv[2], nombre = process.argv[3] || 'mezcla', aprieta = nombre === 'aprieta', tomas = JSON.parse(fs.readFileSync(raiz + '/sonidos/efectos.json')).tomas, nombres = tomas.map(t => t[2])
+const junto = [...Array(20)].map((_, i) => `t${nombres.indexOf(i % 2 ? 'explosion' : 'remate') + i % 3 % 2},${i},1000,${(i - 10) * 7},${960 + i * 4}`).join(';')
+const cinta = aprieta ? { segundos: 7, cinta: [[.01, 'mdueno'], [1, junto], [2.5, junto], [2.6, 'c22,150'], [4, junto]] } : JSON.parse(fs.readFileSync(`${dir}/cinta.json`))
 if (process.env.SOLO) for (const c of cinta.cinta) c[1] = c[1].split(';').filter(o => o[0] === 't' ? new RegExp(process.env.SOLO).test(nombres[+o.slice(1).split(',')[0]]) : o[0] === 'a' && new RegExp(process.env.SOLO).test(o.slice(1).split(',')[0])).join(';')
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0]; if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html><title>mezcla</title>') }
@@ -19,7 +22,7 @@ await p.evaluate(async () => {
   const toma = async i => l[i] || (l[i] = await abre(datos.slice(indice.tomas[i][0], indice.tomas[i][0] + indice.tomas[i][1]), 1).then(b => ({ b, desde: sonido.empieza(b), fuerte: indice.tomas[i][3], nombre: indice.tomas[i][2] })))
   window.hace = async (cinta, segundos, solo) => {
     const c = new OfflineAudioContext(2, segundos * 44100, 44100), M = sonido.mezclador(c), mus = {}; let peor = 0
-    if (solo === 'musica') M.efectos.gain.value = 0; if (solo === 'efectos') M.musica.gain.value = 0
+    if (solo === 'musica') M.efectos.gain.value = 0; if (solo === 'efectos') M.musica.gain.value = M.sube = 0      // `sube`, que si no vuelve sola al primer golpe fuerte
     // antes de empezar, todo lo que vaya a hacer falta
     for (const [, t] of cinta) for (const o of t.split(';')) { if (!o) continue; const q = o.slice(1).split(','); if (o[0] === 't') await toma(+q[0]); if (o[0] === 'a') await toma(indice.bucles[q[0]][0]); if (o[0] === 'm' && q[0] && !mus[q[0]]) mus[q[0]] = await abre(await (await fetch(`/sonidos/musica/${q[0]}.mp3`)).arrayBuffer(), 2) }
     let antes = -1

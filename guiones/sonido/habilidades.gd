@@ -3,8 +3,8 @@ extends RefCounted
 ## Que suena con cada habilidad, por su id: el de Tecnica o, si lo que sale lleva otro nombre, el que se le dio a Choque.nuevo. Solo los momentos que hagan falta:
 ##   pulsa  al lanzarla                          sale   cuando el ataque sale de verdad (Choque.nuevo o suelto): la bola, el tajo, la ola
 ##   cae    justo cuando va a herir, de o no de  da     a quien le da, ademas del golpe, que suena siempre segun lo fuerte que sea
-##   acaba  al dejar de estar en marcha          cada   [sonido, segundos]: lo que se repite mientras dura
-##   corta  al acabar se calla lo de `pulsa`, que dura mas     hueco  segundos entre dos iguales, si no son los de siempre
+##   acaba  al dejar de estar en marcha          cada   [sonido, segundos, los que tarda el primero]: lo que se repite mientras dura
+##   corta  al acabar se calla lo de `pulsa`, que dura mas     hueco  segundos entre dos iguales, si no son los de siempre     calla  la ficha que aqui no suena
 ## `cae` y `sale` pueden ser una lista: uno para cada vez que pasa, y el ultimo para las demas. Lo gordo se tiene que oir antes de que caiga: con `pulsa` o `sale`.
 
 const TODAS := {
@@ -16,7 +16,7 @@ const TODAS := {
 	"tenaza": {"pulsa": "panal_lanza", "cae": "panal_aplasta"},
 	# --- Forja: hierro
 	"filo": {"pulsa": "forja_filo", "da": "forja_da"},
-	"rafaga": {"pulsa": "forja_gira", "sale": "forja_tiro", "hueco": 0.05},
+	"rafaga": {"pulsa": "forja_gira", "cada": ["forja_tiro", 0.1, 0.2]},      # sus fichas salen todas de una vez: los tiros se cuentan aqui
 	"bombarda": {"pulsa": "forja_carga", "sale": "forja_canon"},
 	"torbellino": {"pulsa": "forja_vuelta", "cada": ["forja_vuelta", 0.42], "da": "forja_da"},
 	"arpon": {"sale": "forja_cadena", "da": "forja_da"},
@@ -31,7 +31,7 @@ const TODAS := {
 	"vaina": {"pulsa": "zarza_brota", "sale": "zarza_tiro"},
 	"cepo": {"pulsa": "zarza_brota", "cae": "zarza_cepo"},
 	"jardin": {"pulsa": "zarza_jardin"},
-	"fauces": {"pulsa": "zarza_abre", "cae": "zarza_muerde", "hueco": 0.6},
+	"fauces": {"pulsa": "zarza_abre", "cae": ["zarza_cepo", "zarza_muerde"]},      # sale del suelo y, dos decimas despues, muerde
 	# --- Pendulo: tictac y campana
 	"aguja": {"sale": "pendulo_aguja", "da": "pendulo_da"},
 	"remanso": {"pulsa": "pendulo_remanso"},
@@ -128,10 +128,11 @@ const TODAS := {
 	"culatazo": {"pulsa": "gancho", "da": "culatazo"},
 	"perdigones": {"pulsa": "fusil_apunta"},
 	"perdigon": {"sale": "perdigones"},
-	"petardo": {"pulsa": "mecha"},
+	"petardo": {"pulsa": "mecha", "calla": "perdigon"},      # lo tira con la mano
 	"plomo": {"pulsa": "fusil_apunta"},
 	"bola": {"sale": "golpe_aire"},
 	# --- lo que solo hacen los duenos
+	"hebra": {"pulsa": "hilvan_hilo", "da": "hilvan_tensa"},      # el hilo largo de la sastra mayor, de Ovillo
 	"afondo": {"sale": "carga", "da": "sable_da"},
 	"derodillas": {"pulsa": "mandato_carga", "corta": true},
 	"lunas": {"sale": "media_luna", "da": "sable_da", "hueco": 0.2},

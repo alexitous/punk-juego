@@ -31,6 +31,7 @@ static var vibra := true
 static var apunta := false     ## las pruebas: guarda en `apuntes` todo lo que se pide
 static var apuntes: Array = []
 static var faltan := {}        ## nombres que se han pedido y no existen
+static var azar := RandomNumberGenerator.new()      ## el suyo: el del juego no se toca, y una pelea con semilla sale igual con sonido que sin el
 static var cinta: Variant = null       ## las pruebas: con una lista aqui, [segundo, lo que se le mandaria a la pagina] de cada cuadro (prueba_graba)
 
 var juego: Node3D
@@ -160,7 +161,7 @@ func _pide(nombre: String, donde: Vector3, fuerza: float, tono: float) -> bool:
 	else:
 		u[0] = _reloj
 		u[1] = 1
-	var toma := randi() % int(f[1])
+	var toma := azar.randi() % int(f[1])
 	if toma == u[2] and f[1] > 1:      # dos veces seguidas la misma se nota
 		toma = (toma + 1) % int(f[1])
 	u[2] = toma
@@ -170,7 +171,7 @@ func _pide(nombre: String, donde: Vector3, fuerza: float, tono: float) -> bool:
 	if voz < 0:
 		tirados += 1
 		return false
-	tono *= randf_range(1.0 - TONO, 1.0 + TONO) if f[2] != "interfaz" else 1.0
+	tono *= azar.randf_range(1.0 - TONO, 1.0 + TONO) if f[2] != "interfaz" else 1.0
 	_fin[voz] = _reloj + float(f[3]) / tono
 	_peso[voz] = peso
 	_dice[voz] = nombre
@@ -283,7 +284,7 @@ static func lanza(quien: Luchador, t: Tecnica) -> void:
 	if suyo.has("pulsa"):
 		toca(suyo["pulsa"], quien.pecho(), uno._importa(quien))
 	if t.activa and (suyo.has("acaba") or suyo.has("cada") or suyo.has("corta")):
-		uno._marchan.append([t, quien, suyo, uno._reloj + float(suyo.get("cada", [0.0, 99.0])[1])])
+		uno._marchan.append([t, quien, suyo, uno._reloj + float((suyo.get("cada", ["", 99.0]) as Array).slice(1)[-1])])
 
 
 ## Choque.nuevo y Choque.suelto: el ataque sale de verdad (la bola, el tajo, la ola)
@@ -294,6 +295,9 @@ static func sale(x: Choque.Ataque) -> void:
 		apuntes.append([uno._reloj, "#sale " + x.id, 0.0, 0.0, 0.0, -1])
 	var suyo: Dictionary = SonidoHabilidades.TODAS.get(x.id, {})
 	if suyo.has("sale") and is_instance_valid(x.quien):
+		var t := (x.quien as Jugador).repertorio.en_marcha() if x.quien is Jugador else null
+		if t != null and SonidoHabilidades.TODAS.get(t.id, {}).get("calla", "") == x.id:
+			return
 		toca(uno._cual(suyo, "sale", x), x.quien.pecho(), uno._importa(x.quien))
 
 
@@ -340,7 +344,7 @@ func _siguen() -> void:
 			if m[2].has("acaba") and (m[1] as Luchador).is_inside_tree():
 				toca(m[2]["acaba"], (m[1] as Luchador).pecho(), _importa(m[1]))
 		elif _reloj >= m[3]:
-			m[3] = _reloj + float(m[2]["cada"][1])
+			m[3] = maxf(m[3] + float(m[2]["cada"][1]), _reloj)
 			toca(m[2]["cada"][0], (m[1] as Luchador).pecho(), _importa(m[1]))
 
 

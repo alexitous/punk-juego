@@ -1,10 +1,13 @@
 extends "res://pruebas/base_prueba.gd"
-## No comprueba nada: escribe que pasa y cuando en cada habilidad (se lanza, sale, cae, da, acaba), para saber donde va cada sonido. FRUTA=<una>, o armas
+## Usa cada habilidad contra un rival y escribe que suena y cuando, con lo que va pasando: se lanza, sale, cae, da, acaba. Falla si alguna no suena a nada suyo, o si lo
+## gordo no avisa antes de caer. Sirve para saber donde va cada sonido. FRUTA=<una>, o armas. Con CRUDO=1, solo lo que pasa
 
 const Tapias := preload("res://pruebas/prueba_tapias.gd")
 const Rompen := preload("res://pruebas/prueba_rompen.gd")
 var j: Jugador
 var a: Enemigo
+var mudas := []
+var calladas := []
 
 
 func _corre() -> void:
@@ -36,6 +39,9 @@ func _corre() -> void:
 				j.repertorio.cambia(m)
 				for i in j.repertorio.actuales().size():
 					await _mide(j.repertorio.actuales(), i, j.repertorio.postura())
+	_comprueba("todas suenan a algo suyo %s" % [mudas], mudas.is_empty())
+	_comprueba("y lo gordo se oye venir %s" % [calladas], calladas.is_empty())
+	_comprueba("ninguna pide un sonido que no exista %s" % [Sonido.faltan.keys()], Sonido.faltan.is_empty())
 
 
 func _mide(lista: Array, i: int, de: String) -> void:
@@ -77,13 +83,18 @@ func _mide(lista: Array, i: int, de: String) -> void:
 			fin = Sonido.uno._reloj - t0
 			Sonido.apuntes.append([Sonido.uno._reloj, "#ACABA", 0.0, 0.0, 0.0, -1])
 	var dice := []
+	var suyos := []
 	var antes := ""
 	var veces := 0
+	var crudo := OS.get_environment("CRUDO") == "1"
 	for q: Array in Sonido.apuntes:
-		if not str(q[1]).begins_with("#"):
+		var pasa := str(q[1]).begins_with("#")
+		if str(q[1])[0] in "!@~" or not pasa and (crudo or IndiceSonidos.SONIDOS[q[1]][2] in ["pasos", "cuerpo"]):
 			continue
-		var x := "%s%s" % [str(q[1]).substr(1), " %.0f" % q[2] if q[2] > 0.0 else ""]
-		if x == antes and veces >= 1:
+		if not pasa and IndiceSonidos.SONIDOS[q[1]][2] in ["habilidad", "armas"]:
+			suyos.append([q[0] - t0, q[1]])
+		var x: String = str(q[1]).substr(1) if pasa else str(q[1]).to_upper()
+		if x == antes:
 			veces += 1
 			continue
 		if veces > 1:
@@ -94,5 +105,11 @@ func _mide(lista: Array, i: int, de: String) -> void:
 	if veces > 1:
 		dice.append("(x%d)" % veces)
 	print("COSTE %s/%s dedo %.2f a %.1f m: %s" % [de, t.id, como[0] / 60.0, como[1], "; ".join(dice).left(420)])
+	if suyos.is_empty() and t.id != "golpe":
+		mudas.append(t.id)
+	# lo que quita mas de un cuarto de la vida de alguien de su nivel se tiene que haber oido venir
+	var cae := Sonido.apuntes.filter(func(q: Array) -> bool: return str(q[1]).begins_with("#da " + t.id) and q[3] > 0.25)
+	if not cae.is_empty() and not suyos.any(func(q: Array) -> bool: return q[0] < cae[0][0] - t0 - 0.1):
+		calladas.append(t.id)
 
 

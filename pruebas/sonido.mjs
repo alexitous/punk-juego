@@ -19,11 +19,14 @@ let fallos = 0; const t0 = Date.now(), van = () => ((Date.now() - t0) / 1000).to
 const mira = (que, ok) => { console.log(`${ok ? 'OK    ' : 'FALLO '}${que}   (${van()} s)`); if (!ok) fallos++ }
 const nav = await pw.chromium.launch({ executablePath: process.env.CHROME || '/root/.hermes/tools/chromium-1248/chrome-linux64/chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const [w, h] = [296, 640], pide = process.env.PIDE || 'nivel=9'
-async function abre(mas) {
+async function abre(mas, antes) {
   const c = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), p = await c.newPage(), errores = []
   p.on('pageerror', e => errores.push(String(e))); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errores.push(m.text()) })
   const s = await c.newCDPSession(p), T = (type, ...q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([id, x, y]) => ({ id, x, y })) })
   const toque = async (x, y, ms = 90) => { await T('touchStart', [1, x, y]); await espera(ms); await T('touchEnd') }
+  // con el juego ya en marcha se deja de pintar (window.anula): aqui, sin tarjeta grafica, el dibujo se come la maquina y la pelea va a trompicones. DIBUJA=1, pintando
+  await p.addInitScript(() => { const G = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'clearBufferfv', 'blitFramebuffer']) { const o = G[k]; G[k] = function (...x) { if (!window.anula) return o.apply(this, x) } } })
+  if (antes) await antes(p)
   await p.goto(`${url}?escala=0.5&inmortal=1&${mas}`, { waitUntil: 'commit', timeout: 90000 })
   return { c, p, errores, T, toque, juego: () => p.evaluate('window.punk || null'), son: () => p.evaluate('window.sonido ? window.sonido.como() : null'), nivel: () => p.evaluate('window.sonido.nivel()') }
 }
@@ -34,15 +37,18 @@ async function mide(q, ms) { let m = 0, pico = 0, n = 0, alto = 0; const fin = D
 const q = await abre(pide)
 let j = await hasta(async () => { const v = await q.juego(); return v && v.sonido && v.auto ? v : null }, 400000)
 mira('el juego arranca con su sonido', !!j && j.sonido.salida === 1)
-const arranca = Date.now(), baja = await hasta(async () => (await q.son()).indice, 60000)
+const pinta = si => process.env.DIBUJA ? 0 : q.p.evaluate(`window.anula = ${!si}`), foto = async f => { await pinta(true); await espera(1500); await q.p.screenshot({ path: `${dir}/${f}.png` }); await pinta(false) }
+await pinta(false)
+const arranca = Date.now(), baja = await hasta(async () => (await q.son()).indice, 240000)
 const primero = pedidos.find(x => /sonidos\//.test(x[1])), ultimo = pedidos.filter(x => /index\.(wasm|pck)/.test(x[1])).pop()
 mira(`los sonidos se piden despues que el juego${srv ? ` (${primero && ultimo ? ((primero[0] - ultimo[0]) / 1000).toFixed(1) : '?'} s despues)` : ''}`, !!baja && (!srv || primero[0] > ultimo[0]))
 await espera(2500); let v = await q.son()
 mira(`sin tocar la pantalla, callado: ${v.estado}, ${v.cuenta.tocadas} tocados`, v.estado === 'sin despertar' && v.cuenta.tocadas === 0)
 await q.toque(w * .5, h * .4); v = await hasta(async () => { const v = await q.son(); return v.estado === 'running' ? v : null }, 8000)
 mira('despierta con el primer toque', !!v)
-const listas = await hasta(async () => { const v = await q.son(); return v.listas === v.tomas ? v : null }, 120000); v = await q.son()
+const listas = await hasta(async () => { const v = await q.son(); return v.tomas > 300 && v.listas === v.tomas ? v : null }, 120000); v = await q.son()
 mira(`se descodifican en los ratos libres: ${v.listas} de ${v.tomas} en ${((Date.now() - arranca) / 1000).toFixed(0)} s`, !!listas)
+await q.p.evaluate(() => { const f = sonido.cuadro, c = window.cuesta = { n: 0, ms: 0, peor: 0, juntos: 0, cuadro: -1 }; let k = 0; const raf = () => { k++; requestAnimationFrame(raf) }; raf(); sonido.cuadro = t => { const a = performance.now(); f(t); const d = performance.now() - a; c.n++; c.ms += d; c.peor = Math.max(c.peor, d); if (c.cuadro === k) c.juntos++; c.cuadro = k } })
 if (process.env.GRABA) await q.p.evaluate(() => {
   const S = window.sonido, d = S.ctx.createMediaStreamDestination(); S.M.sale.connect(d); const m = new MediaRecorder(d.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 160000 }), l = []
   m.ondataavailable = e => l.push(e.data); window.graba = () => new Promise(o => { m.onstop = async () => { const b = new Uint8Array(await new Blob(l).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); o(btoa(t)) }; m.stop() }); m.start(1000)
@@ -52,17 +58,18 @@ j = await q.juego(); await q.T('touchStart', [1, j.auto[0] * w, j.auto[1] * h])
 const da = await hasta(async () => { const o = (await q.son()).oidas; return Object.keys(o).some(k => /^golpe_(flojo|medio|fuerte|bronce|cristal)/.test(k)) }, 150000, 1000); mira('peleando se oyen los golpes', !!da)
 const m1 = await mide(q, (process.env.GRABA || 25) * 1000)
 mira(`peleando el nivel se mueve (hasta ${m1.m.toFixed(3)}) y no satura (pico ${m1.pico.toFixed(3)}); suena el ${(m1.parte * 100).toFixed(0)} % del rato`, m1.m > .02 && m1.pico < .9)
-await q.p.screenshot({ path: `${dir}/pelea.png` })
+await foto('pelea')
 if (process.env.GRABA) { fs.writeFileSync(`${dir}/pelea.webm`, Buffer.from(await q.p.evaluate('window.graba()'), 'base64')); console.log(`    grabado ${dir}/pelea.webm`) }
 await q.T('touchEnd')
 v = await q.son(); j = await q.juego()
 console.log('    oidos:', Object.entries(v.oidas).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', ')); console.log('    cuenta:', JSON.stringify(v.cuenta), JSON.stringify(j.sonido))
+const cu = await q.p.evaluate('window.cuesta'); mira(`cada mensaje cuesta ${(cu.ms / cu.n).toFixed(3)} ms (el peor, ${cu.peor.toFixed(2)}), y van ${cu.n} en ${cu.juntos ? cu.juntos + ' cuadros repetidos' : 'otros tantos cuadros'}`, cu.ms / cu.n < 1 && cu.juntos === 0)
 mira(`ninguno falta ${j.sonido.faltan.join(' ')} ${v.errores.join(' | ')}`, !j.sonido.faltan.length && !v.cuenta.faltan && !v.errores.length)
 // callado: dos toques, el altavoz y el primer mando
 const b = (await q.juego()).sonido.altavoz
 if (b && b.boton) {
   await q.toque(b.boton[0] * w, b.boton[1] * h); await hasta(async () => (await q.juego()).sonido.altavoz.abierto, 15000)
-  await q.p.screenshot({ path: `${dir}/mandos.png` }); const m = (await q.juego()).sonido.altavoz.mandos[0]; await q.toque(m[0] * w, m[1] * h)
+  await foto('mandos'); const m = (await q.juego()).sonido.altavoz.mandos[0]; await q.toque(m[0] * w, m[1] * h)
   await hasta(async () => !(await q.juego()).sonido.efectos, 15000); await espera(9000)
   const a = (await q.son()).cuenta.mensajes, m2 = await mide(q, 5000), z = (await q.son()).cuenta.mensajes
   mira(`callado en dos toques: nivel ${m2.m.toFixed(5)}, ${z - a} mensajes`, !(await q.juego()).sonido.efectos && m2.m < .0005 && z - a === 0)
@@ -81,5 +88,10 @@ if (!process.env.CORTA) {
   await n.toque(w * .5, h * .4); await espera(5000); v = await n.son()
   mira(`con ?sonido=0, nada: ${v.estado}, ${pedidos.filter(x => /sonidos\//.test(x[1])).length} archivos pedidos`, !v.hay && v.estado === 'sin despertar' && !v.indice && !pedidos.some(x => /sonidos\//.test(x[1])) && (await n.juego()).sonido.salida === 0)
   mira(`y sin errores ${[...new Set(n.errores)].slice(0, 3).join(' | ').slice(0, 400)}`, !n.errores.length); await n.c.close()
+  // si los archivos no llegan, el juego sigue: lo unico que sale en la consola es que el navegador no los ha encontrado
+  const r = await abre(pide, p => p.route('**/sonidos/**', x => x.abort())); j = await hasta(async () => { const v = await r.juego(); return v && v.sonido && v.auto ? v : null }, 400000)
+  await r.toque(w * .5, h * .4); v = await hasta(async () => { const v = await r.son(); return v.errores.length ? v : null }, 240000); const r0 = (await r.juego()).reloj; await r.toque(w * .5, h * .4)
+  const anda = await hasta(async () => (await r.juego()).reloj > r0 + .5, 60000), suyos = r.errores.filter(e => !/Failed to load resource|net::ERR/.test(e))
+  mira(`si los archivos no llegan se calla y el juego sigue ${suyos.slice(0, 3).join(' | ').slice(0, 400)}`, !!v && !!anda && !suyos.length); await r.c.close()
 }
 console.log(fallos ? `RESULTADO ${fallos} FALLOS` : 'RESULTADO TODO BIEN'); await nav.close(); srv?.close(); process.exit(fallos ? 1 : 0)

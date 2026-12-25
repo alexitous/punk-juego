@@ -15,6 +15,8 @@ func _corre() -> void:
 	await _voces()
 	await _de_donde()
 	await _golpes()
+	await _motor()
+	_cuesta()
 	await _callado()
 
 
@@ -54,7 +56,7 @@ func _nombres() -> void:
 	for id: String in SonidoHabilidades.TODAS:
 		var suyo: Dictionary = SonidoHabilidades.TODAS[id]
 		for cuando: String in suyo:
-			if cuando in ["corta", "hueco"]:
+			if cuando in ["corta", "hueco", "calla"]:
 				continue
 			var l: Array = [suyo[cuando][0]] if cuando == "cada" else (suyo[cuando] if suyo[cuando] is Array else [suyo[cuando]])
 			for n: String in l:
@@ -179,6 +181,73 @@ func _golpes() -> void:
 	Sonido.apunta = false
 	var l := Sonido.apuntes.map(func(q: Array) -> String: return q[1])
 	_comprueba("tumbar a alguien se oye", "remate" in l)
+
+
+## Lo que le cuesta al juego cada cosa, en microsegundos: lo menos de veinte tandas, que lo demas es la maquina. En una pelea con cuatro enemigos se pide un sonido cada
+## cuatro cuadros y van andando cinco (prueba_graba)
+func _cuesta() -> void:
+	Sonido.cinta = []
+	var de := {
+		"un cuadro sin nada": func() -> void: Sonido.uno._process(0.0001),
+		"mirar el juego (cuatro veces por segundo)": func() -> void:
+			Sonido.uno._director._t = 0.0
+			Sonido.uno._director._process(0.0001),
+		"un sonido": func() -> void:
+			Sonido.uno._reloj += 1.0
+			Sonido.toca("golpe_medio", j.pecho() + Vector3(2.0, 0.0, 3.0))
+			Sonido.uno._process(0.0001),
+		"un golpe entero": func() -> void:
+			Sonido.uno._reloj += 1.0
+			Sonido.golpe(j, null, 1.0, 1.0, "puntada")
+			Sonido.uno._process(0.0001),
+		"uno que anda": func() -> void: Sonido.anda(j, 0.01, 0.0001),
+	}
+	j.rapidez = 3.0
+	var v := {}
+	for n: String in de:
+		var menos := INF
+		for k in 20:
+			var t := Time.get_ticks_usec()
+			for i in 100:
+				de[n].call()
+			menos = minf(menos, (Time.get_ticks_usec() - t) / 100.0)
+		v[n] = menos
+	j.rapidez = 0.0
+	Sonido.cinta = null
+	var cuadro: float = v["un cuadro sin nada"] + v["mirar el juego (cuatro veces por segundo)"] / 15.0 + v["un golpe entero"] * 0.25 + v["uno que anda"] * 5.0
+	print("COSTE sonido, us: ", ", ".join(v.keys().map(func(n: String) -> String: return "%s %.1f" % [n, v[n]])), "; un cuadro de pelea, %.1f" % cuadro)
+	_comprueba("un cuadro de pelea cuesta %.3f ms" % (cuadro / 1000.0), cuadro < 100.0)
+
+
+## Quien mezcla fuera de la web. Aqui no hay altavoces: se mira que abra las tomas y las musicas y que no de errores
+func _motor() -> void:
+	var m := SonidoMotor.new()
+	add_child(m)
+	var mal := []
+	for n: String in IndiceSonidos.SONIDOS:
+		var d: Array = IndiceSonidos.SONIDOS[n]
+		var t := m._toma(d[0])
+		if t == null or t.get_length() < float(d[3]) * 0.5 or t.get_length() > float(d[3]) + 0.4:
+			mal.append("%s %.2f" % [n, t.get_length() if t != null else -1.0])
+	_comprueba("fuera de la web se abren los mismos archivos %s" % [mal.slice(0, 6)], mal.is_empty())
+	m.toca(int(IndiceSonidos.SONIDOS["golpe_fuerte"][0]), 3, 0.8, 1.02, j.pecho())
+	m.toca(int(IndiceSonidos.SONIDOS["toque"][0]), 4, 0.8, 1.0, Vector3.INF)
+	for n: String in IndiceSonidos.BUCLES:
+		m.ambiente(n, 0.5, 1.0)
+	var puestas := []
+	for n: String in IndiceSonidos.MUSICAS:
+		m.musica(n)
+		await _espera(3)
+		if m._musica.stream != null and m._musica.stream.get_length() > 50.0 and m._musica.stream.loop:
+			puestas.append(n)
+	_comprueba("y las cuatro musicas y los %d ambientes, que dan la vuelta" % m._suenan.size(), puestas.size() == 4 and m._suenan.size() == IndiceSonidos.BUCLES.size() and m._suenan.values().all(func(q: Array) -> bool: return (q[0].stream as AudioStreamMP3).loop))
+	m.musica("")
+	m.calla(3)
+	for n: String in IndiceSonidos.BUCLES:
+		m.ambiente(n, 0.0, 1.0)
+	await _espera(200)
+	_comprueba("al quitarlos se callan", m._suenan.is_empty() and not m._musica.playing)
+	m.queue_free()
 
 
 func _callado() -> void:

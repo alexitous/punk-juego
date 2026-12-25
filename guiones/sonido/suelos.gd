@@ -14,6 +14,8 @@ static func de(isla: String, p: Vector3) -> String:
 	var q := _casilla(isla, p)
 	if q >= 0:
 		return TODOS[mini(q & 7, 4)]      # sobre el agua solo se anda por tablas
+	if isla == "":                        # el plano de las pruebas
+		return "piedra"
 	var d := IslaDatos.de(isla)
 	return DE.get(d.ficha(d.barrio(p))[5], "tierra")
 
@@ -22,6 +24,8 @@ static func orilla(isla: String, p: Vector3) -> float:
 	var q := _casilla(isla, p)
 	if q >= 0:
 		return (q >> 3) * SuelosDatos.CASILLA
+	if isla == "":
+		return INF
 	var r := IslaDatos.de(isla).suelo
 	return maxf(0.0, minf(minf(p.x - r.position.x, r.end.x - p.x), minf(p.z - r.position.y, r.end.y - p.z)) - BORDE)
 

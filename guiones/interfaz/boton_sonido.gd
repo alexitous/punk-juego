@@ -1,7 +1,7 @@
 class_name BotonSonido
 extends Control
-## El altavoz: al tocarlo salen al lado cuatro mandos (callarlo todo, efectos, musica y vibracion) y con otro toque se cambia el que sea. Va bajo el boton de la
-## fruta, lejos de los dedos con los que se pelea; se cierra solo. Lo que se elija se guarda con la partida (Progreso.a_datos). Con ?sonido=0 no sale.
+## El altavoz: al tocarlo salen al lado cuatro mandos (callarlo todo, efectos, musica y vibracion) y con otro toque se cambia el que sea. Va junto al minimapa, lejos de
+## los dedos con los que se pelea; se cierra solo. Lo que se elija se guarda con la partida (Progreso.a_datos). Con ?sonido=0 no sale.
 
 const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
@@ -37,11 +37,12 @@ func _ready() -> void:
 
 
 func caja() -> Rect2:
-	return Rect2(24.0, 146.0, LADO, LADO)
+	var m: Rect2 = juego.minimapa.caja()
+	return Rect2(m.position.x - 14.0 - LADO, 24.0, LADO, LADO) if size.x > size.y else Rect2(size.x - 24.0 - LADO, m.end.y + 12.0, LADO, LADO)
 
 
 func caja_mando(i: int) -> Rect2:
-	return Rect2(Vector2(24.0 + LADO + 12.0, 146.0 + (FILA.y + 6.0) * i), FILA)
+	return Rect2(caja().position + Vector2(-FILA.x - 12.0, (FILA.y + 6.0) * i), FILA)
 
 
 static func callado() -> bool:
@@ -53,11 +54,10 @@ func _process(dt: float) -> void:
 		_t -= dt
 		if _t <= 0.0:
 			_abre(false)
-	# la lista de frutas se abre encima
-	var ve: bool = not juego.botonera._abierta or not juego.botonera.visible
-	if _altavoz.visible != ve:
-		_altavoz.visible = ve
-	var cara := [callado(), Sonido.efectos, Sonido.con_musica, Sonido.vibra, abierto]
+	if _altavoz.visible == juego.minimapa.abierto:      # con el mapa entero abierto, no esta
+		_altavoz.visible = not juego.minimapa.abierto
+		_abre(false)
+	var cara := [callado(), Sonido.efectos, Sonido.con_musica, Sonido.vibra, abierto, size]
 	if cara != _cara:
 		_cara = cara
 		_altavoz.queue_redraw()

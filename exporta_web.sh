@@ -26,11 +26,16 @@ cd "$R"; touch salida/web/.nojekyll; echo "web: $C"
 # hasta que contesta. Sin `explicitSwapControl` pinta directamente en el de la pagina: ni copia, ni lienzo de mas, ni espera. Con ?copia=1, como venia, para comparar
 V='explicitSwapControl:HEAP8[attributes+25]'; [ "$(grep -oF "$V" salida/web/index.js | wc -l)" = 1 ] || { echo "ERROR: index.js ha cambiado, revisa el arreglo del lienzo"; exit 1; }
 sed -i 's#explicitSwapControl:HEAP8\[attributes+25\]#explicitSwapControl:/[?\&]copia=1/.test(location.search)?1:0#' salida/web/index.js; grep -oE 'explicitSwapControl:/.{0,45}' salida/web/index.js; grep -E "ERROR|Parse Error" salida/exporta_web.log | sort | uniq -c | head
-# y antes que nada, dentro de la propia pagina, el arreglo de las copias que se dibujaban con datos de otra cosa y el que solo compila los programas que se usan
-python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js, web_pereza.js y web_sonido.js"; exit 1; }
-p = 'salida/web/index.html'; s = open(p).read(); assert s.count('<head>') == 1
-open(p, 'w').write(s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + open('web_pereza.js').read() + open('web_sonido.js').read() + '</script>'))
+# El sonido: quien lo mezcla, dentro de la pagina; los archivos, al lado
+python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_sonido.js"; exit 1; }
+p = 'salida/web/index.html'; s = open(p).read(); assert s.count('</head>') == 1
+open(p, 'w').write(s.replace('</head>', '<script>\n' + open('web_sonido.js').read() + '</script>\n</head>'))
 E
-mkdir -p salida/web/sonidos/musica; cp sonidos/efectos.{bin,json} salida/web/sonidos/; cp sonidos/musica/*.mp3 salida/web/sonidos/musica/ 2>/dev/null
-echo "sonidos: $(stat -c %s salida/web/sonidos/efectos.bin) los efectos; $(cd salida/web/sonidos/musica && stat -c '%n %s' *.mp3 2>/dev/null | tr '\n' ' ')"
+mkdir -p salida/web/sonidos/musica; cp sonidos/efectos.{bin,json} salida/web/sonidos/; cp sonidos/musica/*.mp3 salida/web/sonidos/musica/
+echo "sonidos: $(stat -c %s salida/web/sonidos/efectos.bin) los efectos; $(cd salida/web/sonidos/musica && stat -c '%n %s' *.mp3 | tr '\n' ' ')"
+# y antes que nada, dentro de la propia pagina, el arreglo de las copias que se dibujaban con datos de otra cosa y el que solo compila los programas que se usan
+python3 - <<'E' || { echo "ERROR: index.html ha cambiado, revisa web_refresco.js y web_pereza.js"; exit 1; }
+p = 'salida/web/index.html'; s = open(p).read(); assert s.count('<head>') == 1
+open(p, 'w').write(s.replace('<head>', '<head>\n<script>\n' + open('web_refresco.js').read() + open('web_pereza.js').read() + '</script>'))
+E
 for f in salida/web/index.{html,js,wasm,pck}; do echo "$f $(stat -c %s $f) comprimido $(gzip -c $f | wc -c)"; done

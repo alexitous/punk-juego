@@ -1,7 +1,7 @@
 """Que se pisa en cada sitio de cada isla y a cuantos metros esta el mar, en casillas de dos metros, para los pasos y el ruido de la orilla. Lo saca de lo que ya hay: que
 textura lleva el suelo (<barrio>_suelo.png, el azul) y el mapa dibujado (mapa.png), que dice donde hay agua, tablas y roca. Escribe guiones/sonido/suelos_datos.gd.
-Con una isla nueva: `suelos.py` otra vez. A la que falte, el juego le pone lo que digan sus barrios."""
-import base64, glob, os, re, zlib
+Con una isla nueva: `suelos.py [raiz de otra copia, si esta alli]` otra vez. A la que falte, el juego le pone lo que digan sus barrios."""
+import base64, glob, os, re, sys, zlib
 import numpy as np
 from PIL import Image
 
@@ -59,8 +59,9 @@ def isla(datos, carpeta):
 
 
 if __name__ == "__main__":
-    todas = {"albada": (R + "/guiones/escenario/villa_datos.gd", R + "/escenario/")}
-    for f in sorted(glob.glob(R + "/islas/*/datos.gd")):
+    a = sys.argv[1] if len(sys.argv) > 1 else R
+    todas = {"albada": (a + "/guiones/escenario/villa_datos.gd", a + "/escenario/")}
+    for f in sorted(glob.glob(a + "/islas/*/datos.gd")):
         todas[os.path.basename(os.path.dirname(f))] = (f, os.path.dirname(f) + "/")
     with open(R + "/guiones/sonido/suelos_datos.gd", "w") as g:
         g.write("class_name SuelosDatos\nextends RefCounted\n## Lo escribe sonidos/taller/suelos.py: no se toca a mano. isla -> [x, z de la esquina, casillas de ancho, de fondo, lo que hay en cada una]\n\n")

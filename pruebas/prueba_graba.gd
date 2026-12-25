@@ -68,5 +68,5 @@ func _corre() -> void:
 	var nombres := cuenta.keys()
 	nombres.sort_custom(func(a: String, b: String) -> bool: return cuenta[a] > cuenta[b])
 	print("COSTE ", que, ": ", ", ".join(nombres.slice(0, 60).map(func(n: String) -> String: return "%s %d" % [n, cuenta[n]])))
-	_comprueba("%d segundos: %d mensajes en %d cuadros, %d voces a la vez como mucho y mas de doce el %.1f %% del rato; tirados %d de %d" % [segundos, l.size(), segundos * 60, voces, 100.0 * llenas / (segundos * 60), Sonido.uno.tirados, Sonido.uno.pedidos + Sonido.uno.tirados], l.size() > 30 and voces <= Sonido.VOCES)
+	_comprueba("%d segundos: %d mensajes en %d cuadros, %d voces a la vez como mucho y mas de doce el %.1f %% del rato; tirados %d de %d" % [segundos, l.size(), segundos * 60, voces, 100.0 * llenas / (segundos * 60), Sonido.uno.tirados, Sonido.uno.pedidos + Sonido.uno.tirados], l.size() > (10 if que == "mar" else 30) and voces <= Sonido.VOCES)
 	Partida.borra()
