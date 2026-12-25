@@ -61,6 +61,10 @@ const QUIENES := {
 	"farolera": {"nombre": "Amparo, farolera", "ropa": "vecina_1", "tinte": Color(0.90, 0.48, 0.16), "saluda": "¡De Nácar, seguro!", "charlas": [
 		{"dice": ["Venís todos igual: limpios y sin saber dónde os metéis.", "Aquí las islas empiezan donde acaban las vuestras. Coge encargos y no corras.", "El candil no se apaga. Si un día lo ves apagado, date la vuelta."]},
 	]},
+	"pastora": {"nombre": "Quiteria, pastora", "ropa": "vecina_3", "tinte": Color(0.72, 0.20, 0.22), "saluda": "¡Ojo con las ovejas!", "charlas": [
+		{"si": "dueno:ovillo", "dice": ["¡Le cortaste el hilo con sus propias tijeras! Años llevaba yo queriendo verlo.", "La lana vuelve a ser nuestra. Te debemos un jersey. De los que no pican."]},
+		{"dice": ["Toda la lana de la isla acaba en ese ovillo. La mía también.", "Manda la sastra mayor. Te cose a un hilo y lo va recogiendo, despacito.", "¿Soltarse? Clava las tijeras al lado para que no te acerques. Pues son tijeras: cortan."]},
+	]},
 }
 
 

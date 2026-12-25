@@ -67,9 +67,16 @@ func _corre() -> void:
 	await _espera(4)
 	if Islas.ficha(isla).has(que + "_mira"):      # antes se ve como se hace
 		_comprueba("se mira lo que pasa, sin mandos", v.ocupado and get_viewport().get_camera_3d() == l._plano.ojo and pr.llaves.is_empty())
+		var fuera := []
 		for k in 6:
 			await _espera(46)
 			await _foto("1_%s_%d" % [que, k])
+			for n in juego.get_children():
+				if n is PoneQuilla:      # la proa y la popa, a la altura de la borda
+					for z: float in [-3.9, 3.9]:
+						if not l._plano.ojo.is_position_in_frustum((n as PoneQuilla)._barco.global_transform * Vector3(0.0, 0.7, z)):
+							fuera.append("%d: %.1f" % [k, z])
+		_comprueba("y se ve entero, tambien en vertical %s" % [fuera], fuera.is_empty())
 		await _hasta(func() -> bool: return not v.ocupado, 300)
 		await _espera(3)
 	_comprueba("se consigue y se dice: %s, +%.0f" % [dicho, pr.total - antes], pr.llaves == ([isla if isla != Islas.PRIMERA else "albada"] as Array[String]) and dicho.size() == 1 and pr.total > antes)

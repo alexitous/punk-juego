@@ -38,6 +38,7 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	add_child(_carril)
+	_propios.append(_carril)      # al volver a su sitio se borra lo que no lo sea
 
 
 func _nueva_cabeza() -> Cabeza:
