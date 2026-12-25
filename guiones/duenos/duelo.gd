@@ -43,8 +43,10 @@ func prepara() -> void:
 	dueno = load(CLASES[suya["es"]]).new()
 	dueno.nivel = suya["nivel"]
 	dueno.pista = global_position
-	if suya["es"] == "cabo":      # hay muchos: cada uno se llama como el de su isla
+	if dueno is Cabo:      # hay muchos: cada uno se llama, viste y habla como el de su isla
 		dueno.nombre = suya["quien"]
+		dueno.ropa = suya.get("ropa", "marine")
+		dueno.llamadas = suya.get("llama", Cabo.LLAMADAS)
 	dueno.humano = juego.jugador
 	dueno.marcador = juego.marcador
 	dueno.position = global_position

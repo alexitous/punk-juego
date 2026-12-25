@@ -16,8 +16,9 @@ const CORTADA := 2.5           ## segundos que tarda en dar otra si le han corta
 const CUANTOS: Array[int] = [3, 4, 6]             ## barrenos de una vez
 const RISTRA := 0.12           ## segundos entre dos de ellos
 const HASTA := 9.5             ## metros al centro de su pista hasta los que hay barrenos enterrados
-const LLAMADAS := ["¡Alto! ¡Zona de obras!", "¡Aquí no pasa nadie!", "¡Esa luna ya tiene dueño!", "¡Largo de mi zanja!"]
+const LLAMADAS := ["¡Alto! ¿Quién va?", "¡Aquí no pasa nadie!", "¡Esto ya tiene dueño!", "¡Media vuelta!"]
 
+var llamadas: Array = LLAMADAS ## las suyas, si la ficha de la isla trae otras (`llama`)
 var orden := ""                ## la que esta dando
 var cortadas := 0              ## las que no ha llegado a dar (pruebas)
 var solo_esta := ""            ## pruebas: no da otra
@@ -171,7 +172,7 @@ func _barrenos(bajo: Vector3) -> void:
 # ---------------------------------------------------------------- lo que dice
 
 func llama() -> void:
-	dice(LLAMADAS[_turno % LLAMADAS.size()], 2.0)
+	dice(llamadas[_turno % llamadas.size()], 2.0)
 	_turno += 1
 
 

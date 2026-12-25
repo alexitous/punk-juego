@@ -68,6 +68,12 @@ func _equipa(id: String) -> void:
 	repertorio.fruta[2] = TecnicaTrile.new()
 
 
+## Siempre de bruces: boca arriba, la gola se le hunde en el suelo
+func _se_desploma() -> void:
+	super()
+	_cae_hacia = 1.0
+
+
 ## Fuera, ya hechos. Cuelgan de donde ella: se van con los demas
 func _prepara_los_recortes() -> void:
 	if not is_inside_tree():

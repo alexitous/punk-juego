@@ -59,7 +59,7 @@ func _al_empezar() -> void:
 	for b: Bot in _demas():
 		b.pelea = false
 	await _espera(200)
-	_comprueba("espera quieto (%.2f m) y dice: %s" % [c.global_position.distance_to(duelo.global_position), juego.barra_dueno._que], c.global_position.distance_to(duelo.global_position) < 0.3 and juego.barra_dueno._que in Cabo.LLAMADAS)
+	_comprueba("espera quieto (%.2f m) y dice: %s" % [c.global_position.distance_to(duelo.global_position), juego.barra_dueno._que], c.global_position.distance_to(duelo.global_position) < 0.3 and juego.barra_dueno._que in c.llamadas)
 	_a(8.0)
 	await _espera(3)
 	_comprueba("al empezar los suyos se quedan, y los que caigan no vuelven solos", duelo.fase == Duelo.Fase.PELEA and _demas().all(func(b: Bot) -> bool: return b.en_pie() and not b.vuelve) and juego.barra_dueno.abierta)
