@@ -2,15 +2,16 @@ class_name Uniforme
 extends RefCounted
 ## La ropa de los que no son el protagonista: el marine raso, el contrabandista y la pregonera. Una sola malla cada uno, con el esqueleto y las
 ## animaciones del personaje. Lo que lleva el color de su bando se tine aparte (`color_zona`): en la textura es gris y con un cuarto de opacidad.
-## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara. Los que no son marines ya traen puesto
+## En el marine son el panuelo, la borla y la cinta de la gorra; en el contrabandista, el panuelo que le tapa la cara; en la
+## pregonera, la pajarita y la cinta de la chistera. Los que no son marines ya traen puesto
 ## el suyo (TINTE); quien los saque lo cambia igual que en el marine, poniendo `color_zona`: dorado (Escalafon.ORO) para un mando.
 
 const ROPA := {      ## de quien -> [malla, textura]
 	"marine": ["marine.glb", "marine.png"],
 	"contrabandista": ["contrabandista.glb", "contrabandista.png"],
-	"pregonera": ["marine.glb", "marine.png"],
+	"pregonera": ["pregonera.glb", "pregonera.png"],
 }
-const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15)}
+const TINTE := {"contrabandista": Color(0.76, 0.26, 0.15), "pregonera": Color(0.05, 0.74, 0.70)}
 const GROSOR := 0.0034        ## contorno de tinta, en metros
 
 
