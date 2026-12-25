@@ -133,3 +133,6 @@ def monta(): ...                                                           # col
 - Lo que mueve `vivo.gd` no sale en `foto.py`. `VIVO=1 python genera.py boceto` lo pone quieto en su sitio para verlo (`previa()` de Fuerte Cerrojo); luego hay que volver a pasar `genera.py` sin ello, o acaba en la malla.
 - `caballete` y `portico` también están en `ROMPE`: el soporte de la cadena se rompía de un puñetazo.
 - Con `TMPDIR` en una carpeta que ya no existe, `xvfb-run` se va sin decir nada y la prueba parece que no ha hecho nada.
+- Un remate que vuela sobre un muro (losa de almena, alero, chapitel) enseña el cielo si se mira desde abajo, porque por debajo no tiene cara: se sube el muro por detrás hasta tocarlo, y sale gratis.
+- Las banderas van en la malla de `vivo.gd` (`cabrestante.py` de Fuerte Cerrojo) con pocos huesos: uno por columna de tela, y los mismos para todas las de un juego, porque solo se trasladan. Cada vértice va entre dos columnas (`PESOS`). Todas al mismo viento.
+- Con muchas paredes grandes, el mapa de luz se come el paquete de 3 MB: fachadas a 8 puntos por metro, tejados a 4,5 y a la mitad lo que no se ve de cerca (`c.esc` de `CARTAS`, al final de `monta()`). Y `lossy_quality=0.7` en `mapa.png.import`.
