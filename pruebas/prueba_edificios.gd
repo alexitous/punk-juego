@@ -2,7 +2,7 @@ extends "res://pruebas/base_prueba.gd"
 ## Todo lo que se parte solo (edificios.py, en el generador del pueblo): se cae, deja escombros por los que se pasa, no bloquea nada, no abre la isla por donde no se anda, no
 ## se dibuja mas que un dia cualquiera y vuelve como estaba. PARTES=uno,diez,todos,vista,vuelve,encerrado elige partes. Con pantalla, `fotos`.
 
-const TODAS := ["uno", "diez", "todos", "borde", "sitios", "vista", "vuelve", "encerrado", "cuelga", "golpes", "gente"]
+const TODAS := ["uno", "diez", "todos", "borde", "sitios", "vista", "vuelve", "encerrado", "giran", "cuelga", "golpes", "gente"]
 const PASO := 0.09            ## metros entre fila y fila de las que recorren la isla de lado a lado para ver por donde se cabe...
 const MENOS := 0.23           ## ...con este radio: si asi no se pasa de una fila a la siguiente, con los 32 cm de quien juega no se pasa de ninguna manera
 
@@ -571,6 +571,25 @@ func _sitios() -> void:
 	await _espera(4)
 
 
+## Lo que gira en lo alto de un edificio cae con el, no se queda dando vueltas en el aire, y vuelve como estaba
+func _giran() -> void:
+	var con := solas.filter(func(c: Derrumbes.Casa) -> bool: return c.ficha.has("moviles"))
+	var estaban := {}
+	for q: Array in casa._moviles:
+		estaban[q[0]] = [q[0].position, q[2], q[0].basis.get_scale()]
+	var suyos := []
+	for c: Derrumbes.Casa in con:
+		for t: int in c.ficha["moviles"]:
+			suyos.append(casa._trozos[t])
+		der.tira(c, Vector3.RIGHT, 0)
+	await _hasta_que(func() -> bool: return con.all(func(c: Derrumbes.Casa) -> bool: return c.fase == Derrumbes.Fase.RUINA), 1200)
+	var altos := suyos.filter(func(m: MeshInstance3D) -> bool: return m.position.y > 2.0 and m.scale.x > 0.5)
+	_comprueba("lo que gira en lo alto de %d edificios (%d cosas) cae con ellos; siguen arriba: %s" % [con.size(), suyos.size(), str(altos)], altos.is_empty() and (suyos.size() > 0 or isla != Islas.PRIMERA))
+	des.limpia()
+	await _espera(4)
+	_comprueba("y vuelve a su sitio, girando", casa._moviles.all(func(q: Array) -> bool: return q[2] == estaban[q[0]][1] and absf(q[0].position.x - estaban[q[0]][0].x) < 0.01 and absf(q[0].basis.get_scale().x - 1.0) < 0.01 and (q[3] != 0.0 or absf(q[0].position.y - estaban[q[0]][0].y) < 0.01)))
+
+
 ## Las guirnaldas, en cuanto cae uno de los sitios de los que cuelgan; y no vuelven hasta que no estan los dos
 func _cuelga() -> void:
 	var hilos := der.casas.filter(func(c: Derrumbes.Casa) -> bool: return c.choque < 0)
@@ -705,6 +724,28 @@ func _golpes() -> void:
 
 # ---------------------------------------------------------------- con la gente alrededor
 
+## Para saber contra que anda: lo que mas cerca tiene, de que edificio es, y a donde queria ir
+func _que_lo_para(a: Node3D, en: Vector3) -> String:
+	var mejor := INF
+	var cual := -1
+	for i in casa._formas.size():
+		if casa._formas[i].disabled:
+			continue
+		var s := casa._formas[i].shape
+		var q := casa._formas[i].global_transform.affine_inverse() * Vector3(en.x, casa._formas[i].global_position.y, en.z)
+		var m := Vector2((s as BoxShape3D).size.x, (s as BoxShape3D).size.z) * 0.5 if s is BoxShape3D else Vector2.ZERO
+		var falta := Vector2(maxf(absf(q.x) - m.x, 0.0), maxf(absf(q.z) - m.y, 0.0)).length() - (0.0 if s is BoxShape3D else (s as CylinderShape3D).radius)
+		if falta < mejor:
+			mejor = falta
+			cual = i
+	var c := der.de_choque(cual)
+	var dice := "a %.2f m del choque %d (%s)" % [mejor, cual, "de nadie" if c == null else "edificio %d, fase %d, cierra %s, ruina %s" % [c.es, c.fase, c.cierra, c.muros.has(cual)]]
+	if a is Bot:
+		var b := a as Bot
+		dice += "; va a %s, por %s; rumbo %.2f, tranquilo %s, presa %s" % [b.cabeza.va_a, casa.camino(en, b.cabeza.va_a) if b.cabeza.va_a.is_finite() else Vector3.INF, b.rumbo, b.tranquilo(), b.presa]
+	return dice
+
+
 ## Una calle entera abajo con paisanos y piratas pegados a las paredes: nadie acaba dentro de nada que pare, nadie se queda andando contra los escombros, y no los culpan si no les dan
 func _gente() -> void:
 	Partida.archivo = "user://prueba_edificios_%d.json" % OS.get_process_id()
@@ -726,13 +767,22 @@ func _gente() -> void:
 	var contra := 0
 	var peor := ""
 	var pasos := 0
-	for sitio: Vector3 in [Vector3(-2.0, 0.0, 4.0), Vector3(-30.0, 0.0, 20.0), Vector3(20.0, 0.0, 60.0), Vector3(-20.0, 0.0, -80.0)] if isla == Islas.PRIMERA else [plaza, (plaza + Vector3(casa.datos.suelo.get_center().x, 0.0, casa.datos.suelo.get_center().y)) * 0.5]:
+	var sitios: Array[Vector3] = [Vector3(-2.0, 0.0, 4.0), Vector3(-30.0, 0.0, 20.0), Vector3(20.0, 0.0, 60.0), Vector3(-20.0, 0.0, -80.0)]
+	if isla != Islas.PRIMERA:
+		sitios = [plaza, (plaza + Vector3(casa.datos.suelo.get_center().x, 0.0, casa.datos.suelo.get_center().y)) * 0.5]
+	var suerte := RandomNumberGenerator.new()      # SITIOS=20: otros tantos al azar; EN_PIE=1, sin tirar nada, para comparar
+	suerte.seed = 7
+	for k in int(OS.get_environment("SITIOS")):
+		sitios.append(Vector3(suerte.randf_range(casa.datos.suelo.position.x, casa.datos.suelo.end.x), 0.0, suerte.randf_range(casa.datos.suelo.position.y, casa.datos.suelo.end.y)))
+	for sitio in sitios:
 		des.limpia()
 		var p0 := casa.sitio_libre(sitio, 0.5)
 		j.global_position = p0
 		j.velocity = Vector3.ZERO
 		await _espera(4)
 		var caen := solas.filter(func(c: Derrumbes.Casa) -> bool: return c.choque >= 0 and c.falta(Vector2(p0.x, p0.z)) < 24.0)
+		if caen.is_empty():
+			continue
 		var quienes := []
 		quienes.append_array(q.paisanos)
 		var azar := RandomNumberGenerator.new()
@@ -752,7 +802,7 @@ func _gente() -> void:
 				b.reset_physics_interpolation()
 				quienes.append(b)
 		await _espera(10)
-		for c: Derrumbes.Casa in caen:
+		for c: Derrumbes.Casa in caen if OS.get_environment("EN_PIE") == "" else []:
 			der.tira(c, (c.centro() - p0).normalized(), 0)
 		var antes := {}
 		for k in 60 * 24:
@@ -769,13 +819,14 @@ func _gente() -> void:
 				dentro += int(mal)
 				if mal and peor == "":
 					peor = "%s en %s" % [a.name, en]
-				var anda: bool = (a as Bot).rapidez > 0.6 if a is Bot else (a as Paisano)._atasco > 0.1
-				var veces: Array = antes.get(a, [en, 0])
-				veces = [en, int(veces[1]) + 1 if anda and en.distance_to(veces[0]) < 0.15 else 0]
+				var veces: Array = antes.get(a, [en, 0, 0.0])
+				var lleva: float = 0.0 if a is Bot else (a as Paisano)._atasco      # un paisano que se topa con algo se para solo: su cuenta deja de subir
+				var anda: bool = (a as Bot).rapidez > 0.6 and (a as Bot).is_on_wall() if a is Bot else lleva > 0.1 and lleva != veces[2]
+				veces = [en, int(veces[1]) + 1 if anda and en.distance_to(veces[0]) < 0.15 else 0, lleva]
 				antes[a] = veces
 				if veces[1] == 3:      # tres segundos queriendo andar y sin moverse
 					contra += 1
-					peor += " | %s contra algo en %s" % [a.name, en]
+					peor += " | %s contra algo en %s: %s" % [a.name, en, _que_lo_para(a, en)]
 		print("     en %s caen %d con %d alrededor" % [p0, caen.size(), quienes.size()])
 	_comprueba("nadie se queda dentro de nada (%d) ni andando contra los escombros (%d) %s" % [dentro, contra, peor], dentro == 0 and contra == 0)
 	j.intocable = false

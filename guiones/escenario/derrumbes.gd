@@ -67,6 +67,7 @@ class Casa:
 	var limite := false           ## una tapia apoyada en el borde de la isla: cae ella, y lo que choca se queda como estaba
 	var cuelga: Array[Casa] = []  ## es una guirnalda, y estos son sus apoyos: en cuanto cae uno, cae. No choca con nada (`choque`, -1)...
 	var cuelgan: Array[Casa] = [] ## ...y las que cuelgan de esta
+	var moviles := []             ## lo que gira en lo alto de ella: [nodo, lo suyo en Escenario._moviles, como estaba, vueltas por segundo], desde que cae hasta que vuelve
 	var cajon := AABB()           ## lo que ocupa en el suelo, para saber si entra en la camara
 	var ficha := {}               ## lo demas que dice su ficha (Montones)
 	var fase := Fase.EN_PIE
@@ -389,6 +390,7 @@ func _cede(c: Casa) -> void:
 	c.fase = Fase.CAE
 	if c.choque < 0:      # una guirnalda: ni choca, ni tapa, ni levanta polvo
 		return
+	_suelta_moviles(c)
 	_cedidas += 1
 	_enciende(c, true)
 	_pinta_marca(c, false)
@@ -584,6 +586,7 @@ func _physics_process(_dt: float) -> void:
 						c.fase = Fase.RUINA
 						_se_va(c, true)
 					continue
+				_tumba_moviles(c, hace - TIEMBLA)
 				if hace > TIEMBLA + PILLA.x and hace < TIEMBLA + PILLA.y:
 					_pilla(c)
 				if hace > TIEMBLA + PILLA.x and (not c.sola or (paso + c.o) % 4 == 0):
@@ -596,6 +599,7 @@ func _physics_process(_dt: float) -> void:
 					_cura(c)
 					_sacude(c, 0.20 * c.bulto, 0.8)
 				if hace >= _fin(c):
+					_tumba_moviles(c, 99.0)
 					c.fase = Fase.RUINA
 					_se_va(c, true)
 					_muda(c)
@@ -692,6 +696,11 @@ func levanta(c: Casa) -> void:
 	_cura(c)
 	if estaba == Fase.CAE or estaba == Fase.RUINA:
 		_choques(c, true)
+	for q in c.moviles:
+		if is_instance_valid(q[0]):
+			q[0].transform = q[2]
+			q[1][2] = q[3]
+	c.moviles.clear()
 	d._estado[c.o] = Destrozos.ENTERO
 	d.rotos.erase(c.o)
 	_en_pie(c)
@@ -703,6 +712,35 @@ func levanta(c: Casa) -> void:
 		d.casa.falta(c.es, false)
 	_enciende(c, false)
 	_pinta_marca(c, false)
+
+
+## Lo que gira en lo alto de ella (las aspas de un molino, la linterna de un faro, las agujas de un reloj) deja de dar vueltas...
+func _suelta_moviles(c: Casa) -> void:
+	for t: int in c.ficha.get("moviles", []):
+		var m: MeshInstance3D = d.casa._trozos[t]
+		for q: Array in d.casa._moviles:
+			if q[0] == m and m != null:
+				c.moviles.append([m, q, m.transform, q[2]])
+				q[2] = 0.0
+
+
+## ...y cae con ella: lo grande se queda tumbado encima de los escombros, y lo pequeno se pierde debajo
+func _tumba_moviles(c: Casa, hace: float) -> void:
+	for q in c.moviles:
+		if not is_instance_valid(q[0]):
+			continue
+		var de: Transform3D = q[2]
+		var eje: Vector3 = q[1][1]
+		var mide: Vector3 = (q[0] as MeshInstance3D).mesh.get_aabb().size
+		var ancho := maxf(mide.x, maxf(mide.y, mide.z))
+		var suelo := 0.75 if absf(eje.y) < 0.5 else ancho * 0.3
+		var baja := 4.9 * maxf(hace, 0.0) * maxf(hace, 0.0)
+		var k := clampf(baja / maxf(de.origin.y - suelo, 0.8), 0.0, 1.0)
+		var tumba := eje.cross(Vector3.UP).normalized() if absf(eje.y) < 0.5 else Vector3.RIGHT
+		var gira := Basis(eje, float(q[3]) * minf(maxf(hace, 0.0), 1.2)) * de.basis
+		(q[0] as MeshInstance3D).transform = Transform3D(Basis(tumba, k * k * (1.38 if absf(eje.y) < 0.5 else 0.4)) * gira, Vector3(de.origin.x, maxf(de.origin.y - baja, minf(suelo, de.origin.y)), de.origin.z))
+		if k >= 1.0 and ancho < 2.6:
+			(q[0] as MeshInstance3D).scale = Vector3.ONE * 0.001
 
 
 ## Vuelven los de la casa y se van los de la ruina, con sus caminos
