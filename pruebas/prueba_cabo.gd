@@ -106,8 +106,13 @@ func _ordenes() -> void:
 			bien += int(van.size() == 2 and van.values().min() < (45 if par[0] == "apunten" else 100))      # los del sable tienen que llegar
 		_comprueba("«%s»: la cumplen los dos que pueden, %s cuadros despues" % [Cabo.ORDENES[par[0]]["grito"], hacen], bien >= 3)
 		_comprueba("y se oye con tiempo (%d tarde)" % pronto, pronto == 0)
-	# los caidos solo vuelven si los llama
+	# los caidos solo vuelven si los llama, y sin orden nadie dispara
 	var c := await _con_orden("ninguna")
+	_arma(["fusil", "fusil", "fusil"])
+	var tiros := func() -> int: return _demas().reduce(func(s: int, m: Marine) -> int: return s + int(m.usadas.get("fusil", 0)), 0)
+	var llevan: int = tiros.call()
+	await _espera(60 * 5)
+	_comprueba("en cinco segundos sin orden, tres fusiles no disparan (%d tiros)" % (tiros.call() - llevan), tiros.call() == llevan)
 	for m: Marine in _demas():
 		m.recibe(9999.0, Vector3.FORWARD, 0.0)
 	await _espera(60 * 6)

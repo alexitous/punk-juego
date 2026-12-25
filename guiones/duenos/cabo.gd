@@ -1,7 +1,7 @@
 class_name Cabo
 extends Dueno
 ## El que manda en una isla sin tener fruta. Pelea con el sable y da ordenes con la tropa que haya alrededor, que las cumple. Cada orden se oye un momento antes de
-## que nadie se mueva y tiene su color, como los ataques de los demas duenos: los fusiles tiran a la vez, los sables cargan, llegan refuerzos o revientan los
+## que nadie se mueva y tiene su color, como los ataques de los demas duenos: los fusiles tiran a la vez (y nunca sin orden), los sables cargan, llegan refuerzos o revientan los
 ## barrenos que tiene enterrados. Aturdido a media orden, no la da. Sus tajos no se cantan: son los de cualquiera. Cuando cae, los suyos se van.
 
 const ORDENES := {
@@ -11,7 +11,7 @@ const ORDENES := {
 	"barrenos": {"grito": "¡Barrenos!", "tinte": 1, "postura": "invoca", "peso": 1.5},
 }
 const AVISA: Array[float] = [1.0, 0.85, 0.7]      ## segundos desde que la da hasta que la cumplen, en cada fase
-const CADA: Array[Vector2] = [Vector2(5.0, 7.0), Vector2(3.6, 5.2), Vector2(2.4, 3.8)]      ## entre dos ordenes
+const CADA: Array[Vector2] = [Vector2(3.6, 5.0), Vector2(3.0, 4.4), Vector2(2.2, 3.4)]      ## entre dos ordenes
 const CORTADA := 2.5           ## segundos que tarda en dar otra si le han cortado una
 const CUANTOS: Array[int] = [3, 4, 6]             ## barrenos de una vez
 const RISTRA := 0.12           ## segundos entre dos de ellos
@@ -34,7 +34,8 @@ func _init() -> void:
 	corto = "El cabo"
 	primera = "sable"
 	a_solas = false
-	salud = 300.0
+	salud = 400.0
+	pesa = {"sable": 0.9, "carga": 1.0, "barreno": 1.2}      # equilibrio_dueno: con su tropa, 35 s; quien no esquiva nada le gana ocho de cada diez veces a niveles 9 y 11
 	arsenal = Arsenal.new(self)
 
 
@@ -78,8 +79,8 @@ func _pon_posturas() -> void:
 
 
 func _aprende(t: Talentos) -> void:
-	t.sigue_plan(Escalafon._plan(RamaEspadas, false))
-	t.sigue_plan(Escalafon._plan(RamaTemple, false))
+	t.sigue_plan(Escalafon._plan(RamaEspadas, false))      # sin sus tecnicas: la primera pone el sable a la altura de una fruta, y el no viene solo
+	# ni temple: al azar, unas visitas esquivaba y otras no caia a la primera, y eso no se puede aprender a leer
 
 
 func _nueva_cabeza() -> Cabeza:
@@ -104,6 +105,12 @@ func tropa(en_pie_: bool) -> Array:
 
 func _con(arma: Marine.Arma) -> Array:
 	return tropa(true).filter(func(m: Marine) -> bool: return m.arma == arma)
+
+
+## Los pone a sus ordenes. Tambien a los que lleguen despues
+func _alista() -> void:
+	for m: Marine in tropa(true):
+		(m.cabeza as CabezaMarine).jefe = self
 
 
 func _physics_process(dt: float) -> void:
@@ -186,6 +193,7 @@ func _cumplen(cual: String) -> void:
 		"refuerzos":
 			for m: Marine in tropa(false):
 				m.acude()
+			_alista()
 		"barrenos":
 			_barrenos(presa.global_position)
 
@@ -214,6 +222,7 @@ func llama() -> void:
 func empieza() -> void:
 	super()
 	_toca = 3.0
+	_alista.call_deferred()      # cuando esten todos
 	dice("¡Escuadra, a formar!", 1.5)
 
 
