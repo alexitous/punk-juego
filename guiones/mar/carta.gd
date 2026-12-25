@@ -712,7 +712,7 @@ func _pinta_ficha() -> void:
 	if esconden.has(_elegida):
 		y = _lineas(_ficha, "%s: %s." % [esconden[_elegida].get("de", "A la luz del faro"), esconden[_elegida]["dice"]], Vector2(x, y + 74.0), ancho, ORO, 2) - 72.0
 	var b := caja_rumbo()
-	var caben := func(desde_y: float) -> int: return maxi(0, floori((b.position.y - 12.0 - desde_y) / 27.0) + 1)
+	var caben := func(desde_y: float) -> int: return maxi(0, floori((b.position.y - 6.0 - desde_y) / 27.0) + 1)
 	y = _lineas(_ficha, f["se_ve"] + ".", Vector2(x, y + 76.0), ancho, CREMA, mini(3 if _alta() else 5, caben.call(y + 76.0))) + 6.0
 	y = _lineas(_ficha, f["hay"], Vector2(x, y), ancho, Color(CREMA, 0.72), mini(3 if _alta() else 7, caben.call(y))) + 6.0
 	var no := pega(_elegida)
