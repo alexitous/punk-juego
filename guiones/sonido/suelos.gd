@@ -11,6 +11,8 @@ static var _casillas := {}     ## isla -> PackedByteArray
 
 
 static func de(isla: String, p: Vector3) -> String:
+	if Islas.CUBIERTAS.has(isla):
+		return "madera"
 	var q := _casilla(isla, p)
 	if q >= 0:
 		return TODOS[mini(q & 7, 4)]      # sobre el agua solo se anda por tablas
@@ -21,6 +23,8 @@ static func de(isla: String, p: Vector3) -> String:
 
 
 static func orilla(isla: String, p: Vector3) -> float:
+	if Islas.CUBIERTAS.has(isla):         # en un barco, siempre ahi debajo
+		return 7.0
 	var q := _casilla(isla, p)
 	if q >= 0:
 		return (q >> 3) * SuelosDatos.CASILLA

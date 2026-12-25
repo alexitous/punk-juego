@@ -192,12 +192,12 @@ func _ambiente() -> void:
 		if not _en_mar:
 			Sonido.toca("campana_barco", Vector3.INF, 0.8)
 	elif g.escenario != null:
-		var agua := SonidoSuelos.orilla(g.viaje.donde, p)
+		var agua := SonidoSuelos.orilla(g.viaje.aqui(), p)
 		if agua < ORILLA:
 			quiere["mar_orilla"] = [0.85 * pow(1.0 - agua / ORILLA, 1.4), 1.0]
 		if p.y > ALTO:
 			quiere["viento"] = [clampf((p.y - ALTO) / 9.0, 0.15, 0.9), 1.0]
-		if g.viaje.donde == "cascabel":
+		if g.viaje.aqui() == "cascabel":
 			quiere["organillo"] = [clampf(1.0 - Vector2(p.x, p.z).distance_to(ORGANILLO) / 75.0, 0.12, 0.7), 1.0]
 	_en_mar = mar != null
 	var veces := j.rapidez / Jugador.CORRE
@@ -227,4 +227,4 @@ func pisa(j: Jugador) -> void:
 	if not mio and j.global_position.distance_squared_to(s.juego.jugador.global_position) > 150.0:
 		return
 	var fuerza := 0.45 + 0.55 * minf(1.0, j.rapidez / Jugador.CORRE)
-	Sonido.toca("paso_" + SonidoSuelos.de(s.juego.viaje.donde, j.global_position), j.global_position, fuerza if mio else fuerza * TERCIO)
+	Sonido.toca("paso_" + SonidoSuelos.de(s.juego.viaje.aqui(), j.global_position), j.global_position, fuerza if mio else fuerza * TERCIO)

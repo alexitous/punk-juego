@@ -56,6 +56,23 @@ const HECHAS := {
 			{"quien": "cantinera", "donde": Vector3(-14.0, 0.0, 101.4), "mira": 1.2}, {"quien": "cribadora", "donde": Vector3(-63.6, 0.0, 12.6), "mira": 0.8}]},
 }
 
+## Las cubiertas de los barcos que andan por el mar y a los que se puede abordar (Trafico, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta
+## ni en los encargos, `hecha` dice que no y en la partida no queda que se haya estado en ellas. asoma: lo que se dice al verlo de lejos; vencido: y al volver al mar despues de ganarle.
+## corros: sus dos cuadrillas, cada una con su sitio y cuantos son; el ultimo de la segunda es quien manda. Son piratas al azar (Pirata) o, si es de la `marina`, van de uniforme. aguanta: por cuanto se
+## multiplica la vida de todos, que son pocos.
+## botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: la plancha; pisa: donde se cae al abordarlo, ya dentro, y hacia: a donde se mira entonces
+const CUBIERTAS := {
+	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera de la Marina, a lo suyo", "vencido": "Se va a pique. Los marines, al bote", "marina": true,
+		"corros": [[Vector3(-2.4, 0.0, -4.2), 3], [Vector3(0.6, 0.0, -10.8), 3]], "aguanta": 1.3, "nivel": Vector2i.ZERO, "paisanos": 0,
+		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI,
+		"bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
+	"pirata": {"nombre": "El barco pirata", "asoma": "Un barco pirata, a lo suyo", "vencido": "Se va a pique. Los piratas, a remar",
+		"corros": [[Vector3(2.9, 0.0, -2.6), 3], [Vector3(-0.6, 0.0, -10.8), 3]], "aguanta": 1.3, "nivel": Vector2i.ZERO, "paisanos": 0,
+		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI,
+		"bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.0, 0.0, -13.4), "botin_mira": -0.35},
+}
+
+static var a_bordo := {}       ## lo que cambia de un abordaje a otro: `nivel`, el de quien haya, y `zona`, en que mar es
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha
 
 
@@ -64,7 +81,7 @@ static func hecha(id: String) -> bool:
 
 
 static func ficha(id: String) -> Dictionary:
-	var f: Dictionary = HECHAS.get(id, HECHAS[PRIMERA])
+	var f: Dictionary = (CUBIERTAS[id] as Dictionary).merged(a_bordo, true) if CUBIERTAS.has(id) else HECHAS.get(id, HECHAS[PRIMERA])
 	return f if prueba.is_empty() else f.merged(prueba.get(id, {}), true)
 
 

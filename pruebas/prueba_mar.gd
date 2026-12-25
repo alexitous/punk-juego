@@ -589,7 +589,7 @@ func _saltos() -> void:
 		if k > 4 and Geometry2D.is_point_in_polygon(sitios[k], mar.islas.limite):
 			continue
 		falla += int(not Geometry2D.is_point_in_polygon(sitios[k], mar.islas.limite) and IslasMar.dentro(sitios[k], mar.islas.limite))
-		mar.islas._visto = Vector2.INF
+		mar.islas._suyas.visto = Vector2.INF
 		salta += int(mar.islas.aparta(sitios[k]).distance_to(sitios[k]) > 60.0 and IslasMar.dentro(sitios[k], mar.islas.limite))
 	_comprueba("en %d sitios Geometry2D se equivoca y el barco no salta" % falla, falla > 0 and salta == 0)
 	await _desembarca()
@@ -933,6 +933,15 @@ func _cuesta() -> void:
 			var c := await _dibuja()
 			par[1].visible = true
 			print("        %-8s %6d triangulos %3d dibujos" % [par[0], antes.x - c.x, antes.y - c.y])
+		if OS.get_environment("DESGLOSA") != "":      # que cuesta cada cosa de los mandos
+			for n: Node in _capa.get_children() + mar.mandos.get_children() + j.get_children():
+				if n.get("visible") == true:
+					var antes := await _dibuja()
+					n.set("visible", false)
+					var c := await _dibuja()
+					n.set("visible", true)
+					if antes != c:
+						print("          %s %s: %d triangulos y %d dibujos" % [n.name, n.get_class(), antes.x - c.x, antes.y - c.y])
 		var seco := await _dibuja()
 		mar._chubasco._t = 24.0
 		await _espera(3)
@@ -940,7 +949,27 @@ func _cuesta() -> void:
 		print("        lloviendo, %d triangulos y %d dibujos mas" % [llueve.x - seco.x, llueve.y - seco.y])
 		peor.x += maxi(0, llueve.x - seco.x)
 		dibujos += maxi(0, llueve.y - seco.y)
-		_comprueba("%s: 90.000 triangulos y 60 dibujos como mucho, lloviendo y todo" % CartaDatos.ZONAS[mar.zona]["nombre"], peor.x <= 90000 and dibujos <= 60)
+		var solo := await _dibuja()      # y con los tres barcos que puede haber (Trafico), a la vez y delante
+		var barcos: Array[BarcoAjeno] = []
+		for k in Trafico.SON:
+			var b := BarcoAjeno.new(Islas.CUBIERTAS.keys()[k % Islas.CUBIERTAS.size()], mar._mat)
+			var va: float = mar.camara.guinada + PI + (k - 1) * 0.30
+			b.sitio = mar.sitio + Vector2(sin(va), cos(va)) * (70.0 + 45.0 * k)
+			b.rumbo = va + 1.3
+			mar.add_child(b)
+			b.flota(mar.agua, 0.0)
+			barcos.append(b)
+		await _espera(2)
+		var con := await _dibuja()
+		print("        con %d barcos, %d triangulos y %d dibujos mas" % [Trafico.SON, con.x - solo.x, con.y - solo.y])
+		if mar.zona < 2:
+			await _foto("cuesta_%d_con_barcos" % mar.zona)
+		for b in barcos:
+			b.free()
+		peor.x += maxi(0, con.x - solo.x)
+		dibujos += maxi(0, con.y - solo.y)
+		print("        en total, %d triangulos y %d dibujos" % [peor.x, dibujos])
+		_comprueba("%s: 90.000 triangulos y 60 dibujos como mucho, lloviendo, con tres barcos y todo" % CartaDatos.ZONAS[mar.zona]["nombre"], peor.x <= 90000 and dibujos <= 60)
 		await _desembarca()
 	await _cuesta_el_paso()
 

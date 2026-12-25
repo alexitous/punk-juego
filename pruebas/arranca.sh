@@ -12,6 +12,7 @@ while IFS='|' read -r PIDE TOCAN; do
 done <<'FIN'
 |10
 nivel=100&velocidad=10|10
+abordaje=1|10
 bots=2&marines=1&frutas=idolo,azar|3
 sitio=casa&puntos=900|10
 marines=3|3
