@@ -40,6 +40,7 @@ juega() {   # <nombre> <segundos> <rotulo> <guion> [argumentos...]
   done
   PEOR="$PEOR $n"
 }
+juega portada 400 "pantalla de carga" pruebas/portada.mjs -
 juega partida 900 "partida guardada" pruebas/partida.mjs -
 juega auto 900 "boton Auto a diez veces" pruebas/auto.mjs - 100; grep 'tumba a' "$T/auto.txt" | cut -c1-140
 juega derrota 900 "derrota" pruebas/derrota.mjs -

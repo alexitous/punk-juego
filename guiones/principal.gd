@@ -35,6 +35,7 @@ var _empezado := false    ## el jugador ya ha tocado algo
 const RIVALES := 0         ## con fruta. De momento no sale ninguno; en la web, ?bots=1&marines=3 pone uno
 const CAPA_TIBIA := 20     ## capa visual de lo que se prepara: la camara del juego no la dibuja
 const ESPERA_MAXIMA := 900 ## cuadros que se le dan como mucho al navegador para compilar lo que falte
+const AYUDA_ALTO := 340.0  ## donde empieza la ayuda en vertical: debajo de los encargos y por encima de la cabeza
 const MESA := 7            ## frutas que se preparan en cada partida: la del jugador y otras al azar, que son las que traen los rivales.
                            ## Con todas, la espera de la carga creceria con cada fruta nueva
 
@@ -271,7 +272,7 @@ func _salen_los_bots() -> void:
 	var aviso := Label.new()
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	aviso.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	aviso.offset_top = 150.0
+	aviso.offset_top = 150.0 if get_window().size.x >= get_window().size.y else AYUDA_ALTO - 50.0      # en vertical, debajo de los encargos
 	aviso.add_theme_font_size_override("font_size", 30)
 	aviso.add_theme_color_override("font_color", Color(0.1, 0.09, 0.1))
 	aviso.add_theme_color_override("font_outline_color", Color(1.0, 1.0, 0.96))
@@ -399,8 +400,8 @@ func _encaja() -> void:
 		ayuda.append("Mantén Auto y pelea solo" if not "WASD para moverte" in ayuda else "Mantén la barra espaciadora y pelea solo")
 		_ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if ancho else Control.PRESET_TOP_WIDE)
 		_ayuda.grow_vertical = Control.GROW_DIRECTION_BEGIN if ancho else Control.GROW_DIRECTION_END
-		_ayuda.offset_top = -186.0 if ancho else 216.0
-		_ayuda.offset_bottom = -152.0 if ancho else 250.0
+		_ayuda.offset_top = -186.0 if ancho else AYUDA_ALTO
+		_ayuda.offset_bottom = -152.0 if ancho else AYUDA_ALTO + 34.0
 	_ayuda.text = ("      " if ancho else "\n").join(ayuda)
 
 
