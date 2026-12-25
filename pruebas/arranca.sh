@@ -38,5 +38,9 @@ isla=quilla_vieja&nivel=15&sitio=quilla|4
 isla=quilla_vieja&nivel=15&sitio=dueno&dueno=0|3
 isla=candil|0
 isla=candil&sitio=cofre|0
+isla=ovillo|0
+isla=ovillo&sitio=cofre|5
+isla=ovillo&nivel=31&sitio=dueno|5
+isla=ovillo&nivel=31&sitio=dueno&dueno=0|4
 FIN
 [ "$MAL" = 0 ] && echo "RESULTADO TODO BIEN" || { echo "RESULTADO $MAL FALLOS"; exit 1; }
