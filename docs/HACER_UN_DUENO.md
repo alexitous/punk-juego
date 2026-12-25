@@ -1,6 +1,6 @@
 # Hacer un dueño
 
-El que manda en una isla. Hay siete hechos y de todos se puede copiar: la pregonera (miente con la palabra), el cabo (manda a su tropa), la encuadernadora (el trile), la comandante (las tres ramas de Temple), el sereno (la ronda del farol), la sastra (el hilo que se corta con sus tijeras) y la herrera (al rojo es blanda, y corre al agua). Todo lo suyo está en `guiones/duenos/`.
+El que manda en una isla. Hay ocho hechos y de todos se puede copiar: la pregonera (miente con la palabra), el cabo (manda a su tropa), la encuadernadora (el trile), la comandante (las tres ramas de Temple), el sereno (la ronda del farol), la sastra (el hilo que se corta con sus tijeras), la herrera (al rojo es blanda, y corre al agua) y el crupier (el dado que hay que tocar antes de que caiga). Todo lo suyo está en `guiones/duenos/`.
 
 ## La regla
 **Se aprende a leerlo.** Quien pierde tiene que saber por qué, y quien lee los avisos tiene que ganar.

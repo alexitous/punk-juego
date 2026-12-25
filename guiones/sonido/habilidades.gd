@@ -135,6 +135,9 @@ const TODAS := {
 	"hebra": {"pulsa": "hilvan_hilo", "da": "hilvan_tensa"},      # el hilo largo de la sastra mayor, de Ovillo
 	"alagua": {"pulsa": "forja_carga"},      # la herrera de Yunque, a templarse: el resto lo pide ella
 	"ascua": {"da": "forja_da"},
+	"envite": {},      # el del crupier de Cubilete: lo que suena lo piden el dado y las monedas
+	"monedas": {"da": "azar_da"},
+	"cargado": {"da": "golpe_fuerte"},
 	"afondo": {"sale": "carga", "da": "sable_da"},
 	"derodillas": {"pulsa": "mandato_carga", "corta": true},
 	"lunas": {"sale": "media_luna", "da": "sable_da", "hueco": 0.2},
