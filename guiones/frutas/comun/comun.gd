@@ -107,8 +107,11 @@ static func muestra(padre: Node3D) -> void:
 	padre.add_child(b)
 	padre.add_child(ComunSuelo.marca(1.0, Color.WHITE))
 	var c := MoldeCharcos.new()
-	c.set_process(false)
 	c.prepara()
+	# se para ya dentro: al entrar en la escena Godot enciende solo _process y _physics_process, y sin dueño se vaciaba y se borraba antes de dibujarse
+	c.ready.connect(func() -> void:
+		c.set_process(false)
+		c.set_physics_process(false))
 	c._grupo.multimesh.visible_instance_count = 2
 	for i in 2:
 		c._grupo.multimesh.set_instance_transform(i, Transform3D())
