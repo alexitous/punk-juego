@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+<script>
+// Un MultiMesh (lunas, nubes, cristales, plantas...) se dibujaba a veces con los datos de otra cosa: planos negros enormes que tapaban la pantalla.
+// Leidos de vuelta en ese mismo momento, la memoria, sus punteros y los datos eran los correctos: es el navegador el que se queda con lo que tenia
+// enlazado de antes cuando el motor cambia los datos de las copias y nada mas. Con la fruta Orbita pasaba en casi todas las partidas en Chrome sin
+// tarjeta grafica (ANGLE sobre Vulkan). Volver a enlazar la malla justo antes de dibujar le obliga a mirar; reenviar los datos no sirve.
+// Con ?sinrefresco=1, como venia, para comparar: node pruebas/negro.mjs salida/web 2 <carpeta> "&frutas=orbita&sinrefresco=1"
+if (window.WebGL2RenderingContext && !/[?&]sinrefresco=1/.test(location.search)) {
+	const P = WebGL2RenderingContext.prototype, une = P.bindVertexArray, borra = P.deleteVertexArray, conIndices = P.drawElementsInstanced, sueltos = P.drawArraysInstanced
+	let malla = null
+	P.bindVertexArray = function (m) { malla = m; une.call(this, m) }
+	P.deleteVertexArray = function (m) { if (m === malla) malla = null; borra.call(this, m) }
+	P.drawElementsInstanced = function (modo, n, tipo, desde, copias) { une.call(this, null); une.call(this, malla); conIndices.call(this, modo, n, tipo, desde, copias) }
+	P.drawArraysInstanced = function (modo, desde, n, copias) { une.call(this, null); une.call(this, malla); sueltos.call(this, modo, desde, n, copias) }
+}
+// Godot compila de entrada las cuatro variantes de cada sombreador (normal, copias, profundidad, profundidad de copias) con todas las luces, y luego aparte las
+// que de verdad usa. De 332 programas solo llegaban a dibujar 95: dos tercios de la carga, y del paron al estrenar una fruta, se iban en programas que no
+// se usan nunca. Aqui cada uno se apunta y no se compila hasta que se va a dibujar con el. Mientras tanto se contesta al motor lo que espera oir: que ha
+// compilado bien, que uniformes tiene (leidos de su propio codigo) y donde estan. Lo que les ponga se guarda y se les da al compilarlos.
+// Durante la carga se compila en el momento. Ya jugando (`pereza.jugando`, lo pone principal.gd), los de los materiales van a una cola y lo que los necesita no
+// se dibuja hasta que estan: en paralelo si el navegador sabe, y si no, un rato en cada cuadro. Asi preparar una fruta no para el juego.
+// El orden de preguntas es el de ShaderGLES3::_compile_specialization (drivers/gles3/shader_gles3.cpp): al cambiar de version de Godot, revisarlo.
+// Con ?sinpereza=1, como venia, para comparar. Con ?revisa=1 comprueba al compilar cada uno que no se haya escapado ningun uniforme.
+if (window.WebGL2RenderingContext && !/[?&]sinpereza=1/.test(location.search)) {
+	const P = WebGL2RenderingContext.prototype, G = {}, REVISA = /[?&]revisa=1/.test(location.search), COMPILADO = 0x8B81, ENLAZADO = 0x8B82, UNIFORMES = 0x8B86, ACABADO = 0x91B1, NO_HAY = 0xFFFFFFFF
+	const RATO = 40                 // milisegundos de cada cuadro que se dedican a la cola
+	const PLAZO = 8000              // y los que se espera a uno en paralelo antes de exigirlo
+	const TANDA = 2                 // programas que se estrenan como mucho en un cuadro: dibujar por primera vez con uno tambien cuesta
+	for (const f of Object.getOwnPropertyNames(P)) if (typeof Object.getOwnPropertyDescriptor(P, f).value === 'function') G[f] = P[f]
+	const cuenta = window.pereza = { jugando: false, faltan: 0, paralelo: false, apuntados: 0, compilados: 0 }
+	let gl = null, actual = null, cola = []               // `actual`: el programa que el motor cree tener puesto
+
+	// donde esta un uniforme de un programa que aun no se ha compilado, con lo ultimo que le han puesto
+	class Sitio { constructor(programa, nombre) { this.programa = programa; this.nombre = nombre; this.real = null; this.puesto = null } }
+
+	// los uniformes sueltos que declara un codigo. Los de los bloques no hacen falta: van por el bloque
+	const declara = (codigo, lista) => {
+		for (let i = codigo.indexOf('uniform '); i >= 0; i = codigo.indexOf('uniform ', i + 8)) {
+			const t = codigo.slice(i + 8, codigo.indexOf(';', i)); if (t.includes('{')) continue
+			for (const v of t.replace(/^\s*(?:(?:highp|mediump|lowp)\s+)?\w+\s+/, '').split(',')) { const m = /^\s*(\w+)\s*(?:\[\s*(\w+)\s*\])?/.exec(v); if (m && !lista.has(m[1])) lista.set(m[1], { name: m[1], type: 0, size: m[2] ? +m[2] || 256 : 1 }) }
+		}
+	}
+	const uniformes = p => { const e = p.pereza; if (!e.uniformes) { const l = new Map(); for (const s of p.sombras) declara(s.codigo, l); e.uniformes = [...l.values()] } return e.uniformes }
+	// los datos vienen dentro de la memoria del juego, que cambia: se copia el trozo
+	const copia = a => { const i = a.findIndex(ArrayBuffer.isView); if (i < 0) return a; const d = a[i + 1] || 0; return [...a.slice(0, i), a[i].slice(d, a[i + 2] ? d + a[i + 2] : undefined)] }
+
+	const encarga = p => {
+		uniformes(p); p.pereza.desde = performance.now()
+		for (const s of p.sombras) if (s.codigo !== undefined) { G.shaderSource.call(gl, s, s.codigo); s.codigo = undefined; G.compileShader.call(gl, s) }
+		G.linkProgram.call(gl, p)
+	}
+	// a partir de aqui es un programa como otro cualquiera. Lo deja puesto
+	const remata = p => {
+		const e = p.pereza; p.pereza = null; cuenta.compilados++
+		if (!G.getProgramParameter.call(gl, p, ENLAZADO)) console.error('ERROR: un sombreador no compila: ' + G.getProgramInfoLog.call(gl, p) + p.sombras.map(s => G.getShaderInfoLog.call(gl, s)).join(' '))
+		G.useProgram.call(gl, p)
+		for (const s of e.sitios.values()) { s.real = G.getUniformLocation.call(gl, p, s.nombre); if (s.puesto && s.real) s.puesto[0].call(gl, s.real, ...s.puesto[1]) }
+		for (const [n, b] of e.enlaces) { const i = G.getUniformBlockIndex.call(gl, p, n); if (i !== NO_HAY) G.uniformBlockBinding.call(gl, p, i, b) }
+		if (REVISA) { const dice = new Set(e.uniformes.map(u => u.name)); for (let i = G.getProgramParameter.call(gl, p, UNIFORMES) - 1; i >= 0; i--) { const u = G.getActiveUniform.call(gl, p, i), n = u.name.replace(/\[0\]$/, ''); if (!dice.has(n) && G.getUniformLocation.call(gl, p, u.name)) console.error('ERROR: a web_pereza.js se le escapa el uniforme ' + u.name) } }
+	}
+	const compila = p => { if (!p.pereza.desde) encarga(p); remata(p) }
+	const como_estaba = () => G.useProgram.call(gl, actual && !actual.pereza ? actual : null)
+
+	// en cada cuadro, antes que el motor: un rato de cola. Siempre avanza al menos uno
+	const paso = () => {
+		if (cola.length) {
+			const t = performance.now(); let estrena = 0; const queda = () => estrena < TANDA && performance.now() - t < RATO
+			cola = cola.filter(p => {
+				const e = p.pereza; if (!e) return false
+				if (!e.desde) { if (queda()) { if (cuenta.paralelo) encarga(p); else { compila(p); estrena++; return false } } return true }
+				if (!queda() || !(G.getProgramParameter.call(gl, p, ACABADO) || t - e.desde > PLAZO)) return true
+				remata(p); estrena++; return false
+			})
+			como_estaba()
+		}
+		cuenta.faltan = cola.length; requestAnimationFrame(paso)
+	}
+	requestAnimationFrame(paso)
+	// true si ya se puede dibujar con el programa puesto
+	const listo = () => {
+		const e = actual.pereza; if (!cuenta.jugando || !e.material) { compila(actual); return true }
+		if (!e.en_cola) { e.en_cola = true; cola.push(actual) } return false
+	}
+
+	P.shaderSource = function (s, codigo) { s.codigo = codigo }
+	P.compileShader = function (s) { if (s.codigo === undefined) G.compileShader.call(this, s) }
+	P.getShaderParameter = function (s, que) { return s.codigo !== undefined && que === COMPILADO ? true : G.getShaderParameter.call(this, s, que) }
+	P.getShaderInfoLog = function (s) { return s.codigo !== undefined ? '' : G.getShaderInfoLog.call(this, s) }
+	P.getShaderSource = function (s) { return s.codigo !== undefined ? s.codigo : G.getShaderSource.call(this, s) }
+	P.attachShader = function (p, s) { (p.sombras ||= []).push(s); G.attachShader.call(this, p, s) }
+	P.linkProgram = function (p) {
+		if (!gl) { gl = this; cuenta.paralelo = !!gl.getExtension('KHR_parallel_shader_compile') }
+		if (!p.sombras || p.sombras.some(s => s.codigo === undefined)) return G.linkProgram.call(this, p)
+		// los de los materiales se dibujan en cada cuadro y pueden faltar en alguno; otros, como el cielo, se dibujan una vez y ya no se repiten
+		p.pereza = { material: p.sombras[0].codigo.includes('SceneDataBlock'), sitios: new Map(), bloques: [], enlaces: [], uniformes: null, desde: 0, en_cola: false }; cuenta.apuntados++
+	}
+	P.deleteProgram = function (p) { if (p) p.pereza = null; G.deleteProgram.call(this, p) }
+	P.getProgramParameter = function (p, que) {
+		if (p && p.pereza) { if (que === ENLAZADO) return true; if (que === UNIFORMES) return uniformes(p).length; compila(p); como_estaba() }
+		return G.getProgramParameter.call(this, p, que)
+	}
+	P.getActiveUniform = function (p, i) { return p.pereza ? uniformes(p)[i] : G.getActiveUniform.call(this, p, i) }
+	P.getUniformLocation = function (p, nombre) {
+		const e = p.pereza; if (!e) return G.getUniformLocation.call(this, p, nombre)
+		let s = e.sitios.get(nombre); if (!s) e.sitios.set(nombre, s = new Sitio(p, nombre)); return s
+	}
+	P.getUniformBlockIndex = function (p, nombre) { const e = p.pereza; return e ? e.bloques.push(nombre) - 1 : G.getUniformBlockIndex.call(this, p, nombre) }
+	P.uniformBlockBinding = function (p, i, donde) { const e = p.pereza; if (e) e.enlaces.push([e.bloques[i], donde]); else G.uniformBlockBinding.call(this, p, i, donde) }
+	P.useProgram = function (p) { actual = p; if (!p || !p.pereza) G.useProgram.call(this, p) }
+	for (const f in G) if (/^uniform(\d|Matrix)/.test(f)) {
+		const pon = G[f]; P[f] = function (l, ...a) { if (l instanceof Sitio) { if (l.programa.pereza) { l.puesto = [pon, copia(a)]; return } l = l.real } pon.call(this, l, ...a) }
+	}
+	for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'beginTransformFeedback']) {
+		const o = P[f]; P[f] = function (...a) { if (!actual || !actual.pereza || listo()) o.apply(this, a) }
+	}
+	// a todo lo demas que se le pregunte a un programa, que conteste el
+	for (const f of ['getAttribLocation', 'getActiveAttrib', 'getProgramInfoLog', 'getActiveUniforms', 'getActiveUniformBlockName', 'getActiveUniformBlockParameter', 'getUniformIndices', 'getFragDataLocation', 'getTransformFeedbackVarying', 'getAttachedShaders', 'validateProgram', 'detachShader', 'getUniform']) {
+		const o = P[f]; P[f] = function (p, ...a) { if (p && p.pereza) { compila(p); como_estaba() } return o.apply(this, [p, ...a.map(x => x instanceof Sitio ? x.real : x)]) }
+	}
+}
+</script>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Punk</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #ede8db;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<style>html,body{background:#ede8db;overscroll-behavior:none;-webkit-user-select:none;user-select:none}</style>
+	<script>
+// El sonido de la pagina: un mezclador en WebAudio, fuera del motor. Godot sin hilos mezclaria en el mismo hilo que el juego; el navegador lo hace en el suyo.
+// Que suena, a cuanto y de que lado lo decide Sonido (guiones/sonido/sonido.gd), que manda como mucho un mensaje por cuadro; aqui se baja, se descodifica y se
+// mezcla. El navegador no deja sonar nada hasta el primer toque: el mezclador se crea entonces. Con la pagina escondida se para, y al volver sigue.
+// Lo que falle (un navegador sin sonido, un archivo que no llega) se calla: el juego sigue igual. Con ?sonido=0, nada de esto existe. Ver docs/SONIDO.md
+(() => {
+	const AC = window.AudioContext || window.webkitAudioContext, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext
+	const pide = new URLSearchParams(location.search)
+	const VOCES = 20, VIAS = 26                 // las que suenan a la vez, y los cauces: algunos de mas para las que se estan apagando
+	const FR = 32000                            // a cuanto se guarda lo descodificado: como los archivos. A los 48000 del movil ocuparia la mitad mas
+	const FUNDE = 2.4                           // segundos que tarda una musica en dejar sitio a otra
+	const TARDE = 0.14                          // lo que aun merece sonar algo que no estaba descodificado
+	const S = window.sonido = {
+		hay: !!(AC && OC && window.fetch) && pide.get('sonido') !== '0',
+		cuenta: { mensajes: 0, tocadas: 0, tarde: 0, robadas: 0, faltan: 0, vibra: 0 }, oidas: {}, errores: [], listas: 0, bajado: 0
+	}
+	let ctx = null, M = null, version = '', indice = null, datos = null, escondida = document.hidden
+	let tomas = [], cola = [], enfaena = 0, puesta = '', pendiente = null
+	const quiere = { musica: '', bucles: {}, efectos: 1, volumen: 1 }      // lo ultimo que ha pedido el juego: se cumple en cuanto se pueda
+	const musicas = {}                          // nombre -> { b: lo descodificado, va: por donde iba, pide }
+	const falla = (donde, e) => { if (S.errores.length < 20) S.errores.push(donde + ': ' + (e && e.message || e)) }
+
+	// ---------------------------------------------------------------- el mezclador. Vale igual para el de verdad y para uno que graba mas deprisa que el reloj (pruebas)
+	function mezclador(ctx) {
+		const g = v => { const n = ctx.createGain(); n.gain.value = v; return n }
+		const golpes = g(1), resto = g(1), musica = g(1), efectos = g(1), todo = g(1)
+		// al final, lo que impide que diez explosiones juntas saturen: un compresor que sujeta los picos y, detras, una curva que nunca pasa de -1 dB
+		const sujeta = ctx.createDynamicsCompressor()
+		sujeta.threshold.value = -9; sujeta.knee.value = 6; sujeta.ratio.value = 14; sujeta.attack.value = .003; sujeta.release.value = .14
+		const baja = g(.62)                     // el compresor sube solo todo lo que no aprieta: se le quita
+		const tope = ctx.createWaveShaper(), curva = new Float32Array(2049)
+		for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6, a = Math.abs(x); curva[i] = Math.sign(x) * (a < .7 ? a : .7 + .19 * Math.tanh((a - .7) / .19)) }
+		tope.curve = curva
+		const entra = g(1 / 1.6)
+		golpes.connect(efectos); resto.connect(efectos); efectos.connect(todo); musica.connect(todo)
+		todo.connect(sujeta); sujeta.connect(baja); baja.connect(entra); entra.connect(tope); tope.connect(ctx.destination)
+		const vias = []
+		for (let i = 0; i < VIAS; i++) {
+			const v = { g: g(0), p: ctx.createStereoPanner ? ctx.createStereoPanner() : null, src: null, fin: 0, voz: -1, a: null }
+			if (v.p) v.g.connect(v.p)
+			vias.push(v)
+		}
+		const bucles = {}
+		const m = {
+			ctx, golpes, resto, musica, efectos, todo, sale: tope, vias, suena: null, bucles,
+			// una toma por esa voz. Lo que llevara la voz se apaga en un suspiro
+			toca(b, desde, voz, vol, lado, tono, fuerte, t = ctx.currentTime) {
+				for (const v of vias) if (v.voz === voz) {
+					v.voz = -1
+					if (v.fin > t + .03) { v.g.gain.setTargetAtTime(0, t, .006); try { v.src.stop(t + .04) } catch (e) {} v.fin = t + .04; S.cuenta.robadas++ }
+				}
+				const v = vias.find(q => q.fin <= t); if (!v) return false
+				const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = tono
+				const a = fuerte ? golpes : resto
+				if (v.a !== a) { const n = v.p || v.g; if (v.a) n.disconnect(); n.connect(a); v.a = a }
+				v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(vol, t); if (v.p) v.p.pan.setValueAtTime(lado, t)
+				s.connect(v.g); s.start(t, desde); s.onended = () => s.disconnect()
+				v.src = s; v.voz = voz; v.fin = t + (b.duration - desde) / tono + .01
+				return true
+			},
+			calla(voz, t = ctx.currentTime) {
+				for (const v of vias) if (v.voz === voz && v.fin > t) { v.voz = -1; v.g.gain.setTargetAtTime(0, t, .035); try { v.src.stop(t + .2) } catch (e) {} v.fin = t + .2 }
+			},
+			// un golpe fuerte: lo demas se aparta un instante
+			aparta(cuanto, dura, t = ctx.currentTime) {
+				for (const [n, k] of [[resto, cuanto], [musica, .5 + .5 * cuanto]]) {
+					const v = n === musica ? m.sube : 1
+					n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(v * k, t, .008); n.gain.setTargetAtTime(v, t + dura, .09)
+				}
+			},
+			sube: 1,
+			bucle(n, b, de, a, vol, tono, t = ctx.currentTime) {
+				let q = bucles[n]
+				if (vol <= 0) { if (q) { q.g.gain.setTargetAtTime(0, t, .5); q.s.stop(t + 3); delete bucles[n] } return }
+				if (!q) {
+					q = bucles[n] = { g: g(0), s: ctx.createBufferSource() }
+					q.s.buffer = b; q.s.loop = true; q.s.loopStart = de; q.s.loopEnd = a; q.s.connect(q.g); q.g.connect(resto); q.s.start(t, de + (a - de) * ((n.length * .37) % 1))
+					const x = q; q.s.onended = () => { x.s.disconnect(); x.g.disconnect() }
+				}
+				q.g.gain.setTargetAtTime(vol, t, .35); q.s.playbackRate.setTargetAtTime(tono, t, .3)
+			},
+			// cambia de musica fundiendo una con otra. `va`: por donde iba la ultima vez
+			pon(nombre, b, de, a, va, t = ctx.currentTime) {
+				const antes = m.suena
+				if (antes) { antes.g.gain.cancelScheduledValues(t); antes.g.gain.setTargetAtTime(0, t, FUNDE / 3); antes.s.stop(t + FUNDE * 2); antes.va = de0(antes, t) }
+				m.suena = null
+				if (!b) return antes
+				const s = ctx.createBufferSource(), v = g(0)
+				s.buffer = b; s.loop = true; s.loopStart = de; s.loopEnd = a; s.connect(v); v.connect(musica); s.start(t, de + (va || 0) % (a - de))
+				v.gain.setTargetAtTime(1, t + .15, FUNDE / 3); s.onended = () => { s.disconnect(); v.disconnect() }
+				m.suena = { nombre, s, g: v, t, desde: va || 0, largo: a - de }
+				return antes
+			}
+		}
+		const de0 = (q, t) => (q.desde + t - q.t) % q.largo
+		return m
+	}
+	S.mezclador = mezclador
+
+	// ---------------------------------------------------------------- bajar y descodificar
+	const trae = (f, prioridad) => fetch('sonidos/' + f + '?v=' + version, prioridad ? { priority: prioridad } : undefined).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer() })
+	const quien = {}                            // quien descodifica: uno por cada ritmo, siempre el mismo
+	const abre = (b, canales, fr = FR) => new Promise((si, no) => {      // con las dos maneras: Safari solo tuvo mucho tiempo la de llamadas
+		let c = quien[fr]; if (!c) { try { c = new OC(canales, 1, fr) } catch (e) { c = ctx || new OC(canales, 1, 44100) } quien[fr] = c }
+		const p = c.decodeAudioData(b, si, no); if (p && p.catch) p.catch(no)
+	})
+	// Segun el navegador, el codificador deja o no unos milisegundos en blanco delante: se busca donde empieza de verdad
+	const empieza = b => {
+		const d = b.getChannelData(0), n = Math.min(d.length, FR * .13 | 0); let m = 0
+		for (let i = 0; i < d.length; i += 3) { const a = Math.abs(d[i]); if (a > m) m = a }
+		m *= .03; for (let i = 0; i < n; i++) if (d[i] > m || d[i] < -m) return Math.max(0, i - 32) / b.sampleRate
+		return 0
+	}
+	S.empieza = empieza
+	let veces = 0
+	async function baja() {
+		try {
+			const i = await fetch('sonidos/efectos.json?v=' + version).then(r => { if (!r.ok) throw new Error('indice ' + r.status); return r.json() })
+			datos = await trae('efectos.bin', 'low'); S.bajado = datos.byteLength
+			tomas = i.tomas.map(q => ({ de: q[0], n: q[1], nombre: q[2], fuerte: q[3], b: null, desde: 0, pide: null }))
+			indice = i                              // lo ultimo: con el puesto ya se puede tocar
+			cola = tomas.map((q, i) => i); ratos()
+			if (M) { pon_musica(); for (const n in quiere.bucles) pon_bucle(n) }
+		} catch (e) { falla('bajar', e); if (++veces < 5) setTimeout(baja, 20000) }      // un corte de la red: otra vez, sin prisa
+	}
+	function saca(i) {
+		const q = tomas[i]
+		if (q.b) return Promise.resolve(q)
+		return q.pide || (q.pide = abre(datos.slice(q.de, q.de + q.n), 1).then(b => { q.b = b; q.desde = empieza(b); S.listas++; return q }).catch(e => { falla(q.nombre, e); q.mala = true; return null }))
+	}
+	// En los ratos libres, de dos en dos: para cuando algo suene por primera vez ya esta hecho
+	function ratos() {
+		if (enfaena || !cola.length || !datos || escondida) return
+		const hace = () => {
+			enfaena = 0; const l = []
+			while (l.length < 2 && cola.length) { const i = cola.shift(); if (!tomas[i].b && !tomas[i].mala) l.push(saca(i)) }
+			Promise.all(l).then(() => { if (cola.length) ratos(); else datos = tomas.every(q => q.b || q.mala) ? null : datos })
+		}
+		enfaena = window.requestIdleCallback ? requestIdleCallback(hace, { timeout: 1500 }) : setTimeout(hace, 60)
+	}
+	async function musica(nombre) {
+		const f = indice && indice.musica[nombre]
+		if (!f) return null
+		const q = musicas[nombre] || (musicas[nombre] = { b: null, va: 0, pide: null, cuando: 0 })
+		if (!q.b && !q.pide) q.pide = trae('musica/' + nombre + '.mp3').then(b => abre(b, 2, 24000)).then(b => { q.b = b }).catch(e => { falla('musica', e); q.cuando = Date.now() + 30000 }).finally(() => { q.pide = null })
+		if (q.pide) await q.pide
+		return q.b ? q : null
+	}
+	// Dos como mucho, la que suena y la de antes: abierta, una musica ocupa entre doce y diecisiete megas, y entre pelea y pelea se vuelve siempre a la misma
+	const olvida = () => { const l = Object.keys(musicas).filter(k => musicas[k].b && k !== quiere.musica && k !== puesta).sort((a, b) => musicas[a].usada - musicas[b].usada); while (l.length > 1) musicas[l.shift()].b = null }
+
+	async function pon_musica() {
+		const n = quiere.musica
+		if (!M || !indice || n === puesta || pendiente === n) return
+		pendiente = n
+		let q = null
+		if (n) { const m = musicas[n]; if (m && m.cuando > Date.now()) { pendiente = null; return } q = await musica(n) }
+		pendiente = null
+		if (quiere.musica !== n) return pon_musica()
+		if (n && !q) return
+		const f = n ? indice.musica[n] : [0, 0]
+		const antes = M.pon(n, q && q.b, f[0], f[1], q ? q.va : 0)
+		if (antes && musicas[antes.nombre]) musicas[antes.nombre].va = antes.va
+		if (musicas[puesta]) musicas[puesta].usada = Date.now()
+		puesta = n; if (n) S.oidas['musica ' + n] = (S.oidas['musica ' + n] || 0) + 1
+		setTimeout(olvida, FUNDE * 3000)
+	}
+	function pon_bucle(n) {
+		const q = quiere.bucles[n], f = indice && indice.bucles[n]
+		if (!M || !f || !q) return
+		if (q[0] <= 0) return M.bucle(n, null, 0, 0, 0, 1)
+		saca(f[0]).then(t => {
+			const v = quiere.bucles[n]; if (!t || !v || v[0] <= 0) return
+			if (!M.bucles[n]) S.oidas[n] = (S.oidas[n] || 0) + 1
+			M.bucle(n, t.b, f[1], f[2], v[0], v[1])
+		})
+	}
+
+	// ---------------------------------------------------------------- lo que manda el juego
+	// Ha terminado de cargar: ahora se puede bajar lo del sonido sin quitarle sitio a nada
+	S.arranca = v => { if (!S.hay || version) return; version = v || '0'; setTimeout(baja, 400) }
+
+	// Un cuadro entero: ordenes separadas por ;  t: una toma  x: callar una voz  a: un ambiente  m: la musica  c: apartar lo demas  v: vibrar  o: volumenes
+	S.cuadro = texto => {
+		S.cuenta.mensajes++
+		const viva = M && ctx.state === 'running' && !escondida
+		for (const o of texto.split(';')) {
+			const q = o.slice(1).split(',')
+			switch (o[0]) {
+				case 't': if (viva && indice) toca(+q[0], +q[1], q[2] / 1000, q[3] / 100, q[4] / 1000); break
+				case 'a': quiere.bucles[q[0]] = [q[1] / 1000, q[2] / 1000]; if (M && indice) pon_bucle(q[0]); break
+				case 'm': quiere.musica = q[0]; pon_musica(); break
+				case 'c': if (viva) M.aparta(q[0] / 100, q[1] / 1000); break
+				case 'x': if (viva) M.calla(+q[0]); break
+				case 'v': if (M) { S.cuenta.vibra++; try { navigator.vibrate && navigator.vibrate(+q[0]) } catch (e) {} } break      // antes del primer toque el navegador lo niega y lo dice en la consola
+				case 'o': quiere.efectos = q[0] / 100; quiere.volumen = q[1] / 100; volumenes(); break
+			}
+		}
+	}
+	function toca(i, voz, vol, lado, tono) {
+		const q = tomas[i]
+		if (!q) { S.cuenta.faltan++; return }
+		if (!q.b) {
+			const t = ctx.currentTime
+			saca(i).then(q => { if (q && ctx.currentTime - t < TARDE) toca(i, voz, vol, lado, tono); else S.cuenta.tarde++ })
+			return
+		}
+		if (M.toca(q.b, q.desde, voz, vol, lado, tono, q.fuerte)) { S.cuenta.tocadas++; S.oidas[q.nombre] = (S.oidas[q.nombre] || 0) + 1 }
+	}
+	function volumenes() {
+		if (!M) return
+		M.sube = quiere.volumen
+		M.efectos.gain.setTargetAtTime(quiere.efectos, ctx.currentTime, .02); M.musica.gain.setTargetAtTime(quiere.volumen, ctx.currentTime, .1)
+	}
+
+	// ---------------------------------------------------------------- despertar con el primer toque y callar cuando no se mira
+	// Se levanta el dedo: con posarlo no basta, el navegador no lo cuenta
+	const TOQUES = ['pointerup', 'touchend', 'mousedown', 'keydown', 'click']
+	function despierta() {
+		if (!S.hay || escondida) return
+		if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
+		try {
+			if (!ctx) {
+				try { if (navigator.audioSession) navigator.audioSession.type = 'ambient' } catch (e) {}      // en un iPhone: se mezcla con lo que ya suene y obedece al boton de silencio
+				ctx = new AC({ latencyHint: 'interactive' }); M = mezclador(ctx); S.ctx = ctx; S.M = M
+				volumenes(); pon_musica(); for (const n in quiere.bucles) pon_bucle(n)
+				ctx.onstatechange = () => { S.estado = ctx.state }
+			}
+			if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}) }
+		} catch (e) { falla('despertar', e); S.hay = false }
+	}
+	if (S.hay) {
+		for (const t of TOQUES) addEventListener(t, despierta, { capture: true, passive: true })
+		const mira = () => {
+			escondida = document.hidden
+			if (!escondida) ratos()
+			if (!ctx) return
+			const p = escondida ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {})
+		}
+		document.addEventListener('visibilitychange', mira); addEventListener('pagehide', mira); addEventListener('pageshow', mira)
+	}
+	// Lo que leen las pruebas: lo que se ha oido y a que nivel va ahora mismo
+	let oreja = null
+	S.nivel = () => {
+		if (!M) return 0
+		if (!oreja) { oreja = ctx.createAnalyser(); oreja.fftSize = 2048; M.sale.connect(oreja) }
+		const d = new Float32Array(2048); oreja.getFloatTimeDomainData(d); let e = 0, p = 0
+		for (const x of d) { e += x * x; p = Math.max(p, Math.abs(x)) }
+		return [Math.sqrt(e / 2048), p]
+	}
+	S.como = () => ({ hay: S.hay, estado: ctx ? ctx.state : 'sin despertar', indice: !!indice, listas: S.listas, tomas: tomas.length, puesta, bucles: M ? Object.keys(M.bucles) : [], cuenta: S.cuenta, oidas: S.oidas, errores: S.errores })
+})()
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f9bea">
+<script>
+// La pantalla de carga: un dibujo de la isla, cuanto falta y un consejo. La quita el motor al arrancar (borra #status) y aqui se funde con el juego.
+// Tambien, la pantalla completa: el boton solo sale mientras carga (jugando tapaba el mapa); lo que se elija se recuerda y la proxima vez entra sola con el primer toque.
+// El dibujo se rehace con web/haz_portada.sh. Con ?sinportada=1, como viene de Godot.
+(() => {
+	const d = document, r = d.documentElement, app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches
+	const guarda = v => { try { if (v === undefined) return localStorage.getItem('punk_pc'); localStorage.setItem('punk_pc', v) } catch (e) { return null } }
+	const CONSEJOS = [
+		'El color del bocadillo nunca miente. La palabra, a veces.',
+		'Mantén Auto y pelea solo. En cuanto tocas el joystick, mandas tú.',
+		'Toca el mapa redondo para ver la isla entera.',
+		'Casi todo lo que ves se puede romper.',
+		'Cada cofre guarda un punto de talento.',
+		'Si te tumban, despiertas en el muelle con todo lo que llevabas.',
+		'Enciende el faro y la carta te dirá en qué islas quedan cofres.',
+		'Los piratas van a lo suyo: si no les das, no te dan.',
+		'Un rival más fuerte que tú da más experiencia.',
+		'Reiniciar los talentos es gratis: prueba otra rama.',
+		'En la carta, arrastra con un dedo y acerca con dos.',
+		'Junta a los enemigos y un solo golpe les dará a todos.',
+		'Creces en lo que haces: quien más pega, más fuerza gana.',
+		'En los tablones hay encargos. Se cobran solos.',
+		'Rebobina, de la fruta Péndulo, te devuelve la vida que tenías hace tres segundos.',
+	]
+	const VERSION = 'Versión 32 · 26 de diciembre'      // la pone exporta_web.sh; sin ella no se dice nada
+	const e = d.createElement('style')
+	e.textContent = `
+#status{background:#2f9bea!important;overflow:hidden}
+#status-splash,#status-progress{display:none!important}
+#status-notice{z-index:3}
+#portada{position:fixed;inset:0;z-index:2;color:#f5f2e8;font:600 16px/1.35 system-ui,sans-serif;background:#2f9bea}
+#portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 60%}
+#portada .pie{position:absolute;left:0;right:0;bottom:0;padding:90px 24px calc(26px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent,rgba(15,13,15,.78) 58%)}
+#portada p{margin:0 auto;max-width:30em;text-shadow:0 1px 3px rgba(15,13,15,.7)}
+#portada .consejo{min-height:2.7em;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+#portada .barra{height:12px;max-width:420px;margin:12px auto 8px;border:3px solid #0f0d0f;border-radius:10px;background:rgba(245,242,232,.28);overflow:hidden}
+#portada .barra i{display:block;height:100%;width:100%;background:#c2d65c;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s linear}
+#portada .barra.abre i{transform:none;width:35%;border-radius:8px;animation:va 1.1s ease-in-out infinite alternate}
+@keyframes va{from{transform:translateX(0)}to{transform:translateX(186%)}}
+#portada .va{font-size:14px;opacity:.9}
+#portada .ver{font-size:12px;opacity:.62;margin-top:4px}
+#portada button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));height:44px;padding:0 14px 0 10px;display:flex;align-items:center;gap:8px;border:3px solid #0f0d0f;border-radius:14px;background:#2a252e;color:inherit;font:inherit;font-size:14px;touch-action:manipulation}
+#portada svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.6;fill:none}
+@media (orientation:landscape){#portada .pie{padding:56px 28px calc(20px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left));text-align:left;background:linear-gradient(transparent,rgba(15,13,15,.72) 70%)}#portada .pie *{margin-left:0}#portada .consejo{justify-content:flex-start}}`
+	const entra = () => r.requestFullscreen({ navigationUI: 'hide' }).then(() => guarda('1'), () => {})
+	addEventListener('DOMContentLoaded', () => {
+		const s = d.getElementById('status'), va = d.getElementById('status-progress')
+		if (!s || !va || /[?&]sinportada=1/.test(location.search)) return
+		d.head.appendChild(e)
+		const x = d.createElement('div')
+		x.id = 'portada'
+		x.innerHTML = '<picture><source media="(orientation: portrait)" srcset="portada_v.webp"><img src="portada_h.webp" alt="" fetchpriority="high" decoding="sync"></picture>' +
+			'<div class="pie"><p class="consejo"></p><div class="barra"><i></i></div><p class="va">Bajando el juego</p>' + (VERSION.includes('@') ? '' : `<p class="ver">${VERSION}</p>`) + '</div>'
+		const [dice, barra, cuanto] = ['.consejo', '.barra', '.va'].map(q => x.querySelector(q))
+		if (r.requestFullscreen && !app) {
+			const b = d.createElement('button')
+			b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Pantalla completa'
+			b.addEventListener('click', entra)
+			x.appendChild(b)
+			d.addEventListener('fullscreenchange', () => { b.style.display = d.fullscreenElement ? 'none' : 'flex'; if (!d.fullscreenElement) guarda('0') })
+			// el navegador solo deja entrar con un toque: el primero que haya
+			addEventListener('pointerup', () => { if (guarda() === '1' && !d.fullscreenElement) entra() }, { capture: true, once: true })
+		}
+		let k = Math.floor(Math.random() * CONSEJOS.length)
+		dice.textContent = CONSEJOS[k]
+		const otro = setInterval(() => { dice.style.opacity = 0; setTimeout(() => { k = (k + 1) % CONSEJOS.length; dice.textContent = CONSEJOS[k]; dice.style.opacity = 1 }, 350) }, 5200)
+		const lee = setInterval(() => {
+			const u = va.max > 1 ? va.value / va.max : 0
+			if (u >= 0.995) { barra.classList.add('abre'); cuanto.textContent = 'Abriendo'; clearInterval(lee); return }
+			barra.firstChild.style.transform = `scaleX(${u})`
+			if (u > 0) cuanto.textContent = `Bajando el juego: ${Math.floor(u * 100)} %`
+		}, 200)
+		s.appendChild(x)
+		// al arrancar, el motor borra #status: el dibujo se queda hasta que el juego se ha pintado un par de veces y se funde
+		new MutationObserver((_, ojo) => {
+			if (d.getElementById('status')) return
+			ojo.disconnect(); clearInterval(otro); clearInterval(lee)
+			x.style.pointerEvents = 'none'
+			d.body.appendChild(x)
+			let n = 0
+			const paso = () => { if (++n < 4) return requestAnimationFrame(paso); x.style.transition = 'opacity .5s'; x.style.opacity = 0; setTimeout(() => x.remove(), 600) }
+			requestAnimationFrame(paso)
+		}).observe(d.body, { childList: true })
+	})
+})()
+</script>
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":34678204,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
