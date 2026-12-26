@@ -54,8 +54,33 @@ const HECHAS := {
 		"cobre": Vector3(1.2, 0.0, -28.0), "cobre_mira": Vector3(3.3, 4.7, -31.6), "cofre": Vector3(-9.0, 0.0, -57.1), "cofre_mira": PI,
 		"gente": [{"quien": "minero", "donde": Vector3(-6.4, 0.0, -4.2), "mira": 0.35}, {"quien": "picador", "donde": Vector3(3.6, 0.0, 117.4), "mira": -0.4},
 			{"quien": "cantinera", "donde": Vector3(-14.0, 0.0, 101.4), "mira": 1.2}, {"quien": "cribadora", "donde": Vector3(-63.6, 0.0, 12.6), "mira": 0.8}]},
+	"fuerte_aldaba": {"nombre": "Fuerte Aldaba", "muelle": Vector3(0.0, 0.0, 119.0), "mira": 0.0, "piratas": 12, "juntos": 4, "paisanos": 8, "nivel": Vector2i(46, 49), "pista": Vector3(0.0, 0.0, -19.0),
+		"aldaba": Vector3(3.0, 0.0, -39.2), "aldaba_mira": Vector3(5.0, 8.85, -43.35), "cofre": Vector3(-90.3, 0.0, -17.6), "cofre_mira": 0.53,
+		"gente": [{"quien": "capitan", "donde": Vector3(9.4, 0.0, -28.6), "mira": -0.77}, {"quien": "cocinera", "donde": Vector3(23.6, 0.0, 41.6), "mira": -0.91},
+			{"quien": "centinela", "donde": Vector3(-5.0, 0.0, 69.4), "mira": 0.40}, {"quien": "artillera", "donde": Vector3(-22.3, 0.0, 15.0), "mira": 0.90}]},
+	"sirga": {"nombre": "La Sirga", "muelle": Vector3(-72.61, 0.0, -45.1), "mira": -PI * 0.75, "piratas": 11, "juntos": 4, "paisanos": 8, "nivel": Vector2i(48, 50), "pista": Vector3(-21.7, 0.0, 14.3),
+		"marcha": Vector3(-9.33, 0.0, 16.49), "marcha_mira": Vector3(-2.96, 3.5, 35.16), "cofre": Vector3(-60.31, 0.0, 6.8), "cofre_mira": -PI * 0.75,
+		"gente": [{"quien": "capitana", "donde": Vector3(-10.53, 0.0, 20.66), "mira": -2.02}, {"quien": "mulero", "donde": Vector3(-0.63, 0.0, -36.19), "mira": 0.24},
+			{"quien": "siguiente", "donde": Vector3(-42.63, 0.0, 40.6), "mira": 2.6}, {"quien": "engrasadora", "donde": Vector3(-8.19, 0.0, 34.59), "mira": -2.55}]},
 }
 
+## Las cubiertas de los barcos que andan por el mar y a los que se puede abordar (Trafico, Abordaje). Se montan como una isla, con lo suyo en islas/<id>/, pero no lo son: no salen en la carta
+## ni en los encargos, `hecha` dice que no y en la partida no queda que se haya estado en ellas. asoma: lo que se dice al verlo de lejos; vencido: y al volver al mar despues de ganarle.
+## corros: sus dos cuadrillas, cada una con su sitio y cuantos son; el ultimo de la segunda es quien manda. Son piratas al azar (Pirata) o, si es de la `marina`, van de uniforme. aguanta: por cuanto se
+## multiplica la vida de todos, que son pocos.
+## botin: su cofre y hacia donde se abre; bandera: la driza de la suya; muelle: la plancha; pisa: donde se cae al abordarlo, ya dentro, y hacia: a donde se mira entonces
+const CUBIERTAS := {
+	"patrullera": {"nombre": "La patrullera", "asoma": "Una patrullera de la Marina, a lo suyo", "vencido": "Se va a pique. Los marines, al bote", "marina": true,
+		"corros": [[Vector3(-2.4, 0.0, -4.2), 3], [Vector3(0.6, 0.0, -10.8), 3]], "aguanta": 1.3, "nivel": Vector2i.ZERO, "paisanos": 0,
+		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI,
+		"bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.2, 0.0, -13.4), "botin_mira": -0.35},
+	"pirata": {"nombre": "El barco pirata", "asoma": "Un barco pirata, a lo suyo", "vencido": "Se va a pique. Los piratas, a remar",
+		"corros": [[Vector3(2.9, 0.0, -2.6), 3], [Vector3(-0.6, 0.0, -10.8), 3]], "aguanta": 1.3, "nivel": Vector2i.ZERO, "paisanos": 0,
+		"muelle": Vector3(-3.9, 0.0, 9.0), "pisa": Vector3(-2.8, 0.0, 7.4), "hacia": Vector3(0.6, 0.0, -15.0), "mira": -PI * 0.5, "bote": Vector3(-7.9, 0.0, 8.0), "proa": PI,
+		"bandera": Vector3(0.06, 0.0, -15.48), "botin": Vector3(3.0, 0.0, -13.4), "botin_mira": -0.35},
+}
+
+static var a_bordo := {}       ## lo que cambia de un abordaje a otro: `nivel`, el de quien haya, y `zona`, en que mar es
 static var prueba := {}        ## pruebas: isla -> lo que se le cambia a su ficha
 
 
@@ -64,7 +89,7 @@ static func hecha(id: String) -> bool:
 
 
 static func ficha(id: String) -> Dictionary:
-	var f: Dictionary = HECHAS.get(id, HECHAS[PRIMERA])
+	var f: Dictionary = (CUBIERTAS[id] as Dictionary).merged(a_bordo, true) if CUBIERTAS.has(id) else HECHAS.get(id, HECHAS[PRIMERA])
 	return f if prueba.is_empty() else f.merged(prueba.get(id, {}), true)
 
 

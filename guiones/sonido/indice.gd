@@ -2,7 +2,7 @@ class_name IndiceSonidos
 extends RefCounted
 ## Los nombres que existen. Lo escribe sonidos/taller/hazlo.py: no se toca a mano
 
-const VERSION := "9d720b6f"
+const VERSION := "77052c71"
 ## nombre -> [su primera toma en efectos.bin, cuantas tiene, familia, segundos, lo fuerte que es (1: -20 LUFS)]
 const SONIDOS := {
 	"golpe_flojo": [0, 4, "golpes", 0.18, 0.631],
@@ -224,13 +224,26 @@ const SONIDOS := {
 	"eclipse_oscurece": [369, 1, "habilidad", 1.84, 1.259],
 	"eclipse_asoma": [370, 1, "habilidad", 0.46, 0.891],
 	"eclipse_diamante": [371, 1, "habilidad", 0.94, 2.113],
+	"resbala": [372, 1, "habilidad", 0.54, 0.891],
+	"macedonia_lanza": [373, 2, "habilidad", 0.25, 0.631],
+	"macedonia_revienta": [375, 2, "habilidad", 0.50, 1.122],
+	"macedonia_coco": [377, 2, "habilidad", 0.21, 1.000],
+	"macedonia_gong": [379, 1, "habilidad", 0.69, 1.585],
+	"derribo_cazo": [380, 2, "habilidad", 0.43, 0.841],
+	"derribo_martillo": [382, 2, "habilidad", 0.29, 1.000],
+	"derribo_motor": [384, 1, "habilidad", 0.79, 0.944],
+	"derribo_bola": [385, 1, "habilidad", 0.58, 1.884],
+	"caracol_escupe": [386, 2, "habilidad", 0.40, 0.794],
+	"caracol_repta": [388, 2, "habilidad", 0.45, 0.631],
+	"caracol_concha": [390, 2, "habilidad", 0.28, 1.000],
+	"caracol_tuba": [392, 1, "habilidad", 2.34, 1.334],
 }
 ## Lo que suena de continuo: [su toma, desde que segundo da la vuelta, hasta cual]
 const BUCLES := {
-	"mar_orilla": [372, 0.2000, 9.200000],
-	"mar_abierto": [373, 0.2000, 7.700000],
-	"barco_agua": [374, 0.2000, 6.200000],
-	"viento": [375, 0.2000, 7.700000],
-	"organillo": [376, 0.2000, 17.963152],
+	"mar_orilla": [393, 0.2000, 9.200000],
+	"mar_abierto": [394, 0.2000, 7.700000],
+	"barco_agua": [395, 0.2000, 6.200000],
+	"viento": [396, 0.2000, 7.700000],
+	"organillo": [397, 0.2000, 17.963152],
 }
 const MUSICAS := ["tierra", "mar", "pelea", "dueno"]

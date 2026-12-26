@@ -82,14 +82,17 @@ func _guiones(de: String) -> Array:
 func _habilidades() -> void:
 	var sin := []
 	var cuantas := 0
-	for id: String in Frutas.TODAS:
+	var frutas := Frutas.TODAS.duplicate()
+	if OS.get_environment("FRUTA") != "" and not OS.get_environment("FRUTA") in frutas:      # una que todavia no sale en la lista
+		frutas.append(OS.get_environment("FRUTA"))
+	for id: String in frutas:
 		for t: Tecnica in Frutas.tecnicas(id):
 			cuantas += 1
 			if not SonidoHabilidades.TODAS.has(t.id):
 				sin.append("%s/%s" % [id, t.id])
 		if not SonidoHabilidades.CUBRE.has(id):
 			sin.append("lo que cubre a " + id)
-	_comprueba("las %d habilidades de las %d frutas tienen su sonido %s" % [cuantas, Frutas.TODAS.size(), " ".join(sin)], sin.is_empty() and cuantas == Frutas.TODAS.size() * 5)
+	_comprueba("las %d habilidades de las %d frutas tienen su sonido %s" % [cuantas, frutas.size(), " ".join(sin)], sin.is_empty() and cuantas == frutas.size() * 5)
 	sin.clear()
 	cuantas = 0
 	var t := Talentos.new()

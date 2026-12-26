@@ -37,10 +37,10 @@ static func prepara(m: Marine) -> void:
 	pon(m, roundi(suyo * (MANDO if m.mando else RASO)))
 
 
-## De ese nivel, raso o mando
-static func pon(m: Marine, nivel: int) -> void:
+## De ese nivel, raso o mando. aguanta: por cuanto se multiplica su vida (Islas.CUBIERTAS)
+static func pon(m: Marine, nivel: int, aguanta := 1.0) -> void:
 	m.corpulencia = 1.0 if m.mando else Marine.CORPULENCIA
-	m.vida_base = VIDA_MANDO if m.mando else Marine.RASO
+	m.vida_base = (VIDA_MANDO if m.mando else Marine.RASO) * aguanta
 	if nivel <= 1 and m.talentos == null and not m.mando:
 		return
 	var t := Talentos.new()

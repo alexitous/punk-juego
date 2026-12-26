@@ -191,8 +191,8 @@ if __name__ == "__main__":
         print("%-10s %3d tomas, de %.1f a %.1f LUFS" % (k, len(v), min(v), max(v)))
     print("\n".join(fallos))
     print("%d tomas, %d bytes" % (n, peso))
-    if peso > 915000:
+    if peso > 1450000:
         fallos.append("pesan de mas")
-        print("FALLO pesan mas de 915 KB")
+        print("FALLO pesan mas de 1.450 KB")
     print("RESULTADO %s" % ("TODO BIEN" if not fallos else "%d FALLOS" % len(fallos)))
     sys.exit(1 if fallos else 0)

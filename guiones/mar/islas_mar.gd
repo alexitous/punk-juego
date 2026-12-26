@@ -33,10 +33,16 @@ var _camina: Array[Callable] = []         ## lo que falta del mapa de caminos
 var _atraques := {}                       ## muelle -> donde se queda el barco y hacia donde sale
 var _charcas := {}                        ## casilla -> si esta en un corro sin salida
 var _menudos := {}                        ## los de casillas menudas ya hechos, por su centro
-var _visto := Vector2.INF                 ## donde se miro por ultima vez que orillas hay a mano
-var _al_lado: Array[Dictionary] = []
-var _junto_al_borde := true
+var _suyas := Vecindad.new()              ## lo que tiene a mano el barco de quien juega
 static var _contornos := {}
+
+
+## Las orillas que tiene a mano un barco: se miran solo cuando se mueve. Cada uno, la suya
+class Vecindad:
+	var visto := Vector2.INF
+	var al_lado: Array[Dictionary] = []
+	var al_borde := true
+
 
 
 ## a_trozos: no hace nada mas que apuntar lo que hay que hacer; se va montando mientras se navega
@@ -185,15 +191,15 @@ static func esta_en(p: Vector2, forma: PackedVector2Array) -> bool:
 
 ## Donde queda el barco si se mete en una orilla o se sale de su mar: justo fuera. Si no toca nada, donde esta.
 ## Se mide desde el centro de cada isla y se deja AIRE de por medio: a miles de metros los decimales no dan para mas, y sin eso la orilla lo retiene
-func aparta(p: Vector2) -> Vector2:
-	if _visto.distance_squared_to(p) > 2500.0:
-		_visto = p
-		_al_lado = estorbos.filter(func(e: Dictionary) -> bool: return p.distance_to(e["c"]) < float(e["r"]) + 60.0)
-		_junto_al_borde = _al_borde(p) < 60.0 or not Geometry2D.is_point_in_polygon(p, limite)
-	if _junto_al_borde and not Geometry2D.is_point_in_polygon(p, limite) and not dentro(p, limite):
+func aparta(p: Vector2, a_mano := _suyas) -> Vector2:
+	if a_mano.visto.distance_squared_to(p) > 2500.0:
+		a_mano.visto = p
+		a_mano.al_lado = estorbos.filter(func(e: Dictionary) -> bool: return p.distance_to(e["c"]) < float(e["r"]) + 60.0)
+		a_mano.al_borde = _al_borde(p) < 60.0 or not Geometry2D.is_point_in_polygon(p, limite)
+	if a_mano.al_borde and not Geometry2D.is_point_in_polygon(p, limite) and not dentro(p, limite):
 		var q := _cerca(p, limite)
 		p = q + (q - p).normalized() * AIRE * 3.0
-	for e in _al_lado:
+	for e in a_mano.al_lado:
 		var c: Vector2 = e["c"]
 		var r: float = e["r"]
 		var d := p - c
@@ -210,6 +216,14 @@ func aparta(p: Vector2) -> Vector2:
 	return p
 
 
+## Lo que hay de su centro a la punta mas saliente
+func radio(id: String) -> float:
+	for e in estorbos:
+		if e["id"] == id:
+			return e["r"]
+	return 0.0
+
+
 ## A que altura queda el suelo de una isla
 static func alto_de(id: String) -> float:
 	return (maxf(2.2, float(CartaDatos.ISLAS[id]["alto"]) * ALTURA) if id != Islas.PRIMERA else 1.5) + 0.9      # Albada es llana, a un metro del agua
@@ -219,7 +233,7 @@ static func alto_de(id: String) -> float:
 func por_encima(a: Vector2, de: Vector2, mira: float) -> float:
 	var alto := 0.0
 	var largo := a.distance_to(de)
-	for e in _al_lado:
+	for e in _suyas.al_lado:
 		var suelo := alto_de(e["id"]) if e["id"] != "" else 2.0
 		var r: float = e["r"]
 		if (e["c"] as Vector2).distance_to(a) > r + largo:

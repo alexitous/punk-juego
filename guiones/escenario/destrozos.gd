@@ -25,8 +25,10 @@ const HARTO := 22.0           ## segundos de mas que espera a que no lo miren. D
 const REHACE := 0.9           ## lo que tarda en hacerlo. El mismo que en villa_piezas.gdshaderinc
 const QUIETAS := 4.0          ## segundos tras los que ya no se mueve ninguna pieza
 const LEJOS := 45.0           ## a partir de aqui da igual que lo miren
-const CELDAS := 40            ## las que se miran en cada paso para abrir caminos
+const CELDAS := 40            ## las que se miran en cada paso para abrir caminos...
+const CELDAS_CASA := 110      ## ...y si se ha caido algo grande
 const BOLSA := 400            ## celdas que se pueden abrir, como mucho, al romper algo
+const BOLSA_CASA := 2600      ## y al caerse un edificio: los que darian afuera no abren nada (Derrumbes.Casa.cierra)
 const ANCHO := 512
 const POLVO := 40
 const ARROLLA := 13.0         ## metros por segundo a los que quien corre empieza a llevarse por delante lo que le estorba: el doble de lo que corre al empezar
@@ -69,6 +71,7 @@ var _cuando := PackedFloat32Array()
 var _choques: Array[PackedInt32Array] = []
 var _duenos := {}                     ## choque -> los objetos de los que es
 var _encima := {}                     ## objeto -> los que se apoyan en el
+var _debajo := {}                     ## y al reves
 var _mapa := {}                       ## casilla -> objetos
 var _abiertas := {}                   ## objeto -> celdas que se han abierto al romperlo
 var _por_mirar: Array[Vector2i] = []  ## (objeto, celda) por abrir
@@ -142,6 +145,9 @@ func _lee(r: IslaDatos) -> void:
 		if not _encima.has(c[i * 2]):
 			_encima[c[i * 2]] = PackedInt32Array()
 		_encima[c[i * 2]].append(c[i * 2 + 1])
+		if not _debajo.has(c[i * 2 + 1]):
+			_debajo[c[i * 2 + 1]] = PackedInt32Array()
+		_debajo[c[i * 2 + 1]].append(c[i * 2])
 	for o in n:
 		var b := o * _n
 		var ax := absf(_d[b + EX]) + _d[b + RADIO]
@@ -439,7 +445,8 @@ func rompe(o: int, hacia: Vector3, sobra := 1.0) -> void:
 				_por_mirar.append(Vector2i(o, k))
 	_aparta(int(_d[b + TROZO]))
 	_polvareda(o, v)
-	Sonido.rompe(int(_d[b + DE]), nombre(o), centro(o), _d[b + ALTO] - _d[b + BASE] + _d[b + RADIO])
+	if not sin_polvo:
+		Sonido.rompe(int(_d[b + DE]), nombre(o), centro(o), _d[b + ALTO] - _d[b + BASE] + _d[b + RADIO])
 	roto.emit(o)
 	for q: int in _encima.get(o, PackedInt32Array()):
 		rompe(q, hacia, sobra * 0.7)
@@ -477,11 +484,16 @@ func rehace(o: int, a_la_vista := false) -> void:
 ## Al cerrar ese sitio, lo que sigue roto al lado tenia parte de el abierto: que se vuelva a mirar
 func _al_lado(z: Rect2) -> void:
 	for q in rotos:
-		if _es_casa(q) and derrumbes._por_objeto[q].fase == Derrumbes.Fase.TIEMBLA:
-			continue
+		var sola := false
+		if _es_casa(q):
+			var k: Derrumbes.Casa = derrumbes._por_objeto[q]
+			sola = k.sola
+			if k.fase == Derrumbes.Fase.TIEMBLA or k.cierra or not k.sitio.grow(1.0).intersects(z):
+				continue
 		for i in _choques[q]:
 			if casa._formas[i].disabled and casa._zonas[i].intersects(z):
-				casa.pisa(i)
+				if not sola:
+					casa.pisa(i)
 				for k in casa.celdas_de(i):
 					_por_mirar.append(Vector2i(q, k))
 
@@ -509,7 +521,7 @@ func _physics_process(_dt: float) -> void:
 		_por_quitar.clear()
 		casa._hay_sobras = false
 		casa._rutas.clear()
-	var faena := CELDAS
+	var faena := CELDAS if _por_mirar.size() < 400 else CELDAS_CASA
 	while faena > 0 and not _por_mirar.is_empty():
 		faena -= 1
 		var q: Vector2i = _por_mirar.pop_back()
@@ -518,24 +530,27 @@ func _physics_process(_dt: float) -> void:
 		if not _abiertas.has(q.x):
 			_abiertas[q.x] = PackedInt32Array()
 		_abiertas[q.x].append(q.y)
-		if _abiertas[q.x].size() < BOLSA:      # si detras habia un hueco cerrado, tambien
+		if _abiertas[q.x].size() < (BOLSA_CASA if _es_casa(q.x) else BOLSA):      # si detras habia un hueco cerrado, tambien
 			for k in casa.vecinas(q.y):
 				_por_mirar.append(Vector2i(q.x, k))
-	if Engine.get_physics_frames() % 20 == 0:
-		_repara()
+	_repara()
 
 
+## Uno de cada veinte en cada paso
 func _repara() -> void:
+	if rotos.is_empty():
+		return
 	var cam := get_viewport().get_camera_3d()
-	for o: int in rotos.duplicate():
-		if _es_casa(o):
+	var turno := Engine.get_physics_frames() % 20
+	for o: int in rotos.duplicate() if rotos.size() < 20 else rotos.filter(func(q: int) -> bool: return q % 20 == turno):
+		if o % 20 != turno or _es_casa(o):
 			continue
 		var hace := _reloj - _cuando[o]
 		if _estado[o] == REHACIENDO:
 			if hace > REHACE + 0.1:
 				rehace(o)
 			continue
-		if hace < VUELVE or _hay_alguien(o):
+		if hace < VUELVE or _sin_apoyo(o) or _hay_alguien(o):
 			continue
 		var c := centro(o)
 		var visto := cam != null and cam.global_position.distance_to(c) < LEJOS and (cam.is_position_in_frustum(c) or cam.global_position.distance_to(c) < 4.0)
@@ -543,6 +558,14 @@ func _repara() -> void:
 			rehace(o)
 		elif hace > VUELVE + HARTO:
 			rehace(o, true)
+
+
+## Colgaba o estaba pegado a algo que sigue en el suelo
+func _sin_apoyo(o: int) -> bool:
+	for q: int in _debajo.get(o, PackedInt32Array()):
+		if _estado[q] != ENTERO and _es_casa(q):
+			return true
+	return false
 
 
 ## Alguien esta encima, o en el sitio que se abrio al romperlo

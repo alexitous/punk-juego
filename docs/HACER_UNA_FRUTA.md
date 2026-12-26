@@ -42,6 +42,36 @@ Mira cómo se usan en `guiones/frutas/panal/domo.gd` y `tecnica_domo.gd` (habili
 
 **Mallas**: `Forjado.new().caja(...).torno(...).placa(...).suma(...).pieza()` construye piezas con cantos biselados y contorno limpio. `Aspecto.viste(pieza, {"nombre": color})` las pinta. Para algo translúcido o que se mueve, escribe tu sombreador.
 
+## Los moldes
+Las veinte de `docs/FRUTAS_NUEVAS_2.md` se montan con las piezas de `guiones/frutas/comun/`. Hacen lo que se repite (paredes, barreras, choque, lo que rompe, nodos borrados, cambiar de fruta y perder el foco) y dejan a la fruta la forma, los números y su gracia. Se hereda de ellos y se cambia lo que haga falta. **Que no se note el molde:** si dos frutas seguidas se sienten iguales, cambia el ritmo o la silueta, no solo el color.
+
+| Molde | Qué es | Lo que pones tú |
+|---|---|---|
+| `MoldeCorre` | corre por el suelo y da una vez a cada uno, o solo al primero | `_forma`, `_anda`, `_da`, `_topa` (rebotar), `_llega`, `_rompe` |
+| `MoldeCae` | cae del cielo con su marca, da en redondo, se queda y se va | `_forma` (deja `pieza`), `_golpea`, `_esta`, `_se_va` |
+| `MoldeBrota` | una pieza grande que sale del suelo y se vuelve a hundir | `_forma` (deja `pieza`), `_sale_ya`, `_esta` |
+| `MoldeParabola` | lanzado por el aire; `tiro(de, a, tarda, gravedad)` da la velocidad | `_forma`, `_da`, `_cae`, `_topa` |
+| `MoldeTrampa` | se queda y salta al pisarla; `tope(quien, id, cuantas)` | `_forma`, `_salta`, `_vence` |
+| `MoldeCharcos` | charcos que se funden en una mancha; `vierte`, `pisa` | color, `frena`, `_moja` |
+| `MoldeEscudo` | barrera que se mantiene, entera o de frente, y aguanta unos golpes | `_forma`, `_encaja`, `_se_rompe`, `_se_quita` |
+
+Las habilidades también tienen el suyo: `MoldeToque` (un toque, o toques seguidos con `en_serie`: `_sale`), `MoldeApunta` (`_lanza`), `MoldeManten` (`_empieza`, `_mantiene`, `_suelta`) y `MoldeGolpes` (golpes de cerca encadenados, con su tabla).
+- **Dibujo:** `ComunMalla` construye (cajas, bolas, tornos, gajos de colores, tubos, siluetas hinchadas) y `ComunSuelo` pone marcas, carriles, sombras, grietas y hoyos. Dos sombreadores para las veinte: no hagas otro sin haber probado con estos. Los pedazos, `ComunTrozos.revienta`. Quien resbala, `ComunTumbo.tira`.
+- **`ComunPegada`:** una pieza pegada a un hueso (`pon`, `quita`): un cazo en el brazo, una concha a la espalda. No toca el cuerpo, así que no hay nada que deshacer.
+- **`Comun`:** `rivales`, `cercano`, `hacia`, `libre`, `sacude`, `hiere` (un golpe sin ficha, firmado), `hunde` (cráter) y `mira`/`deja_de_mirar` (aparta la cámara mientras dura un efecto).
+- `muestra(padre)`: llama a `Comun.muestra(padre)` y cuelga además tus mallas, para que se construyan al cargar y no al lanzar.
+- **La prueba de la fruta entera:** `pruebas/fruta.sh <fruta>` pasa las cinco suyas y las comunes y escribe solo los fallos. Las suyas heredan de `pruebas/base_frutas2.gd`. No toques ningún `.gd` mientras corre.
+- **Verla:** `pruebas/mallas.sh <fruta>` dibuja las siluetas de sus piezas sin pantalla, en segundos, y dice los triángulos de cada una: míralas antes de seguir. `pruebas/lamina.sh <fruta>` juega las cinco con dibujo y monta su lámina; los momentos de cada foto, en `CUANDO` de `pruebas/prueba_lamina.gd`. Con `VILLA=1`, en el pueblo.
+- **Los topes:** `FRUTA=<fruta> pruebas/seco.sh topes` cuenta los dibujos y triángulos que añade cada habilidad en su peor momento (va dentro de `fruta.sh`). Lo que dice el motor no sirve para esto: cambia con la distancia al rival y con lo que se esconde.
+- **Tropiezos ya vistos:**
+  - Una fruta de nivel 1 lleva sus ataques a +2 en `ATAQUES`: con +1 queda en tablas hasta con lo más flojo.
+  - Lo que acompaña a la fruta (el cascote, la baba) mira él mismo `repertorio.id_fruta` y se quita: `deja()` solo limpia lo que esa habilidad llegó a usar.
+  - Un empujón de `v` metros por segundo manda a `v²/32` metros: para seis, 13,6.
+  - Mírala como se juega, desde detrás y desde arriba: una concha de canto era una judía, un martillo entre las manos no se veía y el cascote a los hombros tapaba la cabeza. Lo ancho asoma; lo que está justo delante, no.
+  - Lo que le pasa al rival debajo de algo grande no lo ve nadie: que dure hasta que se aparte. `chafa` puede durar más que `aturde`, que solo cambia la forma.
+  - Antes de escribir `pruebas/prueba_<algo>.gd`, mira que no exista ya.
+  - En las pruebas, el joystick se mueve con `_joystick(...)`. Escribir en `entrada.vector` no hace nada, y «anda despacio» sale bien porque no anda.
+
 ## Móvil
 - Objetivo: 60 fps en un teléfono corriente. Cada habilidad, como mucho unas 10 llamadas de dibujo y 8000 triángulos a la vez.
 - Mallas y curvas compartidas en variables `static`; lo repetido, en un `MultiMesh`. Nada de crear nodos en cada disparo si se dispara rápido.

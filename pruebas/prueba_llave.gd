@@ -101,7 +101,7 @@ func _corre() -> void:
 	await _espera(12)
 	await _foto("3_carta")
 	var c := v.carta
-	_comprueba("con lo que falta (%d cosas)" % c.faltan(paso), c.faltan(paso) == 2 - tenia.size())
+	_comprueba("con lo que falta (%d cosas)" % c.faltan(paso), c.faltan(paso) == (Carta.paso(paso)["llaves"] as Array).size() - 1 - tenia.size())
 	_comprueba("la ficha no lo tapa", not c.caja_ficha().has_point(c.sitio(paso)) and Rect2(Vector2.ZERO, c.size).has_point(c.sitio(paso)))
 	_comprueba("a un paso no se le pone rumbo", c.pega(paso) != "" and c._que_hay(c.caja_rumbo().get_center()) != Carta.RUMBO)
 	c._escoge("")
@@ -117,7 +117,7 @@ func _corre() -> void:
 		await _foto("4_" + p["id"])
 		c._escoge("")
 	c.llaves.assign(Carta.paso(paso)["llaves"])
-	_comprueba("con las tres se puede cruzar", c.faltan(paso) == 0)
+	_comprueba("con todo se puede cruzar", c.faltan(paso) == 0)
 	c.ensena(paso)
 	await _espera(6)
 	await _foto("5_se_puede")
@@ -134,7 +134,8 @@ func _corre() -> void:
 	_comprueba("y no se traga una lista mal escrita: %s" % [pr.llaves], pr.llaves == ([isla] as Array[String]))
 	_comprueba("la carta se puede volver a leer, y lo demas no se repite; sin otro premio", l._boton.visible == Llave.QUE[que].get("otra", false) and not pr.consigue(isla, "", ""))
 	# en el mar, delante del paso
-	pr.llaves.assign([Carta.paso(paso)["llaves"][0]])
+	var piden: Array = Carta.paso(paso)["llaves"]
+	pr.llaves.assign([piden[0]] if piden.size() > 1 else [])      # el de los cables solo pide lo de La Sirga: se va sin ello
 	v.donde = isla
 	await _al_muelle()
 	v.embarca()
@@ -146,7 +147,7 @@ func _corre() -> void:
 	var ahi := Vector2(q["punto"][0], q["punto"][1])
 	v.mar.sitio = v.mar.islas.aparta(ahi + Vector2(-300.0, 0.0)) - v.mar.origen
 	await _espera(30)
-	_comprueba("en el mar, delante del paso, se dice (%s, faltan %d)" % [v.mar.mandos.paso, v.mar.mandos._faltan], v.mar.mandos.paso == paso and v.mar.mandos._faltan == 2 and v.mar.mandos._aviso.visible)
+	_comprueba("en el mar, delante del paso, se dice (%s, faltan %d)" % [v.mar.mandos.paso, v.mar.mandos._faltan], v.mar.mandos.paso == paso and v.mar.mandos._faltan == maxi(1, piden.size() - 1) and v.mar.mandos._aviso.visible)
 	await _foto("6_en_el_mar")
 	v.mar.sitio = v.mar.islas.aparta(IslasMar.sitio(isla) + Vector2(-400.0, 0.0)) - v.mar.origen
 	await _espera(10)

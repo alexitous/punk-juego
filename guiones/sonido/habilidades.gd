@@ -110,6 +110,24 @@ const TODAS := {
 	"aureola": {"pulsa": "eclipse_aureola"},
 	"mediodia": {"pulsa": "eclipse_sol", "cae": "eclipse_posa", "hueco": 0.6},
 	"totalidad": {"pulsa": "eclipse_oscurece", "sale": "eclipse_asoma", "cae": "eclipse_diamante", "hueco": 0.6},
+	# --- Macedonia: fruta madura, cocos huecos y una ensaladera de loza
+	"frutazo": {"sale": "macedonia_lanza", "cae": "macedonia_revienta", "hueco": 0.08},
+	"cascaras": {"pulsa": "macedonia_lanza"},      # el resbalon lo pide ComunTumbo
+	"mediasandia": {"pulsa": "macedonia_lanza", "cada": ["rompe_planta", 0.5, 0.45], "cae": "macedonia_revienta"},
+	"cocotero": {"pulsa": "macedonia_lanza", "cae": "macedonia_coco"},
+	"ensaladera": {"cae": "macedonia_gong", "hueco": 0.5},      # y el del cucharon lo pide ella
+	# --- Derribo: motor de obra, hierro gordo y cascote
+	"cazo": {"pulsa": "derribo_cazo"},
+	"demoledora": {"pulsa": "derribo_motor", "cae": "derribo_bola", "hueco": 0.4},
+	"martillo": {"cada": ["derribo_martillo", 0.3, 0.14]},
+	"parapeto": {"pulsa": "derribo_cazo", "sale": "derribo_motor"},
+	"fachada": {"pulsa": "derribo_motor", "sale": "cruje", "cae": "derrumbe", "hueco": 0.6},      # arranca la obra, y cae como una casa del pueblo
+	# --- Caracol: baba, concha hueca y una tuba sin prisa. La carrera sale con el petardo de Verbena
+	"babazo": {"sale": "caracol_escupe"},
+	"reptar": {"pulsa": "caracol_escupe", "cada": ["caracol_repta", 0.42, 0.12]},
+	"concha": {"pulsa": "caracol_concha", "acaba": "caracol_escupe"},
+	"carrera": {"pulsa": "verbena_petardo"},
+	"yaviene": {"pulsa": "caracol_tuba", "cae": "caracol_escupe", "hueco": 0.6},
 	# --- las armas y el cuerpo
 	"golpe": {"sale": "golpe_aire"},
 	"gancho": {"pulsa": "gancho"},
@@ -153,5 +171,5 @@ const TODAS := {
 const CUBRE := {
 	"": "golpe_bronce", "panal": "golpe_cristal", "geoda": "golpe_cristal", "forja": "golpe_bronce", "tinta": "tinta_da", "zarza": "golpe_madera", "pendulo": "golpe_bronce", "nimbo": "parado",
 	"orbita": "golpe_piedra", "verbena": "golpe_tela", "hilvan": "golpe_tela", "pliego": "golpe_papel", "siesta": "golpe_tela", "azar": "golpe_papel", "gambito": "golpe_madera", "idolo": "golpe_piedra",
-	"abismo": "abismo_da", "eclipse": "golpe_bronce",
+	"abismo": "abismo_da", "eclipse": "golpe_bronce", "macedonia": "macedonia_revienta", "derribo": "golpe_bronce", "caracol": "caracol_concha",
 }

@@ -60,10 +60,57 @@ Hay una, la florista de Albada (25 de diciembre). Aguanta 60, avisa a la mitad, 
 2. **Su ficha en `CAEN`,** en el módulo del barrio (`barrios/villa.py`, la florista es el ejemplo): qué paredes dan a la calle, los muñones, qué hay dentro (`dentro`), qué tapaba (`detras`), la forma del montón (`monton`), el paso (`paso`), dónde acaba cada trozo de tejado (`tejado`), los choques de la ruina (`ruinas`) y los huecos entre casas que hay que tapar para no abrir el pueblo por donde no se anda (`tapones`).
 3. **Mirarla sin abrir el juego:** `python objetos.py villa` y `python derrumbe.py villa florista t=0.8,1.4,9 en:6.2,-3.4,83,2.9,-1`. Son segundos: aquí se arregla casi todo.
 4. `python junta.py conserva=<los otros cuatro barrios>`: así solo cambia la malla del suyo. Unos 20 minutos la primera vez; si después solo se tocan las piezas, con `reusa` son 25 segundos. Con `rapido` salen menos triángulos en la peor vista de los que son: vale para probar, no para medir. Se mide con `python peor_vista.py <copia del juego> <x>,<z> 42 <x0,z0,x1,z1>`, antes y después.
-5. Importar y `pruebas/seco.sh derrumbe`. Con dibujo, `PARTES=fotos pruebas/corre.sh derrumbe <carpeta> 780x1688`: la caída cuadro a cuadro, la ruina desde cuatro sitios y lo que cuesta cada foto. Y con la web exportada, `node pruebas/casa.mjs - <carpeta>`: la tira a golpes en un navegador y mira que no se compile nada mientras cae.
+5. Importar y `pruebas/seco.sh derrumbe`. Con dibujo, `PARTES=fotos pruebas/corre.sh derrumbe <carpeta> 780x1688`: la caída cuadro a cuadro, la ruina desde cuatro sitios y lo que cuesta cada foto. Y con la web exportada, `node pruebas/casa.mjs - <carpeta>` y `node pruebas/barrio.mjs - <carpeta>`, que tira media plaza a golpes: la tira a golpes en un navegador y mira que no se compile nada mientras cae.
 
 **Lo que costó esta**
 - 4.575 triángulos más en la malla de Albada (de 83.477 a 88.052) y 142 KB más de descarga: 129 el juego y 13 los sonidos.
 - **Dibujos:** en la peor vista con el móvil de pie, uno menos que antes; tumbado, tres más en pie y cuatro más caída. En el juego, delante de la casa, 125 en pie y hasta 131 mientras cae. Se pedían dos como mucho: para las demás casas, ni uno más en pie.
 - La peor vista a menos de 42 m, con el móvil de pie: de 58.107 triángulos y 37 dibujos a 55.958 y 36, porque al volver a repartir la malla en trozos salió algo mejor. Tumbado: de 71.121 y 48 a 70.592 y 51 en pie, y 74.102 y 52 caída (un 4,2 % más).
 - Unas tres horas, con la máquina llena. `derrumbe.py`, `Derrumbes` y las pruebas ya están hechos y valen para la siguiente: a esa le tocan su ficha y mirarla.
+
+## Parte 3: todo lo demás se cae solo
+Cae todo lo construido y lo que crece: casas, torres, murallas, tapias, arcos, mercados, columnas y troncos. No hay ficha a mano: lo parte `/root/punk-escenario/edificios.py`, al final de `objetos.py`. Lo que tenga ficha en `CAEN` (parte 2) sigue mandando.
+
+**Cómo está hecho**
+- **Qué es un edificio:** cada choque macizo que tiene malla encima, con los triángulos que lo tapan. Los choques de una misma casa van juntos; los muros de más de 14 m, por tramos de 7; una muralla que es una sola casa sobre muchos choques reparte su malla entre ellos; un tejado grande sobre columnas (un mercado) cae con todas.
+- **Lo que no choca** se va con lo que lo sostiene: lo pegado a una pared, con ella; los setos de los patios, con la casa de al lado; una guirnalda, un cable o una hilera de farolillos, con **el primero que caiga** de los sitios de los que cuelga (`cuelga`); lo que gira (`gira` en `MOVIL`: aspas, agujas, la linterna de un faro), con el edificio que tiene debajo o al lado (`moviles`).
+- **Un límite invisible no cae** (menos del 12 % de sus lados con malla). Si tiene una tapia apoyada, cae la tapia y el límite se queda (`limite`).
+- **Las piezas:** los triángulos que ya había, cortados en paños de unos 4 m (hasta 6 en lo grande; de 10 en 10 si mide más de 25 de alto), y el tejado en cuatro o seis; 40 por edificio como mucho. Solo se cortan las caras de más de 6 m²: cada corte pesa en la descarga. Cada pieza lleva una sola ficha: su centro, hacia dónde mira, lo que tarda en salir y a qué altura para. La caída es una fórmula (`sola_cae` en `villa_piezas.gdshaderinc`, `pose` en `edificios.py`: **si se cambia una, se cambia la otra**).
+- **Las medianeras** que quedan a la vista cuando cae la de al lado son de sillares del color de su casa, con su zócalo (`nucleo`). Las que faltaban se añaden, y no se dibujan mientras las tapa la otra; a las que había, ciegas y tapadas, se les cambia el dibujo.
+- **Los escombros** son comunes (`montones.py` escribe `monton.gd`; en el juego, `Montones`): a menos de 20 m, una malla de 171 triángulos repetida por el solar con los colores de cada casa; hasta 48, otra de 18; y más lejos, una de esas por casa. Tres dibujos para toda la isla con las casas sencillas, y ninguno con todo en pie.
+- **Lo que aguanta** (`aguante`): casas, 60; lo muy grande, 150; muros y tapias, de 25 a 40; árboles, columnas y lo pequeño, de 12 a 20.
+- **El borde:** si al faltar un edificio se saldría de la isla, cae igual, pero sus escombros cierran el paso (`cierra`: el choque se queda entero para quien anda, y a 1,1 m para la vista y los disparos). Después, `rendijas` busca por dónde cabría quien juega (32 cm de radio) con todo por el suelo, y cierra cada sitio con un cilindro invisible.
+- **Las vistas:** con todo en pie, las de siempre, bit a bit (`junta.py como=<commit>`). Detrás de los trozos, la tabla lleva un bit por edificio, y en `A_TRAVES`, lo que se ve por el hueco de cada uno. `Escenario._mira` solo la usa si falta alguno: cuenta **lo que entra en la cámara**, de cerca a lejos, y no pasa de lo que se dibujaría desde ahí con todo en pie, o de `SIEMPRE_CABE` si es menos. Las casas que ya no caben se dibujan en sencillo: un bulto de 52 triángulos con su tamaño, sus colores y ventanas (`Montones.pon_casas`). Al girar se vuelve a contar cada 7 grados.
+- **Muchas a la vez:** empiezan y ceden dos por paso (`A_LA_VEZ`), con una sola nube de polvo.
+- **No caen:** el suelo, los límites invisibles y lo pequeño que esté a menos de 2,4 m del muelle, el tablón, el cofre y los demás sitios de la ficha de la isla (`de_la_isla` los lee de `islas.gd`). Para dejar algo más en pie: `NO_CAE = [(x, z), …]` en el módulo de la isla.
+
+### Pasar otra isla, paso a paso
+Media hora de máquina y otro tanto de mirar. Hace falta una copia del juego (`godot --headless --import --path .` la primera vez) y una del generador donde la isla ya se genere (`docs/HACER_UNA_ISLA.md`).
+```
+cd <copia del generador>
+export ISLA=<id> VILLA_JUEGO=<copia del juego>/ PY=/root/habitacion-3d/venv/bin/python      # en Albada, sin ISLA y con cada barrio
+```
+1. **Apunta de dónde partes:** `git -C $VILLA_JUEGO rev-parse --short HEAD`, con la isla publicada tal cual. Es el `<commit>` del paso 5.
+2. **Parte los edificios:** `$PY objetos.py $ISLA`. Lee lo que dice:
+   - `N edificios de M choques macizos (K cierran el paso)`. Si salen muchos menos que casas se ven, algo está mal repartido.
+   - `cortados son … (+X % de la malla)`. Tope, un 15 %. Si se pasa: `PANO`, en `edificios.py`.
+   - `OJO, se queda en pie sin su choque: casa … cerca de (x, z)`: malla que nadie ha reclamado; se atravesaría. Hasta 5 m² (una mata) puede quedarse; más, no.
+   - `sin dueno: … m2 en (x, z), de a a b de alto`: se queda donde está. Bien si es paisaje, fuera de por donde se anda; mal si está dentro.
+   - `con poca malla encima`: choques que se toman por límites invisibles. Compruébalos en el plano.
+3. **Mira el plano:** `$PY edificios.py $ISLA plano`. En rojo, los que cierran; en gris, lo que no cae.
+4. **Mira cómo cae, sin abrir el juego:** `$PY edificios.py $ISLA t=0,1.6,9 en:<x,z,giro,alto,inclinación> cae=todo 640x480 donde=<carpeta>/` (giro, 0 al norte y 90 al este). Una vista por calle. **Busca lo que se queda en el aire.** Lo que gira no cae en estas fotos: cae en el juego.
+5. **Junta:** `$PY junta.py como=<commit>`. La primera vez, unos 5 minutos; luego reusa los rayos. Mira tres cosas:
+   - `se ven y no estan` tiene que ser poco (menos de 300 triángulos por barrio).
+   - `con todo por el suelo no se sale` y `rendijas …`. Si dice `AVISO`, hay un hueco que no tapa ninguna casa: pon ahí un choque en el módulo de la isla.
+   - `… cae con el edificio de (x, z)`, una línea por cada cosa que gira. `no cae con nadie` está bien en lo que no está en un edificio.
+6. **Importa:** `cd $VILLA_JUEGO && nice -n 15 godot --headless --import --path .`. Sin esto se prueba lo de antes.
+7. **Prueba en seco:** `ISLA=<id> pruebas/seco.sh edificios`, y después `romper`, `heridas`, `tapias` y `viaje`. `edificios` tira una, diez y todas; empuja a quien juega contra todo el borde, en pie y con todo por el suelo; mira que no se tape el muelle ni nadie con quien hablar, que nadie se quede encerrado ni dentro, que no se dibuje de más, y que un golpe de nivel 40 tire una casa y uno de nivel 1, no. Por partes: `PARTES=borde,sitios`.
+8. **Mídela y mírala con dibujo:** `ISLA=<id> PARTES=fotos pruebas/corre.sh edificios <carpeta> 780x1688` saca una de cada clase, una calle y la plaza; con `CUALES=medida SITIO=x,z`, los dibujos y triángulos de verdad dando la vuelta en ese sitio, en pie, con media calle y con la calle entera. Usa el peor que diga `junta.py` («lo peor, N en (x, z)»). **Con cosas caídas no puede salir más que en pie.**
+9. **Pésala:** los `.scn` de `.godot/imported/<id>*` comprimidos con `gzip -6`, antes y después. Albada, la más grande, sube 1.150 KB.
+10. **Commit** en las dos copias: en el generador, si has tocado algo; en el juego, la malla, `islas/<id>/*.gd` y `montones`/`monton.gd` si cambian.
+
+**Lo que ha dado guerra**
+- Una tapia de punta a punta de la isla parece paisaje: solo cuenta como construida si no se sale de la zona y mide menos de 6 m.
+- Un número de `casa` puede ser un cajón de sastre con cosas sueltas por todo el barrio: a partir de 12 m se separa por racimos.
+- Con 40 cm de radio, el borde parecía cerrado; quien juega tiene 32 y se salía por una rendija.
+- Los patios que hoy no se pisan se abren al caer las casas. Por eso **ninguna casa vuelve mientras se pise un solar abierto**: encerraba a quien estuviera dentro.

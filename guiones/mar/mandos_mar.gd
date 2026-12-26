@@ -5,6 +5,7 @@ extends Control
 
 signal pide_carta
 signal atraca
+signal aborda
 
 const TINTA := Color(0.06, 0.05, 0.06)
 const CREMA := Color(0.96, 0.95, 0.91)
@@ -14,11 +15,13 @@ const NADIE := -1
 const RADIO_CARTA := 48.0
 const RADIO_ATRACA := 66.0
 const ENTRANDO := 4.5          ## segundos que se ve el nombre del mar
+const CORAL := Color(0.96, 0.46, 0.38)
 
 var isla := ""                 ## junto a la que se esta
 var puede := false             ## y si se puede atracar en ella
 var paso := ""                 ## el paso a otro mar que tiene delante
 var consejo := ""              ## lo que se dice del paso cuando ya se tienen sus llaves; "", nada
+var abordable := false         ## tiene otro barco al lado: el boton de atracar es el de abordarlo
 var _faltan := 0
 
 var _letra: Font
@@ -34,6 +37,7 @@ var _renglon := Node2D.new()   ## lo siguiente del camino principal, como en tie
 var _sigue := {}               ## Rumbo.siguiente
 var _entra := []               ## [nombre, lo de debajo]
 var _queda := 0.0              ## segundos que le quedan
+var _dura := ENTRANDO          ## de tantos
 var _dice := []                ## lo ultimo pintado en el panel
 var _medida := 0.0
 var _corre := -1
@@ -92,6 +96,8 @@ func _input(e: InputEvent) -> void:
 			if _cual == _que_hay(p) and not e.canceled:
 				if _cual == "carta":
 					pide_carta.emit()
+				elif abordable:
+					aborda.emit()
 				else:
 					atraca.emit()
 	elif e is InputEventScreenDrag and e.index == _dedo:
@@ -104,7 +110,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		if k.physical_keycode == KEY_M:
 			pide_carta.emit()
 		elif k.physical_keycode == KEY_SPACE and _boton.visible:
-			atraca.emit()
+			(aborda if abordable else atraca).emit()
 
 
 func _notification(que: int) -> void:
@@ -141,8 +147,8 @@ func pon(destino: String, metros: float, angulo: float, rapidez: float, solo: bo
 	if _queda > 0.0:
 		_queda -= dt
 		_rotulo.visible = _queda > 0.0
-		_rotulo.modulate.a = clampf(minf(_queda, ENTRANDO - _queda) / 0.7, 0.0, 1.0)
-		_rotulo.scale = Vector2.ONE * (1.0 + 0.06 * (_queda / ENTRANDO))
+		_rotulo.modulate.a = clampf(minf(_queda / 0.7, (_dura - _queda) / (0.7 if _dura == ENTRANDO else 0.18)), 0.0, 1.0)      # lo que no puede esperar, de golpe
+		_rotulo.scale = Vector2.ONE * (1.0 + 0.06 * (_queda / _dura))
 	if _halo.visible:
 		_halo.scale = Vector2.ONE * (1.0 + 0.05 * sin(_reloj * 5.0))
 
@@ -153,11 +159,23 @@ func junto_a(id: String, se_puede: bool) -> void:
 		return
 	isla = id
 	puede = se_puede
-	_boton.visible = id != "" and se_puede
-	_halo.visible = _boton.visible
+	_ve_el_boton()
 	_ve_el_aviso()
-	_boton.queue_redraw()
 	_aviso.queue_redraw()
+
+
+func _ve_el_boton() -> void:
+	_boton.visible = isla != "" and puede or abordable
+	_halo.visible = _boton.visible
+	_boton.queue_redraw()
+	_halo.queue_redraw()
+
+
+## Tiene otro barco al costado: se le puede saltar encima
+func se_aborda(si: bool) -> void:
+	if si != abordable:
+		abordable = si
+		_ve_el_boton()
 
 
 ## Delante de que paso a otro mar se esta. "" si de ninguno. `llaves`: lo que se tiene (Progreso.llaves)
@@ -180,8 +198,14 @@ func _ve_el_aviso() -> void:
 ## Se acaba de entrar en ese mar
 func entra_en(mar: int) -> void:
 	var z: Dictionary = CartaDatos.ZONAS[mar]
-	_entra = [z["nombre"], "%s · niveles %d–%d" % [z["rotulo"], z["nivel"][0], z["nivel"][1]]]
-	_queda = ENTRANDO
+	anuncia(z["nombre"], "%s · niveles %d–%d" % [z["rotulo"], z["nivel"][0], z["nivel"][1]])
+
+
+## En grande, en medio del cielo
+func anuncia(que: String, debajo: String, segundos := ENTRANDO) -> void:
+	_entra = [que, debajo]
+	_queda = segundos
+	_dura = segundos
 	_rotulo.modulate.a = 0.0
 	_rotulo.visible = true
 	_rotulo.queue_redraw()
@@ -223,9 +247,10 @@ func _pinta_panel() -> void:
 
 func _pinta_flecha() -> void:
 	var f := PackedVector2Array([Vector2(0.0, -19.0), Vector2(13.0, 13.0), Vector2(0.0, 6.0), Vector2(-13.0, 13.0)])
-	_flecha.draw_colored_polygon(f, LIMA)
-	f.append(f[0])
-	_flecha.draw_polyline(f, TINTA, 3.0, true)
+	var t := DibujoUnico.new()
+	t.poligono(f, LIMA)
+	t.linea(f, 3.0, TINTA, true)
+	t.pinta(_flecha)
 
 
 func _pinta_nudos() -> void:
@@ -237,34 +262,60 @@ func _pinta_nudos() -> void:
 
 ## Un mapa plegado en tres, con su ruta
 func _pinta_carta() -> void:
-	_carta.draw_circle(Vector2.ZERO, RADIO_CARTA, Color(FONDO, 0.90))
-	_carta.draw_arc(Vector2.ZERO, RADIO_CARTA, 0.0, TAU, 56, TINTA, 5.0, true)
+	var t := DibujoUnico.new()
+	t.circulo(Vector2.ZERO, RADIO_CARTA, Color(FONDO, 0.90))
+	t.arco(Vector2.ZERO, RADIO_CARTA, 0.0, TAU, 5.0, TINTA)
 	var borde := PackedVector2Array()
 	for i in 4:
 		borde.append(Vector2(-26.0 + 17.0 * i, -17.0 + (4.0 if i % 2 else -3.0)))
 	for i in 4:
 		borde.append(Vector2(25.0 - 17.0 * i, 19.0 + (-3.0 if i % 2 else 4.0)))
-	_carta.draw_colored_polygon(borde, CREMA)
-	_carta.draw_multiline(PackedVector2Array([borde[1], borde[6], borde[2], borde[5]]), Color(0.72, 0.78, 0.84), 2.5)
-	_carta.draw_multiline(PackedVector2Array([Vector2(-19, 8), Vector2(-14, 4), Vector2(-10, 1), Vector2(-4, -1), Vector2(0, 1), Vector2(6, 2)]), Color(0.33, 0.50, 0.72), 4.0)
-	_carta.draw_multiline(PackedVector2Array([Vector2(11, -8), Vector2(20, 2), Vector2(20, -8), Vector2(11, 2)]), Color(0.90, 0.35, 0.30), 4.5)
+	t.poligono(borde, CREMA)
+	for par: Array in [[[borde[1], borde[6], borde[2], borde[5]], Color(0.72, 0.78, 0.84), 2.5], [[Vector2(-19, 8), Vector2(-14, 4), Vector2(-10, 1), Vector2(-4, -1), Vector2(0, 1), Vector2(6, 2)], Color(0.33, 0.50, 0.72), 4.0],
+			[[Vector2(11, -8), Vector2(20, 2), Vector2(20, -8), Vector2(11, 2)], Color(0.90, 0.35, 0.30), 4.5]]:
+		for k in range(0, par[0].size(), 2):
+			t.linea(PackedVector2Array([par[0][k], par[0][k + 1]]), par[2], par[1])
+	t.pinta(_carta)
 
 
 func _pinta_halo() -> void:
-	_halo.draw_circle(Vector2.ZERO, RADIO_ATRACA + 14.0, Color(LIMA, 0.40))
+	_halo.draw_circle(Vector2.ZERO, RADIO_ATRACA + 14.0, Color(CORAL if abordable else LIMA, 0.40))
+
+
+## Dos sables cruzados
+func _pinta_abordar() -> void:
+	var t := DibujoUnico.new()
+	t.circulo(Vector2.ZERO, RADIO_ATRACA, Color(CORAL, 0.97))
+	t.arco(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 5.5, TINTA)
+	for s: float in [1.0, -1.0]:
+		var hoja := PackedVector2Array()
+		for i in 9:
+			var u := i / 8.0
+			hoja.append(Vector2(s * (-19.0 + 40.0 * u), 6.0 - 46.0 * u + 11.0 * sin(PI * u)))
+		t.linea(hoja, 8.0, TINTA)
+		t.linea(hoja, 4.0, CREMA)
+		t.linea(PackedVector2Array([Vector2(s * -28.0, -1.0), Vector2(s * -12.0, 13.0)]), 6.0, TINTA)
+		t.linea(PackedVector2Array([Vector2(s * -20.0, 6.0), Vector2(s * -27.0, 14.0)]), 7.0, TINTA)
+	t.pinta(_boton)
+	_boton.draw_string(_letra, Vector2(-_ancho("Abordar", 25) * 0.5, 41.0), "Abordar", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, TINTA)
 
 
 ## Un ancla y lo que hace
 func _pinta_boton() -> void:
-	_boton.draw_circle(Vector2.ZERO, RADIO_ATRACA, Color(LIMA, 0.97))
-	_boton.draw_arc(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 64, TINTA, 5.5, true)
+	if abordable:
+		_pinta_abordar()
+		return
+	var t := DibujoUnico.new()
+	t.circulo(Vector2.ZERO, RADIO_ATRACA, Color(LIMA, 0.97))
+	t.arco(Vector2.ZERO, RADIO_ATRACA, 0.0, TAU, 5.5, TINTA)
 	var c := Vector2(0.0, -14.0)
-	_boton.draw_arc(c + Vector2(0.0, -21.0), 6.0, 0.0, TAU, 20, TINTA, 4.5, true)
-	_boton.draw_line(c + Vector2(0.0, -15.0), c + Vector2(0.0, 22.0), TINTA, 6.0, true)
-	_boton.draw_line(c + Vector2(-13.0, -7.0), c + Vector2(13.0, -7.0), TINTA, 5.5, true)
-	_boton.draw_arc(c + Vector2(0.0, 2.0), 20.0, 0.25, PI - 0.25, 24, TINTA, 6.0, true)
+	t.arco(c + Vector2(0.0, -21.0), 6.0, 0.0, TAU, 4.5, TINTA)
+	t.linea(PackedVector2Array([c + Vector2(0.0, -15.0), c + Vector2(0.0, 22.0)]), 6.0, TINTA)
+	t.linea(PackedVector2Array([c + Vector2(-13.0, -7.0), c + Vector2(13.0, -7.0)]), 5.5, TINTA)
+	t.arco(c + Vector2(0.0, 2.0), 20.0, 0.25, PI - 0.25, 6.0, TINTA)
 	for s: float in [1.0, -1.0]:
-		_boton.draw_colored_polygon(PackedVector2Array([c + Vector2(26.0 * s, 9.0), c + Vector2(22.0 * s, -3.0), c + Vector2(13.0 * s, 7.0)]), TINTA)
+		t.poligono(PackedVector2Array([c + Vector2(26.0 * s, 9.0), c + Vector2(22.0 * s, -3.0), c + Vector2(13.0 * s, 7.0)]), TINTA)
+	t.pinta(_boton)
 	_boton.draw_string(_letra, Vector2(-_ancho("Atracar", 25) * 0.5, 38.0), "Atracar", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, TINTA)
 
 

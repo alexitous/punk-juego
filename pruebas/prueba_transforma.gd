@@ -27,9 +27,11 @@ func _corre() -> void:
 	await _espera(3)
 	_toca(1, b.caja_fruta().get_center(), false)
 	await _espera(2)
+	b.asoma(Frutas.TODAS.find("forja"))
 	_toca(1, b.caja_opcion(Frutas.TODAS.find("forja")).get_center(), true)
 	await _espera(3)
 	_toca(1, b.caja_opcion(Frutas.TODAS.find("forja")).get_center(), false)
+	await _espera(2)
 	_comprueba("el boton cambia a la fruta Forja", j.repertorio.id_fruta == "forja" and j.repertorio.actuales().size() == 5)
 	juego.camara.guinada = PI + 0.5
 	juego.camara.distancia = 2.4

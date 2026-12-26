@@ -67,6 +67,8 @@ if __name__ == "__main__":
         g.write("class_name SuelosDatos\nextends RefCounted\n## Lo escribe sonidos/taller/suelos.py: no se toca a mano. isla -> [x, z de la esquina, casillas de ancho, de fondo, lo que hay en cada una]\n\n")
         g.write("const CASILLA := %.1f\nconst ISLAS := {\n" % CASILLA)
         for k, (d, c) in todas.items():
+            if any(b[5] not in DE for b in constante(open(d).read(), "BARRIOS").values()):
+                continue          # la cubierta de un barco (Abordaje): no es una isla, y de lo que se pisa en ella se ocupa el juego
             v, cuenta = isla(d, c)
             print("%-12s %3d x %3d, %5d letras: %s" % (k, v[2], v[3], len(v[4]), cuenta))
             g.write('\t"%s": [%.1f, %.1f, %d, %d, "%s"],\n' % (k, *v))

@@ -17,7 +17,12 @@ const DETALLE_ALTO := 24.0    ## lo mismo cuando alguien vuela y la camara ve me
 const OJO := 0.20             ## radio de la camara
 const OJO_ANCHO := 0.55       ## con este nota las esquinas antes de llegar, y se acerca sin tirones
 const TODO := -1              ## lo que da _ve_desde donde no se ha calculado: se dibuja todo
-const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0, "arena": 8.0}      ## lo que mide cada textura del suelo antes de repetirse
+const SIEMPRE_CABE := Vector2i(46, 62000)      ## dibujos y triangulos que la isla puede gastar con algo caido, aunque desde ahi en pie se vea menos
+const DE_MAS := 8.0           ## con algo caido se dibuja lo que entra en la camara y estos grados de mas por cada lado...
+const GIRO := 0.13            ## ...y se vuelve a mirar cuando gira esto, en radianes
+const DE_SIEMPRE := 0.6       ## lo que ya se veia con todo en pie tiene preferencia: como si estuviera a esta parte de donde esta
+const HUECOS := -10           ## y de aqui para abajo, desde el sitio de un edificio que falta: HUECOS menos su numero
+const METROS := {"adoquin": 12.0, "hierba": 8.0, "losa": 8.0, "tierra": 8.0, "arena": 8.0, "cubierta": 6.0}      ## lo que mide cada textura del suelo antes de repetirse
 const CAPA_PAREDES := 1       ## capa de fisica: la misma que el suelo
 const ABARCA := 10.0          ## en las islas, metros de mar en los que el agua pasa de baja a honda: ABARCA en costa.py, del generador
 ## La luz de las islas de cada mar (`zona` en CartaDatos): el cielo, y lo que cambia en los sombreadores de las casas, el suelo y el agua. Lo que no se dice se queda como esta en ellos, que es lo de Albada.
@@ -57,7 +62,32 @@ var muralla: Muralla
 var _rutas := {}
 var _trozos: Array[MeshInstance3D] = []          ## en el orden de datos.trozos; null mientras no se carga su barrio
 var _visto := PackedByteArray()                  ## 1 los que se dibujan ahora
-var _ve := PackedByteArray()
+var _ve := PackedInt64Array()                    ## la tabla de vistas, a _palabras por casilla
+var _por := PackedInt64Array()                   ## y la de lo que se ve por el sitio de cada edificio cuando falta
+var _palabras := 0
+var _izq := Vector2.ZERO                         ## los dos lados de lo que abarca la camara, hacia dentro, con los grados de mas...
+var _der := Vector2.ZERO
+var _izq0 := Vector2.ZERO                        ## ...y sin ellos
+var _der0 := Vector2.ZERO
+var _todo := false                               ## lo ultimo que se conto (`_cuenta`): si no se sabe que se ve desde ahi...
+var _de_siempre := PackedInt64Array()            ## ...lo que se veria con todo en pie...
+var _se_veria := PackedInt64Array()              ## ...lo que se ve, por los huecos tambien, mirando a todas partes...
+var _huecos := PackedInt32Array()                ## ...y los edificios que faltan de esos
+var _no_caben := 0                               ## trozos que no han cabido en `_cupo`
+var _rumbo_ojo := INF                            ## hacia donde miraba la ultima vez que se conto
+var _ojo2 := Vector2.ZERO
+var _cupo := Vector2i(120, 160000)               ## dibujos y triangulos que caben ahora en lo que abarca
+var _faltan := {}                                ## edificios que ahora no estan
+var _idos := PackedInt32Array()                  ## por trozo, cuantos de los suyos ya no tienen nada que dibujar
+# lo mismo que los trozos y edificios de la tabla, un bit por cada uno
+var _vistos := PackedInt64Array()                ## encendidos
+var _cambian := PackedInt64Array()
+var _que_faltan := PackedInt64Array()            ## edificios en el suelo
+var _sin_nada := PackedInt64Array()              ## trozos en los que no queda nada que dibujar
+var _de_hueco := PackedInt64Array()              ## y los que solo se ven si falta algo
+var _de_abajo := PackedByteArray()               ## 1, el suelo y el agua de un barrio
+var _talla := PackedInt32Array()                 ## por trozo, sus triangulos...
+var _bultos: Array[AABB] = []                    ## ...y lo que ocupa
 var mirilla := PackedVector3Array()              ## por donde se ve la villa con la camara metida en una pared (lo pone CamaraTercera); vacio, desde ella
 var _desde := PackedInt32Array([-2])             ## casillas de las que salen los trozos que se dibujan ahora
 var _mats: Array[ShaderMaterial] = []            ## los de casas, torres y arboles, uno por barrio: solo cambia el mapa de luz
@@ -102,7 +132,20 @@ func _ready() -> void:
 func _levanta() -> void:
 	_trozos.resize(datos.trozos.size())
 	_visto.resize(_trozos.size())
-	_ve = Marshalls.base64_to_raw(datos.ve).decompress(datos.ancho * datos.fondo * datos.alturas.size() * datos.octetos, FileAccess.COMPRESSION_DEFLATE)
+	_idos.resize(_trozos.size())
+	_talla.resize(_trozos.size())
+	_bultos.resize(_trozos.size())
+	for n: String in datos.trozos:
+		_de_abajo.append(int(n.ends_with("_suelo") or n.ends_with("_agua")))
+	_palabras = ceili(datos.octetos / 8.0)
+	for l: PackedInt64Array in [_vistos, _cambian, _que_faltan, _sin_nada, _de_hueco]:
+		l.resize(_palabras)
+	for i in datos.llenos.size():
+		if int(datos.llenos[i]) < 0:
+			_de_hueco[i >> 6] |= 1 << (i & 63)
+	_ve = _de_ocho_en_ocho(datos.ve, datos.ancho * datos.fondo * datos.alturas.size())
+	if datos.edificios > 0:
+		_por = _de_ocho_en_ocho(datos.a_traves, datos.edificios)
 	_pon_barrio(datos.primer_barrio())
 	_pon_alrededor()
 	if OS.has_feature("web"):
@@ -111,6 +154,20 @@ func _levanta() -> void:
 		for b: String in datos.barrios:
 			if b != datos.primer_barrio():
 				_pon_barrio(b)
+
+
+## Una tabla de IslaDatos en numeros de 64 bits. Las de antes de que se cayeran las casas llevan los octetos justos: se rellenan
+func _de_ocho_en_ocho(que: String, filas: int) -> PackedInt64Array:
+	var b := Marshalls.base64_to_raw(que).decompress(filas * datos.octetos, FileAccess.COMPRESSION_DEFLATE)
+	if datos.octetos % 8 != 0:
+		var q := PackedByteArray()
+		var hasta := PackedByteArray()
+		hasta.resize(_palabras * 8 - datos.octetos)
+		for i in filas:
+			q.append_array(b.slice(i * datos.octetos, (i + 1) * datos.octetos))
+			q.append_array(hasta)
+		b = q
+	return b.to_int64_array()
 
 
 ## Uno cada pocos cuadros, para que el juego empiece antes y no se note un paron largo
@@ -161,6 +218,9 @@ func _pon_barrio(b: String) -> void:
 		m.visible = false
 		_trozos[i] = m
 		_visto[i] = 0
+		_vistos[i >> 6] &= ~(1 << (i & 63))
+		_talla[i] = m.mesh.surface_get_array_index_len(0) / 3
+		_bultos[i] = AABB(m.position + m.mesh.get_aabb().position, m.mesh.get_aabb().size)
 		if destrozos:      # se ha roto algo suyo antes de que cargara
 			destrozos.al_cargar(i)
 	_desde = PackedInt32Array([-2])      # que se vuelva a mirar que se ve
@@ -175,7 +235,7 @@ func _capas() -> TextureLayered:
 
 ## En que mar esta: por su numero en MARES
 func mar() -> int:
-	return mini(CartaDatos.ISLAS[datos.id]["zona"], MARES.size() - 1) if CartaDatos.ISLAS.has(datos.id) else 0
+	return mini(CartaDatos.ISLAS[datos.id]["zona"] if CartaDatos.ISLAS.has(datos.id) else Islas.ficha(datos.id).get("zona", 0), MARES.size() - 1)      # un barco, en el que se le haya encontrado
 
 
 ## La luz de esta isla: la de su mar y, encima, la suya si la tiene
@@ -242,21 +302,205 @@ func _process(dt: float) -> void:
 					desde.append(suyo)
 	if desde.is_empty():
 		desde.append(TODO)
-	if desde == _desde and piso == _piso:
+	var delante := -cam.global_basis.z
+	var rumbo := atan2(delante.x, -delante.z) if Vector2(delante.x, delante.z).length() > 0.3 else INF
+	var gira := desde == _desde and piso == _piso      # desde el mismo sitio y con lo mismo caido
+	if gira and (_faltan.is_empty() or is_finite(rumbo) == is_finite(_rumbo_ojo) and (not is_finite(rumbo) or absf(angle_difference(rumbo, _rumbo_ojo)) < GIRO)):
 		return
+	_encuadra(cam, rumbo)
 	_desde = desde
 	if (piso > 1) != (_piso > 1):
 		for m in _trozos:
 			if m and m.visibility_range_end > 0.0:
 				m.visibility_range_end = DETALLE_ALTO if piso > 1 else DETALLE
 	_piso = piso
-	for i in _trozos.size():
-		var si := 0
-		for d in desde:
-			si |= 1 if d == TODO else (_ve[d + (i >> 3)] >> (i & 7)) & 1
-		if si != _visto[i] and _trozos[i]:
-			_visto[i] = si
-			_trozos[i].visible = si == 1
+	_mira(p, gira)
+
+
+## Lo que se ve desde `_desde`, mirando a todas partes, y los edificios que faltan de los que se verian
+func _cuenta() -> void:
+	var m := PackedInt64Array()
+	m.resize(_palabras)
+	_todo = false
+	for d in _desde:
+		if d == TODO:
+			_todo = true
+			continue
+		var fila := _por if d <= HUECOS else _ve
+		var desde := (HUECOS - d) * _palabras if d <= HUECOS else d
+		for w in _palabras:
+			m[w] |= fila[desde + w]
+		if d <= HUECOS:
+			var b := _trozos.size() + HUECOS - d
+			m[b >> 6] |= 1 << (b & 63)
+	_todo = _todo or datos.edificios > 0 and m[_palabras - 1] < 0      # el ultimo bit: esa casilla no se ha calculado
+	if _todo:
+		m.fill(-1)
+	_de_siempre = m.duplicate()
+	_huecos = _por_los_huecos(m) if not _faltan.is_empty() else PackedInt32Array()
+	for w in ceili(_trozos.size() / 64.0):
+		m[w] &= ~(_sin_nada[w] | (_de_hueco[w] if _huecos.is_empty() else 0))
+	_se_veria = m
+
+
+## Enciende lo que se ve. Si falta algun edificio de los que se verian, tambien lo que hay detras, lo mas cercano primero y hasta donde llega la peor vista con todo en pie: con la isla
+## entera por el suelo no se dibuja mas que un dia cualquiera. `gira`: desde donde se conto por ultima vez, pero mirando a otro lado
+func _mira(ojo: Vector3, gira := false) -> void:
+	if not gira or _se_veria.is_empty():
+		_cuenta()
+	var m := _se_veria.duplicate()
+	var hasta := ceili(_trozos.size() / 64.0)
+	_no_caben = 0
+	var der := destrozos.derrumbes if destrozos else null
+	if _huecos.is_empty():
+		if der:
+			der.pinta(_huecos, ojo, 0)
+			der.pon_casas([])
+	else:
+		# lo que se gastaria aqui, mirando ahi, con todo en pie
+		_cupo = Vector2i.ZERO
+		for i in _bits(_de_siempre, 0, _trozos.size()) if not _todo else PackedInt32Array():
+			if entra(_bultos[i], true) and not _de_lejos(i, ojo, 0.0):
+				_cupo += Vector2i(1, _talla[i])
+		_cupo = _cupo.max(SIEMPRE_CABE)
+		var orden := PackedInt64Array()
+		for i in _bits(m, 0, _trozos.size()):
+			var suyo := not _todo and (_de_siempre[i >> 6] >> (i & 63)) & 1 == 1
+			if not entra(_bultos[i]) or _de_lejos(i, ojo, datos.lado):
+				if not suyo:
+					m[i >> 6] &= ~(1 << (i & 63))
+			else:
+				orden.append((0 if _de_abajo[i] == 1 else roundi(ojo.distance_to(ojo.clamp(_bultos[i].position, _bultos[i].end)) * 100.0 * (DE_SIEMPRE if suyo else 1.0))) << 16 | i)
+		orden.sort()
+		var dibujos := 3      # los escombros, de cerca y de lejos, y las casas sencillas
+		var gasto: int = der.pinta(_huecos, ojo, _cupo.y / 4) if der else 0
+		for q in orden:
+			var i := q & 0xffff
+			if dibujos < _cupo.x and gasto + _talla[i] <= _cupo.y:
+				dibujos += 1
+				gasto += _talla[i]
+			else:
+				_no_caben += 1
+				m[i >> 6] &= ~(1 << (i & 63))
+		# de las que se verian y no han cabido, un bulto con sus colores
+		if der:
+			var sin: Array[Derrumbes.Casa] = []
+			for e in _bits(_se_veria, _trozos.size(), _trozos.size() + datos.edificios) if _no_caben > 0 else PackedInt32Array():
+				var c := der.la_de(e)
+				if not _faltan.has(e) and c.parece_casa and entra(c.cajon):
+					for k: int in c.trozos:
+						if (m[k >> 6] >> (k & 63)) & 1 == 0 and (_trozos[k] == null or _trozos[k].visibility_range_end == 0.0):
+							sin.append(c)
+							break
+			der.pon_casas(sin)
+	# solo los que cambian
+	for w in hasta:
+		_cambian[w] = m[w] ^ _vistos[w]
+		_vistos[w] = m[w]
+	for i in _bits(_cambian, 0, _trozos.size()):
+		if _trozos[i]:
+			_visto[i] = (m[i >> 6] >> (i & 63)) & 1
+			_trozos[i].visible = _visto[i] == 1
+
+
+## Lo que abarca la camara de lado a lado. Mirando a plomo, todo alrededor
+func _encuadra(cam: Camera3D, rumbo: float) -> void:
+	_rumbo_ojo = rumbo
+	var t := get_viewport().get_visible_rect().size
+	var medio := atan(tan(deg_to_rad(cam.fov) * 0.5) * t.x / maxf(t.y, 1.0))
+	var lados := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	if is_finite(rumbo):
+		for k in 2:
+			var a := PI * 0.5 - minf(medio + (deg_to_rad(DE_MAS) if k == 0 else 0.0), PI * 0.5)
+			lados[k * 2] = Vector2(sin(rumbo + a), -cos(rumbo + a))
+			lados[k * 2 + 1] = Vector2(sin(rumbo - a), -cos(rumbo - a))
+	_izq = lados[0]
+	_der = lados[1]
+	_izq0 = lados[2]
+	_der0 = lados[3]
+	_ojo2 = Vector2(cam.global_position.x, cam.global_position.z)
+
+
+## Algo de esa caja cae en lo que abarca la camara, o (si no es `justo`) poco mas alla
+func entra(caja: AABB, justo := false) -> bool:
+	var e := caja.size * 0.5
+	var c := Vector2(caja.position.x + e.x, caja.position.z + e.z) - _ojo2
+	var a := _izq0 if justo else _izq
+	var b := _der0 if justo else _der
+	return c.dot(a) + absf(a.x) * e.x + absf(a.y) * e.z >= 0.0 and c.dot(b) + absf(b.x) * e.x + absf(b.y) * e.z >= 0.0
+
+
+## Es de lo menudo, y desde ahi no se dibuja
+func _de_lejos(i: int, ojo: Vector3, de_mas: float) -> bool:
+	return _trozos[i] != null and _trozos[i].visibility_range_end > 0.0 and ojo.distance_to(_bultos[i].get_center()) > _trozos[i].visibility_range_end + de_mas
+
+
+## Los numeros de los bits puestos, contando desde `de` y sin llegar a `hasta`
+static func _bits(m: PackedInt64Array, de: int, hasta: int) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	for w in range(de >> 6, ceili(hasta / 64.0)):
+		var x := m[w]
+		if x == 0:
+			continue
+		for b in 8:
+			var o := (x >> (b * 8)) & 255
+			if o == 0:
+				continue
+			for k in 8:
+				if (o >> k) & 1 == 1:
+					var i := w * 64 + b * 8 + k
+					if i >= de and i < hasta:
+						l.append(i - de)
+	return l
+
+
+## Los edificios que faltan y se verian: los de `m` y, por el hueco que dejan, otros. Suma a `m` lo que hay detras
+func _por_los_huecos(m: PackedInt64Array) -> PackedInt32Array:
+	var n := _trozos.size()
+	var l := PackedInt32Array()
+	var nuevos := PackedInt64Array()
+	var hechos := PackedInt64Array()
+	nuevos.resize(_palabras)
+	hechos.resize(_palabras)
+	var k := -1
+	while k < l.size():
+		if k >= 0:
+			var fila := l[k] * _palabras
+			for w in _palabras:
+				m[w] |= _por[fila + w]
+		var alguno := false
+		for w in range(n >> 6, _palabras):
+			nuevos[w] = m[w] & _que_faltan[w] & ~hechos[w]
+			hechos[w] |= nuevos[w]
+			alguno = alguno or nuevos[w] != 0
+		if alguno:
+			l.append_array(_bits(nuevos, n, n + datos.edificios))
+		k += 1
+	return l
+
+
+## Un edificio (su numero en la tabla de vistas) ya no tapa, o vuelve a tapar. Lo llama Derrumbes
+func falta(e: int, si: bool) -> void:
+	var b := _trozos.size() + e
+	if si:
+		_faltan[e] = true
+		_que_faltan[b >> 6] |= 1 << (b & 63)
+	else:
+		_faltan.erase(e)
+		_que_faltan[b >> 6] &= ~(1 << (b & 63))
+	_desde = PackedInt32Array([-2])
+
+
+## De esos trozos hay un edificio mas (o, con -1, uno menos) que no tiene nada que dibujar
+func va(trozos: PackedInt32Array, n: int) -> void:
+	for i in trozos:
+		_idos[i] += n
+		var llenan: int = datos.llenos[i]
+		if llenan > 0 and _idos[i] >= llenan:
+			_sin_nada[i >> 6] |= 1 << (i & 63)
+		else:
+			_sin_nada[i >> 6] &= ~(1 << (i & 63))
+	_desde = PackedInt32Array([-2])
 
 
 ## Aplasta contra esa pared los marcos y zocalos que la camara, metida en ella, veria por detras. `c` como lo da `corta`; cuanto, de 0 a 1
@@ -289,19 +533,23 @@ func _a_todos(que: String, cuanto: Variant) -> void:
 
 ## Donde empieza en _ve la casilla de ese sitio, con un bit por trozo; TODO si cae fuera
 func _ve_desde(p: Vector3, piso: int) -> int:
+	if not _faltan.is_empty():
+		var e := destrozos.derrumbes.hueco_en(p)
+		if e >= 0:
+			return HUECOS - e
 	var x := floori((p.x - datos.suelo.position.x) / datos.lado)
 	var z := floori((p.z - datos.suelo.position.y) / datos.lado)
 	if x < 0 or z < 0 or x >= datos.ancho or z >= datos.fondo:
 		return TODO
-	return ((piso * datos.fondo + z) * datos.ancho + x) * datos.octetos
+	return ((piso * datos.fondo + z) * datos.ancho + x) * _palabras
 
 
 func _mat_suelo(b: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://sombreadores/villa_suelo.gdshader")
 	var d := datos.ficha(b)
-	mat.set_shader_parameter("suelo_a", load(IslaDatos.COMUN + d[5] + ".png"))
-	mat.set_shader_parameter("suelo_b", load(IslaDatos.COMUN + d[6] + ".png"))
+	mat.set_shader_parameter("suelo_a", _suelo(d[5]))
+	mat.set_shader_parameter("suelo_b", _suelo(d[6]))
 	mat.set_shader_parameter("metros", Vector2(METROS[d[5]], METROS[d[6]]))
 	_de_isla(mat)
 	if b != "":
@@ -322,6 +570,12 @@ func _mat_agua(b: String) -> ShaderMaterial:
 		mat.set_shader_parameter("luz", load(datos.carpeta + b + "_suelo.png"))
 	mat.set_shader_parameter("zona", Vector4(d[1], d[2], d[3] - d[1], d[4] - d[2]))
 	return mat
+
+
+## Las texturas del suelo son de todas las islas; las tablas de un barco, solo suyas
+func _suelo(cual: String) -> Texture2D:
+	var suya := datos.carpeta + cual + ".png"
+	return load(suya if ResourceLoader.exists(suya) else IslaDatos.COMUN + cual + ".png")
 
 
 ## El campo y el mar que se pierden alrededor de los barrios
@@ -485,6 +739,15 @@ func quita_choque(i: int) -> void:
 func pon_choque(i: int) -> void:
 	_formas[i].disabled = false
 	_apunta(i, _zonas[i])
+
+
+## Ese choque baja a esa altura, o vuelve a la suya: unos escombros por los que no se pasa, pero que ya no tapan ni paran un tiro alto. A quien anda lo sigue parando entero:
+## ni saltando se sale de la isla por encima
+func rebaja(i: int, alto := INF) -> void:
+	if i < _cajas.size():
+		_cajas[i][6] = minf(datos.cajas[i][5], alto)
+	else:
+		_cilindros[i - _cajas.size()][3] = minf(datos.cilindros[i - _cajas.size()][3], alto)
 
 
 ## Numeros de los obstaculos que hay en ese rectangulo, sin repetir

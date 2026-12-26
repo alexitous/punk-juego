@@ -70,7 +70,7 @@ func se_prepara() -> void:
 	else:
 		var tuyo := humano.talentos.nivel if humano != null and humano.talentos != null else 1
 		nivel = maxi(1, roundi(tuyo * (Escalafon.MANDO if mando else _r.randf_range(SUYO.x, SUYO.y))))
-	Escalafon.pon(self, nivel)
+	Escalafon.pon(self, nivel, ficha.get("aguanta", 1.0))
 
 
 func color() -> Color:
